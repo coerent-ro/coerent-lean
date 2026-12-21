@@ -202,7 +202,7 @@ inductive Art345_346Situation where
   | distanceSaleReceiptArt417_2Art345_2_e
 deriving DecidableEq, Repr
 
-inductive Art345_346Outcome where
+inductive Art345_346Status where
   | computed
   | needsEvidence
   | outsideHolidayCalendar2025_2032
@@ -219,7 +219,7 @@ structure Art345_346Facts where
 deriving DecidableEq, Repr
 
 structure Art345_346Result where
-  status : Art345_346Outcome
+  status : Art345_346Status
   paymentDeadline : Option Day
   paymentTimely : Option Bool
   monthlyDeclarationRequiredArt346_1 : Bool
@@ -252,7 +252,7 @@ def evalArt345PaymentAndArt346DeclarationDeadlines (f : Art345_346Facts) : Art34
     f.situation == .holdingOrProductionArt340_1_bcArt345_2_d
   let monthlyReq : Bool := !within5Days && f.payerRole != .authorizedImporter
   let monthly25 : Day := nominal25OfFollowingMonth f.triggerDay
-  let undetermined (st : Art345_346Outcome) : Art345_346Result :=
+  let undetermined (st : Art345_346Status) : Art345_346Result :=
     { status := st
       paymentDeadline := none
       paymentTimely := none
@@ -295,7 +295,7 @@ def evalArt345PaymentAndArt346DeclarationDeadlines (f : Art345_346Facts) : Art34
           else if clearDue.any (fun clear => decide (filed ≤ clear)) then none
           else some false
       | _, _ => none
-    let st : Art345_346Outcome :=
+    let st : Art345_346Status :=
       if f.situation == .holdingOrProductionArt340_1_bcArt345_2_d && f.returnFiledDay.isNone then .needsEvidence
       else if (payable && payDue.isNone) || (declNominal.isSome && declDue.isNone) || annualDue.isNone then
         .outsideHolidayCalendar2025_2032
@@ -342,7 +342,7 @@ inductive Art345PayerIdentity where
   | buyerInSupplierName
 deriving DecidableEq, Repr
 
-inductive Art345AdvanceOutcome where
+inductive Art345AdvanceStatus where
   | dispatchPermitted
   | dispatchConditionsMetInvoiceNonCompliantArt345_9
   | dispatchBlockedMissingAdvanceRequirements
@@ -380,7 +380,7 @@ structure Art345AdvanceFacts where
 deriving DecidableEq, Repr
 
 structure Art345AdvanceResult where
-  status : Art345AdvanceOutcome
+  status : Art345AdvanceStatus
   advancePaymentRequired : Option Bool
   within36CalendarMonthsArt345_3_5 : Option Bool
   orderedNormalizedQtyAt15C : Option Rat
@@ -396,7 +396,7 @@ structure Art345AdvanceResult where
   invoiceSeparateExciseCompliantArt345_9 : Option Bool
 deriving DecidableEq, Repr
 
-private def undeterminedAdvance (st : Art345AdvanceOutcome) : Art345AdvanceResult :=
+private def undeterminedAdvance (st : Art345AdvanceStatus) : Art345AdvanceResult :=
   { status := st
     advancePaymentRequired := none
     within36CalendarMonthsArt345_3_5 := none
@@ -498,7 +498,7 @@ def evalArt345AdvancePaymentAndFuelDensity (f : Art345AdvanceFacts) : Art345Adva
       f.buyerOrderExists, f.orderUsesAnnex1Unit, vesselOk, f.supplierDocHasProductQtyExcise,
       if buyerPays then f.supplierDocHasSupplierIdCifTreasuryAccount else some true]
     let invoiceDue := covered && isFuel && isSale
-    let st : Art345AdvanceOutcome :=
+    let st : Art345AdvanceStatus :=
       match reqAdvOpt with
       | none => .needsEvidence
       | some false => .advancePaymentNotRequired
@@ -552,20 +552,20 @@ deriving DecidableEq, Repr
 inductive Art347InvoiceExciseStatement where
   | distinctExcisePerProduct
   | exemptOrExceptedMention
-  | accizePerceputeMention
+  | exciseChargedMention
   | noExciseStatement
 deriving DecidableEq, Repr
 
 inductive Art347RequiredDocKind where
-  | invoiceWithExciseCodeAndExciseStatementPlusAvizWithExciseValue
-  | avizWithExciseValueAndLaterInvoiceAccizePercepute
-  | invoiceWithExciseCodePlusAvizAccizePercepute
-  | avizAccizePercepute
+  | invoiceWithExciseCodeAndExciseStatementPlusDeliveryNoteWithExciseValue
+  | deliveryNoteWithExciseValueAndLaterInvoiceExciseCharged
+  | invoiceWithExciseCodePlusDeliveryNoteExciseCharged
+  | deliveryNoteExciseCharged
   | printedEadOrArcCode
   | invoiceAndSimplifiedEsad
 deriving DecidableEq, Repr
 
-inductive Art347Outcome where
+inductive Art347Status where
   | compliant
   | nonCompliantMissingDocumentOrEndorsement
   | needsEvidence
@@ -583,7 +583,7 @@ structure Art347Facts where
 deriving DecidableEq, Repr
 
 structure Art347Result where
-  status : Art347Outcome
+  status : Art347Status
   requiredDocKind : Art347RequiredDocKind
   provenanceCompliant : Option Bool
 deriving DecidableEq, Repr
@@ -605,17 +605,17 @@ def evalArt347FiscalProvenanceDocuments (f : Art347Facts) : Art347Result :=
   let (required, checks) : Art347RequiredDocKind × List (Option Bool) :=
     match f.scenario with
     | .warehouseReleaseToClient =>
-        (.invoiceWithExciseCodeAndExciseStatementPlusAvizWithExciseValue,
+        (.invoiceWithExciseCodeAndExciseStatementPlusDeliveryNoteWithExciseValue,
           transport :: f.invoiceExciseStatement.map (· != .noExciseStatement) :: codedInvoice)
     | .warehouseTransferToOwnStorage =>
-        (.avizWithExciseValueAndLaterInvoiceAccizePercepute,
+        (.deliveryNoteWithExciseValueAndLaterInvoiceExciseCharged,
           match f.laterClientInvoiceIssued with
           | none => [transport, none]
           | some false => [transport]
-          | some true => transport :: f.invoiceExciseStatement.map (· == .accizePerceputeMention) :: codedInvoice)
+          | some true => transport :: f.invoiceExciseStatement.map (· == .exciseChargedMention) :: codedInvoice)
     | .registeredConsigneeDeliveryToClient =>
-        (.invoiceWithExciseCodePlusAvizAccizePercepute, transport :: codedInvoice)
-    | .registeredConsigneeTransferToOwnStorage => (.avizAccizePercepute, [transport])
+        (.invoiceWithExciseCodePlusDeliveryNoteExciseCharged, transport :: codedInvoice)
+    | .registeredConsigneeTransferToOwnStorage => (.deliveryNoteExciseCharged, [transport])
     | .dutySuspendedMovementFromRO => (.printedEadOrArcCode, [transport])
     | .dutyPaidIntraEuCommercialMovement => (.invoiceAndSimplifiedEsad, [transport, f.hasArt319Invoice])
   let ok := allRequirementsMet checks
@@ -658,7 +658,7 @@ inductive Art348GuaranteeProvider where
   | jointOwnerAndOperatorArt348_3
 deriving DecidableEq, Repr
 
-inductive Art348Outcome where
+inductive Art348Status where
   | evaluated
   | invalidGuaranteeFormOrIssuer
   | providerNotAcceptedArt348_3
@@ -698,7 +698,7 @@ structure Art348GuaranteeFacts where
 deriving DecidableEq, Repr
 
 structure Art348GuaranteeResult where
-  status : Art348Outcome
+  status : Art348Status
   guaranteeFormValidArt348_1 : Bool
   providerAcceptedArt348_1_or_3 : Option Bool
   validThroughoutEuArt348_5 : Option Bool
@@ -781,7 +781,7 @@ def evalArt348ExciseGuarantees (f : Art348GuaranteeFacts) : Art348GuaranteeResul
     | none => .anafVerificationNotSupplied
     | some true => .permittedAfterAnafVerification
     | some false => .notPermittedObligationsUnmet
-  let undetermined (st : Art348Outcome) : Art348GuaranteeResult :=
+  let undetermined (st : Art348Status) : Art348GuaranteeResult :=
     { status := st
       guaranteeFormValidArt348_1 := f.guaranteeForm != .nonQualifyingFormOrIssuer
       providerAcceptedArt348_1_or_3 := none
@@ -836,7 +836,7 @@ def evalArt348ExciseGuarantees (f : Art348GuaranteeFacts) : Art348GuaranteeResul
           reduced (sixPct f.annualOrMovementExciseBaseLei)
       | _ => asWarehousekeeper (reduced ((sixPct f.annualOrMovementExciseBaseLei).map (RatUtil.minRat · cap)))
     let reviewDue := cpfAdjustedDeadline (ymd (y + 1) 1 15)
-    let st : Art348Outcome :=
+    let st : Art348Status :=
       if !formOk then .invalidGuaranteeFormOrIssuer
       else match providerOk, required with
       | some false, _ => .providerNotAcceptedArt348_3

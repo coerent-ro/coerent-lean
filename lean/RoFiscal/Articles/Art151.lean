@@ -247,7 +247,7 @@ inductive Art151AnnualStatus where
   | invalidChosenBaseBelowFloor
   | invalidMidYearExemptionMonth
   | incompatibleExemptionInputs
-  | outsideSupportedMinWageYear
+  | outsideSupportedMinimumWageYear
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt151AnnualSelfAssessmentForCoveredYear` (`Art. 151(1)-(4), (12)-(13)` & `Arts. 148, 150, 122(3)`).
@@ -484,7 +484,7 @@ def evalArt151AnnualSelfAssessmentForCoveredYear (f : Art151AnnualFacts) : Art15
             let fullGross3 : Nat := maxWithholdableGrossTimes3 f.sportsContractGrossBani countedIp
             calcDue mw fullCounted floor chosen fullGross3 fullGross3 false false
   match jan1MinWageBaniForYear f.incomeYear with
-  | none => noRes .outsideSupportedMinWageYear
+  | none => noRes .outsideSupportedMinimumWageYear
   | some mw =>
       match f.fullYearExemptArt150_1 with
       | none => noRes .needsArt150ExemptionCheck (some mw)
@@ -619,20 +619,20 @@ deriving DecidableEq, Repr
 inductive Art151WithholdingStatus where
   | payerWithholdsAndFilesD112
   | payerWithholdsNominalOnlyOutsideCalendarRange
-  | prospectivePayerWithholdsSubjectTo12MwRealizationArt151_7
+  | prospectivePayerWithholdsSubjectTo12MinimumWageRealizationArt151_7
   | prospectivePayerWithholdsNominalOnlyArt151_7
   | noWithholdingInMonthCapReachedOrZeroInstalment
   | noPayerWithholdingNeedsRealizedTotalForArt151_10
   | noWithholdingFileD212Art151_10
-  | below12MwThresholdNoWithholding
+  | below12MinimumWageThresholdNoWithholding
   | exemptNoWithholdingArt150
   | outsideArt151WithholdingScope
   | needsArt150ExemptionCheck
   | needsDesignatedPayerSelection
   | conflictingSolePayerDesignation
   | designatedPayerNotInPayerList
-  | invalidDesignatedPayerBelow12Mw
-  | designatedPayerRealizedBelow12MwArt151_7
+  | invalidDesignatedPayerBelow12MinimumWage
+  | designatedPayerRealizedBelow12MinimumWageArt151_7
   | inconsistentRealizedTotalsArt151_7
   | inconsistentPayerRealizedEvidenceArt151_7
   | needsContractClauseConfirmation
@@ -641,7 +641,7 @@ inductive Art151WithholdingStatus where
   | needsContractChosenBase
   | invalidContractBaseBelowFloor
   | excessPriorWithholdingExceedsTarget
-  | outsideSupportedMinWageYear
+  | outsideSupportedMinimumWageYear
   | invalidWithholdingMonth
   | invalidPayerList
 deriving DecidableEq, Repr
@@ -665,7 +665,7 @@ deriving DecidableEq, Repr
 /-- Statutory filing basis when `evalArt151SourceWithholdingAndD112ForCoveredYear` establishes a D212 duty,
     strictly reserving Art. 151(10) for the all-low-estimates case. -/
 inductive Art151D212FilingBasis where
-  | art151_10AllEstimatesBelow12Mw
+  | art151_10AllEstimatesBelow12MinimumWage
   | art151_1GeneralOrPayerLevelReview
 deriving DecidableEq, Repr
 
@@ -724,7 +724,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
     noRes .outsideArt151WithholdingScope (some false) none
   else
     match jan1MinWageBaniForYear f.incomeYear with
-    | none => noRes .outsideSupportedMinWageYear
+    | none => noRes .outsideSupportedMinimumWageYear
     | some mw =>
         match nominalDue25 f.incomeYear f.withholdingMonth false with
         | none => noRes .invalidWithholdingMonth
@@ -758,7 +758,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                     | none =>
                         if knownRowsRealizedSum ≥ mw12 then
                           { (noRes .noWithholdingFileD212Art151_10 (some false) (some true) none realizedBase
-                              (some .art151_10AllEstimatesBelow12Mw)) with
+                              (some .art151_10AllEstimatesBelow12MinimumWage)) with
                             d212NominalDueDay := some d212Nom
                             d212AdjustedDueDay := d212Adj }
                         else
@@ -766,11 +766,11 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                     | some realizedTot =>
                         if realizedTot ≥ mw12 then
                           { (noRes .noWithholdingFileD212Art151_10 (some false) (some true) none realizedBase
-                              (some .art151_10AllEstimatesBelow12Mw)) with
+                              (some .art151_10AllEstimatesBelow12MinimumWage)) with
                             d212NominalDueDay := some d212Nom
                             d212AdjustedDueDay := d212Adj }
                         else
-                          noRes .below12MwThresholdNoWithholding (some false) (some false) none (some mw12)
+                          noRes .below12MinimumWageThresholdNoWithholding (some false) (some false) none (some mw12)
                   else
                     let isMulti : Bool := merged.length > 1
                     let knownAnnualBelow12Mw : Bool :=
@@ -782,7 +782,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                       if f.designatedPayerRealizedMeets12Mw == some true then
                         noRes .inconsistentRealizedTotalsArt151_7 none (some false) none (some mw12)
                       else
-                        noRes .designatedPayerRealizedBelow12MwArt151_7 (some false) (some false) none (some mw12)
+                        noRes .designatedPayerRealizedBelow12MinimumWageArt151_7 (some false) (some false) none (some mw12)
                     else
                     -- Resolve qualifying payer: sole payer (Art. 151(6)) vs designated payer among multiple (Art. 151(7)).
                     let selectedStep : Except Art151WithholdingStatus Art151MergedPayer :=
@@ -848,7 +848,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                           let showD212Due : Bool := d212IfBelow == some true
                           let basisOpt : Option Art151D212FilingBasis :=
                             if showD212Due then some .art151_1GeneralOrPayerLevelReview else none
-                          { (noRes .designatedPayerRealizedBelow12MwArt151_7 (some false) d212IfBelow (some payer.payerId) realizedBase basisOpt) with
+                          { (noRes .designatedPayerRealizedBelow12MinimumWageArt151_7 (some false) d212IfBelow (some payer.payerId) realizedBase basisOpt) with
                             d212NominalDueDay := if showD212Due then some d212Nom else none
                             d212AdjustedDueDay := if showD212Due then d212Adj else none }
                         else
@@ -906,7 +906,7 @@ def evalArt151SourceWithholdingAndD112ForCoveredYear (f : Art151WithholdingFacts
                                         let d112Adj := adjustedDue25 d112Y d112M
                                         let st : Art151WithholdingStatus :=
                                           match isProspective, d112Adj with
-                                          | true, some _ => .prospectivePayerWithholdsSubjectTo12MwRealizationArt151_7
+                                          | true, some _ => .prospectivePayerWithholdsSubjectTo12MinimumWageRealizationArt151_7
                                           | true, none => .prospectivePayerWithholdsNominalOnlyArt151_7
                                           | false, some _ => .payerWithholdsAndFilesD112
                                           | false, none => .payerWithholdsNominalOnlyOutsideCalendarRange
@@ -949,7 +949,7 @@ inductive Art151ReconciliationStatus where
   | art151_10FilingRequiredIrregularWithholdingRequiresCorrection
   | d212FilingRequiredGeneralArt151_1
   | withholdingSufficientNoAdditionalD212
-  | below12MwNoAdditionalCasDue
+  | below12MinimumWageNoAdditionalCasDue
   | exemptFullYearArt150_1
   | needsArt150ExemptionCheck
   | needsEmployeeSalaryStatusArt150_2
@@ -963,7 +963,7 @@ inductive Art151ReconciliationStatus where
   | inconsistentWithholdingInputs
   | invalidChosenBaseBelowFloor
   | invalidSourceKind
-  | outsideSupportedMinWageYear
+  | outsideSupportedMinimumWageYear
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt151MultiSourceReconciliationForCoveredYear` (`Art. 151(9), (10), (11)`). -/
@@ -1047,7 +1047,7 @@ def evalArt151MultiSourceReconciliationForCoveredYear (f : Art151ReconciliationF
     mkRes .invalidSourceKind none
   else
     match jan1MinWageBaniForYear f.incomeYear with
-    | none => mkRes .outsideSupportedMinWageYear none
+    | none => mkRes .outsideSupportedMinimumWageYear none
     | some mw =>
         let mw12 : Nat := 12 * mw
         let mw24 : Nat := 24 * mw
@@ -1201,7 +1201,7 @@ def evalArt151MultiSourceReconciliationForCoveredYear (f : Art151ReconciliationF
                               additionalD212PayableExactBani := some 0
                               additionalD212PayableRoundedBani := some 0 }
                           else
-                            { (mkRes .below12MwNoAdditionalCasDue (some false) (some totalRealized) (some mw12)) with
+                            { (mkRes .below12MinimumWageNoAdditionalCasDue (some false) (some totalRealized) (some mw12)) with
                               totalAnnualCasDueExactBani := some 0
                               creditedWithheldCasBani := some f.casWithheldByPayerBani
                               additionalD212PayableExactBani := some 0
@@ -1213,7 +1213,7 @@ def evalArt151MultiSourceReconciliationForCoveredYear (f : Art151ReconciliationF
                     additionalD212PayableExactBani := some 0
                     additionalD212PayableRoundedBani := some 0 }
                 else
-                  { (mkRes .below12MwNoAdditionalCasDue (some false) (some totalRealized) (some mw12)) with
+                  { (mkRes .below12MinimumWageNoAdditionalCasDue (some false) (some totalRealized) (some mw12)) with
                     totalAnnualCasDueExactBani := some 0
                     creditedWithheldCasBani := some 0
                     additionalD212PayableExactBani := some 0
@@ -1608,13 +1608,13 @@ theorem art151_core_examples :
       ⟨true, 2025, some true, some (ymd 2026 4 15), some true, some r5, some 1215000, some true, true, some true⟩
     eF1NeedReal.status = .noPayerWithholdingNeedsRealizedTotalForArt151_10 ∧
     eF1NeedReal.taxpayerMustFileD212 = none ∧
-    eF1Real40k.status = .below12MwThresholdNoWithholding ∧
+    eF1Real40k.status = .below12MinimumWageThresholdNoWithholding ∧
     eF1Real40k.taxpayerMustFileD212 = some false ∧
     eF1Est40Real486.status = .noWithholdingFileD212Art151_10 ∧
     eF1Est40Real486.taxpayerMustFileD212 = some true ∧
     eF1PureIndepRec.status = .d212FilingRequiredGeneralArt151_1 ∧
     eF1PureIndepRec.payerMustIssueStatementArt151_11 = some false ∧
-    eF2EmpIpRec.status = .below12MwNoAdditionalCasDue ∧
+    eF2EmpIpRec.status = .below12MinimumWageNoAdditionalCasDue ∧
     eF2EmpSportRec.additionalD212PayableExactBani = some (1215000 : Rat) ∧
     eF2MixedSal.status = .mixedMidYearSalaryExemptionRequiresSeparateReview ∧
     eF2PreGtAnn.status = .inconsistentPreExemptionIncomeExceedsAnnual ∧
@@ -1778,7 +1778,7 @@ theorem art151_approval_pass_regressions :
     eMultiSplit24.mustFileD212 = some true ∧
     eMultiSplit24.creditedWithheldCasBani = none ∧
     eMultiGood.status = .withholdingSufficientNoAdditionalD212 ∧
-    eProspLow.status = .designatedPayerRealizedBelow12MwArt151_7 ∧
+    eProspLow.status = .designatedPayerRealizedBelow12MinimumWageArt151_7 ∧
     eProspLow.payerWithholdsAtSource = some false ∧
     eProspLow.taxpayerMustFileD212 = some false ∧
     eProspLow.d112AdjustedDueDay = none := by
@@ -1834,14 +1834,14 @@ theorem art151_final_2item_approval_regressions :
     eTinyR24.status = .invalidOrUndercollectedPayerWithholdingRequiresCorrection ∧
     eTinyR24.mustFileD212 = some true ∧
     eTinyR24.creditedWithheldCasBani = none ∧
-    eValidSportBelow12.status = .below12MwNoAdditionalCasDue ∧
+    eValidSportBelow12.status = .below12MinimumWageNoAdditionalCasDue ∧
     eValidSportBelow12.creditedWithheldCasBani = some 1215000 ∧
-    eHighLowBare.status = .designatedPayerRealizedBelow12MwArt151_7 ∧
+    eHighLowBare.status = .designatedPayerRealizedBelow12MinimumWageArt151_7 ∧
     eHighLowBare.taxpayerMustFileD212 = some true ∧
     eHighLowBare.d212FilingBasis = some .art151_1GeneralOrPayerLevelReview ∧
     eKnownHighBare.status = .d212FilingRequiredGeneralArt151_1 ∧
     eKnownHighBare.mustFileD212 = some true ∧
-    eLowNone.status = .designatedPayerRealizedBelow12MwArt151_7 ∧
+    eLowNone.status = .designatedPayerRealizedBelow12MinimumWageArt151_7 ∧
     eLowNone.payerWithholdsAtSource = some false ∧
     eLowNone.taxpayerMustFileD212 = some false ∧
     eLowNone.d212FilingBasis = none := by
@@ -1895,7 +1895,7 @@ theorem art151_empty_ip_and_excess_credit_regressions :
     rIpEst0Pfa.mustFileD212 = some true ∧
     rIpEst0Pfa.d212AdjustedDueDay = some (ymd 2026 5 25) ∧
     rIpEst0Pfa.creditedWithheldCasBani = none ∧
-    rIpPosControl.status = .below12MwNoAdditionalCasDue ∧
+    rIpPosControl.status = .below12MinimumWageNoAdditionalCasDue ∧
     rIpPosControl.creditedWithheldCasBani = some 1215000 ∧
     rTinyOver.status = .excessWithholdingCreditRequiresCorrection ∧
     rTinyOver.annualCasDueExactBani = some 1215000 ∧
@@ -2027,7 +2027,7 @@ theorem art151_opus_final_regressions :
     rHugeRec.creditedWithheldCasBani = none ∧ rHugeRec.mustFileD212 = none ∧
     rHugeAnn.status = .inconsistentOrUndercollectedSettlementRequiresCorrection ∧
     rHugeAnn.mustFileD212ForCas = none ∧
-    rCtrl10k.status = .below12MwNoAdditionalCasDue ∧ rCtrl10k.creditedWithheldCasBani = some 1215000 ∧
+    rCtrl10k.status = .below12MinimumWageNoAdditionalCasDue ∧ rCtrl10k.creditedWithheldCasBani = some 1215000 ∧
     rAgreeRec.status = .withholdingSufficientNoAdditionalD212 ∧ rAgreeRec.mustFileD212 = some false ∧
     rAgreeAnnTrue.status = .settledByPayerWithholdingNoD212 ∧ rAgreeAnnTrue.mustFileD212ForCas = some false ∧
     rAgreeAnnNone.status = .referToPayerWithholdingReconciliation ∧ rAgreeAnnNone.mustFileD212ForCas = none ∧
@@ -2098,7 +2098,7 @@ theorem art151_astra3_final_regressions :
        true, some 24000004, 6000001, none, false, some false⟩
     rDes2x0.status = .payerWithholdsAndFilesD112 ∧ rDes2x0.selectedPayerId = some 2 ∧
     rDes2x0.d112AdjustedDueDay = some (ymd 2025 12 19) ∧
-    rDes1x0.status = .designatedPayerRealizedBelow12MwArt151_7 ∧ rDes1x0.payerWithholdsAtSource = some false ∧
+    rDes1x0.status = .designatedPayerRealizedBelow12MinimumWageArt151_7 ∧ rDes1x0.payerWithholdsAtSource = some false ∧
     rAllZ.payerMustIssueStatementArt151_11 = some false ∧
     rAllN.payerMustIssueStatementArt151_11 = some false ∧
     rPenOver.status = .inconsistentOrUndercollectedSettlementRequiresCorrection ∧
@@ -2192,7 +2192,7 @@ theorem art151_opus_final_p2_and_mutation_regressions :
         ⟨2, .intellectualPropertyArt72_2, some 0, 1⟩],
        true, some 24000000, 6000000, none, false, some false⟩
     rP2_1.status = .inconsistentPayerRealizedEvidenceArt151_7 ∧ rP2_1.taxpayerMustFileD212 = none ∧
-    rP2_2None.status = .prospectivePayerWithholdsSubjectTo12MwRealizationArt151_7 ∧
+    rP2_2None.status = .prospectivePayerWithholdsSubjectTo12MinimumWageRealizationArt151_7 ∧
     rP2_2None.instalmentCasToWithholdExactBani = some 50000 ∧ rP2_2None.taxpayerMustFileD212 = none ∧
     rP2_2True.status = .payerWithholdsAndFilesD112 ∧
     rP2_2True.instalmentCasToWithholdExactBani = some 50000 ∧ rP2_2True.taxpayerMustFileD212 = none ∧
@@ -2253,12 +2253,12 @@ theorem art151_astra2_final_3items_regressions :
     let rRecon486Ctrl := evalArt151MultiSourceReconciliationForCoveredYear
       ⟨2025, some false, some false, 3720000, [⟨1, .intellectualPropertyArt72_2, some 6000000, 6000000⟩],
        true, some 4860000, 1215000, some 9720000, false, some false⟩
-    rCap48599None.status = .designatedPayerRealizedBelow12MwArt151_7 ∧
+    rCap48599None.status = .designatedPayerRealizedBelow12MinimumWageArt151_7 ∧
     rCap48599None.payerWithholdsAtSource = some false ∧
     rCap48599None.taxpayerMustFileD212 = some true ∧
     rCap48599None.d212AdjustedDueDay = some (ymd 2026 5 25) ∧
-    rCap58600None.status = .prospectivePayerWithholdsSubjectTo12MwRealizationArt151_7 ∧
-    rNoRoom.status = .designatedPayerRealizedBelow12MwArt151_7 ∧
+    rCap58600None.status = .prospectivePayerWithholdsSubjectTo12MinimumWageRealizationArt151_7 ∧
+    rNoRoom.status = .designatedPayerRealizedBelow12MinimumWageArt151_7 ∧
     rNoRoom.payerWithholdsAtSource = some false ∧
     rNoRoom.taxpayerMustFileD212 = some true ∧
     rMissingReal.status = .noPayerWithholdingNeedsRealizedTotalForArt151_10 ∧
@@ -2266,7 +2266,7 @@ theorem art151_astra2_final_3items_regressions :
     rLowEstNoTotal.status = .noWithholdingFileD212Art151_10 ∧
     rLowEstNoTotal.taxpayerMustFileD212 = some true ∧
     rLowEstNoTotal.d212AdjustedDueDay = some (ymd 2026 5 25) ∧
-    rHighEstNoTotal.status = .designatedPayerRealizedBelow12MwArt151_7 ∧
+    rHighEstNoTotal.status = .designatedPayerRealizedBelow12MinimumWageArt151_7 ∧
     rHighEstNoTotal.taxpayerMustFileD212 = some true ∧
     rHighEstNoTotal.d212AdjustedDueDay = some (ymd 2026 5 25) ∧
     rAnn24299.status = .referToPayerWithholdingReconciliation ∧
@@ -2299,12 +2299,12 @@ theorem art151_failed_designation_minimum_base :
      novemberIpMinimumBase two (some 1) none,
      novemberIpMinimumBase [⟨1, 6000000, some 1000000⟩, ⟨2, 3000000, none⟩] (some 1) none,
      novemberIpMinimumBase three (some 1) (some 12000000) (some true)] =
-    [(.designatedPayerRealizedBelow12MwArt151_7, some true, some 9720000),
-     (.designatedPayerRealizedBelow12MwArt151_7, some true, some 9720000),
-     (.designatedPayerRealizedBelow12MwArt151_7, some true, some 4860000),
-     (.designatedPayerRealizedBelow12MwArt151_7, some true, some 9720000),
-     (.designatedPayerRealizedBelow12MwArt151_7, some true, none),
-     (.designatedPayerRealizedBelow12MwArt151_7, none, none),
+    [(.designatedPayerRealizedBelow12MinimumWageArt151_7, some true, some 9720000),
+     (.designatedPayerRealizedBelow12MinimumWageArt151_7, some true, some 9720000),
+     (.designatedPayerRealizedBelow12MinimumWageArt151_7, some true, some 4860000),
+     (.designatedPayerRealizedBelow12MinimumWageArt151_7, some true, some 9720000),
+     (.designatedPayerRealizedBelow12MinimumWageArt151_7, some true, none),
+     (.designatedPayerRealizedBelow12MinimumWageArt151_7, none, none),
      (.inconsistentPayerRealizedEvidenceArt151_7, none, none)] := by
   decide +kernel
 

@@ -551,7 +551,7 @@ def evalLiquidation (incomeYear : Nat) (f : LiquidationFacts) : Verdict Liquidat
             rateRat := rate.toRat
             taxExactBani := tax
             taxArt66RoundedBani := roundArt66HalfDownRat tax
-            channel := if f.isCapitalReduction then .withholdingMonthly25 else .withholdingLiquidationONRC }
+            channel := if f.isCapitalReduction then .withholdingMonthly25 else .withholdingLiquidationOnrc }
 
 /-- Input facts for dividend & collective-investment distributions (`Art. 97(7)`, `OUG 156/2024 Art. LXV`,
     `Legea 141/2025 Art. VII(1)(c),(2)`). Zero defaults. -/
@@ -858,7 +858,7 @@ def absorbArt119LossesOldestFirst (currentYear : Nat) (remCap : Rat) (vs : List 
 
 /-- Input facts for a single `(country, nature)` direct / foreign-broker annual capital-gains bucket
     (`Arts. 96, 119(2)-(4), 123(1^2), 133(27)`). Zero defaults. -/
-structure DirectCapGainsFacts where
+structure DirectCapitalGainFacts where
   incomeYear : Nat
   country : SourceCountry
   nature : DirectGainNature
@@ -873,7 +873,7 @@ structure DirectGainEntry where
   annualNetGainBani : Int
 deriving DecidableEq, Repr
 
-structure DirectCapGainsResult where
+structure DirectCapitalGainResult where
   country : SourceCountry
   nature : DirectGainNature
   annualNetGainBani : Int
@@ -896,7 +896,7 @@ deriving DecidableEq, Repr
     - `Art. 133(27)` 7-year legacy horizon for pre-2024 losses and `Art. 119(2)` 5-year horizon for 2024+,
     - `Art. 119(3)(a)` chronological oldest-first absorption regardless of caller order,
     - Exact `Rat` carryforward conservation and `Verdict` rejection of malformed future/negative vintages. -/
-def evalDirectCapGainsBucket (f : DirectCapGainsFacts) : Verdict DirectCapGainsResult :=
+def evalDirectCapGainsBucket (f : DirectCapitalGainFacts) : Verdict DirectCapitalGainResult :=
   (evalDirectCapGainsTaxRate f.incomeYear).bind fun r =>
   if !(f.priorLosses.all (CapitalLossVintage.wellFormedFor f.incomeYear)) then
     .blocked (.outOfScope scopeArt119MalformedVintage)
@@ -953,8 +953,8 @@ private def mergeDirectGainEntry (e : DirectGainEntry) :
 
 /-- Aggregated multi-bucket D212 capital-gains result partitioned by `.romaniaCombined` (`Art. 96(1), 119(1)-(2)`)
     and `(.foreign iso, nature)` (`Art. 119(4)`). -/
-structure DirectCapGainsPortfolioResult where
-  bucketResults : List DirectCapGainsResult
+structure DirectCapitalGainPortfolioResult where
+  bucketResults : List DirectCapitalGainResult
   totalTaxExactBani : Rat
   totalTaxArt66RoundedBani : Bani
   updatedCarryforward : List CapitalLossVintage
@@ -966,13 +966,13 @@ deriving DecidableEq, Repr
       netting and prior-year `70%` carryforward absorption.
     - Foreign (`.foreign iso`) entries stay strictly isolated by `(iso, nature)`, preserving untouched active losses. -/
 def evalDirectCapGainsPortfolio (incomeYear : Nat) (entries : List DirectGainEntry)
-    (priorLosses : List CapitalLossVintage) : Verdict DirectCapGainsPortfolioResult :=
+    (priorLosses : List CapitalLossVintage) : Verdict DirectCapitalGainPortfolioResult :=
   (evalDirectCapGainsTaxRate incomeYear).bind fun r =>
   if !(priorLosses.all (CapitalLossVintage.wellFormedFor incomeYear)) then
     .blocked (.outOfScope scopeArt119MalformedVintage)
   else
     let merged := entries.foldl (fun acc e => mergeDirectGainEntry e acc) []
-    let evalOne (e : DirectGainEntry) : DirectCapGainsResult :=
+    let evalOne (e : DirectGainEntry) : DirectCapitalGainResult :=
       let matching := priorLosses.filter (fun v => sameDirectGainBucket v.country v.nature e.country e.nature)
       if e.annualNetGainBani ≤ 0 then
         let kept := (sortVintagesByYear matching).filter (CapitalLossVintage.isActive incomeYear)
@@ -1315,7 +1315,7 @@ def evalPrivatePensionPayoutTax (f : PrivatePensionFacts) : Verdict PrivatePensi
 /-! ## 5. Agriculture, Forestry & Pisciculture (`Arts. 103–107`) — Div 9 Resolved -/
 
 /-- Plant holding entry (`Art. 105(2),(4)` & `Art. 106`). Zero defaults! -/
-structure AgriPlantEntry where
+structure AgriculturalPlantEntry where
   category : PlantCategory
   heldAres : Nat
   normPerHaBani : Nat
@@ -1324,7 +1324,7 @@ structure AgriPlantEntry where
 deriving DecidableEq, Repr
 
 /-- Livestock/beekeeping entry (`Art. 105(2)` & `Art. 106`). Zero defaults! -/
-structure AgriAnimalEntry where
+structure AgriculturalAnimalEntry where
   category : AnimalCategory
   heldCount : Nat
   normPerUnitBani : Nat
@@ -1332,7 +1332,7 @@ structure AgriAnimalEntry where
 deriving DecidableEq, Repr
 
 /-- Exact `Rat` taxable norm income for one plant category (`Div 9`: `Art. 105(4)` fodder exemption + no nested truncation). -/
-def evalPlantEntryNorm (e : AgriPlantEntry) : Rat :=
+def evalPlantEntryNorm (e : AgriculturalPlantEntry) : Rat :=
   if e.forOwnNormOrExemptLivestockFodder then 0
   else
     let limit := plantExemptLimitAres e.category
@@ -1342,7 +1342,7 @@ def evalPlantEntryNorm (e : AgriPlantEntry) : Rat :=
       (((taxableAres : Rat) / 100) * (e.normPerHaBani : Rat)) * agriCalamityMultiplier e.attestedDamagePct
 
 /-- Exact `Rat` taxable norm income for one livestock/beekeeping category. -/
-def evalAnimalEntryNorm (e : AgriAnimalEntry) : Rat :=
+def evalAnimalEntryNorm (e : AgriculturalAnimalEntry) : Rat :=
   let limit := animalExemptLimitCount e.category
   if e.heldCount ≤ limit then 0
   else
@@ -1366,7 +1366,7 @@ private def updateRemLimit [DecidableEq α] (remMap : List (α × Nat)) (k : α)
 /-- Evaluate all plant rows for one owner sharing ONE statutory `Art. 105(2)` allowance per `PlantCategory`
     across split/multi-county rows (`Art. 107(3)` allocation in input order), returning
     `(totalNormExactBani, calamityReductionExactBani, exceededArt105Limit, hasCalamityReduction)`. -/
-def evalPlantRowsAggregated (plants : List AgriPlantEntry) : Rat × Rat × Bool × Bool :=
+def evalPlantRowsAggregated (plants : List AgriculturalPlantEntry) : Rat × Rat × Bool × Bool :=
   let (sumNorm, sumCalRed, exceeded, hasCal, _) :=
     plants.foldl
       (fun (accNorm, accCalRed, accExc, accCal, remMap) e =>
@@ -1390,7 +1390,7 @@ def evalPlantRowsAggregated (plants : List AgriPlantEntry) : Rat × Rat × Bool 
 /-- Evaluate all livestock/beekeeping rows for one owner sharing ONE statutory `Art. 105(2)` allowance per
     `AnimalCategory` across split/multi-county rows (`Art. 107(3)` allocation in input order), returning
     `(totalNormExactBani, calamityReductionExactBani, exceededArt105Limit, hasCalamityReduction)`. -/
-def evalAnimalRowsAggregated (animals : List AgriAnimalEntry) : Rat × Rat × Bool × Bool :=
+def evalAnimalRowsAggregated (animals : List AgriculturalAnimalEntry) : Rat × Rat × Bool × Bool :=
   let (sumNorm, sumCalRed, exceeded, hasCal, _) :=
     animals.foldl
       (fun (accNorm, accCalRed, accExc, accCal, remMap) e =>
@@ -1408,7 +1408,7 @@ def evalAnimalRowsAggregated (animals : List AgriAnimalEntry) : Rat × Rat × Bo
       ((0 : Rat), (0 : Rat), false, false, [])
   (sumNorm, sumCalRed, exceeded, hasCal)
 
-structure AgriNormTaxResult where
+structure AgriculturalNormTaxResult where
   totalNormIncomeExactBani : Rat
   taxableNormIncomeExactBani : Rat -- Art. 122(5): disability-prorated taxable norm
   calamityReductionExactBani : Rat -- Art. 106(5): reduction from attested > 30% calamity damage
@@ -1430,8 +1430,8 @@ deriving DecidableEq, Repr
       above-limit holdings and claim the disability reduction) and attested calamity damage.
     - Taxes at the rate of `agricultureNormIncomeTaxRate` for the income year (`Art. 107(1)`), tested before any
       other fact: a year before the schedule starts blocks with `.beforeCoverage`. -/
-def evalAgriNorm (incomeYear : Nat) (plants : List AgriPlantEntry) (animals : List AgriAnimalEntry)
-    (disabilityExemptDays : Nat) (taxYearDays : Nat) : Verdict AgriNormTaxResult :=
+def evalAgriNorm (incomeYear : Nat) (plants : List AgriculturalPlantEntry) (animals : List AgriculturalAnimalEntry)
+    (disabilityExemptDays : Nat) (taxYearDays : Nat) : Verdict AgriculturalNormTaxResult :=
   (RoFiscal.Parameters.Investment.agricultureNormIncomeTaxRate.eval (ymd incomeYear 1 1)).bind fun rate =>
   if taxYearDays == 0 || taxYearDays < disabilityExemptDays then
     .blocked (.outOfScope scopeAgriInvalidDisabilityPeriod)
@@ -1475,21 +1475,21 @@ inductive Art111Exemption where
   | restitutionSpecialLaw          -- Art. 111(2) lit. a)
   | familyDonationUpTo3rdDegree    -- Art. 111(2) lit. b)
   | retroactiveAnnulment           -- Art. 111(2) lit. c)
-  | possessionNotationLegea7       -- Art. 111(2) lit. d)
-  | firstDareInPlata               -- Art. 111(2) lit. e) & (2^1)-(2^2): first-ever operation
-  | subsequentDareInPlata          -- NOT exempt: Art. 111(2^2) limits exemption to ONE operation ever
+  | possessionNotationLaw7       -- Art. 111(2) lit. d)
+  | firstDationInPayment               -- Art. 111(2) lit. e) & (2^1)-(2^2): first-ever operation
+  | subsequentDationInPayment          -- NOT exempt: Art. 111(2^2) limits exemption to ONE operation ever
 deriving DecidableEq, Repr
 
 def Art111Exemption.isUnconditionalExempt : Art111Exemption → Bool
   | .restitutionSpecialLaw => true
   | .familyDonationUpTo3rdDegree => true
   | .retroactiveAnnulment => true
-  | .possessionNotationLegea7 => true
+  | .possessionNotationLaw7 => true
   | _ => false
 
 def Art111Exemption.isExempt : Art111Exemption → Bool
   | .none => false
-  | .subsequentDareInPlata => false
+  | .subsequentDationInPayment => false
   | _ => true
 
 /-- Transfer procedure under `Art. 111(2^4)-(2^8), (6), (6^1)-(6^7)`. -/
@@ -1719,7 +1719,7 @@ def evalRealEstate (f : RealEstateFacts) : Verdict RealEstateTaxResult :=
     evalRealEstateTaxable f
   else if f.exemption.isUnconditionalExempt then
     .value zeroRealEstateResult
-  else if f.exemption == .firstDareInPlata then
+  else if f.exemption == .firstDationInPayment then
       match f.procedure with
       | .notarial =>
           match f.hasRegistryCert with
@@ -2248,7 +2248,7 @@ theorem absorbGoldArt119Losses_conserves_and_bounds (currentYear : Nat) (remCap 
 
 /-- T5 (`Div 7` universal guard): Any future-dated vintage (`lossYear ≥ incomeYear`) in `priorLosses`
     ALWAYS blocks `evalDirectCapGainsBucket` for an income year whose rate is in force! -/
-theorem gold_art119_future_vintage_always_blocks (f : DirectCapGainsFacts)
+theorem gold_art119_future_vintage_always_blocks (f : DirectCapitalGainFacts)
     (rate : Rate) (hcov : evalDirectCapGainsTaxRate f.incomeYear = .value rate)
     (v : CapitalLossVintage) (hmem : v ∈ f.priorLosses) (hfut : f.incomeYear ≤ v.lossYear) :
     evalDirectCapGainsBucket f = .blocked (.outOfScope scopeArt119MalformedVintage) := by
@@ -2705,7 +2705,7 @@ theorem gold_real_estate_budget_split_conserved (f : RealEstateFacts) (r : RealE
           injection heq with hr; subst hr
           simp [zeroRealEstateResult, Rat.add_zero]
         · simp only [h1, Bool.false_eq_true, ↓reduceIte] at heq
-          by_cases h2 : (f.exemption == .firstDareInPlata) = true
+          by_cases h2 : (f.exemption == .firstDationInPayment) = true
           · simp only [h2, ↓reduceIte] at heq
             cases hproc : f.procedure <;> simp only [hproc] at heq
             · cases hcert : f.hasRegistryCert with
@@ -2752,7 +2752,7 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
     (hcov : art111CoveredFrom ≤ f.mode.transferDay)
     (hsusp : f.isSuspensiveDismemberment = false)
     (h : f.exemption.isUnconditionalExempt = true ∨
-         (f.exemption ≠ .firstDareInPlata ∧
+         (f.exemption ≠ .firstDationInPayment ∧
            (match f.mode with | .inheritance d fin => withinYearsInclusive d fin 2 = true | _ => False))) :
     evalRealEstate f = .value zeroRealEstateResult := by
   unfold evalRealEstate
@@ -2764,7 +2764,7 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
   · by_cases h1 : f.exemption.isUnconditionalExempt = true
     · simp [h1]
     · simp only [h1, Bool.false_eq_true, ↓reduceIte]
-      have hdip : (f.exemption == .firstDareInPlata) = false := beq_false_of_ne hndip
+      have hdip : (f.exemption == .firstDationInPayment) = false := beq_false_of_ne hndip
       simp only [hdip, Bool.false_eq_true, ↓reduceIte]
       unfold evalRealEstateTaxable
       simp only [hsusp, Bool.false_eq_true, ↓reduceIte]
@@ -2777,18 +2777,18 @@ theorem gold_real_estate_exempt_short_circuits (f : RealEstateFacts)
 
 /-- T12 (`Art. 116(2^1)`): Universal crypto bounds (`0 ≤ taxableBase ≤ totalPositiveGains`) AND
     the tax at `16%` against the tax at `10%` on the same gains (`16/10` scaling). -/
-theorem gold_crypto_bounds_and_2026_scaling (txs : List CryptoSale) :
+theorem gold_crypto_bounds_and_2026_scaling (txs : List VirtualCurrencySale) :
     0 ≤ cryptoAnnualTaxableGainsBani txs ∧
     cryptoAnnualTaxableGainsBani txs ≤ cryptoTotalGainsBani txs ∧
     (cryptoAnnualAtRate rate16Pct txs).taxExactBani * 10 =
       (cryptoAnnualAtRate rate10Pct txs).taxExactBani * 16 := by
-  have htot_nn : ∀ xs : List CryptoSale, 0 ≤ cryptoTotalGainsBani xs := by
+  have htot_nn : ∀ xs : List VirtualCurrencySale, 0 ≤ cryptoTotalGainsBani xs := by
     intro xs; induction xs with
     | nil => exact Int.le_refl 0
     | cons x xs ih =>
         unfold cryptoTotalGainsBani gainOnCryptoSaleBani intMaxZero
         split <;> omega
-  have hund_bounds : ∀ xs : List CryptoSale,
+  have hund_bounds : ∀ xs : List VirtualCurrencySale,
       0 ≤ cryptoTaxableUnderCapBani xs ∧
       cryptoTaxableUnderCapBani xs ≤ cryptoTotalGainsBani xs := by
     intro xs; induction xs with
@@ -3042,7 +3042,7 @@ theorem gold_reg_div03_liquidation_contribution :
     (match evalLiquidation 2026 {
         distributionBani := 10000000, contributionOrFiscalValueBani := some 6000000
         isCapitalReduction := false, isPureContributionReturn := false } with
-     | .value r => r.taxExactBani == 400000 && r.channel == .withholdingLiquidationONRC
+     | .value r => r.taxExactBani == 400000 && r.channel == .withholdingLiquidationOnrc
      | _ => false) = true ∧
     evalLiquidation 2026 {
       distributionBani := 10000000, contributionOrFiscalValueBani := none
@@ -3225,7 +3225,7 @@ theorem gold_reg_div12_art111_grid_20_80_and_dare_in_plata :
      | _ => false) = true ∧
     (match evalRealEstate {
         mode := .interVivos d0 d1, procedure := .notarial, rightKind := .fullOwnership
-        declaredValueBani := 50000000, notaryGridMinBani := none, exemption := .firstDareInPlata
+        declaredValueBani := 50000000, notaryGridMinBani := none, exemption := .firstDationInPayment
         isSuspensiveDismemberment := false, suspensiveRecipient := none, payerKeepsAccounts := none
         timely90DayApplication := none, hasRegistryCert := some true
         hasSevereOrPronouncedDisability := false } with
@@ -3233,7 +3233,7 @@ theorem gold_reg_div12_art111_grid_20_80_and_dare_in_plata :
      | _ => false) = true ∧
     (match evalRealEstate {
         mode := .interVivos d0 d1, procedure := .notarial, rightKind := .fullOwnership
-        declaredValueBani := 50000000, notaryGridMinBani := some 50000000, exemption := .subsequentDareInPlata
+        declaredValueBani := 50000000, notaryGridMinBani := some 50000000, exemption := .subsequentDationInPayment
         isSuspensiveDismemberment := false, suspensiveRecipient := none, payerKeepsAccounts := none
         timely90DayApplication := none, hasRegistryCert := none
         hasSevereOrPronouncedDisability := false } with
@@ -3288,11 +3288,11 @@ theorem gold_reg_div13_other_sources_and_anrp :
 
 /-- Concrete boundary verification for Crypto `Art. 116(2^1)` `16%` (2026) & `< 200 / ≤ 600` cliff. -/
 theorem gold_crypto_cliff_2026_verified :
-    let txsExempt : List CryptoSale := [
+    let txsExempt : List VirtualCurrencySale := [
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 }]
-    let txsCliff : List CryptoSale := [
+    let txsCliff : List VirtualCurrencySale := [
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
       { salePriceBani := 19999, acquisitionPriceBani := 0, directFeesBani := 0 },
@@ -3381,7 +3381,7 @@ theorem gold_audit_B3_art119_4_country_nature_partition :
 /-- Regression B4 (`Art. 105(2)` & `Art. 107(3)`): Two rows of `30` sheep (`60` total) at norm `100`
     share ONE `50`-sheep allowance -> `10` taxable -> **`100` tax** (`10000` bani) & `d212Required = true`! -/
 theorem gold_audit_B4_agri_single_category_allowance_split_rows :
-    let row30 : AgriAnimalEntry := {
+    let row30 : AgriculturalAnimalEntry := {
       category := .sheep, heldCount := 30, normPerUnitBani := 10000, attestedDamagePct := 0 }
     (match evalAgriNorm 2026 [] [row30, row30] 0 365 with
      | .value r =>
@@ -3505,13 +3505,13 @@ theorem gold_audit_D5_to_D9 :
      | .value r => r.taxExactBani == 100000 && r.channel == .anafAssessment60Days
      | _ => false) = true ∧
     -- D9: judicial dare in plata 90-day application + registry cert
-    evalRealEstate (mkJud .firstDareInPlata (some true) (some true)) = .value zeroRealEstateResult ∧
-    (match evalRealEstate (mkJud .firstDareInPlata (some false) (some true)) with
+    evalRealEstate (mkJud .firstDationInPayment (some true) (some true)) = .value zeroRealEstateResult ∧
+    (match evalRealEstate (mkJud .firstDationInPayment (some false) (some true)) with
      | .value r => r.taxExactBani == 100000 && r.channel == .anafAssessment60Days
      | _ => false) = true ∧
-    evalRealEstate (mkJud .firstDareInPlata none (some true)) =
+    evalRealEstate (mkJud .firstDationInPayment none (some true)) =
       .blocked (.missing [fkDareInPlata90DayApp]) ∧
-    evalRealEstate (mkJud .firstDareInPlata (some true) none) =
+    evalRealEstate (mkJud .firstDationInPayment (some true) none) =
       .blocked (.missing [fkDareInPlataRegistryCert]) := by
   decide +kernel
 
@@ -3617,9 +3617,9 @@ theorem gold_audit_v2_B3_B5_D5D7_D6_D12_closed :
       payerKeepsAccounts := keepsAcc, timely90DayApplication := none, hasRegistryCert := none
       hasSevereOrPronouncedDisability := false }
     -- D5/D7: 60 sheep (norm 100/unit -> 1,000 lei annual norm on 10 taxable sheep)
-    let flock60NoCal : AgriAnimalEntry := {
+    let flock60NoCal : AgriculturalAnimalEntry := {
       category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 0 }
-    let flock60FullCal : AgriAnimalEntry := {
+    let flock60FullCal : AgriculturalAnimalEntry := {
       category := .sheep, heldCount := 60, normPerUnitBani := 10000, attestedDamagePct := 100 }
     -- D6: duplicate Jan 2026 entitlement entries (same day & different days)
     let dupJanSameDay := evalPensionArrears none [

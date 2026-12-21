@@ -449,7 +449,7 @@ inductive AgentContractScope where
 deriving DecidableEq, Repr
 
 /-- Dependent vs independent agent facts (`Art. 8(5)-(6)` + `Legea 213/2026`). -/
-structure PeAgentFacts where
+structure PermanentEstablishmentAgentFacts where
   actsInRomaniaForNonresident : Bool
   hasIndependentStatus : Option Bool                -- Art. 8(6) sentence 1 limb 1
   inOrdinaryCourseOfBusiness : Option Bool          -- Art. 8(6) sentence 1 limb 2 (U7)
@@ -468,7 +468,7 @@ deriving DecidableEq, Repr
     - Sentence 2 disqualifies immediately whenever BOTH `whollyOrAlmostWhollyForNonresident` AND
       `nonArmsLengthConditions` are established (even if `inOrdinaryCourseOfBusiness` is unknown!),
       while either `some false` symmetrically preserves independence once sentence 1 holds! -/
-def evalAgentIndependent (a : PeAgentFacts) : Verdict Bool :=
+def evalAgentIndependent (a : PermanentEstablishmentAgentFacts) : Verdict Bool :=
   if a.hasIndependentStatus == some false || a.inOrdinaryCourseOfBusiness == some false then
     .value false
   else if a.whollyOrAlmostWhollyForNonresident == some true &&
@@ -485,7 +485,7 @@ def evalAgentIndependent (a : PeAgentFacts) : Verdict Bool :=
     - Strictly before `2027-01-01`: requires `concludesContracts` AND `inNameOfNonResident` AND `!limitedToArt8_4`.
     - On/after `2027-01-01`: includes full Romanian negotiation signed abroad (`negotiatesAllElementsInRoSignedAbroad`)
       in `"incheie contracte"`, plus `principalRoleRoutineNoMod`, for scopes `(i)-(iii)`. -/
-def agentLitAMet (evalDate : Core.Date) (a : PeAgentFacts) : Bool :=
+def agentLitAMet (evalDate : Core.Date) (a : PermanentEstablishmentAgentFacts) : Bool :=
   if legea213EffDate.serial ≤ evalDate.serial then
     (a.concludesContracts || a.negotiatesAllElementsInRoSignedAbroad || a.principalRoleRoutineNoMod) &&
       (a.contractScope != .none) && !a.limitedToArt8_4
@@ -493,40 +493,40 @@ def agentLitAMet (evalDate : Core.Date) (a : PeAgentFacts) : Bool :=
     a.concludesContracts && (a.contractScope == .inNameOfNonResident) && !a.limitedToArt8_4
 
 /-- Resulting Permanent Establishment classification (`Art. 8(1)-(9)` + `Legea 213/2026`). -/
-inductive PeOutcome where
-  | noPe
-  | fixedPlacePe
-  | fixedBaseIndividualPe               -- Art. 8(9)
-  | constructionSitePe                  -- Art. 8(3),(8)
-  | dependentAgentStockDeliveryPe       -- Art. 8(5)(b)
-  | dependentAgentAuthorityPe           -- Art. 8(5)(a) classic & 2027 full-RO-negotiation
-  | dependentAgentPrincipalRolePe2027   -- Art. 8(5)(a) Legea 213/2026 (>= 2027-01-01)
+inductive PermanentEstablishmentStatus where
+  | noPermanentEstablishment
+  | fixedPlacePermanentEstablishment
+  | fixedBaseIndividualPermanentEstablishment               -- Art. 8(9)
+  | constructionSitePermanentEstablishment                  -- Art. 8(3),(8)
+  | dependentAgentStockDeliveryPermanentEstablishment       -- Art. 8(5)(b)
+  | dependentAgentAuthorityPermanentEstablishment           -- Art. 8(5)(a) classic & 2027 full-RO-negotiation
+  | dependentAgentPrincipalRolePermanentEstablishment2027   -- Art. 8(5)(a) Legea 213/2026 (>= 2027-01-01)
 deriving DecidableEq, Repr
 
 /-- Evaluate `Art. 8(5)-(6)` dependent-agent PE, validating `evalDate` before applying the 2027 gate (**U8**). -/
-def evalAgentPE (evalDate : Core.Date) (a : PeAgentFacts) : Verdict PeOutcome :=
+def evalAgentPE (evalDate : Core.Date) (a : PermanentEstablishmentAgentFacts) : Verdict PermanentEstablishmentStatus :=
   if evalDate.serial < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
   else if !(CDate.valid) evalDate then .blocked (.conflict 800 500)
-  else if !a.actsInRomaniaForNonresident then .value .noPe
+  else if !a.actsInRomaniaForNonresident then .value .noPermanentEstablishment
   else
     let litA := agentLitAMet evalDate a
-    if !(litA || a.stockDeliveriesInRomania) then .value .noPe
+    if !(litA || a.stockDeliveriesInRomania) then .value .noPermanentEstablishment
     else
       Core.Verdict.bind (evalAgentIndependent a) fun ind =>
-        if ind then .value .noPe
-        else if a.stockDeliveriesInRomania then .value .dependentAgentStockDeliveryPe
+        if ind then .value .noPermanentEstablishment
+        else if a.stockDeliveriesInRomania then .value .dependentAgentStockDeliveryPermanentEstablishment
         else if a.concludesContracts ||
             (decide (legea213EffDate.serial ≤ evalDate.serial) && a.negotiatesAllElementsInRoSignedAbroad) then
-          .value .dependentAgentAuthorityPe
-        else .value .dependentAgentPrincipalRolePe2027
+          .value .dependentAgentAuthorityPermanentEstablishment
+        else .value .dependentAgentPrincipalRolePermanentEstablishment2027
 
 /-- Full input for `Art. 8(1)-(9)` Permanent Establishment evaluation. -/
-structure PeInput where
+structure PermanentEstablishmentFacts where
   evalDate : Core.Date
   isIndividual : Bool                   -- Art. 8(9): fixed base equivalence
   fixedPlace : FixedPlaceMode
   construction : Option ConstructionProject
-  agent : Option PeAgentFacts
+  agent : Option PermanentEstablishmentAgentFacts
   controlRelationWithResident : Bool    -- Art. 8(7): never creates PE on its own
 deriving DecidableEq, Repr
 
@@ -540,7 +540,7 @@ def isConflictVerdict {α : Type} : Verdict α → Bool
     - Evaluates construction sites strictly on elapsed spans as of `evalDate`;
     - An independently conclusive construction-site or dependent-agent PE is never masked by an
       unresolved fixed-place combination! -/
-def evalPeStatus (inp : PeInput) : Verdict PeOutcome :=
+def evalPeStatus (inp : PermanentEstablishmentFacts) : Verdict PermanentEstablishmentStatus :=
   if inp.evalDate.serial < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
   else if !(CDate.valid) inp.evalDate then .blocked (.conflict 800 100)
   else
@@ -549,10 +549,10 @@ def evalPeStatus (inp : PeInput) : Verdict PeOutcome :=
       match inp.construction with
       | some c => evalConstructionPEAsOf inp.evalDate c
       | none => .value false
-    let agV : Verdict PeOutcome :=
+    let agV : Verdict PermanentEstablishmentStatus :=
       match inp.agent with
       | some a => evalAgentPE inp.evalDate a
-      | none => .value .noPe
+      | none => .value .noPermanentEstablishment
     if isConflictVerdict fpV then
       match fpV with | .blocked b => .blocked b | _ => .blocked (.conflict 800 400)
     else if isConflictVerdict siteV then
@@ -561,23 +561,23 @@ def evalPeStatus (inp : PeInput) : Verdict PeOutcome :=
       agV
     else
       match fpV with
-      | .value true => .value (if inp.isIndividual then .fixedBaseIndividualPe else .fixedPlacePe)
+      | .value true => .value (if inp.isIndividual then .fixedBaseIndividualPermanentEstablishment else .fixedPlacePermanentEstablishment)
       | _ =>
           match siteV with
-          | .value true => .value .constructionSitePe
+          | .value true => .value .constructionSitePermanentEstablishment
           | _ =>
               match agV with
-              | .value .noPe =>
+              | .value .noPermanentEstablishment =>
                   match fpV with
                   | .blocked b => .blocked b
-                  | .ask q y n => .ask q (Core.Verdict.bind y fun _ => .value .noPe) (Core.Verdict.bind n fun _ => .value .noPe)
+                  | .ask q y n => .ask q (Core.Verdict.bind y fun _ => .value .noPermanentEstablishment) (Core.Verdict.bind n fun _ => .value .noPermanentEstablishment)
                   | .value false =>
                       match siteV with
                       | .blocked b => .blocked b
-                      | .ask q y n => .ask q (Core.Verdict.bind y fun _ => .value .noPe) (Core.Verdict.bind n fun _ => .value .noPe)
-                      | .value false => .value .noPe
-                      | .value true => .value .constructionSitePe
-                  | .value true => .value (if inp.isIndividual then .fixedBaseIndividualPe else .fixedPlacePe)
+                      | .ask q y n => .ask q (Core.Verdict.bind y fun _ => .value .noPermanentEstablishment) (Core.Verdict.bind n fun _ => .value .noPermanentEstablishment)
+                      | .value false => .value .noPermanentEstablishment
+                      | .value true => .value .constructionSitePermanentEstablishment
+                  | .value true => .value (if inp.isIndividual then .fixedBaseIndividualPermanentEstablishment else .fixedPlacePermanentEstablishment)
               | .value o => .value o
               | .blocked b =>
                   match fpV with
@@ -586,11 +586,11 @@ def evalPeStatus (inp : PeInput) : Verdict PeOutcome :=
               | .ask q y n => .ask q y n
 
 /-- Separate `Art. 8` PE existence projection (`true` iff any PE channel conclusively fires). -/
-def evalPeExists (inp : PeInput) : Verdict Bool :=
-  Core.Verdict.bind (evalPeStatus inp) fun o => .value (o != .noPe)
+def evalPeExists (inp : PermanentEstablishmentFacts) : Verdict Bool :=
+  Core.Verdict.bind (evalPeStatus inp) fun o => .value (o != .noPermanentEstablishment)
 
 /-- `Art. 8^1` Place of Effective Management (POEM) input. -/
-structure PoemResidenceInput where
+structure PoemResidenceFacts where
   dualResidentUnderDtt : Option Bool
   dttTieBreakToRomania : Option Bool
   anafNotifiedResident : Option Bool
@@ -600,7 +600,7 @@ structure PoemResidenceInput where
 deriving DecidableEq, Repr
 
 /-- `Art. 8^1` POEM residency outcome. -/
-structure PoemResidenceOutcome where
+structure PoemResidenceResult where
   residentInRomania : Bool
   subjectToTitleIICit : Bool
   registrationDeadline : Option Day    -- Art. 8^1(4)(a): affirmative RO ANAF notice date + 30 days
@@ -612,7 +612,7 @@ deriving DecidableEq, Repr
     - Validates `notificationDate` if present;
     - Surfaces `.conflict 801 300` when DTT tie-break is RO but ANAF explicitly notified foreign residence;
     - Starts the 30-day registration clock ONLY upon affirmative Romanian ANAF notice (`some true`) and its date. -/
-def resolvePoemCore (inp : PoemResidenceInput) : Verdict PoemResidenceOutcome :=
+def resolvePoemCore (inp : PoemResidenceFacts) : Verdict PoemResidenceResult :=
   match inp.notificationDate with
   | some d => if !(CDate.valid) d then .blocked (.conflict 801 400) else
       Core.Verdict.bind (needCode 801 100 inp.dualResidentUnderDtt) fun dual =>
@@ -672,7 +672,7 @@ def resolvePoemCore (inp : PoemResidenceInput) : Verdict PoemResidenceOutcome :=
                 minResidencyFiscalYears := 1 }
 
 /-- Evaluate `Art. 8^1` POEM residency (fixes SpecA's registrationDeadline bug when `dttRo = false`). -/
-def evalPoem (inp : PoemResidenceInput) : Verdict PoemResidenceOutcome :=
+def evalPoem (inp : PoemResidenceFacts) : Verdict PoemResidenceResult :=
   if inp.artificialArrangementFlag then
     .ask (.artificialTransaction inp.txnId)
       (.value
@@ -703,7 +703,7 @@ def evalInKind (quantity : Option Rat) (marketPrice : Option Rat) : Verdict Rat 
 
 /-- `Art. 12` non-resident Romanian-source income catalogue (`lit. a)-s-comma)` plus `notListed`). -/
 inductive Art12Income where
-  | peAttributable                                          -- lit. a)
+  | permanentEstablishmentAttributable                                          -- lit. a)
   | dependentActivityInRo                                   -- lit. b)
   | dividendFromResident                                    -- lit. c)
   | interest (fromResident peExpense : Bool)                -- lit. d), e)
@@ -743,18 +743,18 @@ def evalRomanianSource : Art12Income → Verdict Bool
 /-- `Art. 13(1)-(2)` entity kinds. -/
 inductive CitEntity where
   | romanianLegalPerson                                    -- 13(1)(a)
-  | foreignWithRomanianPE                                  -- (b)
+  | foreignWithRomanianPermanentEstablishment                                  -- (b)
   | foreignResidentByPoem                                  -- (c)
   | foreignWithArt12hIncome                                -- (d)
   | europeanEntityRomanianSeat                             -- (e)
-  | thirdStateHybridPE                                     -- (f)
-  | reverseHybridArt40_sup7                                   -- (g)
+  | thirdStateHybridPermanentEstablishment                                     -- (f)
+  | reverseHybridArt40s7                                   -- (g)
   | stateTreasury                                          -- 13(2)(a)
   | publicInstitution (economicActivity : Bool)            -- (b)
   | romanianAcademyOrFoundation (economicActivity : Bool)  -- (c)
   | nationalBank                                           -- (d)
   | guaranteeOrCompensationFund                            -- (e)-(g^1)
-  | microenterpriseTitleIII                                -- (h)
+  | microEnterpriseTitleIII                                -- (h)
   | foundationFromLegacy                                   -- (i)
   | transparentEntityNotReverseHybrid                      -- (j)
   | homeownersAssociation (commonPropertyIncome : Bool)    -- (k)
@@ -763,10 +763,10 @@ deriving DecidableEq, Repr
 
 /-- `Art. 13(1)-(2)` Title II CIT taxpayer scope. -/
 def evalCitTaxpayer : CitEntity → Verdict Bool
-  | .romanianLegalPerson | .foreignWithRomanianPE | .foreignResidentByPoem
-  | .foreignWithArt12hIncome | .europeanEntityRomanianSeat | .thirdStateHybridPE
-  | .reverseHybridArt40_sup7 => .value true
-  | .stateTreasury | .nationalBank | .guaranteeOrCompensationFund | .microenterpriseTitleIII
+  | .romanianLegalPerson | .foreignWithRomanianPermanentEstablishment | .foreignResidentByPoem
+  | .foreignWithArt12hIncome | .europeanEntityRomanianSeat | .thirdStateHybridPermanentEstablishment
+  | .reverseHybridArt40s7 => .value true
+  | .stateTreasury | .nationalBank | .guaranteeOrCompensationFund | .microEnterpriseTitleIII
   | .foundationFromLegacy | .transparentEntityNotReverseHybrid => .value false
   | .publicInstitution econ | .romanianAcademyOrFoundation econ => .value econ
   | .homeownersAssociation common => .value common
@@ -774,7 +774,7 @@ def evalCitTaxpayer : CitEntity → Verdict Bool
 
 /-- `Art. 15(3)` & `Art. 18` NGO / trade-union / employers' organization input (in lei as exact `Rat`),
     splitting ordinary taxable other income (`Art. 17`) from `Art. 18` special-activity revenue (**B3**, **U21**). -/
-structure NonprofitInput where
+structure NonprofitFacts where
   listedExemptIncome : Rat                   -- Art. 15(2) lit. a)-p)
   otherIncome : Rat                          -- total other economic revenues
   leiPerEur : Option Rat                     -- BNR EUR/RON rate
@@ -803,7 +803,7 @@ deriving DecidableEq, Repr
       special-activity (`Art. 18`: `max(16% * pos(specialProfit), 5% * specialRev)`);
     - When either taxable pool is zero, returns `0` immediately on `none` and rejects an inconsistent
       strictly positive attributable profit with `.conflict 1500 300` (**U21**). -/
-def evalNonprofitArt15 (inp : NonprofitInput) : Verdict NonprofitResult :=
+def evalNonprofitArt15 (inp : NonprofitFacts) : Verdict NonprofitResult :=
   Core.Verdict.bind (needCode 1500 300 inp.leiPerEur) fun rate =>
     if rate ≤ 0 || inp.listedExemptIncome < 0 || inp.otherIncome < 0 ||
         inp.taxableSpecialActivityRevenue < 0 then
@@ -921,8 +921,8 @@ deriving DecidableEq, Repr
 /-- `Art. 20^1(1)` individual taxpayer R&D incentive election (mutually exclusive for one taxpayer, **V11**). -/
 inductive RdChoice where
   | extraDeduction50PctArt20
-  | taxCredit10PctArt20_sup1
-  | bothArt20AndArt20_sup1
+  | taxCredit10PctArt20s1
+  | bothArt20AndArt20s1
 deriving DecidableEq, Repr
 
 /-- `Art. 20^1(4)(a)` vs `(4)(b)` ordered reductions before applying the 10% R&D credit (**D7**). -/
@@ -992,9 +992,9 @@ def aggregateRdProjects : List RdProjectFacts → Verdict (Bool × Rat)
 def evalRdAnnualPortfolio (fyStartYear : Nat) (ownChoice : RdChoice)
     (ownProjects : List RdProjectFacts) (otherMemberCredits : List Rat)
     (target : RdCreditTarget) : Verdict RdResult :=
-  if ownChoice == .bothArt20AndArt20_sup1 then
+  if ownChoice == .bothArt20AndArt20s1 then
     .blocked (.conflict 2001 100)
-  else if (ownChoice == .taxCredit10PctArt20_sup1 || !otherMemberCredits.isEmpty) && fyStartYear < 2026 then
+  else if (ownChoice == .taxCredit10PctArt20s1 || !otherMemberCredits.isEmpty) && fyStartYear < 2026 then
     .blocked (.outOfScope 2001)
   else if otherMemberCredits.any (fun c => decide (c < 0)) then
     .blocked (.conflict 2001 1000)
@@ -1013,7 +1013,7 @@ def evalRdAnnualPortfolio (fyStartYear : Nat) (ownChoice : RdChoice)
               creditExcessRefundable := memberSum - used
               carryForwardYears := if 0 < memberSum then 4 else 0
               canOffsetPillar2OrWht := false }
-      | .taxCredit10PctArt20_sup1 =>
+      | .taxCredit10PctArt20s1 =>
           let cred : Rat := totalElig / 10 + memberSum
           let used : Rat := RatUtil.minRat cred avail
           .value
@@ -1024,7 +1024,7 @@ def evalRdAnnualPortfolio (fyStartYear : Nat) (ownChoice : RdChoice)
               creditExcessRefundable := cred - used
               carryForwardYears := if anyQual || 0 < cred then 4 else 0
               canOffsetPillar2OrWht := false }
-      | .bothArt20AndArt20_sup1 => .blocked (.conflict 2001 100)
+      | .bothArt20AndArt20s1 => .blocked (.conflict 2001 100)
 
 /-- Convenience single-project `Art. 20` / `Art. 20^1` wrapper enforcing `fyStartYear` (**D7**, **U2**). -/
 def evalRdProject (fyStartYear : Nat) (choice : RdChoice) (p : RdProjectFacts)
@@ -1042,8 +1042,8 @@ def rdCreditPrescriptionWindow (nextFyFirstDay : Core.Date) : Verdict (Core.Date
 /-- `Art. 21` IFRS retained-earnings items (`lit. a)-c)`). -/
 inductive IfrsItem where
   | inflationFixedAssetsKept
-  | inflationFixedAssetsNotKeptPrevDed
-  | inflationFixedAssetsNotKeptLaterDed
+  | inflationFixedAssetsNotKeptPrevDeduction
+  | inflationFixedAssetsNotKeptLaterDeduction
   | inflationOtherAssets
   | inflationLiabilities
   | reversalOfDeductedExpense
@@ -1067,8 +1067,8 @@ deriving DecidableEq, Repr
 
 /-- `Art. 21` IFRS retained-earnings classification. -/
 def evalArt21Ifrs : IfrsItem → Verdict Art21IfrsTreatment
-  | .inflationFixedAssetsKept | .inflationFixedAssetsNotKeptPrevDed => .value .reserveTaxedOnUseArt26_5
-  | .inflationFixedAssetsNotKeptLaterDed => .value .taxedConcomitantWithDeduction
+  | .inflationFixedAssetsKept | .inflationFixedAssetsNotKeptPrevDeduction => .value .reserveTaxedOnUseArt26_5
+  | .inflationFixedAssetsNotKeptLaterDeduction => .value .taxedConcomitantWithDeduction
   | .inflationOtherAssets | .inflationLiabilities => .value .taxNeutral
   | .reversalOfDeductedExpense => .value .similarToIncome
   | .incomeNature ex => .value (if ex then .taxNeutral else .similarToIncome)
@@ -1117,8 +1117,8 @@ deriving DecidableEq, Repr
 /-- `Art. 23 lit. i)` issuer residence classification (**U9**). -/
 inductive Art23iIssuer where
   | romanianLegalPerson
-  | foreignWithDtt
-  | foreignWithoutDtt
+  | foreignWithTreaty
+  | foreignWithoutTreaty
 deriving DecidableEq, Repr
 
 /-- `Art. 23` non-taxable income items (`lit. a)-s)`), preserving `lit. c)` disposal, `lit. f)` realization,
@@ -1138,11 +1138,11 @@ inductive Art23IncomeCategory where
   | wasteManagementFunding                                          -- lit. k)
   | restitutionTitles                                               -- lit. l)
   | echrCompensation                                                -- lit. m)
-  | foreignPeIncome (treatyExemptionMethod : Bool)                  -- lit. n)
+  | foreignPermanentEstablishmentIncome (treatyExemptionMethod : Bool)                  -- lit. n)
   | capitalReductionReturn                                          -- lit. o)
   | developmentBankReversal                                         -- lit. p)
-  | rdCreditDifferenceArt20_sup1                                       -- lit. r)
-  | fiscalComplianceBonification                                    -- lit. s)
+  | rdCreditDifferenceArt20s1                                       -- lit. r)
+  | fiscalComplianceBonus                                    -- lit. s)
 deriving DecidableEq, Repr
 
 /-- Authoritative `Art. 23` non-taxable income test (**D8**, **U9**):
@@ -1158,16 +1158,16 @@ def evalArt23NonTaxable : Art23IncomeCategory → Verdict Bool
   | .shareParticipationArt23i evKind issuer h ev sellerNonDtt =>
       if !(CDate.valid) h.acquired || !(CDate.valid) ev then .blocked (.conflict 2300 0)
       else match issuer with
-        | .foreignWithoutDtt => .value false
+        | .foreignWithoutTreaty => .value false
         | .romanianLegalPerson =>
             if evKind == .saleOrAssignment && sellerNonDtt then .value false
             else evalHoldingTest h ev
-        | .foreignWithDtt => evalHoldingTest h ev
+        | .foreignWithTreaty => evalHoldingTest h ev
   | .liquidationProceeds issuerOk h start =>
       if !(CDate.valid) h.acquired || !(CDate.valid) start then .blocked (.conflict 2300 0)
       else if !issuerOk then .value false
       else evalHoldingTest h start
-  | .foreignPeIncome exMethod => .value exMethod
+  | .foreignPermanentEstablishmentIncome exMethod => .value exMethod
   | _ => .value true
 
 /-- `Art. 24` EU Parent-Subsidiary Directive input (**U10**, **W02**, **X01**):
@@ -1175,7 +1175,7 @@ def evalArt23NonTaxable : Art23IncomeCategory → Verdict Bool
     `oneYearCompletionFy : Option (Core.Date × Core.Date)` so calendar, modified, and multi-year collapsed
     liquidation periods (`Art. 16(6)`) validate the exact `Art. 24(2)` 1-year anniversary against full
     fiscal-period dates (preserving leap-day `.disputed 2301` uncertainty when bounds straddle a boundary). -/
-structure ParentSubsidiaryInput where
+structure ParentSubsidiaryFacts where
   recipientQualifies : Option Bool
   subsidiaryQualifies : Option Bool
   holding : ParticipationHolding
@@ -1192,7 +1192,7 @@ deriving DecidableEq, Repr
 /-- `Art. 24` EU Parent-Subsidiary dividend relief outcome (**U10**):
     - `noArt24Relief true` signals an EU liquidation excluded from `Art. 24(1)` by `Art. 24(3)`,
       which must be routed separately to `Art. 23 lit. j)` rather than declared taxable! -/
-inductive ParentSubOutcome where
+inductive ParentSubStatus where
   | exemptImmediate
   | taxedThenRetroExempt (originalTaxedFy completionFy : Nat) -- Art. 24(2)
   | noArt24Relief (routeToArt23jLiquidation : Bool)
@@ -1206,7 +1206,7 @@ deriving DecidableEq, Repr
       status is missing!) before blocking on missing facts;
     - Distinguishes `Art. 24(3)` liquidation non-applicability (`noArt24Relief true`, routed to
       `Art. 23(j)`) from non-qualifying dividends (`noArt24Relief false`). -/
-def evalArt24ParentSub (inp : ParentSubsidiaryInput) : Verdict ParentSubOutcome :=
+def evalArt24ParentSub (inp : ParentSubsidiaryFacts) : Verdict ParentSubStatus :=
   if !(CDate.valid) inp.holding.acquired || !(CDate.valid) inp.registered ||
       !(CDate.valid) inp.originalTaxedFyFirst || !(CDate.valid) inp.originalTaxedFyLast ||
       inp.originalTaxedFyLast.serial < inp.originalTaxedFyFirst.serial ||
@@ -1229,7 +1229,7 @@ def evalArt24ParentSub (inp : ParentSubsidiaryInput) : Verdict ParentSubOutcome 
     | some false, some false, some true, some true =>
         Core.Verdict.bind (heldOneYear inp.holding.acquired inp.registered) fun held =>
           let origStart := inp.originalTaxedFyFirst.year.toNat
-          let baseV : Verdict ParentSubOutcome :=
+          let baseV : Verdict ParentSubStatus :=
             if held then .value .exemptImmediate
             else match inp.oneYearCompletionFy with
               | none => .value (.noArt24Relief false)
@@ -1274,7 +1274,7 @@ structure ShareholderFacts where
   atMarketPrice : Option Bool
 deriving DecidableEq, Repr
 
-inductive ShareholderDecision where
+inductive ShareholderStatus where
   | ownerBenefitExcluded
   | marketPriceException
   | payrollRules
@@ -1284,7 +1284,7 @@ deriving DecidableEq, Repr
 
 /-- Art. 25(4)(d) and HG 1/2016 Title II point 17(4). The exception removes
     this exclusion only. Article 25(1)-(3) and other exclusions still apply. -/
-def evalArt25Shareholder (f : ShareholderFacts) : ShareholderDecision :=
+def evalArt25Shareholder (f : ShareholderFacts) : ShareholderStatus :=
   match f.role with
   | .unknown => .needsEvidence
   | .remuneration => .payrollRules
@@ -1373,24 +1373,24 @@ def evalFiducie (settlorIsBeneficiary : Bool) : CitFiducieTreatment :=
   if settlorIsBeneficiary then .taxNeutralCarryoverBasis else .transferExpensesNonDeductible
 
 /-- One fiscal year's unrecovered loss vintage. -/
-structure LossVintageGold where
+structure LossVintage where
   year : Nat
   amount : Rat
 deriving DecidableEq, Repr
 
 /-- Vintages sorted oldest first. -/
-def vintagesAscending : List LossVintageGold → Bool
+def vintagesAscending : List LossVintage → Bool
   | a :: b :: rest => decide (a.year ≤ b.year) && vintagesAscending (b :: rest)
   | _ => true
 
 /-- `Art. 31(1),(7)` domestic loss usability predicate (from `2024`: 5 yrs for `2024+`, 7 yrs for `< 2024`). -/
-def art31LossUsable (v : LossVintageGold) (y : Nat) : Bool :=
+def art31LossUsable (v : LossVintage) (y : Nat) : Bool :=
   if 2024 ≤ v.year then decide (v.year < y ∧ y ≤ v.year + 5)
   else decide (2024 ≤ y ∧ v.year < y ∧ y ≤ v.year + 7)
 
 /-- Generic FIFO recovery with caller-supplied usability predicate `usable`. -/
-def recoverFifoWith (usable : LossVintageGold → Bool) :
-    Rat → List LossVintageGold → Rat × List LossVintageGold
+def recoverFifoWith (usable : LossVintage → Bool) :
+    Rat → List LossVintage → Rat × List LossVintage
   | _, [] => (0, [])
   | room, v :: vs =>
       if usable v then
@@ -1427,7 +1427,7 @@ private def Art31Period.coverageYear : Art31Period → Nat
     - For a post-opening collapsed liquidation period, the entire period from `openingFyStartYear + 1`
       through closure counts as ONE fiscal year. -/
 def evalArt31LossRecoveryInPeriod (period : Art31Period) (taxableProfit : Rat)
-    (vs : List LossVintageGold) : Verdict (Rat × List LossVintageGold) :=
+    (vs : List LossVintage) : Verdict (Rat × List LossVintage) :=
   if period.coverageYear < art31FirstCoveredYear then
     .blocked (.beforeCoverage (ymd art31FirstCoveredYear 1 1))
   else if !vintagesAscending vs then .blocked (.conflict 3100 100)
@@ -1442,8 +1442,8 @@ def evalArt31LossRecoveryInPeriod (period : Art31Period) (taxableProfit : Rat)
           .value (recoverFifoWith (fun v => art31LossUsable v (openY + 1)) (7 / 10 * RatUtil.clampNonneg taxableProfit) vs)
 
 /-- `Art. 31(1),(7),(8)` FIFO loss recovery for a regular fiscal year `y`. -/
-def evalArt31LossRecovery (y : Nat) (taxableProfit : Rat) (vs : List LossVintageGold) :
-    Verdict (Rat × List LossVintageGold) :=
+def evalArt31LossRecovery (y : Nat) (taxableProfit : Rat) (vs : List LossVintage) :
+    Verdict (Rat × List LossVintage) :=
   evalArt31LossRecoveryInPeriod (.regularYear y) taxableProfit vs
 
 /-- `Art. 31(2)-(3)` proportional loss transfer in merger/division/spin-off. -/
@@ -1463,27 +1463,27 @@ def evalAssociationAllocation (total : Rat) (shares : List Rat) : Verdict (List 
   else .value (shares.map (· * total))
 
 /-- `Art. 40` foreign PE state characteristics. -/
-structure ForeignPeState where
+structure ForeignPermanentEstablishmentFacts where
   euMember : Bool
   eftaMember : Bool
   hasDtt : Bool
 deriving DecidableEq, Repr
 
 /-- `Art. 40` ring-fencing trigger: outside EU/EFTA OR no DTT with Romania. -/
-def isForeignPeLossRingFenced (s : ForeignPeState) : Bool :=
+def isForeignPeLossRingFenced (s : ForeignPermanentEstablishmentFacts) : Bool :=
   !(s.euMember || s.eftaMember) || !s.hasDtt
 
 /-- `Art. 40` strict 5-year carry-forward usability (`origin < y ∧ y ≤ origin + 5`). -/
-def art40LossUsable (v : LossVintageGold) (y : Nat) : Bool :=
+def art40LossUsable (v : LossVintage) (y : Nat) : Bool :=
   decide (v.year < y ∧ y ≤ v.year + 5)
 
 /-- `Art. 40` foreign PE loss outcome (**B5**):
     - `ringFenced`: in scope of `Art. 40` (outside EU/EFTA or no DTT), offsets ONLY same-PE income;
     - `notRingFencedUseArt31`: EU/EFTA state with DTT is OUTSIDE `Art. 40` ring-fencing; leaves
       the loss vintages completely untouched for routing to `Art. 31`! -/
-inductive Art40Outcome where
-  | ringFenced (offsetSamePe offsetDomesticRo : Rat) (remaining : List LossVintageGold)
-  | notRingFencedUseArt31 (untouchedVintages : List LossVintageGold)
+inductive Art40Status where
+  | ringFenced (offsetSamePe offsetDomesticRo : Rat) (remaining : List LossVintage)
+  | notRingFencedUseArt31 (untouchedVintages : List LossVintage)
 deriving DecidableEq, Repr
 
 /-- Authoritative `Art. 40` ring-fenced foreign PE loss recovery (**D9**, **B5**):
@@ -1494,8 +1494,8 @@ deriving DecidableEq, Repr
     - When ring-fenced, forbids same-year (`origin = y`) and offsets ONLY same-PE same-source income
       (domestic RO offset is always `0`), up to 70% of it: HG nr. 1/2016, Titlul II pct. 40, recovers the loss
       "conform normelor prevăzute pentru aplicarea art. 31", and `Art. 31(1)` recovers "în limita a 70%". -/
-def evalArt40RingFencedRecovery (s : ForeignPeState) (y : Nat) (sameSourcePeIncome : Rat)
-    (vs : List LossVintageGold) : Verdict Art40Outcome :=
+def evalArt40RingFencedRecovery (s : ForeignPermanentEstablishmentFacts) (y : Nat) (sameSourcePeIncome : Rat)
+    (vs : List LossVintage) : Verdict Art40Status :=
   if y < art31FirstCoveredYear then .blocked (.beforeCoverage (ymd art31FirstCoveredYear 1 1))
   else if !vintagesAscending vs then .blocked (.conflict 4000 100)
   else if vs.any (fun v => decide (v.amount < 0)) then .blocked (.conflict 4000 101)
@@ -1508,8 +1508,8 @@ def evalArt40RingFencedRecovery (s : ForeignPeState) (y : Nat) (sameSourcePeInco
 /-- Combined `Art. 40` / `Art. 31` foreign PE loss router (**B5**):
     - Ring-fenced PE (outside EU/EFTA or no DTT) -> `Art. 40` (same-PE only, 5 years, 70% cap);
     - EU/EFTA + DTT PE -> `Art. 31` (70% profit cap, preserving remaining 30%). -/
-def evalForeignPeLoss (s : ForeignPeState) (y : Nat) (taxableProfit : Rat)
-    (vs : List LossVintageGold) : Verdict (Bool × Rat × List LossVintageGold) :=
+def evalForeignPeLoss (s : ForeignPermanentEstablishmentFacts) (y : Nat) (taxableProfit : Rat)
+    (vs : List LossVintage) : Verdict (Bool × Rat × List LossVintage) :=
   if isForeignPeLossRingFenced s then
     Core.Verdict.bind (evalArt40RingFencedRecovery s y taxableProfit vs) fun out =>
       match out with
@@ -1530,7 +1530,7 @@ def evalArt40_sup6_DoubleDed (otherJurisdictionDeducts : Option Bool) (duplicate
       .value (dup - allowed, allowed)
 
 /-- `Art. 40^6(2)-(5)` ATAD2 deduction-without-inclusion & imported mismatch role. -/
-inductive HybridDniRole where
+inductive HybridDeductionWithoutInclusionRole where
   | payer
   | payee (originDeducted : Option Bool)
 deriving DecidableEq, Repr
@@ -1539,7 +1539,7 @@ deriving DecidableEq, Repr
     - Validates `paymentDate`;
     - Rejects `.payee _` with `isImportedMismatch = true` via `.conflict 4006 300` because
       `Art. 40^6(3)` denies a payer's financing payment, never a payee's receipt! -/
-def evalArt40_sup6_Dni (role : HybridDniRole) (amount : Rat) (paymentDate : Core.Date)
+def evalArt40_sup6_Dni (role : HybridDeductionWithoutInclusionRole) (amount : Rat) (paymentDate : Core.Date)
     (excluded4a bankLossAbsorbing isImportedMismatch otherStateAdjusted : Bool) :
     Verdict (Rat × Rat) :=
   if paymentDate.serial < profitTaxCoveredFrom then .blocked (.beforeCoverage profitTaxCoveredFrom)
@@ -1662,7 +1662,7 @@ deriving DecidableEq, Repr
 /-- `Art. 16(6)` & `Art. 41(16)` liquidation stage (**U18**):
     - `openingYear`: normal CIT declaration/payment system STILL applies during the FY liquidation opened;
     - `postOpeningCollapsedPeriod`: ONLY the period from 1st day of FY following opening through closure
-      collapses into ONE single return (`liquidationSingleReturn`). -/
+      collapses into ONE single return (`liquidationD212`). -/
 inductive LiquidationStage where
   | none
   | openingYear
@@ -1675,7 +1675,7 @@ inductive Art41PaymentSystem where
   | annualWithAnticipated
   | annualWithAccountingProfitQ1ToQ3 -- Art. 41(7) banks & (10) year-2 lock-in after loss
   | annualOnlyNoQuarterly            -- Art. 41(5)(a),(b)
-  | liquidationSingleReturn          -- Art. 41(16) (post-opening collapsed period only)
+  | liquidationD212          -- Art. 41(16) (post-opening collapsed period only)
   | dissolutionNoLiqFinal            -- Art. 41(17)
 deriving DecidableEq, Repr
 
@@ -1684,12 +1684,12 @@ deriving DecidableEq, Repr
       year-1 loss) regardless of `optedAnnual`;
     - Requires explicit `priorExemptionEndedThisYear = some true` for `Art. 41(11)`;
     - Checks banks' current/previous-year incorporation independently of `createdByReorganization`;
-    - Selects `liquidationSingleReturn` ONLY in `.postOpeningCollapsedPeriod`, NOT in `.openingYear`! -/
+    - Selects `liquidationD212` ONLY in `.postOpeningCollapsedPeriod`, NOT in `.openingYear`! -/
 def evalCitSystem (cls : Art41PayerClass) (optedAnnual secondMandatoryYear : Bool)
     (liqStage : LiquidationStage) (isDissolutionNoLiq : Bool) (p : PriorYearFacts) :
     Verdict Art41PaymentSystem :=
   if liqStage != .none && isDissolutionNoLiq then .blocked (.conflict 4100 1600)
-  else if liqStage == .postOpeningCollapsedPeriod then .value .liquidationSingleReturn
+  else if liqStage == .postOpeningCollapsedPeriod then .value .liquidationD212
   else if isDissolutionNoLiq then .value .dissolutionNoLiqFinal
   else match cls with
     | .creditInstitution =>
@@ -1723,7 +1723,7 @@ def citSystemChangeNoticeDue (fyFirst : Core.Date) (modifiedFY : Bool) : Day :=
   if modifiedFY then fyFirst.serial + 30 else ymd fyFirst.year 1 31
 
 /-- Input for `Art. 41(7),(8),(9),(10),(10^1),(11),(15)(b)` quarterly anticipated payment (**D11**, **B4**). -/
-structure PrepaymentInput where
+structure PrepaymentFacts where
   fyStartYear : Nat
   quarter : Nat                            -- 1..4
   system : Art41PaymentSystem
@@ -1745,12 +1745,12 @@ deriving DecidableEq, Repr
       and Q4 branches!
     - Gates `Art. 41(10^1)` Q1 accounting-profit rule strictly to `2026 ≤ fyStartYear` per
       `OUG 8/2026 Art. 10(2)` (or `appliesOug153_2020 && 2022 ≤ fyStartYear ≤ 2026` per `Art. 45(8)`). -/
-def evalPrepayment (inp : PrepaymentInput) : Verdict Rat :=
+def evalPrepayment (inp : PrepaymentFacts) : Verdict Rat :=
   let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
   if ymd inp.fyStartYear 1 1 < coveredFrom then .blocked (.beforeCoverage coveredFrom)
   else if inp.quarter == 0 || 4 < inp.quarter then .blocked (.conflict 4100 800)
   else match inp.system with
-    | .annualOnlyNoQuarterly | .liquidationSingleReturn | .dissolutionNoLiqFinal => .value 0
+    | .annualOnlyNoQuarterly | .liquidationD212 | .dissolutionNoLiqFinal => .value 0
     | .quarterlyActual => .blocked (.outOfScope 4101)
     | .annualWithAccountingProfitQ1ToQ3 =>
         if inp.isFirstModFyStubQuarter then
@@ -1803,7 +1803,7 @@ def firstModFyStubDue (modFyStart : Core.Date) : Verdict Core.Date :=
 def quarterPaymentDue (fyFirst : Core.Date) (q : Nat) (system : Art41PaymentSystem) : Option Core.Date :=
   if !(CDate.valid) fyFirst || q == 0 || 4 < q then none
   else match system with
-    | .annualOnlyNoQuarterly | .liquidationSingleReturn | .dissolutionNoLiqFinal => none
+    | .annualOnlyNoQuarterly | .liquidationD212 | .dissolutionNoLiqFinal => none
     | .quarterlyActual | .annualWithAccountingProfitQ1ToQ3 =>
         if q == 4 then none else some (CDate.dayOfMonthAfter fyFirst.year fyFirst.month (3 * q) 25)
     | .annualWithAnticipated =>
@@ -1819,16 +1819,16 @@ def exitTaxQuarterDue (fyFirst : Core.Date) (q : Nat) : Verdict Core.Date :=
 /-- `Art. 16(5^1)(a),(5^2)` & `Art. 41(16),(17)` & `Art. 42` year-ending mode (**U5**). -/
 inductive CitYearEnding where
   | continuing
-  | revertToCalendarArt16_5_sup1_a           -- Art. 16(5^1)(a): last modified FY ending 31 Dec -> 25 March next yr
-  | preMicroFromModifiedFyArt16_5_sup2      -- Art. 16(5^2): modified FY start..31 Dec before micro -> 25 March next yr
+  | revertToCalendarArt16_5s1_a           -- Art. 16(5^1)(a): last modified FY ending 31 Dec -> 25 March next yr
+  | preMicroFromModifiedFiscalYearArt16_5s2      -- Art. 16(5^2): modified FY start..31 Dec before micro -> 25 March next yr
   | liquidation (fsFiled : Core.Date)        -- Art. 41(16)
   | dissolutionNoLiquidation (periodEnd : Core.Date) -- Art. 41(17)
 deriving DecidableEq, Repr
 
 /-- `Art. 42` annual D101 return outcome (**D12**). -/
-inductive D101Outcome where
+inductive D101Status where
   | dueOnDate (d : Core.Date)
-  | excludedExitTaxArt40_sup3                     -- Art. 42(5) & Art. 41(17^1) (see exitTaxQuarterDue)
+  | excludedExitTaxArt40s3                     -- Art. 42(5) & Art. 41(17^1) (see exitTaxQuarterDue)
 deriving DecidableEq, Repr
 
 /-- Authoritative `Art. 16(5^1)(a),(5^2)`, `Art. 42(1),(2),(5)` & `Art. 45(21^4)` annual D101 deadline (**D12**, **U5**, **U8**):
@@ -1838,15 +1838,15 @@ deriving DecidableEq, Repr
     - Continuing `2026+` (or `2021..2025` OUG 153/2020): 25th of 6th month after FY close (`25 June` calendar);
     - Continuing pre-2026 non-OUG-153: 25th of 3rd month after FY close (`25 March` calendar). -/
 private def d101Deadline (fyFirst fyLast : Core.Date) (appliesOug153 isExitTaxOnly : Bool)
-    (ending : CitYearEnding) : Verdict D101Outcome :=
+    (ending : CitYearEnding) : Verdict D101Status :=
   if !(CDate.valid) fyFirst || !(CDate.valid) fyLast || fyLast.serial < fyFirst.serial then
     .blocked (.conflict 4200 100)
-  else if isExitTaxOnly then .value .excludedExitTaxArt40_sup3
+  else if isExitTaxOnly then .value .excludedExitTaxArt40s3
   else match ending with
-    | .revertToCalendarArt16_5_sup1_a =>
+    | .revertToCalendarArt16_5s1_a =>
         if fyLast.month != 12 || fyLast.day != 31 then .blocked (.conflict 1600 501)
         else .value (.dueOnDate (revertToCalendarReturnDue fyLast.year.toNat))
-    | .preMicroFromModifiedFyArt16_5_sup2 =>
+    | .preMicroFromModifiedFiscalYearArt16_5s2 =>
         if fyLast.month != 12 || fyLast.day != 31 then .blocked (.conflict 1600 502)
         else .value (.dueOnDate (preMicroReturnDueDate fyLast.year.toNat))
     | .liquidation filed =>
@@ -1869,7 +1869,7 @@ private def d101Deadline (fyFirst fyLast : Core.Date) (appliesOug153 isExitTaxOn
     the sixth month after the year ends (`Art. 42`, `Art. 45(21^4)`). Covered dates roll under `CPF Art. 75` /
     `CPC Art. 181(2)` (weekend/holiday forward roll) and `CPF Art. 155(2)` (25 December pullback to 21 December). -/
 def evalD101Deadline (fyFirst fyLast : Core.Date) (appliesOug153 isExitTaxOnly : Bool)
-    (ending : CitYearEnding) : Verdict D101Outcome :=
+    (ending : CitYearEnding) : Verdict D101Status :=
   let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
   let adjust := fun (nominal : Core.Date) =>
     Core.Verdict.bind (Procedure.CpfBridge.centralBudgetEffectiveDeadline nominal.serial) fun day =>
@@ -1913,7 +1913,7 @@ deriving DecidableEq, Repr
     - Uses explicit `interimReportingFyStartYear : Option Nat` for interim distributions (`OUG 156/2024 LXV(5)`,
       `Legea 141/2025 VII(2)`);
     - Preserves separate `atClose` vs `atPayment` party/holding snapshots for `Art. 43(3)-(4)`. -/
-structure DividendInput where
+structure DividendFacts where
   gross : Rat
   approved : Core.Date
   approvalFyFirstDay : Core.Date
@@ -1937,7 +1937,7 @@ deriving DecidableEq, Repr
       `tax`, `closeDeadline`) from the separate later `Art. 43(4)` / CPF `Arts. 168, 170` payment-time
       relief status (never hiding a known Jan 25 obligation behind a missing payment snapshot and never
       asserting unconditional refundability without proof of prior tax payment/overpayment!). -/
-inductive DividendOutcome where
+inductive DividendStatus where
   | exemptAtPayment                    -- Art. 43(4) satisfied at payment (and at close if paid after close)
   | noJan25TaxDeferredToPayment        -- D13: Art. 43(3) sentence 2 -> 0 tax due on 25 Jan; test at payment!
   | taxDue (ratePct : Nat) (tax : Rat) (deadline : Core.Date)
@@ -1977,7 +1977,7 @@ def dividendWhtExemptAt (snap : DividendSnapshot) (ref : Core.Date) : Verdict Bo
       using `atClose`: non-exempt close locks in the 25th-of-first-month-after-close obligation (NOT moved
       to payment+1m and NOT erased by later compliance, surfacing `taxDueAtCloseWithPaymentRelief`
       when `atPayment` later satisfies `Art. 43(4)`!). -/
-private def nominalDividendWht (inp : DividendInput) : Verdict DividendOutcome :=
+private def nominalDividendWht (inp : DividendFacts) : Verdict DividendStatus :=
   if inp.gross < 0 || !(CDate.valid) inp.approved || !(CDate.valid) inp.approvalFyFirstDay ||
       !(CDate.valid) inp.approvalFyLastDay || inp.approved.serial < inp.approvalFyFirstDay.serial ||
       inp.approvalFyLastDay.serial < inp.approved.serial then
@@ -2041,7 +2041,7 @@ private def nominalDividendWht (inp : DividendInput) : Verdict DividendOutcome :
     paid dividends and dividends remaining unpaid at the fiscal year end. A payment day (or, unpaid, the last
     day of the approval fiscal year) before the first stored rate of `companyDividendTaxRate` is before coverage,
     whatever the other facts say; a later payment from a fiscal year that began earlier is covered. -/
-def evalDividendWht (inp : DividendInput) : Verdict DividendOutcome :=
+def evalDividendWht (inp : DividendFacts) : Verdict DividendStatus :=
   let coveredFrom := Parameters.Companies.companyDividendTaxRate.earliest.first
   let adjust := fun (nominal : Core.Date) =>
     Core.Verdict.bind (Procedure.CpfBridge.centralBudgetEffectiveDeadline nominal.serial) fun day =>
@@ -2153,7 +2153,7 @@ inductive MicroNoticeTrigger where
 deriving DecidableEq, Repr
 
 /-- `Art. 55(1)-(5)` & `OUG 8/2026 Art. 10(4)` notification outcome (**U16**). -/
-inductive MicroNoticeOutcome where
+inductive MicroNoticeStatus where
   | fixedDate (d : Core.Date)
   | perFiscalProcedureCodeArt55_1
   | renotificationRequiredOug8Art10_4 (refileBy : Core.Date)
@@ -2163,10 +2163,10 @@ deriving DecidableEq, Repr
 /-- Authoritative `Art. 55(1)-(5)` & `OUG 8/2026 Art. 10(4)` microenterprise notice deadline (**U8**, **U16**):
     distinguishes `Art. 55(4)` (`2023-03-31`) from `(3)/(5)` (`y+1-03-31`), `(1)` CPF, and `OUG 8/2026 Art. 10(4)`
     re-notification for notices filed between `2026-01-01` and `2026-02-25`! -/
-def evalMicroNoticeDue (a : MicroNoticeTrigger) : Verdict MicroNoticeOutcome :=
+def evalMicroNoticeDue (a : MicroNoticeTrigger) : Verdict MicroNoticeStatus :=
   let coveredFrom := Parameters.Companies.microenterpriseRevenueCeiling.earliest.first
   -- A notice due before the first stored microenterprise text is before coverage.
-  let dueOn (d : Core.Date) : Verdict MicroNoticeOutcome :=
+  let dueOn (d : Core.Date) : Verdict MicroNoticeStatus :=
     if d.serial < coveredFrom then .blocked (.beforeCoverage coveredFrom) else .value (.fixedDate d)
   match a with
   | .newlyIncorporatedOrArt52MidYearExit => .value .perFiscalProcedureCodeArt55_1
@@ -2320,7 +2320,7 @@ deriving DecidableEq, Repr
     - Separates gross CIT/micro obligations (used for decrease and `> 3%` upward-increase tests)
       from eligible bonification bases (`gross - redirected`, used for recomputing the 3% bonus);
     - Distinguishes `.rectifyingReturn` vs `.taxAuditAssessment`. -/
-structure BonusRevisionInput where
+structure BonusRevisionFacts where
   fyStartYear : Nat
   instrument : BonusRevisionInstrument
   initialGrossObligation : Rat
@@ -2348,7 +2348,7 @@ deriving DecidableEq, Repr
       to `0`) and `pct. 8^1(b)` (conditional cancellation on upward increase); rectifying return cancels
       on `0`, modifies on decrease, and follows `OMF 540/2025 Annex 1 Art. 2 pct. 8(b)` on upward increase
       (keeps granted if `conditionsStillMet2024 = some true`, cancels if `some false`, blocks `5402025` if `none`, **V04**). -/
-def evalBonusPostDecision (inp : BonusRevisionInput) : Verdict BonusRevisionAction :=
+def evalBonusPostDecision (inp : BonusRevisionFacts) : Verdict BonusRevisionAction :=
   if inp.initialGrossObligation ≤ 0 || inp.revisedGrossObligation < 0 ||
       inp.initialEligibleBase < 0 || inp.revisedEligibleBase < 0 ||
       inp.initialGrossObligation < inp.initialEligibleBase ||
@@ -2400,7 +2400,7 @@ def evalBonusPostDecision (inp : BonusRevisionInput) : Verdict BonusRevisionActi
 -/
 
 /-- Universal `Art. 8(7)` irrelevance theorem: corporate control alone never alters `evalPeStatus`. -/
-theorem gold_art8s7_control_irrelevant (inp : PeInput) (b : Bool) :
+theorem gold_art8s7_control_irrelevant (inp : PermanentEstablishmentFacts) (b : Bool) :
     evalPeStatus { inp with controlRelationWithResident := b } = evalPeStatus inp := rfl
 
 /-- Universal `Art. 8(4)` override theorem (**D1**): a construction site covered by `Art. 8(4)`
@@ -2410,10 +2410,10 @@ theorem gold_D1_art8s4_construction_excluded (main : DateSpan) (linked : List Da
 
 /-- Universal `Legea 213/2026` temporal gate theorem (**D3**, **U7**, **U8**): for any valid covered date `d`,
     a dependent agent playing the principal role without formal signing authority creates NO PE
-    before `2027-01-01` and ALWAYS creates `dependentAgentPrincipalRolePe2027` from `2027-01-01` onward. -/
+    before `2027-01-01` and ALWAYS creates `dependentAgentPrincipalRolePermanentEstablishment2027` from `2027-01-01` onward. -/
 theorem gold_D3_legea213_temporal_gate (d : Core.Date) (hd : CDate.valid d = true)
     (hcov : profitTaxCoveredFrom ≤ d.serial) (sc : AgentContractScope) (hsc : sc ≠ .none) :
-    let ag : PeAgentFacts :=
+    let ag : PermanentEstablishmentAgentFacts :=
       { actsInRomaniaForNonresident := true
         hasIndependentStatus := some false
         inOrdinaryCourseOfBusiness := none
@@ -2425,8 +2425,8 @@ theorem gold_D3_legea213_temporal_gate (d : Core.Date) (hd : CDate.valid d = tru
         contractScope := sc
         limitedToArt8_4 := false
         stockDeliveriesInRomania := false }
-    (d.serial < legea213EffDate.serial → evalAgentPE d ag = .value .noPe) ∧
-    (legea213EffDate.serial ≤ d.serial → evalAgentPE d ag = .value .dependentAgentPrincipalRolePe2027) := by
+    (d.serial < legea213EffDate.serial → evalAgentPE d ag = .value .noPermanentEstablishment) ∧
+    (legea213EffDate.serial ≤ d.serial → evalAgentPE d ag = .value .dependentAgentPrincipalRolePermanentEstablishment2027) := by
   dsimp only
   constructor
   · intro hlt
@@ -2449,7 +2449,7 @@ theorem gold_D3_legea213_temporal_gate (d : Core.Date) (hd : CDate.valid d = tru
     - `Art. 18` 5% floor applies strictly to `taxableSpecialActivityIncome` (`citSpecial`), never over-flooring ordinary revenue;
     - `citDue = citOrdinary + citSpecial`;
     - Zero taxable other income always yields zero CIT due (`U21`). -/
-theorem gold_D5_art15s3_conservation_and_floor (inp : NonprofitInput) (r : NonprofitResult)
+theorem gold_D5_art15s3_conservation_and_floor (inp : NonprofitFacts) (r : NonprofitResult)
     (h : evalNonprofitArt15 inp = .value r) :
     r.exemptOtherIncome + r.taxableOtherIncome = inp.otherIncome ∧
     r.taxableOrdinaryIncome + r.taxableSpecialActivityIncome = r.taxableOtherIncome ∧
@@ -2608,16 +2608,16 @@ theorem gold_art20s1_rd_credit_conservation (fy : Nat) (choice : RdChoice) (p : 
                   constructor
                   · grind
                   · unfold RatUtil.minRat; split <;> grind
-              | taxCredit10PctArt20_sup1 =>
+              | taxCredit10PctArt20s1 =>
                   simp only [Verdict.value.injEq] at hr; subst hr
                   dsimp only
                   constructor
                   · grind
                   · unfold RatUtil.minRat; split <;> grind
-              | bothArt20AndArt20_sup1 => simp at hr
+              | bothArt20AndArt20s1 => simp at hr
 
 /-- Universal `recoverFifoWith` boundedness theorem: recovered loss is always in `[0, room]`. -/
-theorem gold_recoverFifoWith_bounded (usable : LossVintageGold → Bool) (vs : List LossVintageGold) :
+theorem gold_recoverFifoWith_bounded (usable : LossVintage → Bool) (vs : List LossVintage) :
     ∀ room : Rat, 0 ≤ room →
       0 ≤ (recoverFifoWith usable room vs).1 ∧ (recoverFifoWith usable room vs).1 ≤ room := by
   induction vs with
@@ -2635,8 +2635,8 @@ theorem gold_recoverFifoWith_bounded (usable : LossVintageGold → Bool) (vs : L
 
 /-- Universal `Art. 31(1),(6),(7),(8)` 70% cap theorem: recovered losses never exceed `70%` of taxable profit
     in either a regular fiscal year or a collapsed liquidation period (**U18**). -/
-theorem gold_art31_within_70pct (period : Art31Period) (prof : Rat) (vs : List LossVintageGold)
-    (r : Rat × List LossVintageGold) (h : evalArt31LossRecoveryInPeriod period prof vs = .value r) :
+theorem gold_art31_within_70pct (period : Art31Period) (prof : Rat) (vs : List LossVintage)
+    (r : Rat × List LossVintage) (h : evalArt31LossRecoveryInPeriod period prof vs = .value r) :
     0 ≤ r.1 ∧ r.1 ≤ 7 / 10 * RatUtil.clampNonneg prof := by
   unfold evalArt31LossRecoveryInPeriod at h
   split at h
@@ -2665,8 +2665,8 @@ theorem gold_art31_within_70pct (period : Art31Period) (prof : Rat) (vs : List L
       and `samePe ∈ [0, pos(inc)]`;
     - Out-of-scope EU/EFTA+DTT states leave loss vintages strictly untouched (`.notRingFencedUseArt31 vs`);
     - Same-year losses (`v.year = y`) are universally excluded (`art40LossUsable ⟨y, amt⟩ y = false`). -/
-theorem gold_D9_art40_ring_fenced_invariants (s : ForeignPeState) (y : Nat) (inc : Rat)
-    (vs : List LossVintageGold) :
+theorem gold_D9_art40_ring_fenced_invariants (s : ForeignPermanentEstablishmentFacts) (y : Nat) (inc : Rat)
+    (vs : List LossVintage) :
     (∀ samePe domRo rem,
       evalArt40RingFencedRecovery s y inc vs = .value (.ringFenced samePe domRo rem) →
       isForeignPeLossRingFenced s = true ∧ domRo = 0 ∧ 0 ≤ samePe ∧ samePe ≤ 7 / 10 * RatUtil.clampNonneg inc) ∧
@@ -2688,7 +2688,7 @@ theorem gold_D9_art40_ring_fenced_invariants (s : ForeignPeState) (y : Nat) (inc
           · rename_i hrf
             have hrfTrue : isForeignPeLossRingFenced s = true := by
               cases hfv : isForeignPeLossRingFenced s <;> simp [hfv] at hrf ⊢
-            simp only [Verdict.value.injEq, Art40Outcome.ringFenced.injEq] at h
+            simp only [Verdict.value.injEq, Art40Status.ringFenced.injEq] at h
             rcases h with ⟨hsame, hdom, _⟩
             subst hsame; subst hdom
             have hi : 0 ≤ RatUtil.clampNonneg inc := by unfold RatUtil.clampNonneg; split <;> grind
@@ -2755,7 +2755,7 @@ theorem gold_D15_bonus_disqualifier_short_circuits (p : BonusPayerProfile) (c1 c
 
 /-- Universal `OUG 8/2026 Art. 7(6)(a)` & `OMF 5/2026 pct. 8^1(a)` downward revision conservation theorem (**B6**, **U1**):
     whenever downward modification fires, `newBonus + clawback = grantedBonus` and `0 ≤ clawback`! -/
-theorem gold_bonus_downward_revision_conservation (inp : BonusRevisionInput) (newB claw : Rat)
+theorem gold_bonus_downward_revision_conservation (inp : BonusRevisionFacts) (newB claw : Rat)
     (h : evalBonusPostDecision inp = .value (.modifyDownward newB claw)) :
     newB + claw = inp.grantedBonus ∧ 0 ≤ claw := by
   unfold evalBonusPostDecision at h
@@ -2823,11 +2823,11 @@ theorem gold_adjudications_D1_to_D6 :
     evalConstructionPE ⟨⟨⟨2026, 1, 1⟩, ⟨2026, 6, 20⟩⟩, [⟨⟨2026, 7, 1⟩, ⟨2026, 7, 20⟩⟩], false⟩ = .value true ∧
     evalConstructionPE ⟨⟨⟨2026, 8, 31⟩, ⟨2027, 6, 1⟩⟩, [], false⟩ = .value true ∧
     evalConstructionPE ⟨⟨⟨2026, 8, 31⟩, ⟨2027, 2, 28⟩⟩, [], false⟩ = .blocked (.disputed 80301) ∧
-    -- D3: Pre-2027 requires inNameOfNonResident; post-2027 contractScope = .none is .noPe
-    evalAgentPE ⟨2026, 6, 1⟩ ⟨true, some false, none, none, none, true, false, false, .provisionOfServices, false, false⟩ = .value .noPe ∧
-    evalAgentPE ⟨2027, 6, 1⟩ ⟨true, some false, none, none, none, true, false, false, .none, false, false⟩ = .value .noPe ∧
+    -- D3: Pre-2027 requires inNameOfNonResident; post-2027 contractScope = .none is .noPermanentEstablishment
+    evalAgentPE ⟨2026, 6, 1⟩ ⟨true, some false, none, none, none, true, false, false, .provisionOfServices, false, false⟩ = .value .noPermanentEstablishment ∧
+    evalAgentPE ⟨2027, 6, 1⟩ ⟨true, some false, none, none, none, true, false, false, .none, false, false⟩ = .value .noPermanentEstablishment ∧
     evalAgentPE ⟨2027, 1, 1⟩ ⟨true, some false, none, none, none, false, false, true, .provisionOfServices, false, false⟩ =
-      .value .dependentAgentPrincipalRolePe2027 ∧
+      .value .dependentAgentPrincipalRolePermanentEstablishment2027 ∧
     -- D4: Art. 12 lit. k) international transport excluded (false); notListed disputed
     evalRomanianSource (.servicesInRo true) = .value false ∧
     evalRomanianSource .notListed = .blocked (.disputed 1201) ∧
@@ -2846,7 +2846,7 @@ theorem gold_adjudications_D7_to_D12 :
         (.annualImca 100 0 0 0) with
      | .value r => r.extraDeduction == 0
      | _ => false) = true ∧
-    (match evalRdProject 2026 .taxCredit10PctArt20_sup1
+    (match evalRdProject 2026 .taxCredit10PctArt20s1
         ⟨.experimentalDevelopment, some true, some true, some true, some true, false, 500⟩
         (.annualImca 100 20 50 0) with
      | .value r => r.grossCredit == 50 && r.creditUsed == 30 && r.creditExcessRefundable == 20
@@ -2873,7 +2873,7 @@ theorem gold_adjudications_D7_to_D12 :
     evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2027, 6, 25⟩) ∧
     evalD101Deadline ⟨2027, 1, 1⟩ ⟨2027, 12, 31⟩ false false .continuing = .value (.dueOnDate ⟨2028, 6, 26⟩) ∧
     evalD101Deadline ⟨2026, 7, 1⟩ ⟨2027, 6, 30⟩ false false .continuing = .value (.dueOnDate ⟨2027, 12, 21⟩) ∧
-    evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false true .continuing = .value .excludedExitTaxArt40_sup3 ∧
+    evalD101Deadline ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ false true .continuing = .value .excludedExitTaxArt40s3 ∧
     -- Coverage comes first: an exit tax of 2023, an impossible year of 2023 and a dissolution ended in 2024.
     evalD101Deadline ⟨2023, 1, 1⟩ ⟨2023, 12, 31⟩ false true .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalD101Deadline ⟨2023, 6, 1⟩ ⟨2023, 3, 31⟩ false false .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2977,13 +2977,13 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     evalBonusPostDecision ⟨2024, .rectifyingReturn, 100000, 101000, 100000, 101000, 3000, none⟩ =
       .blocked (.missing [.transitionalAct 5402025]) ∧
     -- U2: R&D 10% credit FY>=2026 gate, purpose/relevance check, multi-project + group roll-up spending 120 once
-    evalRdAnnualPortfolio 2025 .taxCredit10PctArt20_sup1 [rdProj] [] (.annualCit 120 0 0 0 0 0) =
+    evalRdAnnualPortfolio 2025 .taxCredit10PctArt20s1 [rdProj] [] (.annualCit 120 0 0 0 0 0) =
       .blocked (.outOfScope 2001) ∧
-    evalRdAnnualPortfolio 2026 .taxCredit10PctArt20_sup1 [rdProj, rdProj] [] (.annualCit 120 0 0 0 0 0) =
+    evalRdAnnualPortfolio 2026 .taxCredit10PctArt20s1 [rdProj, rdProj] [] (.annualCit 120 0 0 0 0 0) =
       .value ⟨0, true, 200, 120, 80, 4, false⟩ ∧
-    evalRdAnnualPortfolio 2026 .taxCredit10PctArt20_sup1 [rdProj] [100] (.annualCit 120 0 0 0 0 0) =
+    evalRdAnnualPortfolio 2026 .taxCredit10PctArt20s1 [rdProj] [100] (.annualCit 120 0 0 0 0 0) =
       .value ⟨0, true, 200, 120, 80, 4, false⟩ ∧
-    evalRdProject 2026 .taxCredit10PctArt20_sup1 { rdProj with relevantToActivity := some false } (.annualCit 120 0 0 0 0 0) =
+    evalRdProject 2026 .taxCredit10PctArt20s1 { rdProj with relevantToActivity := some false } (.annualCit 120 0 0 0 0 0) =
       .value ⟨0, false, 0, 0, 0, 0, false⟩ ∧
     -- U3: Art. 22^1 checks BOTH ends of 10-year window (2028 start does NOT exempt 2026!)
     evalArt22_sup1_Innovation ⟨2028, 1, 1⟩ ⟨2026, 1, 1⟩ ⟨2026, 12, 31⟩ (some true) (some true) = .value false ∧
@@ -2999,9 +2999,9 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     evalCitSystem .creditInstitution false false .none false ⟨true, false, true, false, false, none, false, false⟩ =
       .value .annualWithAccountingProfitQ1ToQ3 ∧
     -- U5: Art. 16(5^1)(a) reversion & Art. 16(5^2) pre-micro routed explicitly to 25 March inside evalD101Deadline
-    evalD101Deadline ⟨2026, 4, 1⟩ ⟨2026, 12, 31⟩ false false .preMicroFromModifiedFyArt16_5_sup2 =
+    evalD101Deadline ⟨2026, 4, 1⟩ ⟨2026, 12, 31⟩ false false .preMicroFromModifiedFiscalYearArt16_5s2 =
       .value (.dueOnDate ⟨2027, 3, 25⟩) ∧
-    evalD101Deadline ⟨2026, 4, 1⟩ ⟨2026, 12, 31⟩ false false .revertToCalendarArt16_5_sup1_a =
+    evalD101Deadline ⟨2026, 4, 1⟩ ⟨2026, 12, 31⟩ false false .revertToCalendarArt16_5s1_a =
       .value (.dueOnDate ⟨2027, 3, 25⟩) ∧
     -- U6: POEM conflicts on DTT=RO vs ANAF=foreign; requires affirmative ANAF=RO + date for 30-day clock
     evalPoem ⟨some true, some true, some false, some ⟨2026, 1, 1⟩, false, 1⟩ =
@@ -3017,9 +3017,9 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     evalAgentIndependent ⟨true, some true, some false, some false, some false, true, false, false, .inNameOfNonResident, false, false⟩ =
       .value false ∧
     evalAgentPE ⟨2027, 1, 1⟩ ⟨true, some false, none, none, none, false, true, false, .inNameOfNonResident, false, false⟩ =
-      .value .dependentAgentAuthorityPe ∧
+      .value .dependentAgentAuthorityPermanentEstablishment ∧
     evalAgentPE ⟨2026, 12, 31⟩ ⟨true, some false, none, none, none, false, true, false, .inNameOfNonResident, false, false⟩ =
-      .value .noPe ∧
+      .value .noPermanentEstablishment ∧
     -- U8: Reject invalid month 13 before 2027 gate; bound leap-day / month-end ambiguity to 1-day seam
     evalAgentPE ⟨2026, 13, 1⟩ ⟨true, some false, none, none, none, false, false, true, .provisionOfServices, false, false⟩ =
       .blocked (.conflict 800 500) ∧
@@ -3029,7 +3029,7 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     -- U9: Art. 23(i) non-DTT seller exclusion applies ONLY to sale/assignment of Romanian participations
     evalArt23NonTaxable (.shareParticipationArt23i .saleOrAssignment .romanianLegalPerson h10 ⟨2026, 1, 1⟩ true) =
       .value false ∧
-    evalArt23NonTaxable (.shareParticipationArt23i .saleOrAssignment .foreignWithDtt h10 ⟨2026, 1, 1⟩ true) =
+    evalArt23NonTaxable (.shareParticipationArt23i .saleOrAssignment .foreignWithTreaty h10 ⟨2026, 1, 1⟩ true) =
       .value true ∧
     evalArt23NonTaxable (.shareParticipationArt23i .valuationOrRevaluation .romanianLegalPerson h10 ⟨2026, 1, 1⟩ true) =
       .value true ∧
@@ -3091,15 +3091,15 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
     evalCitSystem .ordinary true false .openingYear false ⟨false, false, false, false, false, none, false, false⟩ =
       .value .annualWithAnticipated ∧
     evalCitSystem .ordinary true false .postOpeningCollapsedPeriod false ⟨false, false, false, false, false, none, false, false⟩ =
-      .value .liquidationSingleReturn ∧
+      .value .liquidationD212 ∧
     evalArt31LossRecoveryInPeriod (.liquidationCollapsed 2026 2031) 100 [⟨2024, 100⟩] =
       .value (70, [⟨2024, 30⟩]) ∧
     -- U19: Art. 41(17^1) exit-tax Q4 schedule yields 25 January 2027
     exitTaxQuarterDue ⟨2026, 1, 1⟩ 4 = .value ⟨2027, 1, 25⟩ ∧
     -- U20: Future 2027 site is NO PE in 2026; independently conclusive site is NOT masked by unresolved fixed-place combo
-    evalPeStatus ⟨⟨2026, 1, 1⟩, false, .noFixedPlace, some futureSite, none, false⟩ = .value .noPe ∧
+    evalPeStatus ⟨⟨2026, 1, 1⟩, false, .noFixedPlace, some futureSite, none, false⟩ = .value .noPermanentEstablishment ∧
     evalPeStatus ⟨⟨2027, 8, 2⟩, false, .combination [.purchasingOrInformation, .preparatoryOrAuxiliary] none,
-        some futureSite, none, false⟩ = .value .constructionSitePe ∧
+        some futureSite, none, false⟩ = .value .constructionSitePermanentEstablishment ∧
     evalPeExists ⟨⟨2027, 8, 2⟩, false, .combination [.purchasingOrInformation, .preparatoryOrAuxiliary] none,
         some futureSite, none, false⟩ = .value true ∧
     -- U21: Zero taxable other income returns 0 tax immediately on none, and rejects inconsistent positive profit!
@@ -3113,15 +3113,15 @@ theorem gold_audit_astra63_B1_to_B6_and_U1_to_U21_closed :
 /-- Kernel-checked closure theorem proving ALL 3 blockers (`V01`–`V03`) and ALL 8 bugs (`V04`–`V11`)
     from `recheck_lane_l_astra63_v2.md` plus positive/negative controls! -/
 theorem gold_recheck_astra63_V01_to_V11_closed :
-    let stubLoss : PrepaymentInput :=
+    let stubLoss : PrepaymentFacts :=
       ⟨2026, 1, .annualWithAccountingProfitQ1ToQ3, false, false, some 0, 0, 0, none, some 1000, true, 1⟩
     let newCo : PriorYearFacts := ⟨true, false, false, false, false, none, false, false⟩
     let block10 : DividendSnapshot := ⟨⟨true, true⟩, ⟨true, true⟩, ⟨10, ⟨2026, 2, 1⟩⟩, false⟩
-    let latePay : DividendInput :=
+    let latePay : DividendFacts :=
       ⟨1000, ⟨2026, 9, 1⟩, ⟨2026, 1, 1⟩, ⟨2026, 12, 31⟩, none, some ⟨2027, 3, 10⟩, some block10, none⟩
-    let euBadAcq : ParentSubsidiaryInput :=
+    let euBadAcq : ParentSubsidiaryFacts :=
       ⟨some true, some true, ⟨10, ⟨2027, 1, 1⟩⟩, ⟨2026, 1, 1⟩, ⟨2026, 1, 1⟩, ⟨2026, 12, 31⟩, some (⟨2026, 1, 1⟩, ⟨2026, 12, 31⟩), some false, some false, false, 9⟩
-    let intermediary : PeAgentFacts :=
+    let intermediary : PermanentEstablishmentAgentFacts :=
       ⟨true, some true, none, some true, some true, true, false, false, .inNameOfNonResident, false, false⟩
     let rdProj : RdProjectFacts := ⟨.applied, some true, some true, some true, some true, true, 1000⟩
     -- V01: OMF 987/2026 Annex 1 assessment-covered omitted returns grant 300; uncovered give 0; none blocks; paid/arrears false short-circuits
@@ -3205,7 +3205,7 @@ theorem gold_recheck_astra63_V01_to_V11_closed :
     quarterPaymentDue ⟨2026, 2, 1⟩ 1 .annualWithAccountingProfitQ1ToQ3 = some ⟨2026, 5, 25⟩ ∧
     -- V08: Art. 8(6) sentence 2 adverse conjunction short-circuits unknown inOrdinaryCourseOfBusiness!
     evalAgentIndependent intermediary = .value false ∧
-    evalAgentPE ⟨2027, 1, 1⟩ intermediary = .value .dependentAgentAuthorityPe ∧
+    evalAgentPE ⟨2027, 1, 1⟩ intermediary = .value .dependentAgentAuthorityPermanentEstablishment ∧
     -- V09: Art. 40^7(1)-(2) short-circuits on <50% OR negative jurisdictional treatment without unrelated facts!
     evalArt40_sup7_ReverseHybrid (some 49) (some true) ⟨none, none, none⟩ 100 0 = .value (false, 0) ∧
     evalArt40_sup7_ReverseHybrid none (some false) ⟨some false, none, none⟩ 100 0 = .value (false, 0) ∧
@@ -3219,7 +3219,7 @@ theorem gold_recheck_astra63_V01_to_V11_closed :
     -- V11: Arts. 20^1(4)(b),(10), 42^5(1) mixed group R&D elections (own Art. 20 + other member Art. 20^1) work; same-taxpayer mix rejected!
     evalRdAnnualPortfolio 2026 .extraDeduction50PctArt20 [rdProj] [100] (.annualImca 150 0 0 80) =
       .value ⟨500, true, 100, 70, 30, 4, false⟩ ∧
-    evalRdAnnualPortfolio 2026 .bothArt20AndArt20_sup1 [rdProj] [] (.annualImca 150 0 0 80) =
+    evalRdAnnualPortfolio 2026 .bothArt20AndArt20s1 [rdProj] [] (.annualImca 150 0 0 80) =
       .blocked (.conflict 2001 100) := by
   dsimp only
   repeat (first | apply And.intro | decide +kernel)
@@ -3323,7 +3323,7 @@ theorem citResidual_art8_construction_parity :
     -- Future-only vs elapsed overlap parity
     (mkC ⟨2026, 1, 1⟩ ⟨2026, 7, 2⟩ [⟨⟨2026, 8, 1⟩, ⟨2026, 8, 10⟩⟩, ⟨⟨2026, 8, 4⟩, ⟨2026, 8, 11⟩⟩] (some ⟨2026, 7, 2⟩)).peExists = some true ∧
     evalConstructionPEAsOf ⟨2026, 7, 2⟩ ⟨⟨⟨2026, 1, 1⟩, ⟨2026, 7, 2⟩⟩, [⟨⟨2026, 8, 1⟩, ⟨2026, 8, 10⟩⟩, ⟨⟨2026, 8, 4⟩, ⟨2026, 8, 11⟩⟩], false⟩ = .value true ∧
-    (mkC ⟨2026, 7, 1⟩ ⟨2027, 3, 30⟩ [⟨⟨2026, 7, 10⟩, ⟨2026, 7, 15⟩⟩] (some ⟨2026, 5, 1⟩)).status = .noPeNotYetStartedAsOfDate ∧
+    (mkC ⟨2026, 7, 1⟩ ⟨2027, 3, 30⟩ [⟨⟨2026, 7, 10⟩, ⟨2026, 7, 15⟩⟩] (some ⟨2026, 5, 1⟩)).status = .noPermanentEstablishmentNotYetStartedAsOfDate ∧
     evalConstructionPEAsOf ⟨2026, 5, 1⟩ ⟨⟨⟨2026, 7, 1⟩, ⟨2027, 3, 30⟩⟩, [⟨⟨2026, 7, 10⟩, ⟨2026, 7, 15⟩⟩], false⟩ = .value false ∧
     (mkC ⟨2026, 1, 1⟩ ⟨2026, 7, 2⟩ [⟨⟨2026, 7, 1⟩, ⟨2026, 7, 10⟩⟩] (some ⟨2026, 7, 2⟩)).status = .unresolvedOverlappingContractSpans ∧
     evalConstructionPEAsOf ⟨2026, 7, 2⟩ ⟨⟨⟨2026, 1, 1⟩, ⟨2026, 7, 2⟩⟩, [⟨⟨2026, 7, 1⟩, ⟨2026, 7, 10⟩⟩], false⟩ = .blocked (.disputed 80301) := by

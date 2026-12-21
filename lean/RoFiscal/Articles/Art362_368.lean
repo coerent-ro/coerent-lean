@@ -81,7 +81,7 @@ theorem art362_368_cites_catch_mutation :
 
 /-- Four-state boolean outcome separating unresolved missing facts (`pendingEvidence`) from
     genuinely inapplicable conditions (`notApplicable`). -/
-inductive Art362BoolOutcome where
+inductive Art362BoolStatus where
   | yes
   | no
   | pendingEvidence
@@ -89,13 +89,13 @@ inductive Art362BoolOutcome where
 deriving DecidableEq, Repr
 
 /-- Exact calendar date outcome separating determined dates from pending evidence and inapplicable rows. -/
-inductive Art362DateOutcome where
+inductive Art362DateStatus where
   | determined (day : Day)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
-private def toBoolOut : Option Bool → Art362BoolOutcome
+private def toBoolOut : Option Bool → Art362BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -157,7 +157,7 @@ inductive Art362RetailExceptionKind where
   | beerFromExclusiveBeerProductionWarehouseArt362_6_e
 deriving DecidableEq, Repr
 
-inductive Art362RegimeOutcome where
+inductive Art362RegimeStatus where
   | excludedCustomsSuspensionArt362_9
   | permittedCompliant
   | exemptFromWarehouseMandateArt362_2
@@ -186,20 +186,20 @@ structure Art362WarehouseRegimeFacts where
 deriving DecidableEq, Repr
 
 structure Art362WarehouseRegimeResult where
-  status : Art362RegimeOutcome
-  section9Applies : Art362BoolOutcome
-  taxWarehouseRequiredArt362_1_8 : Art362BoolOutcome
-  excisePaymentTriggeredArt362_7 : Art362BoolOutcome
-  retailSalePermittedArt362_6 : Art362BoolOutcome
-  smallWineRegistrationRequiredArt362_3 : Art362BoolOutcome
-  eu2018_273NotificationRequiredArt362_4_5 : Art362BoolOutcome
+  status : Art362RegimeStatus
+  section9Applies : Art362BoolStatus
+  taxWarehouseRequiredArt362_1_8 : Art362BoolStatus
+  excisePaymentTriggeredArt362_7 : Art362BoolStatus
+  retailSalePermittedArt362_6 : Art362BoolStatus
+  smallWineRegistrationRequiredArt362_3 : Art362BoolStatus
+  eu2018_273NotificationRequiredArt362_4_5 : Art362BoolStatus
 deriving DecidableEq, Repr
 
 /-- Builds an `Art. 362` result for goods inside Section 9. Omitted rows default to the values for an
     operation that is neither a retail sale nor a small-wine movement. -/
-private def art362Result (status : Art362RegimeOutcome) (warehouse excise : Art362BoolOutcome)
-    (retail : Art362BoolOutcome := .notApplicable) (registration : Art362BoolOutcome := .no)
-    (euNotice : Art362BoolOutcome := .no) : Art362WarehouseRegimeResult :=
+private def art362Result (status : Art362RegimeStatus) (warehouse excise : Art362BoolStatus)
+    (retail : Art362BoolStatus := .notApplicable) (registration : Art362BoolStatus := .no)
+    (euNotice : Art362BoolStatus := .no) : Art362WarehouseRegimeResult :=
   { status := status
     section9Applies := .yes
     taxWarehouseRequiredArt362_1_8 := warehouse
@@ -249,7 +249,7 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
       if f.productCategory != .smallIndependentStillWine then
         art362Result .invalidInput .notApplicable .notApplicable .notApplicable .notApplicable .notApplicable
       else
-        let st : Art362RegimeOutcome :=
+        let st : Art362RegimeStatus :=
           match optAnd f.smallWineProducerRegisteredArt362_3 f.eu2018_273NoticeAndDocumentCompliantArt362_4_5 with
           | some true => .permittedCompliant
           | some false => .nonCompliantSmallWineNoticeOrRegistration
@@ -259,7 +259,7 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
       if f.productCategory != .smallIndependentStillWine then
         art362Result .invalidInput .notApplicable .notApplicable .notApplicable .notApplicable .notApplicable
       else
-        let st : Art362RegimeOutcome :=
+        let st : Art362RegimeStatus :=
           match f.eu2018_273NoticeAndDocumentCompliantArt362_4_5 with
           | some true => .permittedCompliant
           | some false => .nonCompliantSmallWineNoticeOrRegistration
@@ -272,7 +272,7 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
         | .bottledWineFromExclusiveWineProductionWarehouseArt362_6_d
         | .beerFromExclusiveBeerProductionWarehouseArt362_6_e => f.warehouseExclusiveForWineOrBeerProduction
         | _ => some true
-      let st : Art362RegimeOutcome :=
+      let st : Art362RegimeStatus :=
         match permitted with
         | some true => .permittedCompliant
         | some false => .prohibitedRetailInWarehouseArt362_6
@@ -298,7 +298,7 @@ def evalArt362WarehouseRegimeAndRetail (f : Art362WarehouseRegimeFacts) : Art362
       match exempt with
       | some true =>
           if f.productCategory == .smallIndependentStillWine then
-            let st : Art362RegimeOutcome :=
+            let st : Art362RegimeStatus :=
               match f.smallWineProducerRegisteredArt362_3 with
               | some true => .exemptFromWarehouseMandateArt362_2
               | some false => .nonCompliantSmallWineNoticeOrRegistration
@@ -335,7 +335,7 @@ inductive Art363FilingMode where
   | separateApplicationByEachCooperatingProducer
 deriving DecidableEq, Repr
 
-inductive Art363ApplicationOutcome where
+inductive Art363ApplicationStatus where
   | applicationStructureCompliant
   | applicationStructureNonCompliant
   | needsEvidence
@@ -359,10 +359,10 @@ structure Art363ApplicationFacts where
 deriving DecidableEq, Repr
 
 structure Art363ApplicationResult where
-  status : Art363ApplicationOutcome
+  status : Art363ApplicationStatus
   requiredFilingMode : Art363FilingMode
-  singleApplicationPermitted : Art362BoolOutcome
-  warehouseRulesExtendToAllAssociationMembersAndSites : Art362BoolOutcome
+  singleApplicationPermitted : Art362BoolStatus
+  warehouseRulesExtendToAllAssociationMembersAndSites : Art362BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 363(1), (2), (3), (3^1), (3^2)` and `HG pct. 22(1)`:
@@ -411,13 +411,13 @@ def evalArt363WarehouseApplicationMode (f : Art363ApplicationFacts) : Art363Appl
       optAnd f.designatedRepresentativeFilesSingleApp
         (optAnd f.cooperationDisclosedWithPartnerIds f.associationConstitutiveDocsAttached)
     let separateOk := optAnd f.eachCooperatingProducerFilesSeparately f.cooperationDisclosedWithPartnerIds
-    let (structureOk, single, extends_) : Option Bool × Art362BoolOutcome × Art362BoolOutcome :=
+    let (structureOk, single, extends_) : Option Bool × Art362BoolStatus × Art362BoolStatus :=
       match f.applicantStructure with
       | .singleWarehouseApplicantArt363_1_2 => (some true, .yes, .notApplicable)
       | .singleApplicantMultipleWarehousesArt363_3 => (combinedOk, toBoolOut combinedOk, .notApplicable)
       | .cooperatingSmallProducersWithAssociationArt363_3_1 => (representedOk, toBoolOut representedOk, .yes)
       | .cooperatingSmallProducersWithoutAssociationArt363_3_2 => (separateOk, .no, .no)
-    let st : Art363ApplicationOutcome :=
+    let st : Art363ApplicationStatus :=
       match optAnd baseDocsOk structureOk with
       | some true => .applicationStructureCompliant
       | some false => .applicationStructureNonCompliant
@@ -449,7 +449,7 @@ inductive Art364SecondaryActivityKind where
   | unrelatedOtherActivity
 deriving DecidableEq, Repr
 
-inductive Art364ConditionsOutcome where
+inductive Art364ConditionsStatus where
   | eligibleForAuthorization
   | assimilatedStorageWarehouseArt364_4
   | disqualifiedByArt364_1Condition
@@ -477,12 +477,12 @@ structure Art364ConditionsFacts where
 deriving DecidableEq, Repr
 
 structure Art364ConditionsResult where
-  status : Art364ConditionsOutcome
-  authorizationEligibleArt364_1 : Art362BoolOutcome
-  assimilatedToStorageWarehouseArt364_4 : Art362BoolOutcome
-  secondaryProductionPermittedArt364_2 : Art362BoolOutcome
-  criminalOrCapacityGatePassedArt364_1_de : Art362BoolOutcome
-  zeroAnafArrearsGatePassedArt364_1_f : Art362BoolOutcome
+  status : Art364ConditionsStatus
+  authorizationEligibleArt364_1 : Art362BoolStatus
+  assimilatedToStorageWarehouseArt364_4 : Art362BoolStatus
+  secondaryProductionPermittedArt364_2 : Art362BoolStatus
+  criminalOrCapacityGatePassedArt364_1_de : Art362BoolStatus
+  zeroAnafArrearsGatePassedArt364_1_f : Art362BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 364(1), (2), (4)` and `HG pct. 30–31`:
@@ -545,7 +545,7 @@ def evalArt364AuthorizationConditions (f : Art364ConditionsFacts) : Art364Condit
       | .nonHarmonizedTobaccoArt439_2_cInTobaccoWarehouseHg30_3_1 =>
           if f.warehouseKind != .productionTaxWarehouse then some false
           else f.isManufacturedTobaccoProductionWarehouse
-    let secOut : Art362BoolOutcome :=
+    let secOut : Art362BoolStatus :=
       if f.secondaryActivity == .none then .notApplicable
       else toBoolOut secPermOpt
     match art364_1Ok with
@@ -606,7 +606,7 @@ inductive Art366AppealForum where
   | notApplicable
 deriving DecidableEq, Repr
 
-inductive Art365_366Outcome where
+inductive Art365_366Status where
   | compliantOrValid
   | proceduralOrDeadlineBreach
   | extendedByLawTo5YearsArt365_9
@@ -638,19 +638,19 @@ structure Art365_366LifecycleFacts where
 deriving DecidableEq, Repr
 
 structure Art365_366LifecycleResult where
-  status : Art365_366Outcome
-  issuanceDeadline60DaysArt365_1 : Art362DateOutcome
-  validityStartDayHg32_2 : Art362DateOutcome
-  fiveYearExpiryDayArt365_2_9 : Art362DateOutcome
-  latestRenewalFilingDayArt365_7 : Art362DateOutcome
-  tacitApprovalAppliesArt365_6 : Art362BoolOutcome
-  validityExtendedPendingRenewalArt365_8 : Art362BoolOutcome
+  status : Art365_366Status
+  issuanceDeadline60DaysArt365_1 : Art362DateStatus
+  validityStartDayHg32_2 : Art362DateStatus
+  fiveYearExpiryDayArt365_2_9 : Art362DateStatus
+  latestRenewalFilingDayArt365_7 : Art362DateStatus
+  tacitApprovalAppliesArt365_6 : Art362BoolStatus
+  validityExtendedPendingRenewalArt365_8 : Art362BoolStatus
   refusalAppealForumArt366_3 : Art366AppealForum
 deriving DecidableEq, Repr
 
 /-- Result rows that apply to every stage. Tacit approval is excluded throughout (`Art. 365(6)`) and each stage
     replaces only the rows it decides. -/
-private def art365_366Result (status : Art365_366Outcome) : Art365_366LifecycleResult :=
+private def art365_366Result (status : Art365_366Status) : Art365_366LifecycleResult :=
   { status := status
     issuanceDeadline60DaysArt365_1 := .notApplicable
     validityStartDayHg32_2 := .notApplicable
@@ -660,7 +660,7 @@ private def art365_366Result (status : Art365_366Outcome) : Art365_366LifecycleR
     validityExtendedPendingRenewalArt365_8 := .notApplicable
     refusalAppealForumArt366_3 := .notApplicable }
 
-private def complianceStatus : Option Bool → Art365_366Outcome
+private def complianceStatus : Option Bool → Art365_366Status
   | some true => .compliantOrValid
   | some false => .proceduralOrDeadlineBreach
   | none => .needsEvidence
@@ -703,7 +703,7 @@ def evalArt365_366IssuanceAmendmentRenewalAndRefusal (f : Art365_366LifecycleFac
                       issuanceDeadline60DaysArt365_1 := .determined due60 }
                   else
                     let startDay := firstOfNextMonth appDay
-                    let whenComplete (day : Day) : Art362DateOutcome :=
+                    let whenComplete (day : Day) : Art362DateStatus :=
                       match f.allMandatoryArt365_2ElementsIncluded with
                       | some true => .determined day
                       | some false => .notApplicable
@@ -767,7 +767,7 @@ inductive Art368TransferScenario where
   | unchangedNamedWarehousekeeperOperating
 deriving DecidableEq, Repr
 
-inductive Art368TransferOutcome where
+inductive Art368TransferStatus where
   | authorizationRemainsWithNamedHolder
   | transferProhibitedNewApplicationRequired
   | transferProhibitedNoWarehouseOperationIntended
@@ -780,11 +780,11 @@ structure Art368TransferFacts where
 deriving DecidableEq, Repr
 
 structure Art368TransferResult where
-  status : Art368TransferOutcome
-  issuedExclusivelyToNamedWarehousekeeperArt368_1 : Art362BoolOutcome
-  authorizationTransferableArt368_1 : Art362BoolOutcome
-  transfersToNewOwnerOnPremisesSaleArt368_2 : Art362BoolOutcome
-  newOwnerMustFileAuthorizationApplicationArt368_2 : Art362BoolOutcome
+  status : Art368TransferStatus
+  issuedExclusivelyToNamedWarehousekeeperArt368_1 : Art362BoolStatus
+  authorizationTransferableArt368_1 : Art362BoolStatus
+  transfersToNewOwnerOnPremisesSaleArt368_2 : Art362BoolStatus
+  newOwnerMustFileAuthorizationApplicationArt368_2 : Art362BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 368(1)` and `Art. 368(2)`:

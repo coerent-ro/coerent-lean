@@ -293,7 +293,7 @@ def render_lean(
         "  { id := 2",
         "    authorityArt := 0, authorityRef := 1000505340",
         "    scopeSrcArt := mkDesig 40 2, fromTargetArt := mkDesig 18 3",
-        "    app := .modifiedFYStartedIn 2024",
+        "    app := .modifiedFiscalYearStartedIn 2024",
         "    knownFrom := ymd 2025 1 31",
         "    requiresPriorScope := true",
         "    action := .preserveHistorical (ymd 2024 12 31) }",

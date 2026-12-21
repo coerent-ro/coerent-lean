@@ -60,7 +60,7 @@ inductive PurchaseScope300_2 where
   | nonTaxableActivityArt269Only
   | taxableDeductibleOnly
   | taxableNonDeductibleOnly
-  | mixedWithinTaxableKnownAllocationHG70_1
+  | mixedWithinTaxableKnownAllocationHg70_1
   | mixedWithinTaxableUnknownProportion
   | inseparableTaxableAndNonTaxable
 deriving DecidableEq, Repr
@@ -69,7 +69,7 @@ inductive EntitlementRule300_2 where
   | deniedNonTaxableActivityArt300_2
   | deniedTaxableNonDeductibleArt300_4
   | fullDeductionArt300_3
-  | directAttributionKnownSplitHG70_1
+  | directAttributionKnownSplitHg70_1
   | proRataRequiredMixedRegime
   | proRataPermittedInseparableRecords
   | pendingActualTaxableCapacityArt300_2
@@ -135,9 +135,9 @@ def evalArt300TaxpayerStatus (f : TaxpayerStatus300Facts) : TaxpayerStatus300Res
     | .taxableDeductibleOnly =>
         if !hasDeductible then (.conflictingStatusAndPurchaseScope, false)
         else (.fullDeductionArt300_3, false)
-    | .mixedWithinTaxableKnownAllocationHG70_1 =>
+    | .mixedWithinTaxableKnownAllocationHg70_1 =>
         if !isMixed then (.conflictingStatusAndPurchaseScope, false)
-        else (.directAttributionKnownSplitHG70_1, false)
+        else (.directAttributionKnownSplitHg70_1, false)
     | .mixedWithinTaxableUnknownProportion =>
         if !isMixed then (.conflictingStatusAndPurchaseScope, false)
         else (.proRataRequiredMixedRegime, true)
@@ -161,7 +161,7 @@ def evalArt300TaxpayerStatus (f : TaxpayerStatus300Facts) : TaxpayerStatus300Res
 inductive PurchaseMode300_5 where
   | exclusiveDeductibleArt300_3
   | exclusiveNonDeductibleArt300_4
-  | knownPartialSplitHG70_1
+  | knownPartialSplitHg70_1
   | mixedUnknownProportionArt300_5
   | mixedInvestmentInProgressArt300_5
   | mixedInvestmentFirstUseArt305
@@ -170,7 +170,7 @@ deriving DecidableEq, Repr
 inductive MixedInvestmentOutcome300 where
   | deductedFull
   | deductedZero
-  | deductedKnownSplitHG70_1
+  | deductedKnownSplitHg70_1
   | deductedByProRataArt300_5
   | deductedFullDuringInvestmentDeferredArt305
   | adjustedFirstUseUnderArt305
@@ -304,12 +304,12 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
             .value ⟨.deductedFull, some (f.inputVatBani : Rat), some 0, false⟩
         | .exclusiveNonDeductibleArt300_4 =>
             .value ⟨.deductedZero, some 0, some 0, false⟩
-        | .knownPartialSplitHG70_1 =>
+        | .knownPartialSplitHg70_1 =>
             match f.knownDeductibleShareBani with
             | none => .value ⟨.missingRequiredParameters, none, none, false⟩
             | some share =>
                 if f.inputVatBani < share then .value ⟨.invalidParameters, none, none, false⟩
-                else .value ⟨.deductedKnownSplitHG70_1, some (share : Rat), some 0, false⟩
+                else .value ⟨.deductedKnownSplitHg70_1, some (share : Rat), some 0, false⟩
         | .mixedUnknownProportionArt300_5 =>
             if f.knownDeductibleShareBani.isSome then
               .value ⟨.conflictingAllocationFacts, none, none, false⟩

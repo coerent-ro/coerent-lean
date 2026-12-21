@@ -122,7 +122,7 @@ inductive Art133LegacyScenario where
 deriving DecidableEq, Repr
 
 /-- Outcome of `evalArt133Legacy2015_2018Commencement`. -/
-inductive Art133LegacyOutcome where
+inductive Art133LegacyStatus where
   | governedByNewTransitionalProvision
   | governedByPriorLawInForceAtRealization
   | excludedPreCutoverAssetOrLoss
@@ -131,14 +131,14 @@ deriving DecidableEq, Repr
 
 /-- Output of `evalArt133Legacy2015_2018Commencement`. -/
 structure Art133Legacy2015_2018Result where
-  outcome : Art133LegacyOutcome
+  outcome : Art133LegacyStatus
   statutoryCutoverDay : Day
   appliedHistoricalRatePct : Option Nat
   computedTaxExactBani : Option Rat
   computedTaxArt66Bani : Option Bani
 deriving DecidableEq, Repr
 
-private def legacyOutcome (outcome : Art133LegacyOutcome) (cutover : Day) :
+private def legacyOutcome (outcome : Art133LegacyStatus) (cutover : Day) :
     Verdict Art133Legacy2015_2018Result :=
   .value {
     outcome := outcome
@@ -157,7 +157,7 @@ private def legacyTaxed (ratePct : Nat) (rate : Rate) (grossBani : Nat) (cutover
     computedTaxExactBani := some tax
     computedTaxArt66Bani := some (roundArt66HalfDownRat tax) }
 
-private def commencement (day cutover : Day) (before : Art133LegacyOutcome) :
+private def commencement (day cutover : Day) (before : Art133LegacyStatus) :
     Verdict Art133Legacy2015_2018Result :=
   legacyOutcome (if cutover ≤ day then .governedByNewTransitionalProvision else before) cutover
 
@@ -236,7 +236,7 @@ inductive Art133FilingScenario where
       (filedElectronicallyUnderCpfArt79 : Option Bool) (annualTaxBeforeBonusBani : Nat)
       (annualTaxPayment : Option Art133FullPayment) (estimatedTaxDeclaredBani : Nat)
       (estimatedTaxPayment : Option Art133FullPayment) (requiredOnlyArt120Declaration : Bool)
-  | year2018SelfDeterminationWithLossAndDtt_18_19 (sourceNetIncomeBani : Nat)
+  | year2018SelfDeterminationWithLossAndTreaty_18_19 (sourceNetIncomeBani : Nat)
       (eligibleSourceCarriedLossBani : Nat) (foreignTaxReliefBani : Nat)
 deriving DecidableEq, Repr
 
@@ -271,7 +271,7 @@ def evalArt133Filing2017_2018AndBonuses (inp : Art133FilingScenario) :
     Verdict Art133Filing2017_2018Result :=
   match inp with
   | .year2017FilingAndAnafAssessment_13 .. | .year2018FilingEstimatedAndBonuses_14_16 ..
-  | .year2018SelfDeterminationWithLossAndDtt_18_19 .. => .blocked (.beforeCoverage day2025Jan1)
+  | .year2018SelfDeterminationWithLossAndTreaty_18_19 .. => .blocked (.beforeCoverage day2025Jan1)
 
 /-!
 ## 5. Art. 133(15^2)-(15^7),(20),(21) — 2020–2022 Transitional Rules
@@ -394,7 +394,7 @@ inductive Art133SecLossScenario where
 deriving DecidableEq, Repr
 
 /-- Output of `evalArt133SecuritiesAndLosses2022_2024`. A branch fills only the fields it decides. -/
-structure Art133SecLoss2022_2024Result where
+structure Art133SecLossResult where
   obligationsInForceAtRealizationPreserved : Option Bool
   lossExtinguishedDefinitive : Option Bool
   lossCanCarryForward : Option Bool
@@ -412,7 +412,7 @@ structure Art133SecLoss2022_2024Result where
   maxLegacy2023Redirection3_5PctExactBani : Option Rat
 deriving DecidableEq, Repr
 
-private def blankSecLoss : Art133SecLoss2022_2024Result :=
+private def blankSecLoss : Art133SecLossResult :=
   { obligationsInForceAtRealizationPreserved := none
     lossExtinguishedDefinitive := none
     lossCanCarryForward := none
@@ -474,7 +474,7 @@ private def offsetLosses (year : Nat) : Rat → List Art133s27Vintage → LossYe
     - `(28)`: the listed `3.5%` redirections survive only for 2023 income.
     An income year or sale before 2025, and every case of `(25)`, is before coverage. -/
 def evalArt133SecuritiesAndLosses2022_2024 (inp : Art133SecLossScenario) :
-    Verdict Art133SecLoss2022_2024Result :=
+    Verdict Art133SecLossResult :=
   let governingDay : Day := match inp with
     | .securitiesResultThrough2022_22ac year _ _ | .pre2024RentalAnd2023LossExtinction_24 year _ _
     | .multiVintage70PctSharedCap_27 year _ _ | .redirection3_5Pct2023LegacyCategories_28 year _ _ => ymd year 1 1
@@ -738,7 +738,7 @@ theorem art133s27_offset_conserves_loss_within_cap (year : Nat) (vs : List Art13
       simp only [offsetLosses, totalLoss]
       split <;> grind
 
-private def legacy? (s : Art133LegacyScenario) : Option (Art133LegacyOutcome × Option Bani) :=
+private def legacy? (s : Art133LegacyScenario) : Option (Art133LegacyStatus × Option Bani) :=
   match evalArt133Legacy2015_2018Commencement s with
   | .value r => some (r.outcome, r.computedTaxArt66Bani)
   | _ => none
@@ -766,7 +766,7 @@ theorem art133_legacy_regressions :
 theorem art133_filing_regressions :
     evalArt133Filing2017_2018AndBonuses (.year2017FilingAndAnafAssessment_13 (ymd 2018 7 15) 1000000 200000 28000) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalArt133Filing2017_2018AndBonuses (.year2018SelfDeterminationWithLossAndDtt_18_19 1000000 200000 30000) =
+    evalArt133Filing2017_2018AndBonuses (.year2018SelfDeterminationWithLossAndTreaty_18_19 1000000 200000 30000) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
@@ -788,7 +788,7 @@ theorem art133_transition_regressions :
     transition? (.association2021ReturnAndNoticeDeadline_15s7 2025) (fun r => r.specialDeadlineDay == none) = true := by
   decide +kernel
 
-private def secLoss? (s : Art133SecLossScenario) (p : Art133SecLoss2022_2024Result → Bool) : Bool :=
+private def secLoss? (s : Art133SecLossScenario) (p : Art133SecLossResult → Bool) : Bool :=
   match evalArt133SecuritiesAndLosses2022_2024 s with
   | .value r => p r
   | _ => false

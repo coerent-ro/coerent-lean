@@ -66,7 +66,7 @@ deriving DecidableEq, Repr
 /-- Exact non-metric weights traded on bullion markets under `HG 1/2016 Titlul VII pct. 87(1)`
     and `Implementing Regulation (EU) 282/2011 Art. 56 & Annex III` (using `1 oz = 31.1035 g`,
     `1 tael = 1.193 oz`, `10 tolas = 3.75 oz`; all strictly exceed `1 g`). -/
-inductive NonMetricBarWeightHG87_1 where
+inductive NonMetricBarWeightHg87_1 where
   | oz100        -- 3,110.35 g  (3,110,350 mg)
   | oz10         -- 311.035 g   (311,035 mg)
   | oz5          -- 155.5175 g  (155,517.5 mg)
@@ -79,8 +79,8 @@ inductive NonMetricBarWeightHG87_1 where
   | tola10       -- 116.638125 g
 deriving DecidableEq, Repr
 
-/-- Exact milligram value of a `NonMetricBarWeightHG87_1` unit (`Rat`, zero rounding drift). -/
-private def nonMetricWeightExactMg : NonMetricBarWeightHG87_1 → Rat
+/-- Exact milligram value of a `NonMetricBarWeightHg87_1` unit (`Rat`, zero rounding drift). -/
+private def nonMetricWeightExactMg : NonMetricBarWeightHg87_1 → Rat
   | .oz100     => (3110350 : Rat)
   | .oz10      => (311035 : Rat)
   | .oz5       => mkRat 1555175 10
@@ -123,7 +123,7 @@ structure GoldAsset313Facts where
   weightMg : Option Nat := none
   /-- For `barOrWafer`: exact non-metric bullion weight from `HG 1/2016 pct. 87(1)` / `Reg. 282/2011 Annex III`
       (`oz`, `tael`, `tola`). -/
-  standardNonMetricWeightHG87_1 : Option NonMetricBarWeightHG87_1 := none
+  standardNonMetricWeightHG87_1 : Option NonMetricBarWeightHg87_1 := none
   /-- For `barOrWafer`: whether represented by securities (does not disqualify under `Art. 313(1)(a)`). -/
   representedBySecurities : Bool := false
   /-- For `goldCoin`: year minted (`> 1800`, `Art. 313(1)(b) pct. 2` & `HG pct. 87(2)`; must not exceed operation year). -/
@@ -282,7 +282,7 @@ def evalArt313QualificationAndNonNumismatic (f : GoldAsset313Facts) : GoldQualif
 
 inductive GoldOperationKind313_3 where
   | supplyOfPhysicalGold
-  | intraCommunityAcquisition
+  | ica
   | importOfGoods
   | investmentGoldSecurities
   | goldAccountAllocatedOrUnallocated
@@ -338,7 +338,7 @@ def evalArt313ExemptionScope (f : GoldExemption313Facts) : Verdict GoldExemption
   else
     let q := evalGoldAssetWithOpYear f.goldAsset (some (yearOfDay f.operationDay))
     let optionOnIcaOrImport : Bool :=
-      (f.operationKind == .intraCommunityAcquisition || f.operationKind == .importOfGoods) &&
+      (f.operationKind == .ica || f.operationKind == .importOfGoods) &&
       f.effectiveTaxationOptionApplies == some true
     if optionOnIcaOrImport ||
        q.status == .invalidZeroMarketGoldValue ||
@@ -371,7 +371,7 @@ def evalArt313ExemptionScope (f : GoldExemption313Facts) : Verdict GoldExemption
             .value ⟨.optedOutOfExemptionSeeArt313_4To7, some false, q.status, q.deemedNonNumismaticArt313_2⟩
           else
             .value ⟨.exemptUnderArt313_3bDisclosedAgency, some true, q.status, q.deemedNonNumismaticArt313_2⟩
-      | .intraCommunityAcquisition | .importOfGoods =>
+      | .ica | .importOfGoods =>
           if f.placeInRomania.isNone || q.isInvestmentGold.isNone then
             .value ⟨.missingExemptionEvidence, none, q.status, q.deemedNonNumismaticArt313_2⟩
           else
@@ -421,7 +421,7 @@ inductive OptedGoldTaxMechanism313 where
   | reverseChargeArt331_2h
   | reverseChargeBeneficiaryArt307_6
   | nonEstablishedSupplierCheckArt307_6
-  | smeExemptionNoVatInvoicedArt310_10b
+  | smallEnterpriseExemptionNoVatInvoicedArt310_10b
   | normalVatBySupplier
   | exemptExportOrIcsArt294
   | normalVatOnIntermediaryService
@@ -443,8 +443,8 @@ inductive OptionNoticeStatus313 where
   | supplierOptionEffectiveIrrevocable
   | intermediaryOptionEffectiveAgreedArt313_6_7
   | intermediaryOptionEffectiveSpecificallyNotifiedArt313_6
-  | disputedContinuingScopeAlin4Art313_7
-  | disputedPrincipalAlin5Art313_6Vs7
+  | disputedContinuingScopePara4Art313_7
+  | disputedPrincipalPara5Art313_6Vs7
   | ineligibleNonInvestmentGold
   | ineligibleSupplierOrItemForOption
   | ineligibleNonTaxableBuyer
@@ -454,7 +454,7 @@ inductive OptionNoticeStatus313 where
   | outsideRomanianVatScope
   | noticeNotFiledOrUnverifiedMethod
   | noticePostDatedOrAfterSameDayOperation
-  | noticeIncompleteContentsHG87_3
+  | noticeIncompleteContentsHg87_3
   | missingOptionOrNoticeEvidence
   | conflictingOptionFacts
 deriving DecidableEq, Repr
@@ -546,7 +546,7 @@ private def checkNoticeValidity313 (opDay : Day) (method : NoticeFilingMethod313
       if timingDefect then
         some .noticePostDatedOrAfterSameDayOperation
       else if hasBasisAndRole == some false || hasBenefAndBase == some false then
-        some .noticeIncompleteContentsHG87_3
+        some .noticeIncompleteContentsHg87_3
       else match noticeDayOpt with
         | none => some .missingOptionOrNoticeEvidence
         | some nd =>
@@ -592,7 +592,7 @@ private def resolveSupplierOptedMechanism313 (f : OptionNotice313Facts) : Option
           match f.supplierAppliesSmeExemptionArt310Or310_2 with
           | some true =>
               ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
-               some .smeExemptionNoVatInvoicedArt310_10b, none, none, none, none, none, none⟩
+               some .smallEnterpriseExemptionNoVatInvoicedArt310_10b, none, none, none, none, none, none⟩
           | none =>
               ⟨.missingOptionOrNoticeEvidence, some true, some true, none, none, none, none, none, none, none⟩
           | some false =>
@@ -659,7 +659,7 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
       let conclusiveNoticeDefect : Option OptionNoticeStatus313 := match noticeRes with
         | some .noticeNotFiledOrUnverifiedMethod => some .noticeNotFiledOrUnverifiedMethod
         | some .noticePostDatedOrAfterSameDayOperation => some .noticePostDatedOrAfterSameDayOperation
-        | some .noticeIncompleteContentsHG87_3 => some .noticeIncompleteContentsHG87_3
+        | some .noticeIncompleteContentsHg87_3 => some .noticeIncompleteContentsHg87_3
         | _ => none
       match f.partyRole with
       | .supplierOrdinaryDealer =>
@@ -759,12 +759,12 @@ def evalArt313OptionAndNotice (f : OptionNotice313Facts) : Verdict OptionNotice3
                   | .principalOptedArt313_4, some .continuingSubsequentServiceArt313_7 =>
                       -- Open Question #2: literal Art. 313(7) sentence 3 names ONLY alin. (5) (silent on alin. (4)),
                       -- while Directive Arts. 347-351 reads (6) and (7) together -> withhold unconditional mechanism!
-                      .value ⟨.disputedContinuingScopeAlin4Art313_7, none, none, none, none,
+                      .value ⟨.disputedContinuingScopePara4Art313_7, none, none, none, none,
                               some true, some true, some false, some true, some true⟩
                   | .principalOptedArt313_5, some _ =>
                       -- Open Question #1 & #2: literal Art. 313(6) names ONLY alin. (4), while Art. 313(7) sentence 3
                       -- and Directive Arts. 347-351 point to alin. (5) -> withhold unconditional mechanism!
-                      .value ⟨.disputedPrincipalAlin5Art313_6Vs7, none, none, none, none,
+                      .value ⟨.disputedPrincipalPara5Art313_6Vs7, none, none, none, none,
                               some false, some true, some false, some true, some true⟩
                   | _, _ =>
                       .value (emptyOption313 .missingOptionOrNoticeEvidence)
@@ -783,7 +783,7 @@ deriving DecidableEq, Repr
 
 inductive GoldAcquisitionRoute313_8b where
   | domesticPurchase
-  | intraCommunityAcquisitionOrImport
+  | icaOrImport
 deriving DecidableEq, Repr
 
 inductive SpecificDeductionStatus313 where
@@ -932,7 +932,7 @@ def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict Specif
            f.transformedByTaxpayerOrThirdPartyOnBehalf == some true &&
            f.linkedToGoldProductionOrTransformation != some false &&
            (f.acquisitionRoute == some .domesticPurchase ||
-            (f.acquisitionRoute == some .intraCommunityAcquisitionOrImport && f.downstreamSupplyExemptArt313 != some true)) then
+            (f.acquisitionRoute == some .icaOrImport && f.downstreamSupplyExemptArt313 != some true)) then
           -- Producer transforming gold into investment gold qualifies under Art. 313(9) across domestic & ICA/import!
           .value (applyExercise301 reg .allowedArt313_9ProducerOrTransformerInput (some true) (some false))
         else match f.downstreamSupplyExemptArt313 with
@@ -958,7 +958,7 @@ def evalArt313SpecificDeduction (f : SpecificDeduction313Facts) : Verdict Specif
                   .value ⟨.deniedTransformationConditionsNotMetArt313_8b, some false, some false, some false⟩
               else match f.acquisitionRoute, f.subsequentlyTransformedIntoInvestmentGold,
                          f.transformedByTaxpayerOrThirdPartyOnBehalf with
-                | some .intraCommunityAcquisitionOrImport, some true, some true =>
+                | some .icaOrImport, some true, some true =>
                     .value (applyExercise301 reg .allowedArt313_8bIcaOrImportTransformed (some true) (some false))
                 | _, _, _ =>
                     .value ⟨.missingDeductionEvidence, none, some false, if reg then none else some false⟩
@@ -1471,7 +1471,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
       noticeStatesLegalBasisAndRoleHG87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
-    } = .value ⟨.disputedContinuingScopeAlin4Art313_7, none, none, none, none,
+    } = .value ⟨.disputedContinuingScopePara4Art313_7, none, none, none, none,
                 some true, some true, some false, some true, some true⟩) ∧
     -- Item 4: domestic non-producer denied immediately without transformation facts; producer contradiction rejected
     (evalArt313SpecificDeduction {
@@ -1514,7 +1514,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       noticeFilingMethod := .registeredAtAnaf, noticeEffectiveDay := some (ymd 2026 6 1),
       noticeStatesLegalBasisAndRoleHG87_3a := some true,
       noticeStatesBeneficiaryVatCodeAndBaseHG87_3b := some true
-    } = .value ⟨.disputedContinuingScopeAlin4Art313_7, none, none, none, none,
+    } = .value ⟨.disputedContinuingScopePara4Art313_7, none, none, none, none,
                 some true, some true, some false, some true, some true⟩) ∧
     -- Final 2-item approval regressions: n4I-princOmit, n45C-princOmit, link-linked-storageNoneFalse, metal-b-False-noLink
     (evalArt313OptionAndNotice {
@@ -1555,7 +1555,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some false, isProducerOrTransformer := true,
       purchaseCategory := .goldForTransformationArt313_8b,
-      acquisitionRoute := some .intraCommunityAcquisitionOrImport,
+      acquisitionRoute := some .icaOrImport,
       subsequentlyTransformedIntoInvestmentGold := some true,
       transformedByTaxpayerOrThirdPartyOnBehalf := some true,
       linkedToGoldProductionOrTransformation := some false
@@ -1571,7 +1571,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some false, isProducerOrTransformer := true,
       purchaseCategory := .goldForTransformationArt313_8b,
-      acquisitionRoute := some .intraCommunityAcquisitionOrImport,
+      acquisitionRoute := some .icaOrImport,
       subsequentlyTransformedIntoInvestmentGold := some true,
       transformedByTaxpayerOrThirdPartyOnBehalf := some true,
       linkedToGoldProductionOrTransformation := some true
@@ -1636,7 +1636,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       supplierRegisteredArt316 := some false,
       supplierAppliesSmeExemptionArt310Or310_2 := some true, buyerRegisteredArt316 := some true
     } = .value ⟨.supplierOptionEffectiveIrrevocable, some true, some true,
-                some .smeExemptionNoVatInvoicedArt310_10b, none,
+                some .smallEnterpriseExemptionNoVatInvoicedArt310_10b, none,
                 none, none, none, none, none⟩) ∧
     (evalArt313OptionAndNotice {
       operationDay := d2026, placeInRomania := some true, goldAsset := validBar2g,
@@ -1654,7 +1654,7 @@ theorem art313_statutory_boundaries_and_open_questions_verified :
       acquisitionDay := d2026, taxpayerRegisteredArt316 := true,
       downstreamSupplyExemptArt313 := some false, isProducerOrTransformer := true,
       purchaseCategory := .goldForTransformationArt313_8b,
-      acquisitionRoute := some .intraCommunityAcquisitionOrImport,
+      acquisitionRoute := some .icaOrImport,
       subsequentlyTransformedIntoInvestmentGold := some true,
       transformedByTaxpayerOrThirdPartyOnBehalf := none,
       linkedToGoldProductionOrTransformation := some false

@@ -499,9 +499,9 @@ deriving DecidableEq, Repr
 
 /-- Land location and legal regime (`D07`, `D08` fixes). -/
 inductive LandRegime where
-  | intravilanConstruction (cell : Option IndexedCell465_2)
-  | intravilanOther (pjHasAgriCharter : Bool) (pjHasAgriRevExp : Option Bool)
-  | extravilan
+  | builtUpAreaConstruction (cell : Option IndexedCell465_2)
+  | builtUpAreaOther (pjHasAgriCharter : Bool) (pjHasAgriRevExp : Option Bool)
+  | outsideBuiltUpArea
 deriving DecidableEq, Repr
 
 /-- `Art. 464(1), (2^4)–(2^6)` land tax reliefs active in 2026 (`BL-05` fix):
@@ -546,11 +546,11 @@ def evalLandReliefMult464 (landRelief : LandRelief464)
       to `0`, from `exemptionDocumentsFirstYear` with its `documents` (`withExemptionDocuments`); disability reliefs require explicit `disabilityTiming` (`OUG 9/2026` + `OUG 17/2026 Art. XVII`)
     - `religiousNonEconomic : Option Bool` overlay (`Art. 465(7^1)`, `D09`): blocks `.disputed 46571`
       if unknown, returns `0` when `some true` across ANY category
-    - `intravilanConstruction`: validates indexed `Art. 491(1)` cell (including `indexedLow ≥ statutoryBand.1` and
+    - `builtUpAreaConstruction`: validates indexed `Art. 491(1)` cell (including `indexedLow ≥ statutoryBand.1` and
       `indexedHigh ≥ statutoryBand.2`, `BL-07` fix) and applies `indexedHigh` when `indexedIn2025 = false` (`D07`)
-    - `intravilanOther`: if `pjHasAgriCharter = true`, requires `pjHasAgriRevExp : Option Bool`
+    - `builtUpAreaOther`: if `pjHasAgriCharter = true`, requires `pjHasAgriRevExp : Option Bool`
       (blocking `.disputed 4656` if unknown, `D08`), switching to `Art. 465(7)` iff `some true`
-    - `extravilan`: `hectares * councilRate * zoneCoeff457 zone rank`. -/
+    - `outsideBuiltUpArea`: `hectares * councilRate * zoneCoeff457 zone rank`. -/
 def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
     (cat : LandUseCategory) (regime : LandRegime)
     (extraCouncilLeiHa : Option Rat) (religiousNonEconomic : Option Bool)
@@ -571,7 +571,7 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
           if isRelig then .value 0
           else
             let baseV : Verdict Rat := match regime with
-              | .intravilanConstruction cellOpt =>
+              | .builtUpAreaConstruction cellOpt =>
                   if cat != .construction then .blocked (.conflict 4652 4653)
                   else
                     Core.Verdict.bind (requireDisputedFact 4911 cellOpt) fun c =>
@@ -584,7 +584,7 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
                           if c.indexedIn2025 then requireInBand 4652 (c.indexedLow : Rat) (c.indexedHigh : Rat) c.chosenRate
                           else .value (c.indexedHigh : Rat)
                         Core.Verdict.bind rateV fun rate => .value (hectares * rate)
-              | .intravilanOther agriCharter agriBooks =>
+              | .builtUpAreaOther agriCharter agriBooks =>
                   if cat == .construction then .blocked (.conflict 4653 4652)
                   else
                     let useExtraV :=
@@ -597,7 +597,7 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
                         let (lo, hi) := extravilanBand465_7 cat
                         Core.Verdict.bind (requireInBand 4657 (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
                           .value (hectares * rate * zoneCoeff457 z r)
-              | .extravilan =>
+              | .outsideBuiltUpArea =>
                   let (lo, hi) := extravilanBand465_7 cat
                   Core.Verdict.bind (requireInBand 4657 (lo : Rat) (hi : Rat) extraCouncilLeiHa) fun rate =>
                     .value (hectares * rate * zoneCoeff457 z r)
@@ -1135,7 +1135,7 @@ theorem art498_titleX_exact_rates (gross dep contractVal : Rat)
 ## 8. Kernel-Checked Regression Proofs for All 18 `TitleIX_X_Equiv` Divergences (`D01`–`D18`)
 -/
 
-private def sampleApt : Building457Input :=
+private def sampleApt : Building457Facts :=
   { fabric := .typeA, allUtilities := true, floorArea := .builtSqm 100,
     zone := .zoneA, rank := .rank0, refYear := 2026, effectiveYear := 2000 }
 
@@ -1208,18 +1208,18 @@ theorem reg_D05_to_D06_pj_building_fixes :
 theorem reg_D07_to_D09_land_tax_fixes :
     let cell : IndexedCell465_2 := ⟨.zoneD, .rankV, (142, 356), 160, 400, true, some 380⟩
     -- D07
-    evalLandTax 1 .zoneD .rankV .construction (.intravilanConstruction (some cell)) none (some false) = .value 380 ∧
+    evalLandTax 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell)) none (some false) = .value 380 ∧
     evalLandTax 1 .zoneD .rankV .construction
-      (.intravilanConstruction (some { cell with indexedIn2025 := false, chosenRate := none })) none (some false) =
+      (.builtUpAreaConstruction (some { cell with indexedIn2025 := false, chosenRate := none })) none (some false) =
       .value 400 ∧
     -- D08
-    evalLandTax 1 .zoneA .rank0 .arable (.intravilanOther true none) (some 120) (some false) =
+    evalLandTax 1 .zoneA .rank0 .arable (.builtUpAreaOther true none) (some 120) (some false) =
       .blocked (.disputed 4656) ∧
-    evalLandTax (1 / 2) .zoneB .rankI .orchard (.intravilanOther true (some true)) (some 150) (some false) =
+    evalLandTax (1 / 2) .zoneB .rankI .orchard (.builtUpAreaOther true (some true)) (some 150) (some false) =
       .value 180 ∧
     -- D09
-    evalLandTax 1 .zoneB .rankI .orchard .extravilan (some 150) none = .blocked (.disputed 46571) ∧
-    evalLandTax 1 .zoneB .rankI .orchard .extravilan none (some true) = .value 0 := by
+    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) none = .blocked (.disputed 46571) ∧
+    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea none (some true) = .value 0 := by
   decide +kernel
 
 /-- **R10–R16 (`D10`–`D16`)**: Vehicle tax, `OUG 7/2026` same-year sale, reliefs, trailers & surcharges:
@@ -1378,7 +1378,7 @@ theorem tax_years_follow_the_stored_law :
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalBuildingTaxPJ 2024 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate (fixedCouncilRate (100 / 10000)) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
-    evalLandTax 1 .zoneB .rankI .orchard .extravilan (some 150) (some false) .none 2025 =
+    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) (some false) .none 2025 =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalRegistrationBand470_2_2 .registeredTractor 2025 = .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     evalOwnerAnnualTax 2024 (some ⟨ymd 2020 1 1, none⟩) (some 1) (car 2026 none) =
@@ -1397,7 +1397,7 @@ theorem tax_years_follow_the_stored_law :
     home 2027 none = .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
     home 2027 (some none0) = .value 696 ∧
     home 2027 (some inflation) = .value 747 ∧
-    evalLandTax 1 .zoneB .rankI .orchard .extravilan (some 150) (some false) .none 2027 none (some inflation) =
+    evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) (some false) .none 2027 none (some inflation) =
       .value 386 ∧
     -- from 2028: indexed amounts, inflation rate not published
     car 2028 (some inflation) = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
@@ -1459,9 +1459,9 @@ theorem exemptions_ask_for_their_documents :
       .blocked (.disputed 45611) ∧
     evalBuildingTaxMixedPF 100000 .fiscalDomicileNoEconomicActivity noCouncilRate noCouncilRate .exemptArt456_1 2027 =
       .blocked (.disputed 45611) ∧
-    evalLandTax 1 .zoneA .rank0 .arable .extravilan none (some false) .exemptArt464_1 2027 =
+    evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .exemptArt464_1 2027 =
       .blocked (.disputed 45611) ∧
-    evalLandTax 1 .zoneA .rank0 .arable .extravilan none (some false) .exemptArt464_1 2027 none none docs =
+    evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .exemptArt464_1 2027 none none docs =
       .value 0 ∧
     evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 = .blocked (.disputed 45611) ∧
     evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 none none docs = .value 0 ∧
@@ -1517,13 +1517,13 @@ theorem audit_opus_bugs_closure :
     evalBuildingTaxMixedPF 100000 .fiscalDomicileNoEconomicActivity (fixedCouncilRate (10 / 10000)) noCouncilRate
       .apuseniOrDanubeDeltaDomicile = .value 50 ∧
     -- BL-05 & BL-07: Land reliefs Art. 464(2^4)-(2^6) & indexed cell floor validation
-    evalLandTax 1 .zoneD .rankV .construction (.intravilanConstruction (some cell500)) none (some false)
+    evalLandTax 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell500)) none (some false)
       .domicileSevereDisability 2026 (some .fullYearPriorDec31) = .value 250 ∧
-    evalLandTax 1 .zoneD .rankV .construction (.intravilanConstruction (some cell500)) none (some false)
+    evalLandTax 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell500)) none (some false)
       .apuseniOrDanubeDeltaDomicile = .value 250 ∧
-    evalLandTax 1 .zoneD .rankV .construction (.intravilanConstruction (some cell500)) none (some false)
+    evalLandTax 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell500)) none (some false)
       .domicileAccentuatedDisability 2026 (some .fullYearPriorDec31) = .value 375 ∧
-    evalLandTax (5 / 100) .zoneA .rankI .construction (.intravilanConstruction (some cellBad)) none (some false) =
+    evalLandTax (5 / 100) .zoneA .rankI .construction (.builtUpAreaConstruction (some cellBad)) none (some false) =
       .blocked (.conflict 4652 4911) ∧
     -- VX-F2: Vehicle registration on Dec 31 & deregistration before tax year (Art. 471(1),(4))
     evalOwnerAnnualTax 2026 (some ⟨ymd 2025 11 15, none⟩) (some 1)
@@ -1556,7 +1556,7 @@ theorem audit_B6_I3_midyear_disability_timing_proration :
       (some (.filedInYear 6 12)) = .value 900 ∧
     evalMotorVehicleTaxExact .car (some 1600) (.combustion (some .euro6)) (some false) .severe 2026
       (some (.filedInYear 6 12)) = .value 99 ∧
-    evalLandTaxExact 1 .zoneD .rankV .construction (.intravilanConstruction (some cell1200)) none (some false)
+    evalLandTaxExact 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell1200)) none (some false)
       .domicileSevereDisability 2026 (some (.filedInYear 6 12)) = .value 900 ∧
     -- April filing (4..12 -> 8/12 at 50% -> 2/3 taxable): 1800cc Euro 6 car 225.90 * 2/3 = 150.60 (753/5)
     evalMotorVehicleTaxExact .car (some 1800) (.combustion (some .euro6)) (some false) .severe 2026
@@ -1570,12 +1570,12 @@ theorem audit_B6_I3_midyear_disability_timing_proration :
       (some .fullYearPriorDec31) = .value 66 ∧
     evalMotorVehicleTaxExact .car (some 1800) (.combustion (some .euro6)) (some false) .severe 2026
       (some .fullYearPriorDec31) = .value (2259 / 20) ∧
-    evalLandTaxExact 1 .zoneD .rankV .construction (.intravilanConstruction (some cell1200)) none (some false)
+    evalLandTaxExact 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell1200)) none (some false)
       .domicileSevereDisability 2026 (some .fullYearPriorDec31) = .value 600 ∧
     -- Omitting timing when disability != .none blocks cleanly on building, land, and < 2000 cc vehicles
     evalBuildingTaxResPFFromBaseExact 1200000 .domicileSevereDisability (fixedCouncilRate (1 / 1000)) =
       .blocked (.missing [.transitionalAct 45628]) ∧
-    evalLandTaxExact 1 .zoneD .rankV .construction (.intravilanConstruction (some cell1200)) none (some false)
+    evalLandTaxExact 1 .zoneD .rankV .construction (.builtUpAreaConstruction (some cell1200)) none (some false)
       .domicileSevereDisability = .blocked (.missing [.transitionalAct 45628]) ∧
     evalMotorVehicleTaxExact .car (some 1600) (.combustion (some .euro6)) (some false) .severe =
       .blocked (.missing [.transitionalAct 45628]) ∧

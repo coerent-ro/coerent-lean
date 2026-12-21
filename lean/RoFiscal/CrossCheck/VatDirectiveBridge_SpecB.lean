@@ -270,7 +270,7 @@ deriving DecidableEq, Repr
 
 /-- Facts for one taxable person on one day. Turnover is in euro cents (Art. 310^2(1)(a), Art. 284(2)(a));
     supplies in Romania are in bani (Art. 310^2(1)(b)). `none` means the fact is not known. -/
-structure CrossBorderSmeClaim where
+structure CrossBorderSmallEnterpriseClaim where
   evaluationDay : Day
   establishment : Establishment
   unionTurnoverPriorYearEurCents : Option Nat
@@ -289,7 +289,7 @@ inductive CrossBorderBar where
   | exCommunicatedLater (on : Day)
 deriving DecidableEq, Repr
 
-inductive CrossBorderOutcome where
+inductive CrossBorderStatus where
   | eligible
   | ineligible (bars : List CrossBorderBar)
 deriving DecidableEq, Repr
@@ -301,7 +301,7 @@ def unionCapEurCents : Nat := 10000000
     OG 22/2025 Art. III(6) lets persons whose EX number was communicated before 2025-09-01 apply it from that
     communication. The Romanian cap in both years is the Art. 310(1) cap in force on the evaluation day, since
     Art. 310^2(1)(b) refers to "plafonul de scutire de TVA prevăzut la art. 310 alin. (1)". -/
-def crossBorderSme (c : CrossBorderSmeClaim) : Gate CrossBorderOutcome :=
+def crossBorderSme (c : CrossBorderSmallEnterpriseClaim) : Gate CrossBorderStatus :=
   let cap := roDomesticCapBani c.evaluationDay
   let exCheck : Check CrossBorderBar :=
     match c.exIdentifier with
@@ -431,17 +431,17 @@ inductive HousingBar where
   | advanceUnder20Pct
   | buyerNotCovered
   /-- 1 to 6 August 2026: Legea 141/2025 had ended and Legea 161/2026 was not yet in force. -/
-  | gapBeforeLegea161
+  | gapBeforeLaw161
   | transitionEnded
 deriving DecidableEq, Repr
 
 inductive HousingBasis where
   | art291_2_m_pt3_2025
   | art291_2_m_pt4_2025
-  | legea141_artIII_1
-  | legea141_artIII_4
-  | legea161_artI_1
-  | legea161_artI_4
+  | law141_artIII_1
+  | law141_artIII_4
+  | law161_artI_1
+  | law161_artI_4
   | standardRate
 deriving DecidableEq, Repr
 
@@ -533,14 +533,14 @@ def housingRate (s : DwellingSale) : Gate HousingRate :=
     | .otherEntity => .value ⟨std, .standardRate, [.buyerNotCovered]⟩
   else if d < legea141HousingEnd then
     match s.buyer with
-    | .individual => reducedOr .legea141_artIII_1 (transitionalIndividualChecks s)
-    | .municipalitySubsidisedRent => reducedOr .legea141_artIII_4 (transitionalMunicipalityChecks s)
+    | .individual => reducedOr .law141_artIII_1 (transitionalIndividualChecks s)
+    | .municipalitySubsidisedRent => reducedOr .law141_artIII_4 (transitionalMunicipalityChecks s)
     | .otherEntity => .value ⟨std, .standardRate, [.buyerNotCovered]⟩
-  else if d < legea161InForce then .value ⟨std, .standardRate, [.gapBeforeLegea161]⟩
+  else if d < legea161InForce then .value ⟨std, .standardRate, [.gapBeforeLaw161]⟩
   else if d < legea161HousingEnd then
     match s.buyer with
-    | .individual => reducedOr .legea161_artI_1 (transitionalIndividualChecks s)
-    | .municipalitySubsidisedRent => reducedOr .legea161_artI_4 (transitionalMunicipalityChecks s)
+    | .individual => reducedOr .law161_artI_1 (transitionalIndividualChecks s)
+    | .municipalitySubsidisedRent => reducedOr .law161_artI_4 (transitionalMunicipalityChecks s)
     | .otherEntity => .value ⟨std, .standardRate, [.buyerNotCovered]⟩
   else .value ⟨std, .standardRate, [.transitionEnded]⟩
 
@@ -564,7 +564,7 @@ inductive RefundBar where
   | housing (bar : HousingBar)
 deriving DecidableEq, Repr
 
-inductive RefundOutcome where
+inductive RefundStatus where
   /-- Standard rate minus 9% of the value excluding VAT, in exact bani. -/
   | refundable (amountBani : Rat)
   | barred (bars : List RefundBar)
@@ -577,7 +577,7 @@ def gapWindow : Window := ⟨ymd 2026 8 1, some legea161InForce⟩
 /-- 21% minus 9%. -/
 def refundRate : Rate := ⟨pct 21 - pct 9, 10000, by decide⟩
 
-def gapRefund (c : GapRefundClaim) : Gate RefundOutcome :=
+def gapRefund (c : GapRefundClaim) : Gate RefundStatus :=
   let s := c.sale
   let common : List (Check RefundBar) :=
     [ if gapWindow.contains s.deliveryDay then .pass else .fail (.outsideGapWindow s.deliveryDay),
@@ -682,7 +682,7 @@ theorem cap_day_boundary : roDomesticCapBani (ymd 2025 8 31) = 30000000 ∧ roDo
 
 /-! ### Cross-border SME (Art. 310^2) -/
 
-def sampleCrossBorder (day : Day) (ex : ExStatus) : CrossBorderSmeClaim :=
+def sampleCrossBorder (day : Day) (ex : ExStatus) : CrossBorderSmallEnterpriseClaim :=
   { evaluationDay := day
     establishment := .otherMemberState
     unionTurnoverPriorYearEurCents := some 8000000
@@ -781,7 +781,7 @@ theorem housing_2025_h1 :
       .value ⟨pct 9, .art291_2_m_pt3_2025, []⟩ := by decide +kernel
 
 theorem housing_aug_1_2025 :
-    housingRate (qualifyingDwelling (ymd 2025 8 1) (some (ymd 2025 6 1))) = .value ⟨pct 9, .legea141_artIII_1, []⟩ ∧
+    housingRate (qualifyingDwelling (ymd 2025 8 1) (some (ymd 2025 6 1))) = .value ⟨pct 9, .law141_artIII_1, []⟩ ∧
     housingRate (qualifyingDwelling (ymd 2025 8 1) none) = .value ⟨pct 21, .standardRate, [.noAdvanceContract]⟩ := by
   decide +kernel
 
@@ -793,11 +793,11 @@ theorem housing_advance_contract_day_boundaries :
 /-- A contract of 15 July 2025 needs 20% paid by 31 July 2025: 100,000 lei on 500,000 lei passes, 99,999 lei fails. -/
 theorem housing_july_contract_needs_20_pct :
     housingRate { qualifyingDwelling (ymd 2025 10 1) (some (ymd 2025 7 15)) with
-      advancePaidBy20250731Bani := some 10000000 } = .value ⟨pct 9, .legea141_artIII_1, []⟩ ∧
+      advancePaidBy20250731Bani := some 10000000 } = .value ⟨pct 9, .law141_artIII_1, []⟩ ∧
     housingRate { qualifyingDwelling (ymd 2025 10 1) (some (ymd 2025 7 15)) with
       advancePaidBy20250731Bani := some 9999900 } = .value ⟨pct 21, .standardRate, [.advanceUnder20Pct]⟩ ∧
     housingRate (qualifyingDwelling (ymd 2025 10 1) (some (ymd 2025 7 15))) = .missing [.advancePaidBy20250731] ∧
-    housingRate (qualifyingDwelling (ymd 2025 10 1) (some (ymd 2025 7 2))) = .value ⟨pct 9, .legea141_artIII_1, []⟩ := by
+    housingRate (qualifyingDwelling (ymd 2025 10 1) (some (ymd 2025 7 2))) = .value ⟨pct 9, .law141_artIII_1, []⟩ := by
   decide +kernel
 
 /-- A 5% dwelling bought on 2023-06-01 does not block the 2025 9% rate, whose register look-back starts in 2024,
@@ -815,13 +815,13 @@ theorem housing_unknown_facts_block :
       .missing [.habitableAtDelivery, .reducedRateRegister] := by decide +kernel
 
 theorem housing_2026_windows :
-    housingRate (qualifyingDwelling (ymd 2026 7 31) (some (ymd 2025 6 1))) = .value ⟨pct 9, .legea141_artIII_1, []⟩ ∧
+    housingRate (qualifyingDwelling (ymd 2026 7 31) (some (ymd 2025 6 1))) = .value ⟨pct 9, .law141_artIII_1, []⟩ ∧
     housingRate (qualifyingDwelling (ymd 2026 8 1) (some (ymd 2025 6 1))) =
-      .value ⟨pct 21, .standardRate, [.gapBeforeLegea161]⟩ ∧
+      .value ⟨pct 21, .standardRate, [.gapBeforeLaw161]⟩ ∧
     housingRate (qualifyingDwelling (ymd 2026 8 6) (some (ymd 2025 6 1))) =
-      .value ⟨pct 21, .standardRate, [.gapBeforeLegea161]⟩ ∧
-    housingRate (qualifyingDwelling (ymd 2026 8 7) (some (ymd 2025 6 1))) = .value ⟨pct 9, .legea161_artI_1, []⟩ ∧
-    housingRate (qualifyingDwelling (ymd 2026 9 30) (some (ymd 2025 6 1))) = .value ⟨pct 9, .legea161_artI_1, []⟩ ∧
+      .value ⟨pct 21, .standardRate, [.gapBeforeLaw161]⟩ ∧
+    housingRate (qualifyingDwelling (ymd 2026 8 7) (some (ymd 2025 6 1))) = .value ⟨pct 9, .law161_artI_1, []⟩ ∧
+    housingRate (qualifyingDwelling (ymd 2026 9 30) (some (ymd 2025 6 1))) = .value ⟨pct 9, .law161_artI_1, []⟩ ∧
     housingRate (qualifyingDwelling (ymd 2026 10 1) (some (ymd 2025 6 1))) =
       .value ⟨pct 21, .standardRate, [.transitionEnded]⟩ := by decide +kernel
 
@@ -831,7 +831,7 @@ theorem housing_other_buyers :
     housingRate { qualifyingDwelling (ymd 2025 9 1) none with buyer := .municipalitySubsidisedRent } =
       .value ⟨pct 21, .standardRate, [.noAdvanceContract]⟩ ∧
     housingRate { qualifyingDwelling (ymd 2026 9 1) (some (ymd 2025 5 1)) with buyer := .municipalitySubsidisedRent } =
-      .value ⟨pct 9, .legea161_artI_4, []⟩ ∧
+      .value ⟨pct 9, .law161_artI_4, []⟩ ∧
     housingRate { qualifyingDwelling (ymd 2025 3 1) none with buyer := .otherEntity } =
       .value ⟨pct 19, .standardRate, [.buyerNotCovered]⟩ := by decide +kernel
 

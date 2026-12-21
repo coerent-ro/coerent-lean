@@ -434,7 +434,7 @@ structure Art100FundPayoutPlan where
   schedule : Art100PayoutSchedule
 deriving DecidableEq, Repr
 
-structure Art100PrivatePensionInput where
+structure Art100PrivatePensionFacts where
   beneficiaryKind : Art100BeneficiaryKind
   hasSevereOrPronouncedDisability : Bool
   cassExemptArt154 : Bool
@@ -522,7 +522,7 @@ private def fundInstalments (fp : Art100FundPayoutPlan) : Verdict (List Art100Mo
       .blocked (.conflict clauseIdArt100Allocation clauseIdArt100Allocation)
     else .value rows
 
-private def addFundPayment (inp : Art100PrivatePensionInput) (acc : FundTotals)
+private def addFundPayment (inp : Art100PrivatePensionFacts) (acc : FundTotals)
     (i : Art100MonthlyInstalment) : Verdict FundTotals :=
   if i.payDay < RoFiscal.Articles.CapitalGains.pensionCoveredFrom then .blocked (.beforeCoverage RoFiscal.Articles.CapitalGains.pensionCoveredFrom)
   else if !inPaymentCalendar i.payDay then .blocked (.missing [.historicalText 139 1])
@@ -545,7 +545,7 @@ private def addFundPayment (inp : Art100PrivatePensionInput) (acc : FundTotals)
 /-- Art. 100(2)-(5) uses the administrator's allocation for each instalment, even for
     partial schedules. Each fund and instalment has its own allowance and withholding. A payout day before
     `pensionCoveredFrom` blocks with `.beforeCoverage` before any other fact. -/
-def evalArt100PrivatePensionFund (inp : Art100PrivatePensionInput) : Verdict Art100PrivatePensionResult :=
+def evalArt100PrivatePensionFund (inp : Art100PrivatePensionFacts) : Verdict Art100PrivatePensionResult :=
   let payDays := inp.fundPlans.flatMap fun fp =>
     match fp.schedule with
     | .lumpSum d _ => [d]
@@ -626,7 +626,7 @@ inductive Art101PensionMode where
       (interestBani : Nat) (inflationUpdateBani : Nat) (hasSevereOrPronouncedDisability : Bool)
 deriving DecidableEq, Repr
 
-structure Art101PensionTaxInput where
+structure Art101PensionTaxFacts where
   paymentDay : Day
   mode : Art101PensionMode
   taxWithheldAtPaymentDay : Option Bool
@@ -717,7 +717,7 @@ private def withholdingTiming (due : Bool) (withheld : Option Bool) : Art100_110
 
 /-- The result of a pension payment whose days have passed the coverage tests. A payment day outside the
     stored holiday calendar blocks here. -/
-private def pensionResult (inp : Art101PensionTaxInput) (anchor : Day) (separate paymentLaw : Bool)
+private def pensionResult (inp : Art101PensionTaxFacts) (anchor : Day) (separate paymentLaw : Bool)
     (units gross : Nat) (t : PensionTaxes) : Verdict Art101PensionTaxResult :=
   if !inPaymentCalendar inp.paymentDay then .blocked (.missing [.historicalText 139 1]) else
   Core.Verdict.bind (if t.due then monthlyRemittanceVerdict anchor else .value none) fun due =>
@@ -753,7 +753,7 @@ private def pensionResult (inp : Art101PensionTaxInput) (anchor : Day) (separate
       CASS, so only a month without a CASS exemption has to be covered.
     - The regime is asked unless the pension owes no income tax under both allowances named before
       `pensionFlatRateFrom` (`CapitalGains.pensionRegimeFor`). -/
-def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxInput) :
+def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
     Verdict Art101PensionTaxResult :=
   if inp.paymentDay < RoFiscal.Articles.CapitalGains.pensionCoveredFrom then .blocked (.beforeCoverage RoFiscal.Articles.CapitalGains.pensionCoveredFrom)
   else
@@ -838,7 +838,7 @@ inductive Art105TaxRoute where
   | taxableOutsideArt105Exemption
 deriving DecidableEq, Repr
 
-structure Art105NonTaxableInput where
+structure Art105NonTaxableFacts where
   isIndividualOrUnincorporatedAssocMember : Bool
   source : Art105SourceKind
 deriving DecidableEq, Repr
@@ -856,7 +856,7 @@ deriving DecidableEq, Repr
     annual aggregated own-forest timber (`≤ 20.0 mc/year`), wild fauna with the commercial-fishing
     Chapter II exclusion, natural pastures and hayfields (`105(3)`), and fodder cultivated for
     own qualifying livestock with supplied methodology evidence. -/
-def evalArt105NonTaxableAgriIncome (inp : Art105NonTaxableInput) : Verdict Art105NonTaxableResult :=
+def evalArt105NonTaxableAgriIncome (inp : Art105NonTaxableFacts) : Verdict Art105NonTaxableResult :=
   if !inp.isIndividualOrUnincorporatedAssocMember then
     .blocked (.outOfScope scopeIdArt105IneligibleTaxpayer)
   else
@@ -954,7 +954,7 @@ inductive Art106SourceHolding where
   | animal (category : RoFiscal.Articles.CapitalGains.AnimalCategory) (headsAtMay25 : Nat) (unitNormPerUnitBani : Nat)
 deriving DecidableEq, Repr
 
-structure Art106AgriSourceEntry where
+structure Art106AgriculturalSourceEntry where
   sourceId : Nat
   countyId : Nat
   electedCountyForArt105_2Limit : Bool
@@ -963,7 +963,7 @@ structure Art106AgriSourceEntry where
   calamity : Option Art106CalamityAttestation
 deriving DecidableEq, Repr
 
-structure Art106_107AgriInput where
+structure Art106_107AgriculturalFacts where
   incomeYear : Nat
   inAssociationWithoutLegalPersonality : Bool
   associationMemberSharePcts : List Nat
@@ -971,7 +971,7 @@ structure Art106_107AgriInput where
   normsPublishedByFeb5DgrfpConfirmed : Option Bool
   hasCooperativeExemptionLaw566_2004 : Bool
   cooperativeNormReductionPct : Option Nat
-  sources : List Art106AgriSourceEntry
+  sources : List Art106AgriculturalSourceEntry
 deriving DecidableEq, Repr
 
 inductive Art107CountyElectionChannel where
@@ -981,7 +981,7 @@ inductive Art107CountyElectionChannel where
   | associationReturnArt107_8
 deriving DecidableEq, Repr
 
-structure Art106_107AgriResult where
+structure Art106_107AgriculturalResult where
   may25SnapshotDay : Day
   midYearStructureChangeRecalculatesNorm : Bool
   determinedPerSourceArt107_6 : Bool
@@ -1033,7 +1033,7 @@ private structure NormRow where
   elected : Bool
   allocated : Option Nat
 
-private def normRow (s : Art106AgriSourceEntry) : NormRow :=
+private def normRow (s : Art106AgriculturalSourceEntry) : NormRow :=
   let damage := (calamityQualifiesAndPct s.calamity).2
   match s.holding with
   | .plant cat ares norm fodder =>
@@ -1073,7 +1073,7 @@ private structure NormTotals where
   affected : Nat := 0
   exceeded : Bool := false
 
-private def normTotals (sources : List Art106AgriSourceEntry) : Verdict NormTotals :=
+private def normTotals (sources : List Art106AgriculturalSourceEntry) : Verdict NormTotals :=
   let rows := sources.map normRow
   rows.foldl (fun v r =>
     Core.Verdict.bind v fun a =>
@@ -1087,7 +1087,7 @@ private def normTotals (sources : List Art106AgriSourceEntry) : Verdict NormTota
       exceeded := a.exceeded || units > 0
     }) (.value {})
 
-private def validateAgri (inp : Art106_107AgriInput) (days : Nat) : Verdict Nat :=
+private def validateAgri (inp : Art106_107AgriculturalFacts) (days : Nat) : Verdict Nat :=
   let assoc := inp.inAssociationWithoutLegalPersonality
   let shares := inp.associationMemberSharePcts
   if inp.sources.isEmpty then
@@ -1116,8 +1116,8 @@ private def validateAgri (inp : Art106_107AgriInput) (days : Nat) : Verdict Nat 
     points 29-31 apply one cap per association and calculate PIT per member. The rate is
     `agricultureNormIncomeTaxRate` for the income year (`Art. 107(1)`), tested before any other fact: a year
     before the schedule starts blocks with `.beforeCoverage`. -/
-def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriInput) :
-    Verdict Art106_107AgriResult :=
+def evalArt106_107AgriNormCalamityAndFiling (inp : Art106_107AgriculturalFacts) :
+    Verdict Art106_107AgriculturalResult :=
   Core.Verdict.bind (RoFiscal.Parameters.Investment.agricultureNormIncomeTaxRate.eval (ymd inp.incomeYear 1 1))
     fun rate =>
   let days := if isLeapYear inp.incomeYear then 366 else 365
@@ -1190,7 +1190,7 @@ inductive Art110PayoutSpec where
   | gamblingCasinoPokerSlotScratch (grossPayoutBani : Nat)
 deriving DecidableEq, Repr
 
-structure Art110WithholdingInput where
+structure Art110WithholdingFacts where
   paymentOrTransferDay : Day
   payout : Art110PayoutSpec
   taxWithheldAtPaymentOrTransfer : Option Bool
@@ -1219,7 +1219,7 @@ def art110CoveredFrom : Day := RoFiscal.Parameters.Investment.gamblingFirstBrack
     `Art. 110(3)` organizer/payer statutory obligation to calculate, withhold, and remit,
     `Art. 110(5)` finality of tax withheld at payment/transfer, and `Art. 110(6)` state-budget
     remittance by the 25th of the following month (`CPF Arts. 75 & 155(2)`). -/
-def evalArt110PrizeAndGamblingWithholding (inp : Art110WithholdingInput) :
+def evalArt110PrizeAndGamblingWithholding (inp : Art110WithholdingFacts) :
     Verdict Art110WithholdingResult :=
   if inp.paymentOrTransferDay < art110CoveredFrom then .blocked (.beforeCoverage art110CoveredFrom)
   else if !inPaymentCalendar inp.paymentOrTransferDay then .blocked (.missing [.historicalText 139 1])
@@ -1306,7 +1306,7 @@ theorem art105_3_pastures_and_hayfields_always_exempt :
 /-- Universal `Art. 106(8)` invariant: every value result of `evalArt106_107AgriNormCalamityAndFiling`
     confirms exemption from both the Fiscal Record Register and accounting records. -/
 theorem art106_8_norm_agri_exempt_from_register_and_accounting
-    (inp : Art106_107AgriInput) (out : Art106_107AgriResult)
+    (inp : Art106_107AgriculturalFacts) (out : Art106_107AgriculturalResult)
     (h : evalArt106_107AgriNormCalamityAndFiling inp = .value out) :
     out.exemptFromFiscalRegisterArt106_8 = true ∧
     out.exemptFromAccountingRecordsArt106_8 = true ∧
@@ -1323,7 +1323,7 @@ theorem art106_8_norm_agri_exempt_from_register_and_accounting
 
 /-- Art. 110(3): the trigger and the organizer's duty agree even for zero tax. -/
 theorem art110_3_trigger_iff_organizer_duty
-    (inp : Art110WithholdingInput) (out : Art110WithholdingResult)
+    (inp : Art110WithholdingFacts) (out : Art110WithholdingResult)
     (h : evalArt110PrizeAndGamblingWithholding inp = .value out) :
     out.withholdingTriggered = out.organizerOrPayerObligedToCalculateWithholdPayArt110_3 := by
   unfold evalArt110PrizeAndGamblingWithholding at h

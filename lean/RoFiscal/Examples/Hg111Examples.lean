@@ -30,7 +30,7 @@ def hgLatestAmendmentDay : Day := ymd 2026 3 31
 def fc2026BaselineDay : Day := ymd 2026 10 25
 
 /-- Fiscal Code titles containing worked examples in HG nr. 1/2016. -/
-inductive HGTitle where
+inductive HgTitle where
   | titleI
   | titleII
   | titleIII
@@ -41,8 +41,8 @@ inductive HGTitle where
   | titleIX
 deriving DecidableEq, Repr
 
-/-- Human-readable Romanian title label for `HGTitle`. -/
-def HGTitle.label : HGTitle → String
+/-- Human-readable Romanian title label for `HgTitle`. -/
+def HgTitle.label : HgTitle → String
   | .titleI => "Titlul I"
   | .titleII => "Titlul II"
   | .titleIII => "Titlul III"
@@ -53,25 +53,25 @@ def HGTitle.label : HGTitle → String
   | .titleIX => "Titlul IX"
 
 /-- Audit classification of each HG nr. 1/2016 worked example against live 2026 law. -/
-inductive HGClassification where
+inductive HgClassification where
   | liveValid
   | staleRate
   | staleLaw
 deriving DecidableEq, Repr
 
 /-- Metadata record pinning one HG nr. 1/2016 worked example to its SHA-256 digest and audit status. -/
-structure HGExampleMeta where
+structure HgExampleMeta where
   id : Nat
-  title : HGTitle
+  title : HgTitle
   parentPoint : String
-  classification : HGClassification
+  classification : HgClassification
   leanOracleReady : Bool
   ownLawSubstantiveDefect : Bool
   textSha256 : Nat
 deriving DecidableEq, Repr
 
 /-- Complete registry of all 111 HG nr. 1/2016 worked examples in source order (`#1..#111`). -/
-def hg111Examples : List HGExampleMeta := [
+def hg111Examples : List HgExampleMeta := [
   { id := 1, title := .titleI, parentPoint := "Titlul I pct. 5^1", classification := .staleRate, leanOracleReady := false, ownLawSubstantiveDefect := false, textSha256 := 0x61b6b80090ca0083972b7d870fd99686b05b5be1d718e22a4b9b1c53d78d5c14 },
   { id := 2, title := .titleI, parentPoint := "Titlul I pct. 5^1", classification := .staleRate, leanOracleReady := false, ownLawSubstantiveDefect := false, textSha256 := 0xb873a816882c447d04ef887a8348aa68008c21de014ae4a277b3ebf70e4d2594 },
   { id := 3, title := .titleI, parentPoint := "Titlul I pct. 5^1", classification := .staleRate, leanOracleReady := false, ownLawSubstantiveDefect := false, textSha256 := 0x969bb89d1124d55ac2c0ca45d586faff5889ed34bafd66b50c667cae23be0dce },
@@ -186,15 +186,15 @@ def hg111Examples : List HGExampleMeta := [
 ]
 
 /-- Count examples matching a given classification. -/
-def countByClass (c : HGClassification) : Nat :=
+def countByClass (c : HgClassification) : Nat :=
   (hg111Examples.filter (fun e => e.classification == c)).length
 
 /-- Count examples belonging to a given Fiscal Code title. -/
-def countByTitle (t : HGTitle) : Nat :=
+def countByTitle (t : HgTitle) : Nat :=
   (hg111Examples.filter (fun e => e.title == t)).length
 
 /-- Count examples in a given title with a given classification. -/
-def countByTitleClass (t : HGTitle) (c : HGClassification) : Nat :=
+def countByTitleClass (t : HgTitle) (c : HgClassification) : Nat :=
   (hg111Examples.filter (fun e => e.title == t && e.classification == c)).length
 
 /-- Check pairwise distinctness of a list of natural numbers (total structural recursion). -/
@@ -559,7 +559,7 @@ theorem hg_oracle_036_agri_distribution_associates :
 /-! ### Oracle #43 (Titlul VII pct. 13, Exemplu): Intra-EU Acquisition Safety-Net Place of Supply (`Art. 276(1)-(3)`) -/
 
 /-- EU Member States occurring in HG nr. 1/2016 cross-border VAT examples. -/
-inductive MemberState where
+inductive MemberCountry where
   | RO
   | FR
   | HU
@@ -567,7 +567,7 @@ deriving DecidableEq, Repr
 
 /-- Place-of-acquisition and refund verdict under `Art. 276 alin. (1)-(3)`. -/
 structure IcAcquisitionPlaceResult where
-  primaryPlaceArt276_1 : MemberState
+  primaryPlaceArt276_1 : MemberCountry
   safetyNetInRomaniaArt276_2 : Bool
   roRefundAvailableAfterArrivalTaxPaidArt276_3 : Bool
 deriving DecidableEq, Repr
@@ -575,7 +575,7 @@ deriving DecidableEq, Repr
 /-- `Art. 276 alin. (1)-(3)`: primary place is arrival state; quoting a Romanian VAT ID triggers
     safety-net taxation in Romania whenever arrival state != RO, refundable once arrival VAT is paid. -/
 def evalIcAcquisitionPlace
-    (arrivalState quotedVatIdState : MemberState) (taxPaidInArrivalState : Bool) :
+    (arrivalState quotedVatIdState : MemberCountry) (taxPaidInArrivalState : Bool) :
     IcAcquisitionPlaceResult :=
   let safetyNetRo := (quotedVatIdState == .RO) && (arrivalState != .RO)
   { primaryPlaceArt276_1 := arrivalState
@@ -683,9 +683,9 @@ deriving DecidableEq, Repr
 
 /-- Two-leg B2B freight commissionaire VAT verdict (`Art. 271(2)`, `Art. 278(2)`). -/
 structure FreightCommissionaireResult where
-  leg1Place : MemberState
+  leg1Place : MemberCountry
   leg1TaxableInRo : Bool
-  leg2Place : MemberState
+  leg2Place : MemberCountry
   leg2TaxableInRo : Bool
   intermediaryRole : CommissionaireRole
 deriving DecidableEq, Repr
@@ -693,7 +693,7 @@ deriving DecidableEq, Repr
 /-- Under `Art. 278 alin. (2)`, B2B freight place of supply is the beneficiary's Member State;
     re-invoicing at exact cost (`reinvoiceBani == carrierCostBani`) classifies A as `.costReinvoicer`. -/
 def evalFreightCommissionaire
-    (intermediaryState finalBuyerState : MemberState)
+    (intermediaryState finalBuyerState : MemberCountry)
     (carrierCostBani reinvoiceBani : Bani) : FreightCommissionaireResult :=
   { leg1Place := intermediaryState
     leg1TaxableInRo := intermediaryState == .RO
@@ -716,9 +716,9 @@ theorem hg_oracle_054_commissionaire_freight :
 
 /-- Goods/services categories for live 2026 VAT rate classification (`Art. 291(1), (2), (7)`). -/
 inductive VatSupplyCategory where
-  | apricotsNC08091000
-  | naturalHoneyNC04090000
-  | soybeanOilNC1507Import
+  | apricotsCn08091000
+  | naturalHoneyCn04090000
+  | soybeanOilCn1507Import
   | cookerWithFreeSpaghettiPromo
   | sportEventPackageWithCatering
 deriving DecidableEq, Repr
@@ -727,29 +727,29 @@ deriving DecidableEq, Repr
     independent of downstream use for NC-listed food goods (`Art. 291(2)(b)`, `Art. 291(7)`)
     and governed by the principal supply for complex packages (`HG pct. 37 alin. (21)`). -/
 def live2026VatRatePct : VatSupplyCategory → Nat
-  | .apricotsNC08091000 => vatReducedRate2026.num
-  | .naturalHoneyNC04090000 => vatReducedRate2026.num
-  | .soybeanOilNC1507Import => vatReducedRate2026.num
+  | .apricotsCn08091000 => vatReducedRate2026.num
+  | .naturalHoneyCn04090000 => vatReducedRate2026.num
+  | .soybeanOilCn1507Import => vatReducedRate2026.num
   | .cookerWithFreeSpaghettiPromo => vatStandardRate2026.num
   | .sportEventPackageWithCatering => vatStandardRate2026.num
 
 /-- HG #64 (`Titlul VII pct. 37`, Exemplul nr. 1): apricots NC 0809 10 00 take 11% at every stage
     (producer -> trader -> downstream food/jam/compote/alcohol use). -/
 theorem hg_oracle_064_apricots_reduced_11pct :
-    live2026VatRatePct .apricotsNC08091000 = 11 ∧
+    live2026VatRatePct .apricotsCn08091000 = 11 ∧
     vatReducedRate2026.toRat = (11 : Rat) / 100 := by
   decide +kernel
 
 /-- HG #65 (`Titlul VII pct. 37`, Exemplul nr. 2): natural honey NC 0409 00 00 takes 11% regardless
     of customer (retail, cosmetics factory, or mead producer; no added sugar). -/
 theorem hg_oracle_065_honey_reduced_11pct :
-    live2026VatRatePct .naturalHoneyNC04090000 = 11 := by
+    live2026VatRatePct .naturalHoneyCn04090000 = 11 := by
   decide +kernel
 
 /-- HG #66 (`Titlul VII pct. 37`, Exemplul nr. 3): import of soybean oil NC 1507 for biodiesel
     takes the domestic 11% reduced food rate under `Art. 291(2)(b)` and `Art. 291(7)`. -/
 theorem hg_oracle_066_soybean_oil_import_11pct :
-    live2026VatRatePct .soybeanOilNC1507Import = 11 := by
+    live2026VatRatePct .soybeanOilCn1507Import = 11 := by
   decide +kernel
 
 /-- HG #68 (`Titlul VII pct. 37`, Exemplul 2): cooker sold with free promotional spaghetti takes 21%

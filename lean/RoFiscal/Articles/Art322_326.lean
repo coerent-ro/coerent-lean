@@ -205,7 +205,7 @@ def evalArt322VatFiscalPeriodAndDeclarations
       let within := ceiling.map fun limit => decide (turnover ≤ limit)
       if rateOpt.any (· ≤ 0) then .blocked (.conflict 32202 32202)
       else if monthlyOverride != some true && within.isNone then
-        Core.Verdict.bind (published.eval yearEnd) fun _ => .blocked (.missing [.bnrFixingCloseFY])
+        Core.Verdict.bind (published.eval yearEnd) fun _ => .blocked (.missing [.bnrFixingCloseFiscalYear])
       else if within == some true && monthlyOverride.isNone then .blocked (.disputed icaId)
       else
         let quarterly := within == some true && monthlyOverride == some false

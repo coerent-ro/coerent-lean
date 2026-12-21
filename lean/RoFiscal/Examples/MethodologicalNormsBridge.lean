@@ -368,11 +368,11 @@ theorem hg_conflict_01_substantive_witness :
     let bnr2025Dec31 : BnrRate := { ron4 := 50985, pos := by omega }
     let turnoverBani : Nat := 150000000 -- 1,500,000 lei
     let normOutput : Bool := decide (turnoverBani ≤ 5 * eur100kInBani bnr2025Dec31)
-    let facts : RoFiscal.Articles.TitleII_III.MicroFactsGold :=
+    let facts : RoFiscal.Articles.TitleII_III.MicroFacts :=
       { entityId := 1
         isRomanianLegalPerson := true
         optedIn := true
-        contracts := [.fullTimeCIM]
+        contracts := [.fullTimeEmploymentContract]
         minWageBani := 405000
         route := .annual 2026 false true true (some (ymd 2026 3 31))
         linkedGraph := { nodes := [{ id := 1, kind := .romanianLegalPerson, turnoverBani := turnoverBani }],

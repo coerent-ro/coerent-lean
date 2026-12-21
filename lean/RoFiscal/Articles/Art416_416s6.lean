@@ -56,7 +56,7 @@ Covers `Art. 416(1)-(5)` + `HG 1/2016 pct. 138(1)-(4)` + `CPF Art. 75` (2025-203
 (`Art. 416(6)` is a pure AVR presidential order delegation for the e-SAD model.)
 -/
 
-inductive Art416ValidationOutcome where
+inductive Art416ValidationStatus where
   | verifiedCorrectSarcAssignedArt416_2_b
   | dataIncorrectNotifyConsignorArt416_2_a
   | pendingElectronicValidation
@@ -82,7 +82,7 @@ structure Art416EsadFacts where
   draftEsadUploadedInEmcsArt416_1 : Option Bool
   plannedDispatchDate : Option Day
   draftSubmissionDate : Option Day
-  validationOutcome : Art416ValidationOutcome
+  validationOutcome : Art416ValidationStatus
   sarcProvidedToCarrierOrAccompanyingPersonArt416_4 : Option Bool
   destinationChangeTarget : Art416DestinationChangeTarget
   destinationChangeDraftSubmittedInEmcsArt416_5 : Option Bool

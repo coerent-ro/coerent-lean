@@ -290,7 +290,7 @@ def evalUrbanismEndorsementFee (ctx : LocalTaxContext) (hclRateOpt : Option Rat 
       .value (roundClaimWithRelief (applyIntermediateArt489OnRate ctx rate) mult)
 
 /-- Owner legal status for `HG 1/2016 Titlul IX pct. 141(a)–(b)` building permit issuance (`BUG 3`). -/
-inductive BuildingOwnerType where
+inductive BuildingOwnerKind where
   | naturalPerson  -- HG pct. 141(b): upfront Art. 457 taxable-value floor applies to residential permits at issuance
   | legalPerson    -- HG pct. 141(a): issuance uses declared project value (no upfront Art. 457 floor!)
 deriving DecidableEq, Repr
@@ -314,7 +314,7 @@ def buildingPermitRate : BuildingPermitKind → Rat
 /-- Validate owner-type consistency against `Art. 476(2)(a)` (`HG IX pt. 148(2)`, `G16` closure):
     rejects contradictory `owner = .legalPerson` paired with `ownerIsNaturalPerson = some true`
     (and `owner = .naturalPerson` paired with `ownerIsNaturalPerson = some false`) with `.conflict 47602 148`. -/
-def checkOwnerReliefConsistency (owner : BuildingOwnerType) (rel : ChapterVRelief) : Verdict Unit :=
+def checkOwnerReliefConsistency (owner : BuildingOwnerKind) (rel : ChapterVRelief) : Verdict Unit :=
   match rel.discretionary with
   | some (.hclHistoricalMonumentOwnerArt476_2_a _ _ (some true)) =>
       match owner with
@@ -335,7 +335,7 @@ def checkOwnerReliefConsistency (owner : BuildingOwnerType) (rel : ChapterVRelie
     - At `.issuance` for a `.naturalPerson` residential project (`HG pct. 141(b)`): `0.5%` of `max(declared, art457)`,
       blocking `blockerMissingArt457Floor` if `art457TaxableValueOpt = none`.
     - At `.regularization` for a residential project (`Art. 474(7)(b)`): `0.5%` of `max(actual, art457)`. -/
-def evalBuildingPermitFeeExact (kind : BuildingPermitKind) (owner : BuildingOwnerType)
+def evalBuildingPermitFeeExact (kind : BuildingPermitKind) (owner : BuildingOwnerKind)
     (stage : BuildingPermitStage) (declaredWorksValueExclVat : Rat)
     (art457TaxableValueOpt : Option Rat := none)
     (relOpt : Option ChapterVRelief := none) : Verdict Rat :=
@@ -367,7 +367,7 @@ def evalBuildingPermitFeeExact (kind : BuildingPermitKind) (owner : BuildingOwne
               .value (base * buildingPermitRate kind * mult)
 
 /-- Canonical whole-leu `Art. 474(5)–(7)` building permit fee (`HG 1/2016 pct. 11 lit. n) (iii)–(iv)` & `pct. 141(a)–(b)`, `G16`). -/
-def evalBuildingPermitFee (kind : BuildingPermitKind) (owner : BuildingOwnerType)
+def evalBuildingPermitFee (kind : BuildingPermitKind) (owner : BuildingOwnerKind)
     (stage : BuildingPermitStage) (declaredWorksValueExclVat : Rat)
     (art457TaxableValueOpt : Option Rat := none)
     (relOpt : Option ChapterVRelief := none) : Verdict Int :=
@@ -418,7 +418,7 @@ def evalBuildingPermitRegularization (kind : BuildingPermitKind)
     (completionDay permitExpiryDay : Day)
     (art457TaxableValueOpt : Option Rat := none)
     (relOpt : Option ChapterVRelief := none)
-    (owner : BuildingOwnerType := .naturalPerson) : Verdict RegularizationResult :=
+    (owner : BuildingOwnerKind := .naturalPerson) : Verdict RegularizationResult :=
   if completionDay < ymd localFeeFirstCoveredYear 1 1 then .blocked (.beforeCoverage (ymd localFeeFirstCoveredYear 1 1))
   else if initialPaidFeeLei < 0 then .blocked (.conflict 47407 47407)
   else
@@ -741,7 +741,7 @@ structure DisplayBoardFeeResult where
 deriving DecidableEq, Repr
 
 /-- Input specification for one outdoor display board belonging to a taxpayer in one local budget (`BUG 8`). -/
-structure DisplayBoardInput where
+structure DisplayBoardFacts where
   kind : DisplayPlacementKind
   lengthM : Rat
   widthM : Rat
@@ -804,7 +804,7 @@ def evalDisplayFee (kind : DisplayPlacementKind) (lengthM widthM : Rat) (billedM
           roundHalfUpLei (applyIntermediateArt489OnRate ctx prorated)⟩
 
 private def evalDisplayBoardList (ctx : LocalTaxContext) :
-    List DisplayBoardInput → Verdict (List DisplayBoardFeeResult)
+    List DisplayBoardFacts → Verdict (List DisplayBoardFeeResult)
   | [] => .value []
   | b :: bs =>
       Core.Verdict.bind (evalDisplayFee b.kind b.lengthM b.widthM b.billedMonths ctx b.hclRateOpt b.exemption) fun r =>
@@ -816,7 +816,7 @@ private def evalDisplayBoardList (ctx : LocalTaxContext) :
     exact `totalProratedExactLei`, and sums `HG 1/2016 pct. 11 lit. n) (iii)` two-decimal per-board
     intermediates (applying any active `Art. 489` surcharge after truncation) BEFORE rounding to whole
     lei and testing the `≤ 50 lei` (Mar 31 single) vs `> 50 lei` (Mar 31 + Sep 30 split) threshold! -/
-def evalTaxpayerDisplaySchedule (ctx : LocalTaxContext) (boards : List DisplayBoardInput) :
+def evalTaxpayerDisplaySchedule (ctx : LocalTaxContext) (boards : List DisplayBoardFacts) :
     Verdict TaxpayerDisplayScheduleResult :=
   inLocalFeeYear ctx.fiscalYear <|
   Core.Verdict.bind (evalDisplayBoardList ctx boards) fun results =>
@@ -1025,7 +1025,7 @@ theorem gold_residential_permit_respects_art457_floor (decl v457 : Rat) (hd : 0 
 theorem gold_art476_mandatory_scoping_universal :
     (∀ e ∈ MandatoryExemptionArt476.all, e.covers .buildingPermit = true) ∧
     (∀ e ∈ MandatoryExemptionArt476.all, ∀ doc ∈ [ChapterVDocument.sanitaryPermit, .producerCert, .horecaAuthorization],
-      e.covers doc = true → (e = .warVeteranOrWidowArt476_1_a ∨ e = .persecutedDL118OrOG105Art476_1_b)) ∧
+      e.covers doc = true → (e = .warVeteranOrWidowArt476_1_a ∨ e = .persecutedDL118OrOg105Art476_1_b)) ∧
     MandatoryExemptionArt476.concessionMotorwayOrRailwayArt476_1_g.covers .buildingPermit = true ∧
     MandatoryExemptionArt476.concessionMotorwayOrRailwayArt476_1_g.covers .urbanismCert = false := by
   decide +kernel
@@ -1351,13 +1351,13 @@ theorem reg_audit_astra_lane_e_bug3_bug4_bug5_permits_monuments_and_dispositive 
     evalBuildingPermitFee .residentialOrAnnex .legalPerson .regularization 100000 (some 150000) (some .noRelief) = .value 750 ∧
     -- BUG 4: HG pct. 148(2) Culture Directorate endorsement on protected monuments across Art. 476(2)(c) & (d)
     evalBuildingPermitFee .nonResidentialOrOther .legalPerson .issuance 100000 none
-      (some ⟨[], some (.hclSeismicRiskOG20_1994Art476_2_c (some 1) (some true) (some false))⟩) = .value 1000 ∧
+      (some ⟨[], some (.hclSeismicRiskOg20_1994Art476_2_c (some 1) (some true) (some false))⟩) = .value 1000 ∧
     evalBuildingPermitFee .nonResidentialOrOther .legalPerson .issuance 100000 none
-      (some ⟨[], some (.hclSeismicRiskOG20_1994Art476_2_c (some 1) (some true) none)⟩) = .blocked (.disputed 47602) ∧
+      (some ⟨[], some (.hclSeismicRiskOg20_1994Art476_2_c (some 1) (some true) none)⟩) = .blocked (.disputed 47602) ∧
     evalBuildingPermitFee .nonResidentialOrOther .legalPerson .issuance 100000 none
-      (some ⟨[], some (.hclSeismicRiskOG20_1994Art476_2_c (some 1) (some true) (some true))⟩) = .value 0 ∧
+      (some ⟨[], some (.hclSeismicRiskOg20_1994Art476_2_c (some 1) (some true) (some true))⟩) = .value 0 ∧
     evalBuildingPermitFee .nonResidentialOrOther .legalPerson .issuance 100000 none
-      (some ⟨[], some (.hclSeismicRiskOG20_1994Art476_2_c (some 1) (some false) none)⟩) = .value 0 ∧
+      (some ⟨[], some (.hclSeismicRiskOg20_1994Art476_2_c (some 1) (some false) none)⟩) = .value 0 ∧
     evalBuildingPermitFee .nonResidentialOrOther .legalPerson .issuance 100000 none
       (some ⟨[], some (.hclUrbanRegenerationArt476_2_d (some 1) (some true) (some false))⟩) = .value 1000 ∧
     evalBuildingPermitFee .nonResidentialOrOther .legalPerson .issuance 100000 none
@@ -1379,7 +1379,7 @@ theorem reg_audit_astra_lane_e_bug3_bug4_bug5_permits_monuments_and_dispositive 
       -> `30 Mar 31 + 30 Sep 30` (whereas a single `30 lei` board in `evalTaxpayerDisplaySchedule` pays `30 Mar 31`,
       and `evalDisplayFee` returns per-board fee only without attaching a premature single-payment schedule)! -/
 theorem reg_audit_astra_lane_e_bug6_bug7_bug8_reg_trunc_and_display_agg :
-    let board30 : DisplayBoardInput := ⟨.atPlaceOfEconomicActivity, 1, 1, 12, some 30, .none⟩
+    let board30 : DisplayBoardFacts := ⟨.atPlaceOfEconomicActivity, 1, 1, 12, some 30, .none⟩
     -- BUG 6: Building & drilling regularization payable adjustment = roundedFinal - roundedPaid (11 - 11 = 0!)
     evalBuildingPermitRegularization .nonResidentialOrOther 11 1050 (ymd 2026 3 2) (ymd 2026 6 1) none (some .noRelief) =
       .value ⟨(21 : Rat) / 2, 11, -(1 : Rat) / 2, 0, ymd 2026 3 18⟩ ∧
@@ -1447,13 +1447,13 @@ theorem reg_audit_astra_lane_e_bug9_bug10_versioned_art489_491_and_gt1000 :
       returns `15` without requiring a surcharge! -/
 theorem reg_audit_astra_lane_e_recheck_bugs3_4_5 :
     let ctx2026Flat : LocalTaxContext := ⟨2026, some 1, some true, some 0⟩
-    let board1 : DisplayBoardInput := ⟨.atPlaceOfEconomicActivity, 1, 1, 1, some 32, .none⟩
-    let board2 : DisplayBoardInput := ⟨.otherDisplayOrPanel, 1, 1, 1, some 22, .none⟩
-    let board3 : DisplayBoardInput := ⟨.otherDisplayOrPanel, 2, 1, 12, some 23, .none⟩
+    let board1 : DisplayBoardFacts := ⟨.atPlaceOfEconomicActivity, 1, 1, 1, some 32, .none⟩
+    let board2 : DisplayBoardFacts := ⟨.otherDisplayOrPanel, 1, 1, 1, some 22, .none⟩
+    let board3 : DisplayBoardFacts := ⟨.otherDisplayOrPanel, 2, 1, 12, some 23, .none⟩
     let seismicProtectedUnknown : ChapterVRelief :=
-      ⟨[], some (.hclSeismicRiskOG20_1994Art476_2_c (some 1) (some true) none)⟩
+      ⟨[], some (.hclSeismicRiskOg20_1994Art476_2_c (some 1) (some true) none)⟩
     let relief10Pct : ChapterVRelief :=
-      ⟨[], some (.hclSeismicRiskOG20_1994Art476_2_c (some ((1 : Rat) / 10)) (some false) none)⟩
+      ⟨[], some (.hclSeismicRiskOg20_1994Art476_2_c (some ((1 : Rat) / 10)) (some false) none)⟩
     -- BUG 3a: Advertising 344.50 x 3% + 50% surcharge -> exact 15.5025, payable 15
     evalAdvertisingServicesTaxExact ⟨.otherContractualPublicity, (689 : Rat) / 2, 0, false, none,
       some ((45 : Rat) / 1000), some ((1 : Rat) / 2), 2026⟩ = .value ((6201 : Rat) / 400) ∧

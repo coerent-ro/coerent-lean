@@ -21,7 +21,7 @@ def fkArt299InvoiceDoc         : FactKey := .transitionalAct 29901
 /-- Art. 297(2)-(3) buyer input-VAT deduction deferral & AIC/import/reverse-charge carve-outs. -/
 inductive AcquisitionKind where
   | standardDomestic
-  | intraCommunityAcquisition
+  | ica
   | importOfGoods
   | reverseChargeArt307Or331
 deriving DecidableEq, Repr
@@ -30,7 +30,7 @@ def buyerDeductionDeferredUntilPayment
     (supplierCashAccountingApplies buyerUsesCashAccounting : Bool)
     (acqKind : AcquisitionKind) : Bool :=
   match acqKind with
-  | .intraCommunityAcquisition | .importOfGoods | .reverseChargeArt307Or331 => false
+  | .ica | .importOfGoods | .reverseChargeArt307Or331 => false
   | .standardDomestic => supplierCashAccountingApplies || buyerUsesCashAccounting
 
 inductive InputAllocation where
@@ -654,9 +654,9 @@ def art298SeatLimitInclDriver : Nat := 9
     security/protection, and parcel/letter courier services) and allows supplying multiple independent grounds. -/
 inductive VehicleCategory298_3 where
   | none
-  | emergencyInterventionHG68_6a1
-  | securityProtectionLaw333HG68_6a2
-  | courierParcelDeliveryHG68_6a3
+  | emergencyInterventionHg68_6a1
+  | securityProtectionLaw333Hg68_6a2
+  | courierParcelDeliveryHg68_6a3
   | salesAgent
   | purchasingAgent
   | paidPassengerOrTaxi
@@ -690,16 +690,16 @@ inductive VehicleUsagePattern298 where
 deriving DecidableEq, Repr
 
 inductive VehicleCapStatus298 where
-  | outsideCapNotVehicleAttributableHG68_1
+  | outsideCapNotVehicleAttributableHg68_1
   | outsideCapPhysicalThresholdArt298_2
   | exemptExclusiveBusinessUseArt298_1
   | exemptArt298_3aExclusive
-  | exemptArt298_3aPlusOtherEconomicHG68_5
+  | exemptArt298_3aPlusOtherEconomicHg68_5
   | exemptArt298_3bAgentSingleVehicle
   | exemptArt298_3cToF
   | capped50PctArt298_1
   | capped50PctMissingLogbook
-  | capped50PctAbusivePracticeHG68_5
+  | capped50PctAbusivePracticeHg68_5
   | conflictingUsageEvidence
   | missingUsageEvidence
   | missingEmergencyUseEvidence
@@ -756,7 +756,7 @@ private def evalOrdinaryArt298 (usage : Option VehicleUsagePattern298) (logbook 
   match usage with
   | none => ⟨none, .missingUsageEvidence, false⟩
   | some .mixedBusinessAndPersonal | some .employeeCommutingWithoutDiff =>
-      ⟨some true, if abusiveFallback then .capped50PctAbusivePracticeHG68_5 else .capped50PctArt298_1, false⟩
+      ⟨some true, if abusiveFallback then .capped50PctAbusivePracticeHg68_5 else .capped50PctArt298_1, false⟩
   | some .exclusiveBusinessNoCommuting | some .employeeCommutingWithPublicDiff =>
       match logbook with
       | some true => ⟨some false, .exemptExclusiveBusinessUseArt298_1, true⟩
@@ -767,7 +767,7 @@ private def evalSingleCategory298 (f : VehicleCap298Facts) (cat : VehicleCategor
   match cat with
   | .none =>
       evalOrdinaryArt298 f.usagePattern f.logbookCompleteHG68_2_7 false
-  | .emergencyInterventionHG68_6a1 | .securityProtectionLaw333HG68_6a2 | .courierParcelDeliveryHG68_6a3 =>
+  | .emergencyInterventionHg68_6a1 | .securityProtectionLaw333Hg68_6a2 | .courierParcelDeliveryHg68_6a3 =>
       match f.emergencyCourierUse with
       | none => ⟨none, .missingEmergencyUseEvidence, true⟩
       | some .includesPersonalUse => ⟨some true, .capped50PctArt298_1, false⟩
@@ -778,7 +778,7 @@ private def evalSingleCategory298 (f : VehicleCap298Facts) (cat : VehicleCategor
           | none => ⟨none, .missingLogbookEvidence, true⟩
       | some .emergencyCourierPlusOtherEconomicOnly =>
           match f.logbookCompleteHG68_2_7 with
-          | some true => ⟨some false, .exemptArt298_3aPlusOtherEconomicHG68_5, true⟩
+          | some true => ⟨some false, .exemptArt298_3aPlusOtherEconomicHg68_5, true⟩
           | some false => ⟨some true, .capped50PctMissingLogbook, true⟩
           | none => ⟨none, .missingLogbookEvidence, true⟩
   | .salesAgent | .purchasingAgent =>
@@ -813,7 +813,7 @@ private def evalSingleCategory298 (f : VehicleCap298Facts) (cat : VehicleCategor
     - Enforces `HG 68(6)(b)-(c)` employee & primary-duty requirement for sales/purchasing agents. -/
 def evalArt298ExceptionAndCap (f : VehicleCap298Facts) : VehicleCap298Result :=
   if !f.expenseDirectlyAttributableToVehicle then
-    ⟨some false, .outsideCapNotVehicleAttributableHG68_1, false⟩
+    ⟨some false, .outsideCapNotVehicleAttributableHg68_1, false⟩
   else if decide (art298MassLimitKg < f.maxAuthorizedMassKg) ||
           decide (art298SeatLimitInclDriver < f.seatCountInclDriver) then
     ⟨some false, .outsideCapPhysicalThresholdArt298_2, false⟩
@@ -907,7 +907,7 @@ inductive VehicleDeductionStatus298 where
   | deductibleGeneralRulesArt298_4
   | deductibleMixedInvestmentArt300_5SubjectToArt305
   | deductibleCapped50PctArt298_1
-  | deductibleViaArt324_9cPostCancellationHG67_12
+  | deductibleViaArt324_9cPostCancellationHg67_12
   | alreadyFullyDeductedInPriorReturn
   | partiallyDeferredCashVatGeneralArt298_4
   | partiallyDeferredCashVatCapped50Pct
@@ -924,7 +924,7 @@ inductive VehicleDeductionStatus298 where
   | deniedTimeBarredArt301_2
   | deniedLateOver3YearsArt301_3
   | missingSpecialSchemeClassificationArt311To313
-  | missingLateOver3YearsNotificationHG71_3
+  | missingLateOver3YearsNotificationHg71_3
   | missingCashVatPaymentHistoryByYear
   | missingImportEvidenceArt299_1cd
   | needsArt298Evidence
@@ -1254,7 +1254,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
                     | .missingPaymentHistoryByYear =>
                         .value ⟨.missingCashVatPaymentHistoryByYear, capRes.status, cashDeferred, none, none, none⟩
                     | .missingHg71_3Notification =>
-                        .value ⟨.missingLateOver3YearsNotificationHG71_3, capRes.status, cashDeferred, none, none, none⟩
+                        .value ⟨.missingLateOver3YearsNotificationHg71_3, capRes.status, cashDeferred, none, none, none⟩
                     | .resolved dedNowBaseBani deniedLateBaseBani remainingUnpaidBani =>
                         match capRes.capApplies with
                         | none =>
@@ -1283,7 +1283,7 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
                               else if dedNowBaseBani == 0 && 0 < remainingUnpaidBani then
                                 .deferredPendingPaymentArt297_2_3
                               else if isPostCancel then
-                                .deductibleViaArt324_9cPostCancellationHG67_12
+                                .deductibleViaArt324_9cPostCancellationHg67_12
                               else if 0 < remainingUnpaidBani then
                                 if capped then .partiallyDeferredCashVatCapped50Pct
                                 else .partiallyDeferredCashVatGeneralArt298_4
@@ -1324,16 +1324,16 @@ theorem art298_3a_hg68_5_universal (f : VehicleCap298Facts)
     (hAttr : f.expenseDirectlyAttributableToVehicle = true)
     (hMass : ¬ art298MassLimitKg < f.maxAuthorizedMassKg)
     (hSeat : ¬ art298SeatLimitInclDriver < f.seatCountInclDriver)
-    (hCat : f.category = .emergencyInterventionHG68_6a1 ∨
-            f.category = .securityProtectionLaw333HG68_6a2 ∨
-            f.category = .courierParcelDeliveryHG68_6a3)
+    (hCat : f.category = .emergencyInterventionHg68_6a1 ∨
+            f.category = .securityProtectionLaw333Hg68_6a2 ∨
+            f.category = .courierParcelDeliveryHg68_6a3)
     (hNoConflict : f.usagePattern = none ∨
                    f.usagePattern = some .exclusiveBusinessNoCommuting ∨
                    f.usagePattern = some .employeeCommutingWithPublicDiff)
     (hUse : f.emergencyCourierUse = some .emergencyCourierPlusOtherEconomicOnly)
     (hLog : f.logbookCompleteHG68_2_7 = some true) :
     (evalArt298ExceptionAndCap f).capApplies = some false ∧
-    (evalArt298ExceptionAndCap f).status = .exemptArt298_3aPlusOtherEconomicHG68_5 := by
+    (evalArt298ExceptionAndCap f).status = .exemptArt298_3aPlusOtherEconomicHg68_5 := by
   unfold evalArt298ExceptionAndCap evalSingleCategory298 hasUsageContradiction
   rcases hCat with hC | hC | hC <;> rcases hNoConflict with hU | hU | hU <;>
     simp [hAttr, hMass, hSeat, hC, hU, hUse, hLog]
@@ -1440,21 +1440,21 @@ theorem art298_review_counterexamples_verified :
     -- 4a. Contradictory courier+mixed/commuting rejected; courier+paid-taxi exempt; purchasing agent missing primary-duty blocked
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
-        category := .courierParcelDeliveryHG68_6a3,
+        category := .courierParcelDeliveryHg68_6a3,
         usagePattern := some .mixedBusinessAndPersonal,
         emergencyCourierUse := some .emergencyCourierPlusOtherEconomicOnly,
         logbookCompleteHG68_2_7 := some true
       }) = ⟨none, .conflictingUsageEvidence, false⟩) ∧
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
-        category := .courierParcelDeliveryHG68_6a3,
+        category := .courierParcelDeliveryHg68_6a3,
         usagePattern := some .employeeCommutingWithoutDiff,
         emergencyCourierUse := some .exclusivelyEmergencySecurityCourier,
         logbookCompleteHG68_2_7 := some true
       }) = ⟨none, .conflictingUsageEvidence, false⟩) ∧
     ((evalArt298ExceptionAndCap {
         maxAuthorizedMassKg := 2200, seatCountInclDriver := 5,
-        category := .courierParcelDeliveryHG68_6a3,
+        category := .courierParcelDeliveryHg68_6a3,
         secondaryCategory := some .paidPassengerOrTaxi,
         usagePattern := some .mixedBusinessAndPersonal,
         emergencyCourierUse := some .includesPersonalUse,
@@ -1521,7 +1521,7 @@ theorem art298_review_counterexamples_verified :
         latestPaymentDate := some ⟨2026, 6, 20⟩, vatExigibleDate := exDate,
         formalitiesMetDay := some (ymd 2026 6 15), returnFilingDate := filJune,
         prescriptionEndDay := prescEnd
-      } = .value ⟨.deductibleViaArt324_9cPostCancellationHG67_12, .exemptArt298_3cToF, true, some 100000, some 0, some 0⟩) ∧
+      } = .value ⟨.deductibleViaArt324_9cPostCancellationHg67_12, .exemptArt298_3cToF, true, some 100000, some 0, some 0⟩) ∧
     -- 6b. Item B: margin-scheme Art. 312(10),(12) bars positive VAT input & combined flag asks for classification
     (evalArt298VehicleDeduction {
         inputVatBani := 100000, capFacts := taxiCap, allocation := .taxableOrZeroRated,

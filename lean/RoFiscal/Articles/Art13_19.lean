@@ -77,7 +77,7 @@ theorem art13_19_cites_catch_mutation :
 ## 2. Shared Outcome Types & Helpers
 -/
 
-inductive Art13_19BoolOutcome where
+inductive Art13_19BoolStatus where
   | yes
   | partly
   | no
@@ -85,7 +85,7 @@ inductive Art13_19BoolOutcome where
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art13_19AmountOutcome where
+inductive Art13_19AmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
@@ -97,15 +97,15 @@ deriving DecidableEq, Repr
 
 inductive Art13EntityKind where
   | romanianLegalPersonOrdinary_13_1_a
-  | foreignEntityWithRomanianPe_13_1_b
+  | foreignEntityWithRomanianPermanentEstablishment_13_1_b
   | foreignEntityEffectiveManagementRo_13_1_c
   | foreignEntityArt12LitHIncome_13_1_d
   | europeanLegalEntitySeatInRo_13_1_e
-  | thirdStateHybridPeEntity_13_1_f
+  | thirdStateHybridPermanentEstablishmentEntity_13_1_f
   | reverseHybridTransparentEntity_13_1_g
   | stateTreasuryBnrOrGuaranteeFund_13_2_a_d_g1
   | publicInstitutionOrRomanianAcademy_13_2_bc
-  | microenterpriseTaxpayer_13_2_h
+  | microEnterpriseTaxpayer_13_2_h
   | legacyFoundation_13_2_i
   | nonHybridTransparentLegalPerson_13_2_j
   | ownersAssociation_13_2_k
@@ -114,7 +114,7 @@ deriving DecidableEq, Repr
 
 inductive Art14TerritorialScope where
   | worldwideProfitArt14_a
-  | peAttributableOrDesignatedPeProfitArt14_b
+  | permanentEstablishmentAttributableOrDesignatedPermanentEstablishmentProfitArt14_b
   | art12LitHIncomeProfitArt14_c
   | chapterIII1HybridOrReverseHybridScope
   | economicActivityOnlyArt13_2_bc
@@ -125,7 +125,7 @@ inductive Art14TerritorialScope where
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art13_14Outcome where
+inductive Art13_14Status where
   | subjectToCit
   | excludedFromCit
   | needsEvidence
@@ -147,10 +147,10 @@ structure Art13_14ScopeFacts where
 deriving DecidableEq, Repr
 
 structure Art13_14ScopeResult where
-  status : Art13_14Outcome
-  isCitTaxpayerArt13 : Art13_19BoolOutcome
+  status : Art13_14Status
+  isCitTaxpayerArt13 : Art13_19BoolStatus
   territorialScopeArt14 : Art14TerritorialScope
-  taxableBaseInScopeLei : Art13_19AmountOutcome
+  taxableBaseInScopeLei : Art13_19AmountStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 13(1)-(2)` taxpayer status & exclusions (including public-institution/Academy
@@ -159,7 +159,7 @@ deriving DecidableEq, Repr
     (worldwide, PE-attributable / designated PE, or Art. 12(h) profit). -/
 def evalArt13_14CitTaxpayerAndTerritorialScope (f : Art13_14ScopeFacts) : Art13_14ScopeResult :=
   let mkSubj (sc : Art14TerritorialScope) (baseOpt : Option Rat) : Art13_14ScopeResult :=
-    let baseOut : Art13_19AmountOutcome :=
+    let baseOut : Art13_19AmountStatus :=
       match baseOpt with
       | some b => .determined b
       | none => .pendingEvidence
@@ -182,16 +182,16 @@ def evalArt13_14CitTaxpayerAndTerritorialScope (f : Art13_14ScopeFacts) : Art13_
   | .foreignEntityEffectiveManagementRo_13_1_c
   | .europeanLegalEntitySeatInRo_13_1_e =>
       mkSubj .worldwideProfitArt14_a f.worldwideTaxableProfitLei
-  | .foreignEntityWithRomanianPe_13_1_b =>
-      mkSubj .peAttributableOrDesignatedPeProfitArt14_b f.peOrDesignatedPeTaxableProfitLei
+  | .foreignEntityWithRomanianPermanentEstablishment_13_1_b =>
+      mkSubj .permanentEstablishmentAttributableOrDesignatedPermanentEstablishmentProfitArt14_b f.peOrDesignatedPeTaxableProfitLei
   | .foreignEntityArt12LitHIncome_13_1_d =>
       mkSubj .art12LitHIncomeProfitArt14_c f.art12LitHTaxableProfitLei
   | .reverseHybridTransparentEntity_13_1_g =>
       mkSubj .reverseHybridUntaxedIncomeArt40_7 f.reverseHybridOtherwiseUntaxedProfitLei
-  | .thirdStateHybridPeEntity_13_1_f =>
+  | .thirdStateHybridPermanentEstablishmentEntity_13_1_f =>
       mkSubj .chapterIII1HybridOrReverseHybridScope f.peOrDesignatedPeTaxableProfitLei
   | .stateTreasuryBnrOrGuaranteeFund_13_2_a_d_g1
-  | .microenterpriseTaxpayer_13_2_h
+  | .microEnterpriseTaxpayer_13_2_h
   | .legacyFoundation_13_2_i
   | .nonHybridTransparentLegalPerson_13_2_j =>
       mkExcl
@@ -244,7 +244,7 @@ inductive Art15_2RevenueCategory where
   | otherEconomicRevenueNotListed
 deriving DecidableEq, Repr
 
-inductive Art15_18Outcome where
+inductive Art15_18Status where
   | exemptNonTaxable
   | taxableOrFloorApplied
   | outsideArt18ReferGeneralRegime
@@ -284,18 +284,18 @@ structure Art15_18Facts where
 deriving DecidableEq, Repr
 
 structure Art15_18Result where
-  status : Art15_18Outcome
-  revenueExemptUnderArt15 : Art13_19BoolOutcome := .notApplicable
-  exemptOtherIncomeCapArt15_3Lei : Art13_19AmountOutcome := .notApplicable
-  exemptOtherIncomeAppliedArt15_3Lei : Art13_19AmountOutcome := .notApplicable
-  taxableOtherIncomeExcessArt15_3Lei : Art13_19AmountOutcome := .notApplicable
-  taxableProfitArt15_3Lei : Art13_19AmountOutcome := .notApplicable
-  art18TaxDueLei : Art13_19AmountOutcome := .notApplicable
-  art18FivePctFloorBinding : Art13_19BoolOutcome := .notApplicable
-  jointVentureIncludedArt18 : Art13_19BoolOutcome := .notApplicable
+  status : Art15_18Status
+  revenueExemptUnderArt15 : Art13_19BoolStatus := .notApplicable
+  exemptOtherIncomeCapArt15_3Lei : Art13_19AmountStatus := .notApplicable
+  exemptOtherIncomeAppliedArt15_3Lei : Art13_19AmountStatus := .notApplicable
+  taxableOtherIncomeExcessArt15_3Lei : Art13_19AmountStatus := .notApplicable
+  taxableProfitArt15_3Lei : Art13_19AmountStatus := .notApplicable
+  art18TaxDueLei : Art13_19AmountStatus := .notApplicable
+  art18FivePctFloorBinding : Art13_19BoolStatus := .notApplicable
+  jointVentureIncludedArt18 : Art13_19BoolStatus := .notApplicable
 deriving DecidableEq, Repr
 
-private def art15Decision (status : Art15_18Outcome) (eligible : Art13_19BoolOutcome) :
+private def art15Decision (status : Art15_18Status) (eligible : Art13_19BoolStatus) :
     Art15_18Result :=
   { status, revenueExemptUnderArt15 := eligible }
 
@@ -311,7 +311,7 @@ private def art15Cap (f : Art15_18Facts) : Art15_18Result :=
       let cap := RatUtil.minRat (15000 * fx) (listed / 10)
       let applied := RatUtil.minRat cap other
       let excess := other - applied
-      let profit : Art13_19AmountOutcome :=
+      let profit : Art13_19AmountStatus :=
         if excess == 0 then .notApplicable
         else match f.otherTitleIIExclusionsOnExcessLei, f.allocatedDeductibleExpensesOnExcessLei,
                    f.netFiscalAdjustmentsOnExcessLei with
@@ -396,7 +396,7 @@ inductive Art18s1PaymentMode where
   | annualWithoutAdvancesArt18s1_7_8_c
 deriving DecidableEq, Repr
 
-inductive Art18s1Outcome where
+inductive Art18s1Status where
   | imcaBindingDue
   | ordinaryCitOrAdvanceExceedsImca
   | outsideImcaTurnoverBelow50MEurOrArt15
@@ -459,18 +459,18 @@ structure Art18s1ImcaFacts where
 deriving DecidableEq, Repr
 
 structure Art18s1ImcaResult where
-  status : Art18s1Outcome
+  status : Art18s1Status
   appliedImcaRatePct : Option Rat := none
-  grossImcaBeforeCreditsLei : Art13_19AmountOutcome := .notApplicable
-  comparisonTaxOrAdvancesLei : Art13_19AmountOutcome := .notApplicable
-  imcaSponsorshipCreditLeiArt18s1_10 : Art13_19AmountOutcome := .notApplicable
-  imcaRdCreditLeiArt18s1_11_1 : Art13_19AmountOutcome := .notApplicable
-  netTaxDueAfterImcaCreditsLei : Art13_19AmountOutcome := .notApplicable
-  advanceQuarterTaxDueLei : Art13_19AmountOutcome := .notApplicable
-  oug153AndArt22BarredAgainstImcaArt18s1_9 : Art13_19BoolOutcome := .notApplicable
+  grossImcaBeforeCreditsLei : Art13_19AmountStatus := .notApplicable
+  comparisonTaxOrAdvancesLei : Art13_19AmountStatus := .notApplicable
+  imcaSponsorshipCreditLeiArt18s1_10 : Art13_19AmountStatus := .notApplicable
+  imcaRdCreditLeiArt18s1_11_1 : Art13_19AmountStatus := .notApplicable
+  netTaxDueAfterImcaCreditsLei : Art13_19AmountStatus := .notApplicable
+  advanceQuarterTaxDueLei : Art13_19AmountStatus := .notApplicable
+  oug153AndArt22BarredAgainstImcaArt18s1_9 : Art13_19BoolStatus := .notApplicable
 deriving DecidableEq, Repr
 
-private def outsideImca (st : Art18s1Outcome) : Art18s1ImcaResult :=
+private def outsideImca (st : Art18s1Status) : Art18s1ImcaResult :=
   { status := st, appliedImcaRatePct := some 0, grossImcaBeforeCreditsLei := .determined 0 }
 
 private def anreExcluded (energy total : Rat) : Bool :=
@@ -658,7 +658,7 @@ inductive Art18s1RetentionException where
   | statutoryObligationRemoval_d
 deriving DecidableEq, Repr
 
-inductive Art18s1SpecialOutcome where
+inductive Art18s1SpecialStatus where
   | eligibleOrCompliantNoRecalc
   | excludedFromImcaUnderAnreArt18s1_14
   | ineligibleAssetOrSubjectToImca
@@ -684,10 +684,10 @@ structure Art18s1SpecialFacts where
 deriving DecidableEq, Repr
 
 structure Art18s1SpecialResult where
-  status : Art18s1SpecialOutcome
+  status : Art18s1SpecialStatus
   anreEnergySharePct : Option Rat := none
   requiredMinimumRetentionMonthsArt18s1_15 : Option Nat := none
-  imcaRecalculationAndRectifyingReturnRequired : Art13_19BoolOutcome := .notApplicable
+  imcaRecalculationAndRectifyingReturnRequired : Art13_19BoolStatus := .notApplicable
 deriving DecidableEq, Repr
 
 private def retentionDecision (months : Nat) (exempt : Option Bool) : Art18s1SpecialResult :=
@@ -765,7 +765,7 @@ inductive Art19InventoryMethod where
   | otherNonStatutoryMethod
 deriving DecidableEq, Repr
 
-inductive Art19Outcome where
+inductive Art19Status where
   | computedOrRecognized
   | adjustErrorYearAndFileRectifyingReturnArt19_3_a
   | referInternationalConventionSpecialNormsArt19_5
@@ -809,17 +809,17 @@ structure Art19FiscalResultFacts where
   fvociDebitReserveBalanceLei : Option Rat
 deriving DecidableEq, Repr
 
-structure Art19FiscalResultOutput where
-  status : Art19Outcome
+structure Art19FiscalResult where
+  status : Art19Status
   adjustmentYearArt19_6 : Option Nat := none
-  priorLossAppliedArt31Lei : Art13_19AmountOutcome := .notApplicable
-  fiscalResultOrRecycledAdjustmentLei : Art13_19AmountOutcome
+  priorLossAppliedArt31Lei : Art13_19AmountStatus := .notApplicable
+  fiscalResultOrRecycledAdjustmentLei : Art13_19AmountStatus
   applicableAdjustmentYearArt19_3 : Option Nat
-  cpfRectifyingReturnRequiredArt19_3_a : Art13_19BoolOutcome
-  methodOrRegisterCompliant : Art13_19BoolOutcome
+  cpfRectifyingReturnRequiredArt19_3_a : Art13_19BoolStatus
+  methodOrRegisterCompliant : Art13_19BoolStatus
 deriving DecidableEq, Repr
 
-private def art19Result (st : Art19Outcome) : Art19FiscalResultOutput :=
+private def art19Result (st : Art19Status) : Art19FiscalResult :=
   { status := st
   , fiscalResultOrRecycledAdjustmentLei := if st == .needsEvidence then .pendingEvidence else .notApplicable
   , applicableAdjustmentYearArt19_3 := none
@@ -836,7 +836,7 @@ private def art19Result (st : Art19Outcome) : Art19FiscalResultOutput :=
     - `(6)`: Applies the opposite adjustment in the transaction period using original tax treatment.
     - `(8)`: Recycles IFRS FVOCI credit reserve as revenue-like item and debit reserve as expense-like item upon
       disposal ONLY when Art. 23(i) participation exemption is NOT met at the sale/assignment date. -/
-private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResultOutput :=
+private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResult :=
   let invalid := art19Result .invalidInput
   let need := art19Result .needsEvidence
   let done := art19Result .computedOrRecognized
@@ -931,7 +931,7 @@ private def art19Outcome (f : Art19FiscalResultFacts) : Art19FiscalResultOutput 
     profit tax rate, or a transfer pricing adjustment of a transaction year before it, is before coverage, whatever
     the other facts say. Every other case is `art19Outcome`. -/
 def evalArt19FiscalResultErrorsInventoryRegisterAndFvoci (f : Art19FiscalResultFacts) :
-    Verdict Art19FiscalResultOutput :=
+    Verdict Art19FiscalResult :=
   let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
   let year : Option Nat :=
     match f.checkKind with

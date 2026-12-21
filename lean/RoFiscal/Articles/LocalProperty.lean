@@ -43,13 +43,13 @@ def homeTerms (base : CouncilRate) (rule : HomeRule) (kind : HomeCase) :
 structure Home where
   fabric : BuildingFabric
   allUtilities : Bool
-  area : FloorAreaInput
+  area : FloorAreaFacts
   effectiveYear : Nat
   treatment : HomeCase
 
 /-- Residential rate and Article 489 increase are ratios. Land is a final lei/ha amount.
     Zero components are used only for the tax the owner did not request. -/
-structure Assessment where
+structure PropertyTaxResult where
   homeRate : Rat := 0
   increase : Rat := 0
   homeLei : Rat := 0
@@ -58,11 +58,11 @@ structure Assessment where
   totalLei : Rat := 0
 deriving DecidableEq, Repr
 
-private def assessHome (year : Nat) (s : Schedule) (zone : LocalityZone) (h : Home) : Verdict Assessment :=
+private def assessHome (year : Nat) (s : Schedule) (zone : LocalityZone) (h : Home) : Verdict PropertyTaxResult :=
   if h.fabric != .typeA && h.fabric != .typeB then .blocked (.outOfScope 457)
   else if surfaceSqm457 h.area ≤ 0 || h.effectiveYear ≥ year then .blocked (.conflict 457 461)
   else
-    let b : Building457Input := {
+    let b : Building457Facts := {
       fabric := h.fabric, allUtilities := h.allUtilities, floorArea := h.area, refYear := year,
       effectiveYear := h.effectiveYear, rank := s.rank, zone := zone }
     Core.Verdict.bind (homeTerms s.home s.rule h.treatment) fun (rate, increase) =>
@@ -80,7 +80,7 @@ private def assessHome (year : Nat) (s : Schedule) (zone : LocalityZone) (h : Ho
     holds a value for. An earlier year is before coverage. A later year is a pending act: its council
     decision sets the rate, the land tariffs and the supplementary rate, and none of them is stored. -/
 def assessProperty (year siruta : Nat) (zone : LocalityZone) (eligible : Bool)
-    (home : Option Home) (plotSqm : Option Rat) : Verdict Assessment :=
+    (home : Option Home) (plotSqm : Option Rat) : Verdict PropertyTaxResult :=
   Core.Verdict.bind (councilSupplementaryRate.eval (ymd year 1 1)) fun _ =>
   if !eligible then .blocked (.outOfScope 455)
   else if home.isNone && plotSqm.isNone then .blocked (.disputed 455)
@@ -88,7 +88,7 @@ def assessProperty (year siruta : Nat) (zone : LocalityZone) (eligible : Bool)
     | none => .blocked (.outOfScope siruta)
     | some s =>
       let building := match home with
-        | none => Verdict.value ({} : Assessment)
+        | none => Verdict.value ({} : PropertyTaxResult)
         | some h => assessHome year s zone h
       Core.Verdict.bind building fun bill =>
         match plotSqm with

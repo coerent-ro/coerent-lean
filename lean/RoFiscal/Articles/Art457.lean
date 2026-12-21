@@ -78,7 +78,7 @@ inductive RoomLevel where
 deriving DecidableEq, Repr
 
 /-- Building surface input (`Art. 457(4)–(5)`): gross floor area, or usable area × `1.4`. -/
-inductive FloorAreaInput where
+inductive FloorAreaFacts where
   | builtSqm (m2 : Rat)
   | usefulSqm (m2 : Rat)
 deriving DecidableEq, Repr
@@ -102,7 +102,7 @@ def roomFactor457 : RoomLevel → Rat
   | .basementAtticOther    => 1 / 2
 
 /-- Gross floor surface in sqm (`Art. 457(4)–(5)`). -/
-def surfaceSqm457 : FloorAreaInput → Rat
+def surfaceSqm457 : FloorAreaFacts → Rat
   | .builtSqm m2  => m2
   | .usefulSqm m2 => m2 * (14 / 10)
 
@@ -140,11 +140,11 @@ theorem ageMultiplier457_bounds (refYear effYear : Nat) :
     · simp [h1, h2]; decide +kernel
 
 /-- Input for computing a PF residential building's `Art. 457` taxable base. -/
-structure Building457Input where
+structure Building457Facts where
   fabric           : BuildingFabric
   allUtilities     : Bool
   level            : RoomLevel := .ordinary
-  floorArea        : FloorAreaInput
+  floorArea        : FloorAreaFacts
   zone             : LocalityZone
   rank             : LocalityRank
   refYear          : Nat := 2026
@@ -157,7 +157,7 @@ deriving DecidableEq, Repr
 /-- Exact `Art. 457(2)–(6^1)` taxable base in lei for a fiscal year whose unit values are those of the Code
     (`evalCodeAmountsYear`), guarding negative area, `effectiveYear = 0`, and `effectiveYear > refYear`
     (`D02` fix!). -/
-def evalResidentialBase457 (b : Building457Input) : Verdict Rat :=
+def evalResidentialBase457 (b : Building457Facts) : Verdict Rat :=
   Core.Verdict.bind (evalCodeAmountsYear b.refYear) fun _ =>
     let m := surfaceSqm457 b.floorArea
     if m < 0 || b.effectiveYear == 0 || b.effectiveYear > b.refYear then
@@ -170,7 +170,7 @@ def evalResidentialBase457 (b : Building457Input) : Verdict Rat :=
 
 /-- **U02 (`Art. 457(2)-(6^1)`)**: For every valid 2026 residential building (`refYear = 2026`, `area ≥ 0`,
     `0 < effYear ≤ 2026`), `evalResidentialBase457` produces a non-negative taxable value. -/
-theorem residentialBase457_nonneg (b : Building457Input)
+theorem residentialBase457_nonneg (b : Building457Facts)
     (hy2026 : b.refYear = 2026)
     (harea : 0 ≤ surfaceSqm457 b.floorArea)
     (hy0 : 0 < b.effectiveYear) (hy : b.effectiveYear ≤ b.refYear) :
@@ -214,18 +214,18 @@ def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : 
     (evalBuildingTaxResPFFromBaseExact base relief c refYear disabilityTiming councilSupplement documents)
     fun exact => .value (roundHalfUpLei exact : Rat)
 
-/-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Input`.
+/-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Facts`.
     An exemption of `Art. 456(1)` owes nothing in a covered year with its documents (`withExemptionDocuments`),
     before any amount of the year is read. -/
-def evalBuildingTaxResPFExact (b : Building457Input) (c : CouncilRate)
+def evalBuildingTaxResPFExact (b : Building457Facts) (c : CouncilRate)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
   if b.refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else if b.relief == .exemptArt456_1 then withExemptionDocuments b.refYear b.exemptionDocuments (.value 0)
   else Core.Verdict.bind (evalResidentialBase457 b) fun base =>
     evalBuildingTaxResPFFromBaseExact base b.relief c b.refYear b.disabilityTiming councilSupplement
 
-/-- Whole-leu rounded (`B1` fix!) end-to-end `Art. 457` PF residential building tax from full `Building457Input`. -/
-def evalBuildingTaxResPF (b : Building457Input) (c : CouncilRate)
+/-- Whole-leu rounded (`B1` fix!) end-to-end `Art. 457` PF residential building tax from full `Building457Facts`. -/
+def evalBuildingTaxResPF (b : Building457Facts) (c : CouncilRate)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
   Core.Verdict.bind (evalBuildingTaxResPFExact b c councilSupplement) fun exact =>
     .value (roundHalfUpLei exact : Rat)
@@ -471,7 +471,7 @@ structure Art457BuildingSection where
 deriving DecidableEq, Repr
 
 /-- Source of gross floor area under `Art. 457(4)-(5)` and `HG 1/2016 Titlul IX pct. 34(1)-(2)`. -/
-inductive Art457AreaInput where
+inductive Art457AreaFacts where
   | documentedGrossArea
       (ordinaryGrossSqm : Rat)
       (rowEDwellingSqm : Rat := 0)
@@ -491,7 +491,7 @@ deriving DecidableEq, Repr
 
 /-- Method certified for determining gross floor area. -/
 inductive Art457AreaMethod where
-  | documentedGrossHG34
+  | documentedGrossHg34
   | summedSectionsArt457_4
   | usableTimes14Art457_5
 deriving DecidableEq, Repr
@@ -557,7 +557,7 @@ private def sumSections457 :
       and exterior dimensions CANNOT be effectively measured (`Art. 457(5)`) before applying factor `1.4`.
     - In all modes, verifies same-address holding before placing basement/semi-basement/mansard rooms into
       row E (75%) or row F (50%). -/
-def evalArt457GrossFloorArea (areaInput : Art457AreaInput) : Verdict Art457AreaResult :=
+def evalArt457GrossFloorArea (areaInput : Art457AreaFacts) : Verdict Art457AreaResult :=
   match areaInput with
   | .documentedGrossArea ord eRaw fRaw sameAddrOpt ignoredUsableOpt =>
       let usableBad : Bool :=
@@ -568,7 +568,7 @@ def evalArt457GrossFloorArea (areaInput : Art457AreaInput) : Verdict Art457AreaR
         .blocked (.conflict 4575 4575)
       else
         Core.Verdict.bind (splitSameAddressBuckets ord eRaw fRaw sameAddrOpt) fun (o, e, f) =>
-          .value ⟨.documentedGrossHG34, o, e, f, 0, o + e + f, 1⟩
+          .value ⟨.documentedGrossHg34, o, e, f, 0, o + e + f, 1⟩
   | .measuredSectionsArt457_4 sections =>
       match sections with
       | [] => .blocked (.disputed 4574)
@@ -985,7 +985,7 @@ deriving DecidableEq, Repr
 
 /-- Building structural fabric input: either direct `Art. 457(2)` type (`A`-`D`, checked against
     residential vs annex use) or frame/mixed exterior walls resolved via `Art. 457(2)-(3)` and `HG pct. 32`. -/
-inductive Art457FabricInput where
+inductive Art457FabricFacts where
   | directFabric (fabric : RoFiscal.Articles.TitleIX_X.BuildingFabric)
   | mixedExteriorWalls
       (hasReinforcedConcreteFrame : Bool)
@@ -1013,7 +1013,7 @@ private def evalCumulativeUtilities457 (u : Art457UtilitiesStatus) : Verdict Boo
     | some true, some true, some true, some true => .value true
     | _, _, _, _ => .blocked (.disputed 4572)
 
-private def resolveFabricForUse (use : Art457BuildingUse) (fi : Art457FabricInput) :
+private def resolveFabricForUse (use : Art457BuildingUse) (fi : Art457FabricFacts) :
     Verdict RoFiscal.Articles.TitleIX_X.BuildingFabric :=
   match use, fi with
   | .residential, .directFabric f =>
@@ -1057,7 +1057,7 @@ private def reliefCompatibleWithUse (use : Art457BuildingUse) (rel : RoFiscal.Ar
 
 /-- Final annual tax outcome, preserving explicit ambiguity when `adoptedRate < prior2025Rate`
     under the default `surfaceOmissionBothReadings` policy for `Art. 457(1^1)`. -/
-inductive Art457TaxOutcome where
+inductive Art457TaxStatus where
   | determinate (annualTaxLei : Int)
   | ambiguousRateFloorArt457_1_1
       (taxUnderSuppliedRateLei : Int)
@@ -1088,7 +1088,7 @@ structure Art457ResidentialTaxResult where
   appliedRate : Option Rat
   rateFloorStatus : Option Art457RateFloorStatus
   preSurchargeTaxLei : Rat
-  outcome : Art457TaxOutcome
+  outcome : Art457TaxStatus
 deriving DecidableEq, Repr
 
 /-- Full end-to-end natural-person residential or annex building tax assessment under
@@ -1122,9 +1122,9 @@ def evalArt457ResidentialTax
     (councilDecisionAdopted : Option Bool)
     (adoptedRate : Option Rat)
     (prior2025Rate : Option Rat)
-    (fabricInput : Art457FabricInput)
+    (fabricInput : Art457FabricFacts)
     (utilities : Art457UtilitiesStatus)
-    (areaInput : Art457AreaInput)
+    (areaInput : Art457AreaFacts)
     (zone : RoFiscal.Articles.TitleIX_X.LocalityZone)
     (rank : RoFiscal.Articles.TitleIX_X.LocalityRank)
     (originalCompletionYear : Nat)
@@ -1209,7 +1209,7 @@ def evalArt457ResidentialTax
                                         (1 + art489AdditionalRate) * (1 + art489NeglectedRate)
                                       (pre, RoFiscal.Articles.TitleIX_X.roundHalfUpLei post)
                                     let (pre489, taxLei) := calcTax r
-                                    let out : Art457TaxOutcome :=
+                                    let out : Art457TaxStatus :=
                                       match floorSt with
                                       | .compliantUnderBothReadings => .determinate taxLei
                                       | .ambiguousBelow2025RateDueToOmittedYear _ _ =>

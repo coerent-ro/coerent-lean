@@ -16,10 +16,10 @@ import RoFiscal.Procedure.CpfBridge
 
 namespace RoFiscal.Articles.PitSscResidual
 
-inductive DttReliefMethod where
+inductive TreatyReliefMethod where
   | creditMethod
   | exemptionMethod
-  | noDttInForce
+  | noTreatyInForce
 deriving DecidableEq, Repr
 
 end RoFiscal.Articles.PitSscResidual
@@ -42,20 +42,20 @@ def art119OffsetCapRate : Rate := rate70Pct
 /-! ### Crypto / Virtual Currency (`Art. 114(2) lit. m)` & `Art. 116(2^1)`) -/
 
 /-- Single virtual-currency transaction (`Art. 116(2^1)`). Zero defaults! -/
-structure CryptoSale where
+structure VirtualCurrencySale where
   salePriceBani : Int
   acquisitionPriceBani : Int
   directFeesBani : Int
 deriving DecidableEq, Repr
 
-def gainOnCryptoSaleBani (tx : CryptoSale) : Int :=
+def gainOnCryptoSaleBani (tx : VirtualCurrencySale) : Int :=
   intMaxZero (tx.salePriceBani - tx.acquisitionPriceBani - tx.directFeesBani)
 
 -- A representative for the annual calculation, not a claim about transaction prices.
-def cryptoSaleFromNetGain (gainBani : Int) : CryptoSale :=
+def cryptoSaleFromNetGain (gainBani : Int) : VirtualCurrencySale :=
   { salePriceBani := gainBani, acquisitionPriceBani := 0, directFeesBani := 0 }
 
-theorem cryptoSaleFromNetGain_equiv (tx : CryptoSale) :
+theorem cryptoSaleFromNetGain_equiv (tx : VirtualCurrencySale) :
     gainOnCryptoSaleBani (cryptoSaleFromNetGain
       (tx.salePriceBani - tx.acquisitionPriceBani - tx.directFeesBani)) =
     gainOnCryptoSaleBani tx := by
@@ -72,22 +72,22 @@ def evalCryptoGainsTaxRate (incomeYear : Nat) : Verdict Rate :=
 def cryptoDeMinimisTxLimitBani : Int := 20000
 def cryptoDeMinimisAnnualCapBani : Int := 60000
 
-def cryptoTotalGainsBani : List CryptoSale → Int
+def cryptoTotalGainsBani : List VirtualCurrencySale → Int
   | [] => 0
   | tx :: txs => gainOnCryptoSaleBani tx + cryptoTotalGainsBani txs
 
-def cryptoTaxableUnderCapBani : List CryptoSale → Int
+def cryptoTaxableUnderCapBani : List VirtualCurrencySale → Int
   | [] => 0
   | tx :: txs =>
       let g := gainOnCryptoSaleBani tx
       (if g < cryptoDeMinimisTxLimitBani then 0 else g) + cryptoTaxableUnderCapBani txs
 
-def cryptoAnnualTaxableGainsBani (txs : List CryptoSale) : Int :=
+def cryptoAnnualTaxableGainsBani (txs : List VirtualCurrencySale) : Int :=
   let total := cryptoTotalGainsBani txs
   if total ≤ cryptoDeMinimisAnnualCapBani then cryptoTaxableUnderCapBani txs
   else total
 
-structure CryptoAnnualResult where
+structure VirtualCurrencyAnnualResult where
   totalPositiveGainsBani : Int
   taxableBaseBani : Int
   rateRat : Rat
@@ -100,7 +100,7 @@ deriving DecidableEq, Repr
 def fkCryptoTransactions : FactKey := .transitionalAct 11602101
 
 /-- Annual virtual-currency (`Art. 116(2^1)`) D212 tax at a given rate, with the `< 200 / ≤ 600` cliff. -/
-def cryptoAnnualAtRate (r : Rate) (txs : List CryptoSale) : CryptoAnnualResult :=
+def cryptoAnnualAtRate (r : Rate) (txs : List VirtualCurrencySale) : VirtualCurrencyAnnualResult :=
   let total := cryptoTotalGainsBani txs
   let base := cryptoAnnualTaxableGainsBani txs
   let tax := if base ≤ 0 then 0 else r.exactBani base
@@ -114,7 +114,7 @@ def cryptoAnnualAtRate (r : Rate) (txs : List CryptoSale) : CryptoAnnualResult :
 /-- Gold entrypoint: annual virtual-currency (`Art. 116(2^1)`) D212 tax with `< 200 / ≤ 600` cliff at
     the rate in force for the income year. A year before the rate schedule starts blocks with
     `.beforeCoverage`, before the transactions are asked. -/
-def evalCryptoAnnualInForce (incomeYear : Nat) (txs : Option (List CryptoSale)) : Verdict CryptoAnnualResult :=
+def evalCryptoAnnualInForce (incomeYear : Nat) (txs : Option (List VirtualCurrencySale)) : Verdict VirtualCurrencyAnnualResult :=
   (evalCryptoGainsTaxRate incomeYear).bind fun r =>
   match txs with
   | none => .blocked (.missing [fkCryptoTransactions])
@@ -266,10 +266,10 @@ inductive Art116IncomeKind where
   | litM1DirectGrossArt116_1 (cashCollectedBani : Nat) (inKindLeiEquivalentBani : Nat)
   | litLClaimOperationsArt116_2b (operations : List Art116ClaimOperation)
   | litK1AnrpOperationsArt116_1s1 (hasDocumentedNetBase : Option Bool) (actualAdvanceWithheldBani : Nat) (operations : List Art116ClaimOperation)
-  | litMVirtualCurrencyArt116_2s1 (transactions : List RoFiscal.Articles.CapitalGains.CryptoSale)
+  | litMVirtualCurrencyArt116_2s1 (transactions : List RoFiscal.Articles.CapitalGains.VirtualCurrencySale)
 deriving DecidableEq, Repr
 
-structure Art116OtherSourceInput where
+structure Art116OtherSourceFacts where
   incomeYear : Nat
   kind : Art116IncomeKind
 deriving DecidableEq, Repr
@@ -342,7 +342,7 @@ private def maxDefensibleAnrpAdvanceBani : List Art116ClaimOperation → Nat
     - Reports Art. 66 rounded net settlement (`netTaxPayableOrRefundArt66Bani`) separately from the exact intermediate,
       establishes state-budget payment by CPF Art. 75 adjusted May 25 (`Art. 116(5)`), and scopes `Art. 116(7)` register &
       accounting exemptions strictly to `Art. 116(1)` taxpayers (leaving `Art. 116(1^1)` bookkeeping basis outside `116(7)`). -/
-def evalArt116OtherSourceD212 (inp : Art116OtherSourceInput) : Verdict Art116OtherSourceResult :=
+def evalArt116OtherSourceD212 (inp : Art116OtherSourceFacts) : Verdict Art116OtherSourceResult :=
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else
@@ -539,7 +539,7 @@ structure Art119PriorLossVintage where
   isTaxpayerOwnLoss : Bool
 deriving DecidableEq, Repr
 
-structure Art119AnnualNetGainInput where
+structure Art119AnnualNetGainFacts where
   incomeYear : Nat
   countryId : Nat
   nature : Art119InstrumentNature
@@ -604,7 +604,7 @@ private def absorbArt119Sorted (incomeYear : Nat) :
       absorption (`Art. 119(3)(a)`), 5-year expiry to definitive loss at the end of year 5 (`Art. 119(3)(c)`, or year 7
       for pre-2024 transitional vintages under `Art. 133(27)`), 70% annual offset cap (`Art. 119(2),(4)`), and strict
       `(countryId, nature, sourceId)` isolation for foreign buckets (`Art. 119(4)`). -/
-def evalArt119AnnualNetCapGain (inp : Art119AnnualNetGainInput) : Verdict Art119AnnualNetGainResult :=
+def evalArt119AnnualNetCapGain (inp : Art119AnnualNetGainFacts) : Verdict Art119AnnualNetGainResult :=
   Core.Verdict.bind (RoFiscal.Parameters.Income.annualCapitalGainTaxRate.eval (ymd (inp.incomeYear : Int) 1 1)) fun rate =>
   if inp.priorLosses.any (fun v => decide (inp.incomeYear ≤ v.lossYear)) then
     .blocked (.conflict clauseIdArt119MalformedVintage clauseIdArt119MalformedVintage)
@@ -735,7 +735,7 @@ structure Art125ContractElements where
   hasTerminationConditions : Bool
 deriving DecidableEq, Repr
 
-structure Art125AssociationInput where
+structure Art125AssociationFacts where
   incomeYear : Nat
   scope : Art125AssocScope
   contractSignedDay : Day
@@ -782,7 +782,7 @@ deriving DecidableEq, Repr
     - Computes CPF Art. 75 adjusted February-end D204 deadline for BOTH `Art. 125(6)` real-system associations AND
       `Art. 107(5)` agricultural income-norm associations (2025 -> `2026-03-02`), while preserving D204 exemption for
       corporate-withheld (`Art. 125(8)-(9)`) and flat-expense IP (`Art. 125(10)`) associations. -/
-def evalArt125AssociationRegime (inp : Art125AssociationInput) : Verdict Art125AssociationResult :=
+def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125AssociationResult :=
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else
@@ -1061,7 +1061,7 @@ inductive Art130TreatyRelief where
   | exemptionMethodQualified
 deriving DecidableEq, Repr
 
-structure Art130ForeignIncomeInput where
+structure Art130ForeignIncomeFacts where
   incomeYear : Nat
   residenceStatus : Art130ResidenceStatus
   incomeKind : Art130ForeignIncomeKind
@@ -1218,7 +1218,7 @@ private def distributedYearOf : Art130ForeignIncomeKind → Option Nat
     - An income year before 2025 is blocked with `beforeCoverage`, and so is a year before a schedule starts.
       A dividend distributed before the first day of `dividendTaxRate` is blocked with that day before the
       residence status is read (`OUG 156/2024 Art. LXV alin. (4)`). -/
-def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeInput) : Verdict Art130ForeignIncomeResult :=
+def evalArt130ForeignIncomeTax (inp : Art130ForeignIncomeFacts) : Verdict Art130ForeignIncomeResult :=
   let firstDividendDay := RoFiscal.Parameters.Income.dividendTaxRate.earliest.first
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
@@ -1373,11 +1373,11 @@ inductive Art131ProofDocument where
   | noneNoDocument
 deriving DecidableEq, Repr
 
-structure Art131ForeignItemInput where
+structure Art131ForeignItemFacts where
   countryId : Nat
   incomeKindId : Nat
   sourceId : Nat
-  treatyMethod : RoFiscal.Articles.PitSscResidual.DttReliefMethod
+  treatyMethod : RoFiscal.Articles.PitSscResidual.TreatyReliefMethod
   incomeInArt61Category : Bool
   foreignTaxActuallyPaid : Bool
   proofDocument : Art131ProofDocument
@@ -1389,11 +1389,11 @@ structure Art131ForeignItemInput where
   foreignTaxPaidMinor : Nat
 deriving DecidableEq, Repr
 
-structure Art131PortfolioInput where
+structure Art131PortfolioFacts where
   isRomanianTaxResidentArt131_1 : Bool
   incomeYear : Nat
   pitDeclarationYear : Nat
-  items : List Art131ForeignItemInput
+  items : List Art131ForeignItemFacts
 deriving DecidableEq, Repr
 
 structure Art131ItemResult where
@@ -1446,7 +1446,7 @@ private def convertArt131Fx (fx : Art131FxConversion) (amountMinor : Nat) : Verd
       else
         .value ((amountMinor : Rat) * ((s4 : Rat) / 10000) * ((b4 : Rat) / 10000))
 
-private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemInput) : Verdict Art131ItemResult :=
+private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemFacts) : Verdict Art131ItemResult :=
   if 100 < it.roCategoryTaxRatePct then
     .blocked (.conflict clauseIdArt131InvalidTaxRate clauseIdArt131InvalidTaxRate)
   else if (it.foreignTaxActuallyPaid && it.foreignTaxPaidMinor == 0) ||
@@ -1459,7 +1459,7 @@ private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemInput) :
     let proofOk : Bool := it.foreignTaxActuallyPaid && isArt131ProofValid it.proofDocument
     let yearOk : Bool := it.foreignTaxPaymentYear == incomeYear
     match it.treatyMethod with
-    | .noDttInForce =>
+    | .noTreatyInForce =>
         .value {
           countryId := it.countryId
           incomeKindId := it.incomeKindId
@@ -1598,7 +1598,7 @@ private def evalOneArt131Item (incomeYear : Nat) (it : Art131ForeignItemInput) :
                 netRoTaxPayableArt66Bani := roundArt66HalfDownRat netPay
               }
 
-private def mapArt131Items (incomeYear : Nat) : List Art131ForeignItemInput → Verdict (List Art131ItemResult)
+private def mapArt131Items (incomeYear : Nat) : List Art131ForeignItemFacts → Verdict (List Art131ItemResult)
   | [] => .value []
   | x :: xs =>
       Core.Verdict.bind (evalOneArt131Item incomeYear x) fun r =>
@@ -1614,7 +1614,7 @@ private def mapArt131Items (incomeYear : Nat) : List Art131ForeignItemInput → 
       credit and exemption methods, referring zero-foreign-tax treaty-override claims under `Art. 1(3)` when unestablished.
     - Applies per-`(country, incomeKind, source)` isolation (`HG 1/2016 IV pct. 46(1),(3),(6)`) and per-item `Art. 66`
       1-leu rounding, credit cap at Romanian tax, mandatory D212 declaration (`Art. 131(2)`), and CPF Art. 75 adjusted May 25 deadline. -/
-def evalArt131ForeignTaxReliefAndFx (inp : Art131PortfolioInput) : Verdict Art131PortfolioResult :=
+def evalArt131ForeignTaxReliefAndFx (inp : Art131PortfolioFacts) : Verdict Art131PortfolioResult :=
   if inp.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if !inp.isRomanianTaxResidentArt131_1 then
@@ -1678,7 +1678,7 @@ private theorem bindVerdict_eq_value {α β : Type} {v : Verdict α} {f : α →
 /-- T1 (`Art. 116(7)`): Any D212 other-source taxpayer covered specifically by `Art. 116(1)`
     (NOT `Art. 116(1^1)`) is exempt from both the Fiscal Record Register and accounting records. -/
 theorem art116_7_other_source_d212_exempt_from_register_and_accounting
-    (inp : Art116OtherSourceInput) (res : Art116OtherSourceResult)
+    (inp : Art116OtherSourceFacts) (res : Art116OtherSourceResult)
     (h : evalArt116OtherSourceD212 inp = .value res)
     (hcov : res.coveredByArt116_1 = true) :
     res.exemptFromFiscalRegisterArt116_7 = some true ∧
@@ -1728,7 +1728,7 @@ theorem art116_7_other_source_d212_exempt_from_register_and_accounting
     whenever an active association has a member with restricted legal capacity, that member is
     explicitly permitted (`some true`). -/
 theorem art125_2_partner_contributions_never_association_income
-    (inp : Art125AssociationInput) (res : Art125AssociationResult)
+    (inp : Art125AssociationFacts) (res : Art125AssociationResult)
     (h : evalArt125AssociationRegime inp = .value res) :
     res.partnerContributionsConsideredAssocIncome = false ∧
     (res.art125Applies = true → inp.hasRestrictedLegalCapacityMember = true →
@@ -1855,7 +1855,7 @@ theorem art130_3_domestic_parity_exempt_yields_zero_tax
 
 /-- T4 (`Art. 131(1)-(4)`): Per-item foreign tax relief conservation (`credit + exempted + net = roTaxBeforeRelief`). -/
 theorem art131_4_item_relief_conserves_ro_tax
-    (incomeYear : Nat) (it : Art131ForeignItemInput) (res : Art131ItemResult)
+    (incomeYear : Nat) (it : Art131ForeignItemFacts) (res : Art131ItemResult)
     (h : evalOneArt131Item incomeYear it = .value res) :
     res.creditAllowedExactBani + res.exemptedRoTaxExactBani + res.netRoTaxPayableExactBani =
       res.roTaxBeforeReliefExactBani := by
@@ -1867,7 +1867,7 @@ theorem art131_4_item_relief_conserves_ro_tax
     · rcases bindVerdict_eq_value h with ⟨inc, _, h⟩
       rcases bindVerdict_eq_value h with ⟨paid, _, h⟩
       cases hm : it.treatyMethod with
-      | noDttInForce =>
+      | noTreatyInForce =>
           rw [hm] at h; dsimp only at h; cases h; dsimp only; rw [Rat.zero_add, Rat.zero_add]
       | exemptionMethod =>
           rw [hm] at h; dsimp only at h

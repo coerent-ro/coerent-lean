@@ -34,22 +34,22 @@ def lei (n : Int) : Ron := ⟨n * 100⟩
 def bani (n : Int) : Ron := ⟨n⟩
 
 /-- Salariul minim brut pe tara in whole lei (Art. 135^1(1)). Set by HG, not by Legea 227/2015. -/
-structure MinWage where
+structure MinimumWage where
   lei : Nat
 deriving DecidableEq, Repr
 
 /-- `k` minimum wages, in bani. -/
-def MinWage.times (mw : MinWage) (k : Nat) : Int := (k : Int) * (mw.lei : Int) * 100
+def MinimumWage.times (mw : MinimumWage) (k : Nat) : Int := (k : Int) * (mw.lei : Int) * 100
 
-structure MinWageStep where
+structure MinimumWageStep where
   effective : Day
-  value : MinWage
+  value : MinimumWage
 deriving DecidableEq, Repr
 
 /-- Art. 135^1(3): the value in force on 1 January of the income year; later changes in that year are ignored. -/
-def minWageForIncomeYear (schedule : List MinWageStep) (year : Int) : Option MinWage :=
+def minWageForIncomeYear (schedule : List MinimumWageStep) (year : Int) : Option MinimumWage :=
   let jan1 := ymd year 1 1
-  let pick (best : Option MinWageStep) (s : MinWageStep) : Option MinWageStep :=
+  let pick (best : Option MinimumWageStep) (s : MinimumWageStep) : Option MinimumWageStep :=
     match best with
     | none => some s
     | some b => if b.effective ≤ s.effective then some s else some b
@@ -107,7 +107,7 @@ def chCumulated (items : List ChItem) : Int := (items.map ChItem.countable).fold
 def ipNet (items : List ChItem) : Int :=
   ((items.filter (fun i => i.kind == .intellectualProperty && !i.nonTaxable)).map (·.amount.minor)).foldl (· + ·) 0
 
-structure D212Input where
+structure D212Facts where
   /-- Art. 68(2) venit brut. -/
   pfaGross : Ron
   /-- Art. 68(4), (5) cheltuieli deductibile. -/
@@ -126,13 +126,13 @@ structure D212Input where
 deriving DecidableEq, Repr
 
 /-- Art. 68(1). A negative value is a loss. -/
-def D212Input.pfaNet (i : D212Input) : Int := i.pfaGross.minor - i.pfaDeductible.minor
+def D212Facts.pfaNet (i : D212Facts) : Int := i.pfaGross.minor - i.pfaDeductible.minor
 
 /-- Art. 148(3) cumulation (reading R3). -/
-def casIncome (i : D212Input) : Int := max i.pfaNet 0 + ipNet i.chItems
+def casIncome (i : D212Facts) : Int := max i.pfaNet 0 + ipNet i.chItems
 
 /-- Art. 148(1), (2), (4): the CAS base is the elected income, never below the statutory floor. -/
-def casBase (mw : MinWage) (income : Int) (elected : Option Ron) : Int :=
+def casBase (mw : MinimumWage) (income : Int) (elected : Option Ron) : Int :=
   let floor := if mw.times 24 ≤ income then mw.times 24 else if mw.times 12 ≤ income then mw.times 12 else 0
   match elected with
   | none => floor
@@ -145,23 +145,23 @@ def casDue (base : Int) : Rat := (base : Rat) * 25 / 100
 def cassDue (base : Int) : Rat := (base : Rat) * 10 / 100
 
 /-- Art. 170(1) and 174(2): bucket-b base, capped by the year's multiple, zero for a loss or zero income. -/
-def cassBBase (y : IncomeYear) (mw : MinWage) (net : Int) : Int :=
+def cassBBase (y : IncomeYear) (mw : MinimumWage) (net : Int) : Int :=
   if net ≤ 0 then 0 else min net (mw.times y.cassCapMultiple)
 
 /-- Art. 174(7), (8): who is spared the Art. 174(6) top-up. -/
-def floorExempt (mw : MinWage) (i : D212Input) : Bool :=
+def floorExempt (mw : MinimumWage) (i : D212Facts) : Bool :=
   decide (mw.times 6 ≤ i.salary.minor) ||
   decide (mw.times 6 ≤ chCumulated i.chItems) ||
   decide (0 < i.pension.minor) ||
   i.exemptPreviousYear
 
 /-- Art. 174(6): the difference up to a 6 minimum wage base (reading R1 for a loss or zero income). -/
-def cassBTopUp (mw : MinWage) (net base : Int) (exempt : Bool) : Rat :=
+def cassBTopUp (mw : MinimumWage) (net base : Int) (exempt : Bool) : Rat :=
   if decide (net ≤ 0) || exempt then 0
   else if base < mw.times 6 then cassDue (mw.times 6 - base) else 0
 
 /-- Art. 170(2), (3): step base on the Art. 170(4) cumulation. -/
-def chBase (mw : MinWage) (cum : Int) : Int :=
+def chBase (mw : MinimumWage) (cum : Int) : Int :=
   if mw.times 24 ≤ cum then mw.times 24
   else if mw.times 12 ≤ cum then mw.times 12
   else if mw.times 6 ≤ cum then mw.times 6
@@ -205,7 +205,7 @@ structure D212Result where
   tax : Int
 deriving DecidableEq, Repr
 
-def engine (y : IncomeYear) (mw : MinWage) (i : D212Input) : D212Result :=
+def engine (y : IncomeYear) (mw : MinimumWage) (i : D212Facts) : D212Result :=
   let net := i.pfaNet
   let casInc := casIncome i
   let cb := casBase mw casInc i.casElected
@@ -234,7 +234,7 @@ def engine (y : IncomeYear) (mw : MinWage) (i : D212Input) : D212Result :=
 
 /-- 2026 runs the snapshot text. 2025 runs the same text with the 60 MW cap only, so any other
     2025 wording difference is not modelled. Every other year is blocked. -/
-def d212 (year : Nat) (mw : MinWage) (i : D212Input) : Verdict D212Result :=
+def d212 (year : Nat) (mw : MinimumWage) (i : D212Facts) : Verdict D212Result :=
   match IncomeYear.parse year with
   | some y => .value (engine y mw i)
   | none => .blocked (.missing [.historicalText 170 1])
@@ -245,14 +245,14 @@ Each contract states what the statute permits, in a form other than the engine's
 judge SpecA's engine as well as this one. -/
 
 /-- Art. 148(1)-(4), 151(1), 138 lit. a). The elected income makes this a relation, not a function. -/
-def PermittedPfaCas (mw : MinWage) (income : Int) (elected : Bool) (base : Int) (cas : Rat) : Prop :=
+def PermittedPfaCas (mw : MinimumWage) (income : Int) (elected : Bool) (base : Int) (cas : Rat) : Prop :=
   cas * 4 = (base : Rat) ∧
   (mw.times 24 ≤ income → mw.times 24 ≤ base) ∧
   (mw.times 12 ≤ income → mw.times 12 ≤ base) ∧
   (income < mw.times 12 → (elected = false ∧ base = 0) ∨ (elected = true ∧ mw.times 12 ≤ base))
 
 /-- Art. 170(1), 174(1), (2), (6), (7), (8) for bucket b. -/
-def PermittedPfaCass (capMultiple : Nat) (mw : MinWage) (net : Int) (exempt : Bool)
+def PermittedPfaCass (capMultiple : Nat) (mw : MinimumWage) (net : Int) (exempt : Bool)
     (base : Int) (cass topUp : Rat) : Prop :=
   cass * 10 = (base : Rat) ∧
   (net ≤ 0 → base = 0 ∧ topUp = 0) ∧
@@ -261,7 +261,7 @@ def PermittedPfaCass (capMultiple : Nat) (mw : MinWage) (net : Int) (exempt : Bo
   (0 < net → exempt = false → (cass + topUp) * 10 = ((max base (mw.times 6) : Int) : Rat))
 
 /-- Art. 170(2)-(5), 174^1(1) for lit. c)-h). `ChItem.countable` is the spec of Art. 170(4), (5). -/
-def PermittedGroupCHCass (mw : MinWage) (items : List ChItem) (base : Int) (cass : Rat) : Prop :=
+def PermittedGroupCHCass (mw : MinimumWage) (items : List ChItem) (base : Int) (cass : Rat) : Prop :=
   cass * 10 = (base : Rat) ∧
   ((chCumulated items < mw.times 6 ∧ base = 0) ∨
    (mw.times 6 ≤ chCumulated items ∧ chCumulated items < mw.times 12 ∧ base = mw.times 6) ∨
@@ -277,22 +277,22 @@ def PermittedPfaTaxableBase (net casInc : Int) (carried : Ron) (cas cass174_1 us
     taxable = max 0 ((net : Rat) - used - (cas * (net : Rat) / (casInc : Rat) + cass174_1)))
 
 /-- What each D212 bucket may depend on. CASS bucket b reads c)-h) only through the 6 minimum wage test. -/
-def PermittedD212BucketIsolation (mw : MinWage) (E : D212Input → D212Result) : Prop :=
-  (∀ i j : D212Input, i.pfaNet = j.pfaNet →
+def PermittedD212BucketIsolation (mw : MinimumWage) (E : D212Facts → D212Result) : Prop :=
+  (∀ i j : D212Facts, i.pfaNet = j.pfaNet →
       (E i).cassBBase = (E j).cassBBase ∧ (E i).cassB = (E j).cassB) ∧
-  (∀ i j : D212Input, i.chItems = j.chItems →
+  (∀ i j : D212Facts, i.chItems = j.chItems →
       (E i).chBase = (E j).chBase ∧ (E i).cassCH = (E j).cassCH) ∧
-  (∀ i j : D212Input, i.pfaNet = j.pfaNet → ipNet i.chItems = ipNet j.chItems →
+  (∀ i j : D212Facts, i.pfaNet = j.pfaNet → ipNet i.chItems = ipNet j.chItems →
       i.casElected = j.casElected →
       (E i).casBase = (E j).casBase ∧ (E i).cas = (E j).cas) ∧
-  (∀ i j : D212Input, i.pfaNet = j.pfaNet → i.salary = j.salary → i.pension = j.pension →
+  (∀ i j : D212Facts, i.pfaNet = j.pfaNet → i.salary = j.salary → i.pension = j.pension →
       i.exemptPreviousYear = j.exemptPreviousYear →
       decide (mw.times 6 ≤ chCumulated i.chItems) = decide (mw.times 6 ≤ chCumulated j.chItems) →
       (E i).cassBTopUp = (E j).cassBTopUp)
 
 /-! ## The engine meets the contracts, for every input -/
 
-theorem engine_bucket_isolation (y : IncomeYear) (mw : MinWage) :
+theorem engine_bucket_isolation (y : IncomeYear) (mw : MinimumWage) :
     PermittedD212BucketIsolation mw (engine y mw) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro i j h
@@ -304,42 +304,42 @@ theorem engine_bucket_isolation (y : IncomeYear) (mw : MinWage) :
   · intro i j h1 h2 h3 h4 h5
     simp only [engine, floorExempt, h1, h2, h3, h4, h5]
 
-theorem casBase_permitted (mw : MinWage) (income : Int) (e : Option Ron) :
+theorem casBase_permitted (mw : MinimumWage) (income : Int) (e : Option Ron) :
     PermittedPfaCas mw income e.isSome (casBase mw income e) (casDue (casBase mw income e)) := by
   refine ⟨by simp only [casDue]; grind, ?_⟩
   cases e <;>
     by_cases h24 : mw.times 24 ≤ income <;> by_cases h12 : mw.times 12 ≤ income <;>
     simp only [casBase, h24, h12, ↓reduceIte, Option.isSome] <;>
-    simp only [MinWage.times, false_implies, true_implies, true_and, false_and, Bool.false_eq_true,
+    simp only [MinimumWage.times, false_implies, true_implies, true_and, false_and, Bool.false_eq_true,
       Bool.true_eq_false, or_false, false_or, and_self, implies_true] at * <;> omega
 
-theorem engine_cas_permitted (y : IncomeYear) (mw : MinWage) (i : D212Input) :
+theorem engine_cas_permitted (y : IncomeYear) (mw : MinimumWage) (i : D212Facts) :
     PermittedPfaCas mw (casIncome i) i.casElected.isSome (engine y mw i).casBase (engine y mw i).cas :=
   casBase_permitted mw (casIncome i) i.casElected
 
-theorem engine_ch_permitted (y : IncomeYear) (mw : MinWage) (i : D212Input) :
+theorem engine_ch_permitted (y : IncomeYear) (mw : MinimumWage) (i : D212Facts) :
     PermittedGroupCHCass mw i.chItems (engine y mw i).chBase (engine y mw i).cassCH := by
   simp only [engine, PermittedGroupCHCass, cassDue]
   refine ⟨by grind, ?_⟩
-  simp only [chBase, MinWage.times]
+  simp only [chBase, MinimumWage.times]
   omega
 
 /-! ## Universal boundary theorems -/
 
 /-- Art. 148(1): one ban below 12 minimum wages owes no CAS; at 12 the base jumps to 12 minimum wages. -/
-theorem cas_cliff_12 (mw : MinWage) :
+theorem cas_cliff_12 (mw : MinimumWage) :
     casBase mw (mw.times 12 - 1) none = 0 ∧ casBase mw (mw.times 12) none = mw.times 12 := by
-  simp only [casBase, MinWage.times]
+  simp only [casBase, MinimumWage.times]
   omega
 
 /-- Art. 148(2): one ban below 24 minimum wages keeps the 12 base; at 24 it doubles. -/
-theorem cas_cliff_24 (mw : MinWage) (h : 0 < mw.lei) :
+theorem cas_cliff_24 (mw : MinimumWage) (h : 0 < mw.lei) :
     casBase mw (mw.times 24 - 1) none = mw.times 12 ∧ casBase mw (mw.times 24) none = mw.times 24 := by
-  simp only [casBase, MinWage.times]
+  simp only [casBase, MinimumWage.times]
   omega
 
 /-- Art. 135^1(3): a minimum-wage change dated after 1 January never changes that year's value. -/
-theorem minWage_ignores_later_steps (schedule : List MinWageStep) (s : MinWageStep) (year : Int)
+theorem minWage_ignores_later_steps (schedule : List MinimumWageStep) (s : MinimumWageStep) (year : Int)
     (h : ymd year 1 1 < s.effective) :
     minWageForIncomeYear (schedule ++ [s]) year = minWageForIncomeYear schedule year := by
   have hs : decide (s.effective ≤ ymd year 1 1) = false := decide_eq_false (Int.not_le.mpr h)
@@ -347,21 +347,21 @@ theorem minWage_ignores_later_steps (schedule : List MinWageStep) (s : MinWageSt
 
 /-! ## Vectors (minimum wage 4.050 lei: 6 MW = 24.300, 12 MW = 48.600, 24 MW = 97.200 lei) -/
 
-def mw4050 : MinWage := ⟨4050⟩
+def mw4050 : MinimumWage := ⟨4050⟩
 
-def pfa (net : Ron) : D212Input :=
+def pfa (net : Ron) : D212Facts :=
   { pfaGross := net, pfaDeductible := lei 0, lossCarried := lei 0, casElected := none,
     salary := lei 0, pension := lei 0, exemptPreviousYear := false, chItems := [] }
 
 def item (k : ChKind) (amount : Ron) (withheld : Ron := lei 0) (nonTaxable : Bool := false) : ChItem :=
   ⟨k, amount, withheld, nonTaxable⟩
 
-def run (i : D212Input) : D212Result := engine .y2026 mw4050 i
+def run (i : D212Facts) : D212Result := engine .y2026 mw4050 i
 
 /-- V1, Art. 118(2) lit. b), (2^2), (2^3). PFA net 60.000 lei and IP net 40.000 lei.
     CAS 24.300 is deductible only in the PFA share 60/100: 14.580. CASS 6.000 in full.
     Taxable 39.420 lei, tax 3.942 lei. The IP CASS (2.430) is not deductible. -/
-def v1 : D212Input :=
+def v1 : D212Facts :=
   { pfa (lei 100000) with pfaDeductible := lei 40000, chItems := [item .intellectualProperty (lei 40000)] }
 
 theorem v1_art118_prorated_deduction :
@@ -372,11 +372,11 @@ theorem v1_art118_prorated_deduction :
   decide +kernel
 
 /-- Mutant: deducts the whole CAS, ignoring Art. 118(2^2). -/
-def mutantFullCasDeduction (i : D212Input) : Int :=
+def mutantFullCasDeduction (i : D212Facts) : Int :=
   art66 (((i.pfaNet : Rat) - (run i).cas - (run i).cassB) * 10 / 100)
 
 /-- Mutant: deducts nothing, as Art. 68 alone would suggest. -/
-def mutantNoDeduction (i : D212Input) : Int := art66 ((i.pfaNet : Rat) * 10 / 100)
+def mutantNoDeduction (i : D212Facts) : Int := art66 ((i.pfaNet : Rat) * 10 / 100)
 
 theorem v1_kills_mutants :
     mutantFullCasDeduction v1 = 297000 ∧ mutantNoDeduction v1 = 600000 ∧
@@ -386,7 +386,7 @@ theorem v1_kills_mutants :
 /-- V2, Art. 174(6), (7), (8). PFA net 10.000 lei: 1.000 under 174(1) plus a 1.430 top-up to 6 MW.
     Only the 1.000 is deductible (118(2) lit. b)), so tax is 900 lei. Each exemption removes the top-up,
     and one ban below 6 MW of salary or c)-h) income does not. -/
-def v2 : D212Input := pfa (lei 10000)
+def v2 : D212Facts := pfa (lei 10000)
 
 theorem v2_floor_and_exemptions :
     (run v2).cassB = 100000 ∧ (run v2).cassBTopUp = 143000 ∧ (run v2).tax = 90000 ∧
@@ -399,14 +399,14 @@ theorem v2_floor_and_exemptions :
   decide +kernel
 
 /-- Mutant: deducts the Art. 174(6) top-up too. -/
-def mutantTopUpDeductible (i : D212Input) : Int :=
+def mutantTopUpDeductible (i : D212Facts) : Int :=
   art66 (((i.pfaNet : Rat) - (run i).cassB - (run i).cassBTopUp) * 10 / 100)
 
 theorem v2_kills_mutant : mutantTopUpDeductible v2 = 75700 ∧ mutantTopUpDeductible v2 ≠ (run v2).tax := by
   decide +kernel
 
 /-- V3, Art. 170(1) cap: 72 MW (291.600 lei) for 2026, 60 MW (243.000 lei) for 2025. Other years are blocked. -/
-def v3 : D212Input := pfa (lei 300000)
+def v3 : D212Facts := pfa (lei 300000)
 
 theorem v3_cap_by_year :
     (engine .y2026 mw4050 v3).cassBBase = 29160000 ∧ (engine .y2026 mw4050 v3).cassB = 2916000 ∧
@@ -419,7 +419,7 @@ theorem v3_cap_by_year :
 
 /-- V4, Art. 170(4) lit. d): dividends count paid, net of the 16 % withheld (Art. 97(7)), distributed from 2018.
     28.900 lei gross less 4.624 lei is 24.276 lei, under 6 MW: no CASS, although the gross is above. -/
-def v4 : D212Input := { pfa (lei 0) with chItems := [item (.dividend 2026 true) (lei 28900) (lei 4624)] }
+def v4 : D212Facts := { pfa (lei 0) with chItems := [item (.dividend 2026 true) (lei 28900) (lei 4624)] }
 
 theorem v4_dividends_net_paid :
     (run v4).chIncome = 2427600 ∧ (run v4).chBase = 0 ∧ (run v4).cassCH = 0 ∧
@@ -429,7 +429,7 @@ theorem v4_dividends_net_paid :
   decide +kernel
 
 /-- Mutant: cumulates gross dividends. -/
-def mutantGrossDividends (i : D212Input) : Int :=
+def mutantGrossDividends (i : D212Facts) : Int :=
   chBase mw4050 ((i.chItems.map (fun c => c.amount.minor)).foldl (· + ·) 0)
 
 theorem v4_kills_mutant : mutantGrossDividends v4 = 2430000 ∧ mutantGrossDividends v4 ≠ (run v4).chBase := by
@@ -437,7 +437,7 @@ theorem v4_kills_mutant : mutantGrossDividends v4 = 2430000 ∧ mutantGrossDivid
 
 /-- V5, Art. 170(5): Art. 93 non-taxable income stays out of the cumulation. 18.000 lei of net taxable
     interest plus 10.000 lei non-taxable owes nothing. Also the 12 MW and 24 MW steps of Art. 170(3). -/
-def v5 : D212Input :=
+def v5 : D212Facts :=
   { pfa (lei 0) with chItems := [item .interest (lei 20000) (lei 2000), item .interest (lei 10000) (lei 0) true] }
 
 theorem v5_exempt_income_excluded :
@@ -449,7 +449,7 @@ theorem v5_exempt_income_excluded :
   decide +kernel
 
 /-- Mutant: counts non-taxable income. -/
-def mutantCountsExempt (i : D212Input) : Int :=
+def mutantCountsExempt (i : D212Facts) : Int :=
   chBase mw4050 ((i.chItems.map (fun c => c.amount.minor - c.withheld.minor)).foldl (· + ·) 0)
 
 theorem v5_kills_mutant : mutantCountsExempt v5 = 2430000 ∧ mutantCountsExempt v5 ≠ (run v5).chBase := by
@@ -467,10 +467,10 @@ theorem v6_art66_ties :
   decide +kernel
 
 /-- Mutant: truncates to whole bani before Art. 66, which loses the 0.1 ban. -/
-def mutantTruncateThenRound (i : D212Input) : Int := art66 (((run i).taxExact.floor : Int) : Rat)
+def mutantTruncateThenRound (i : D212Facts) : Int := art66 (((run i).taxExact.floor : Int) : Rat)
 
 /-- Mutant: rounds half-up. -/
-def mutantHalfUp (i : D212Input) : Int := roundHalfUpRat (run i).taxExact
+def mutantHalfUp (i : D212Facts) : Int := roundHalfUpRat (run i).taxExact
 
 theorem v6_kills_mutants :
     mutantTruncateThenRound (pfa (bani 1333890)) = 120000 ∧
@@ -512,7 +512,7 @@ theorem v9_deduction_cap_and_loss :
   decide +kernel
 
 /-- Mutant: no Art. 118(2^4) cap, so the taxable base goes negative. -/
-def mutantNoDeductionCap (i : D212Input) : Rat :=
+def mutantNoDeductionCap (i : D212Facts) : Rat :=
   (i.pfaNet : Rat) - (run i).cas - (run i).cassB
 
 theorem v9_kills_mutant :
@@ -521,7 +521,7 @@ theorem v9_kills_mutant :
 
 /-- V10, Art. 135^1(3): the minimum wage in force on 1 January of the income year. The 4.325 lei step
     on 1 July 2026 is used only to exercise the selector. With it, 50.000 lei would fall under 12 MW. -/
-def schedule : List MinWageStep :=
+def schedule : List MinimumWageStep :=
   [⟨ymd 2025 1 1, ⟨4050⟩⟩, ⟨ymd 2026 7 1, ⟨4325⟩⟩]
 
 theorem v10_min_wage_on_january_1 :
@@ -552,7 +552,7 @@ theorem v4_meets_ch_contract :
   unfold PermittedGroupCHCass
   decide +kernel
 
-def v9b : D212Input := { pfa (lei 60000) with lossCarried := lei 50000 }
+def v9b : D212Facts := { pfa (lei 60000) with lossCarried := lei 50000 }
 
 theorem v1_v9_meet_taxable_contract :
     PermittedPfaTaxableBase v1.pfaNet (casIncome v1) v1.lossCarried

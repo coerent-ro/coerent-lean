@@ -214,7 +214,7 @@ structure Art118SourceEntry where
   carriedLosses : List Art118CarriedLoss
 deriving DecidableEq, Repr
 
-structure Art118AnnualTaxableInput where
+structure Art118AnnualTaxableFacts where
   fiscalYear : Nat
   sources : List Art118SourceEntry
   totalCasOwedArt151_1Bani : Nat
@@ -353,7 +353,7 @@ private def evalSingleSourceLosses (fiscalYear : Nat) (s : Art118SourceEntry) :
     loss carry-forward enforcing personal non-transferability (`118(5)(b)`), preserved negative
     current-year losses, proportional CAS (`118(2^2)`) & CASS excluding `Art. 174(6)` top-up
     (`118(2^3)`), and recalculated-income caps (`118(2^4)`). -/
-def evalArt118AnnualTaxableIncome (inp : Art118AnnualTaxableInput) : Verdict Art118AnnualTaxableResult :=
+def evalArt118AnnualTaxableIncome (inp : Art118AnnualTaxableFacts) : Verdict Art118AnnualTaxableResult :=
   if inp.fiscalYear < 2025 then
     .blocked (.beforeCoverage firstCoveredDay)
   else if !art118SourcesUnique inp.sources then
@@ -552,7 +552,7 @@ inductive Art122LifecycleEvent where
   | temporaryInterruptionOrSuspension
   | startedNonFinalPersonalRental
   | nonFinalPersonalRentalModifiedOrTerminated
-  | startedFinalWithholdingArendaOrLegalEntityRental
+  | startedFinalWithholdingAgriculturalLeaseOrLegalEntityRental
   | finalWithholdingLeaseModifiedOrTerminatedArt83_5
 deriving DecidableEq, Repr
 
@@ -562,15 +562,15 @@ def Art122LifecycleEvent.triggersD212Pit : Art122LifecycleEvent → Bool
   | .startedNonFinalPersonalRental => true
   | .nonFinalPersonalRentalModifiedOrTerminated => true
   | .none => false
-  | .startedFinalWithholdingArendaOrLegalEntityRental => false
+  | .startedFinalWithholdingAgriculturalLeaseOrLegalEntityRental => false
   | .finalWithholdingLeaseModifiedOrTerminatedArt83_5 => false
 
 def Art122LifecycleEvent.requiresSeparateArt83_5Registration : Art122LifecycleEvent → Bool
-  | .startedFinalWithholdingArendaOrLegalEntityRental => true
+  | .startedFinalWithholdingAgriculturalLeaseOrLegalEntityRental => true
   | .finalWithholdingLeaseModifiedOrTerminatedArt83_5 => true
   | _ => false
 
-structure Art122NormProrationInput where
+structure Art122NormProrationFacts where
   annualIncomeNormBani : Nat
   activeDaysInYear : Nat
 deriving DecidableEq, Repr
@@ -581,11 +581,11 @@ inductive Art122VoluntarySscPaymentSchedule where
   | split25AtFilingAnd75ByMay25Art182
 deriving DecidableEq, Repr
 
-structure Art122D212FilingInput where
+structure Art122D212FilingFacts where
   incomeYear : Nat
   incomeItems : List Art122SourceItem
   lifecycleEvent : Art122LifecycleEvent
-  normProration : Option Art122NormProrationInput
+  normProration : Option Art122NormProrationFacts
   owesTitleVCasOrCass : Option Bool
   sscFullyCoveredByFinalWithholding : Bool
   optedTitleVSscArt180Or182_1 : Bool
@@ -619,7 +619,7 @@ deriving DecidableEq, Repr
     voluntary/dependent `Art. 180/182^1` elections (distinguishing `Art. 220^8(3)` single 100% payment
     by 25 May 2026 for elections up to 31 July 2025 from the `Art. 182`/`182^1` 25%/75% split from
     1 August 2025), `122(3)` CPF Art. 75 May 25 deadline, and `122(9)` CPF fiscal claim title. -/
-def evalArt122D212Filing (inp : Art122D212FilingInput) : Verdict Art122D212FilingResult :=
+def evalArt122D212Filing (inp : Art122D212FilingFacts) : Verdict Art122D212FilingResult :=
   if inp.incomeYear < 2025 then
     .blocked (.beforeCoverage firstCoveredDay)
   else if inp.incomeItems.any (fun it => it.kind == .exemptFinalWithholdingArt122_6a && it.hasReportableIncomeOrFiscalLoss && !it.taxWithheldAtSource) then
@@ -730,8 +730,8 @@ def evalArt122D212Filing (inp : Art122D212FilingInput) : Verdict Art122D212Filin
 ## 5. Entrypoint 3 — `evalArt122DisabilityProrationAndDeadline` (`Art. 122(5)` + `Art. 60 pct. 1` + `CPF Art. 75`)
 -/
 
-structure Art122DisabilityDeadlineInput where
-  proration : Art60AnnualProrationInput
+structure Art122DisabilityDeadlineFacts where
+  proration : Art60AnnualProrationFacts
   certificateObtainedYear : Nat
 deriving DecidableEq, Repr
 
@@ -753,7 +753,7 @@ deriving DecidableEq, Repr
     (the later of `fiscalYear` and `certificateObtainedYear`, so prior-year ongoing certificates
     follow the income-year May 25 deadline while retroactive certificates follow May 25 of the
     year after the certificate was obtained). -/
-def evalArt122DisabilityProrationAndDeadline (inp : Art122DisabilityDeadlineInput) :
+def evalArt122DisabilityProrationAndDeadline (inp : Art122DisabilityDeadlineFacts) :
     Verdict Art122DisabilityDeadlineResult :=
   Core.Verdict.bind (evalArt60DisabilityAnnualProration inp.proration) fun pr =>
   if !pr.categoryEligible then
@@ -811,7 +811,7 @@ inductive Art123PaymentDestination where
   | noneZeroTaxPayable
 deriving DecidableEq, Repr
 
-structure Art123AnnualTaxInput where
+structure Art123AnnualTaxFacts where
   incomeYear : Nat
   art118IndepTaxableIncomeLei : Rat
   art118IpTaxableIncomeLei : Rat
@@ -867,7 +867,7 @@ private def sumUnitsTax (rateNum rateDen : Nat) (unitsLei : List Rat) : Rat × B
       one signed D212 balance (`netPay` vs `refund`, strictly mutually exclusive under `OPANAF 2736/2025`
       Instructions 56.1 and `Art. 123(8)`), with CPF refund trigger and state-budget payment due by
       the `Art. 122(3)` May 25 `CPF Art. 75` deadline. -/
-def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxInput) : Verdict Art123AnnualTaxResult :=
+def evalArt123AnnualTaxAndPayment (inp : Art123AnnualTaxFacts) : Verdict Art123AnnualTaxResult :=
   let hasNegative : Bool :=
     decide (inp.art118IndepTaxableIncomeLei < 0) ||
     decide (inp.art118IpTaxableIncomeLei < 0) ||
@@ -983,7 +983,7 @@ private theorem bindVerdict_eq_value {α β : Type} {v : Verdict α} {f : α →
     `evalArt122D212Filing` returns a value, `constitutesFiscalClaimTitleCpfArt122_9` holds iff a
     modeled mandatory annual D212 or current-year voluntary Title V SSC election is filed. -/
 theorem art122_9_claim_title_iff_modeled_filing
-    (inp : Art122D212FilingInput) (out : Art122D212FilingResult)
+    (inp : Art122D212FilingFacts) (out : Art122D212FilingResult)
     (h : evalArt122D212Filing inp = .value out) :
     out.constitutesFiscalClaimTitleCpfArt122_9 =
       (out.d212FilingRequired || out.voluntarySscElectionInCurrentYearArt180Or182_1) := by
@@ -1005,7 +1005,7 @@ theorem art122_9_claim_title_iff_modeled_filing
 /-- Universal `Art. 122(6)` PIT exemption invariant: when all income items are domestic `Art. 122(6)(a)-(f)`
     items (with no non-final `Art. 122(2)` lifecycle event), `d212RequiredForPit = false`. -/
 theorem art122_6_exempt_items_never_require_pit_filing
-    (inp : Art122D212FilingInput) (out : Art122D212FilingResult)
+    (inp : Art122D212FilingFacts) (out : Art122D212FilingResult)
     (hNoNonEx : (inp.incomeItems.filter fun it => it.kind.isArt122_1NonExempt && it.hasReportableIncomeOrFiscalLoss) = [])
     (hNoLife : inp.lifecycleEvent.triggersD212Pit = false)
     (h : evalArt122D212Filing inp = .value out) :

@@ -661,7 +661,7 @@ inductive AlcoholExemptionArt397 where
   | none
   | completelyDenatured
   | industrialDenaturedNonHuman
-  | vinegarNC2209
+  | vinegarCn2209
   | medicines
   | foodAromasMax1_2Vol (aromaAbvPct : Rat)
   | hospitalPharmacyMedical
@@ -1241,7 +1241,7 @@ def isGasOrCoalProduct : EnergyProduct → Bool
 /-- `Art. 394(1)` out-of-scope exceptions (product-scoped — remediates **D12**). -/
 inductive EnergyExceptionArt394 where
   | none
-  | woodCharcoalNC4401_4402
+  | woodCharcoalCn4401_4402
   | nonMotorNonHeatingUse
   | dualUseOrChemicalMetallurgical
   | electricityChemicalElectrolyticMetallurgical
@@ -1252,7 +1252,7 @@ deriving DecidableEq, Repr
 def evalEnergyOutOfScopeArt394 (prod : EnergyProduct) (ex : EnergyExceptionArt394) : Verdict Bool :=
   match ex with
   | .none => .value false
-  | .woodCharcoalNC4401_4402 => .value (!isElectricityProduct prod)
+  | .woodCharcoalCn4401_4402 => .value (!isElectricityProduct prod)
   | .nonMotorNonHeatingUse | .dualUseOrChemicalMetallurgical => .value (!isElectricityProduct prod)
   | .electricityChemicalElectrolyticMetallurgical => .value (isElectricityProduct prod)
   | .electricityOver50PctProductCost power total =>
@@ -1273,7 +1273,7 @@ inductive EnergyExemptionArt399 where
   | standardVehicleFuelTank                                -- Art. 399(1)(i): fuel only
   | humanitarianAidFromStateReserve                        -- Art. 399(1)(j): fuel only
   | hospitalSchoolWorshipHeating                           -- Art. 399(1)(k): fuel only
-  | biomassBiocarburant                                    -- Art. 399(1)(l): fuel only
+  | biomassBiofuel                                    -- Art. 399(1)(l): fuel only
   | renewableElectricity                                   -- Art. 399(1)(m): electricity only
   | smallOrOffGridElectricity (installedPowerKW : Rat)     -- Art. 399(1)(n): electricity < 250 kW only
 deriving DecidableEq, Repr
@@ -1288,7 +1288,7 @@ def evalEnergyExemptArt399 (prod : EnergyProduct) (ex : EnergyExemptionArt399) :
   | .householdOrCharityGasCoalSolid => .value (isGasOrCoalProduct prod)
   | .aircraftVesselMfgTestMaintOrDredging | .furnaceChemicalReductionAdditive
   | .standardVehicleFuelTank | .humanitarianAidFromStateReserve
-  | .hospitalSchoolWorshipHeating | .biomassBiocarburant => .value (!isElectricityProduct prod)
+  | .hospitalSchoolWorshipHeating | .biomassBiofuel => .value (!isElectricityProduct prod)
   | .smallOrOffGridElectricity kw =>
       if kw < 0 then .blocked (.conflict 3991 3991)
       else .value (isElectricityProduct prod && decide (kw < 250))
@@ -1343,14 +1343,14 @@ def eligibleForCommercialDieselRefundArt342_9 : CommercialDieselVehicleKind → 
 
 /-- All 7 statutory non-harmonized product categories (`Art. 439(2)(a)–(g)`). -/
 inductive NonHarmonizedProduct where
-  | heatedTobaccoNC2404_11_00                      -- Art. 439(2)(a): lei / kg
+  | heatedTobaccoCn2404_11_00                      -- Art. 439(2)(a): lei / kg
   | nicotineOrNonNicotineLiquid                    -- Art. 439(2)(b): lei / ml
   | tobaccoSubstituteInhalation                    -- Art. 439(2)(c): lei / kg
   | sugarBeverage (hasAddedSugar : Option Bool)
       (totalSugarGramsPer100ml : Rat)
       (isRestaurantOrConsumerAdded : Bool := false) -- Art. 439(2)(d)-(e), (4) & HG 1/2016 pct. 165: lei / hl
-  | oralNicotinePouchesNC2404_91_90                -- Art. 439(2)(f) & Art. 442(6): lei / kg solid substrate
-  | chewingOrNasalTobaccoNC2403_99_10_00           -- Art. 439(2)(g): lei / kg (eff. 2025-12-15, OUG 68/2025)
+  | oralNicotinePouchesCn2404_91_90                -- Art. 439(2)(f) & Art. 442(6): lei / kg solid substrate
+  | chewingOrNasalTobaccoCn2403_99_10_00           -- Art. 439(2)(g): lei / kg (eff. 2025-12-15, OUG 68/2025)
 deriving DecidableEq, Repr
 
 /-- Sugar-sweetened beverage bracket (`Art. 439(2)(d)–(e)` & `(4)`). -/
@@ -1392,7 +1392,7 @@ def nonHarmonizedUnitRate (exigDay : Day) (prod : NonHarmonizedProduct)
         | .exempt => .value 0
         | .bracket5to8g => exciseLevelOn sugarDrinkExcise5To8Grams exigDay
         | .bracketOver8g => exciseLevelOn sugarDrinkExciseOver8Grams exigDay
-  | .chewingOrNasalTobaccoNC2403_99_10_00 =>
+  | .chewingOrNasalTobaccoCn2403_99_10_00 =>
       if exigDay < chewingAndNasalTobaccoExcise.earliest.first then .blocked blockerProductNotInEffectBeforeDate
       else
         Core.Verdict.bind (exciseLevelOn chewingAndNasalTobaccoExcise exigDay) fun rate =>
@@ -1402,13 +1402,13 @@ def nonHarmonizedUnitRate (exigDay : Day) (prod : NonHarmonizedProduct)
               if r != rate then .blocked (.conflict 439 442)
               else .value rate
   | .nicotineOrNonNicotineLiquid => exciseLevelOn vapingLiquidExcise exigDay
-  | .heatedTobaccoNC2404_11_00 => exciseLevelOn heatedTobaccoExcise exigDay
+  | .heatedTobaccoCn2404_11_00 => exciseLevelOn heatedTobaccoExcise exigDay
   | .tobaccoSubstituteInhalation => exciseLevelOn tobaccoSubstituteExcise exigDay
-  | .oralNicotinePouchesNC2404_91_90 => exciseLevelOn nicotinePouchExcise exigDay
+  | .oralNicotinePouchesCn2404_91_90 => exciseLevelOn nicotinePouchExcise exigDay
 
 /-- Non-harmonized operations including `Art. 448^1` Romanian fiscal warehouse regime for `(a)` & `(g)` (**D14**). -/
 inductive NonHarmonizedOperation where
-  | intraEUAcquisitionInRO
+  | icaInRO
   | importReleaseFreeCirculation
   | domesticProductionSaleInRO
   | producedButUnsold
@@ -1436,7 +1436,7 @@ def evalNonHarmonizedExciseLei (d : Core.Date) (op : NonHarmonizedOperation)
   | .returnToSupplierOrMarketWithdraw | .producedButUnsold => .value 0
   | .romanianWarehouseArt448_1 relOp =>
       match prod with
-      | .heatedTobaccoNC2404_11_00 | .chewingOrNasalTobaccoNC2403_99_10_00 =>
+      | .heatedTobaccoCn2404_11_00 | .chewingOrNasalTobaccoCn2403_99_10_00 =>
           match evalTaxableReleasedQty relOp qty with
           | .blocked b => .blocked b
           | .ask q y n => .ask q y n
@@ -1450,14 +1450,14 @@ def evalNonHarmonizedExciseLei (d : Core.Date) (op : NonHarmonizedOperation)
                   if usedStampLei > gross then .blocked (.disputed 4425)
                   else .value (gross - usedStampLei)
       | _ => .blocked (.conflict 44801 439)
-  | .intraEUAcquisitionInRO | .importReleaseFreeCirculation | .domesticProductionSaleInRO =>
+  | .icaInRO | .importReleaseFreeCirculation | .domesticProductionSaleInRO =>
       match nonHarmonizedUnitRate d.serial prod annex2Row7RateOpt with
       | .blocked b => .blocked b
       | .ask q y n => .ask q y n
       | .value rate =>
           let gross := qty * rate
           match prod with
-          | .heatedTobaccoNC2404_11_00 | .chewingOrNasalTobaccoNC2403_99_10_00 =>
+          | .heatedTobaccoCn2404_11_00 | .chewingOrNasalTobaccoCn2403_99_10_00 =>
               if usedStampLei > gross then .blocked (.disputed 4425)
               else .value (gross - usedStampLei)
           | _ =>
@@ -1472,7 +1472,7 @@ def evalMixedVapingRefillLei (d : Core.Date) (op : NonHarmonizedOperation)
   | .blocked b => .blocked b
   | .ask q y n => .ask q y n
   | .value liqDuty =>
-      match evalNonHarmonizedExciseLei d op .heatedTobaccoNC2404_11_00 heatedTobaccoKg stampsOnTobaccoLei with
+      match evalNonHarmonizedExciseLei d op .heatedTobaccoCn2404_11_00 heatedTobaccoKg stampsOnTobaccoLei with
       | .blocked b => .blocked b
       | .ask q y n => .ask q y n
       | .value tobDuty =>
@@ -1485,7 +1485,7 @@ def evalMixedVapingRefillLei (d : Core.Date) (op : NonHarmonizedOperation)
 def evalNonHarmonizedPaymentDeadline (d : Core.Date) (op : NonHarmonizedOperation) :
     Verdict PaymentDeadlineResult :=
   match op with
-  | .intraEUAcquisitionInRO | .domesticProductionSaleInRO =>
+  | .icaInRO | .domesticProductionSaleInRO =>
       Core.Verdict.bind (following25WorkingDay d.year.toNat d.month) (fun due => .value (.byDay due))
   | .importReleaseFreeCirculation => .value (.byDay d.serial)
   | .directExportOutsideEU | .intraEUDeliveryToOtherMS
@@ -1873,7 +1873,7 @@ theorem gold_sugar_drink_exempt_cases_zero (d : Core.Date) (hd : annexCoveredFro
   | romanianWarehouseArt448_1 r => exact absurd rfl (hnotWh r)
   | directExportOutsideEU | intraEUDeliveryToOtherMS
   | returnToSupplierOrMarketWithdraw | producedButUnsold => rfl
-  | intraEUAcquisitionInRO | importReleaseFreeCirculation | domesticProductionSaleInRO =>
+  | icaInRO | importReleaseFreeCirculation | domesticProductionSaleInRO =>
       simp only [nonHarmonizedUnitRate, hdn, hbr, Core.Verdict.bind, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte,
         Rat.mul_zero]
 
@@ -2125,7 +2125,7 @@ theorem reg_D12_D13_misuse_override_product_scoping_and_household_200L :
 theorem reg_D14_D15_D16_stamps_refills_remission_and_partial_loss :
     evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .tobaccoSubstituteInhalation 1 10 =
       .blocked (.conflict 4425 439) ∧
-    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .heatedTobaccoNC2404_11_00 1 2000 =
+    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .heatedTobaccoCn2404_11_00 1 2000 =
       .blocked (.disputed 4425) ∧
     evalMixedVapingRefillLei gApr01 .domesticProductionSaleInRO 10 1 1 3 = .value ((240666 : Rat) / 100) ∧
     isTravelerPersonalUseExemptArt448_3 true (.heatedTobacco 250 800) = true ∧
@@ -2217,9 +2217,9 @@ theorem reg_F4_legea141_2025_08_01_effective_date :
     evalOtherTobaccoExciseLei g2025May01 .exitFromSuspension .cigarsAndCigarillos 1 false true = .value 0 ∧
     evalAlcoholExciseLei ⟨2024, 12, 31⟩ .exitFromSuspension (.beer 10) 1 none .none
       (.homeBrewBeerWineFermented true) = .blocked (.beforeCoverage exciseTextCoveredFrom) ∧
-    nonHarmonizedUnitRate g2025May01.serial .heatedTobaccoNC2404_11_00 = .blocked (.beforeCoverage annexCoveredFrom) ∧
-    nonHarmonizedUnitRate g2025Jul31.serial .heatedTobaccoNC2404_11_00 = .blocked (.beforeCoverage annexCoveredFrom) ∧
-    nonHarmonizedUnitRate g2025Aug01.serial .heatedTobaccoNC2404_11_00 = .value ((117245 : Rat) / 100) ∧
+    nonHarmonizedUnitRate g2025May01.serial .heatedTobaccoCn2404_11_00 = .blocked (.beforeCoverage annexCoveredFrom) ∧
+    nonHarmonizedUnitRate g2025Jul31.serial .heatedTobaccoCn2404_11_00 = .blocked (.beforeCoverage annexCoveredFrom) ∧
+    nonHarmonizedUnitRate g2025Aug01.serial .heatedTobaccoCn2404_11_00 = .value ((117245 : Rat) / 100) ∧
     nonHarmonizedUnitRate g2025May01.serial (.sugarBeverage (some true) 6 false) = .blocked (.beforeCoverage annexCoveredFrom) ∧
     nonHarmonizedUnitRate g2025Aug01.serial (.sugarBeverage (some true) 6 false) = .value 44 ∧
     evalOtherTobaccoExciseLei g2025May01 .exitFromSuspension .cigarsAndCigarillos 1 = .blocked (.beforeCoverage annexCoveredFrom) ∧
@@ -2230,7 +2230,7 @@ theorem reg_F4_legea141_2025_08_01_effective_date :
     evalAlcoholExciseLei g2025Aug01 .exitFromSuspension (.beer 10) 1 = .value 53 ∧
     evalAlcoholExciseLei g2027Feb01 .exitFromSuspension (.beer 10) 1 = .value ((583 : Rat) / 10) ∧
     evalOtherTobaccoExciseLei ⟨2027, 6, 1⟩ .exitFromSuspension .cigarsAndCigarillos 1 = .value 634 ∧
-    nonHarmonizedUnitRate (ymd 2027 6 1) .heatedTobaccoNC2404_11_00 = .value ((119828 : Rat) / 100) := by
+    nonHarmonizedUnitRate (ymd 2027 6 1) .heatedTobaccoCn2404_11_00 = .value ((119828 : Rat) / 100) := by
   decide +kernel
 
 /-- **REG-F6**: Chewing/nasal tobacco (`Art. 439(2)(g)`, Annex 2 Row 7, `OUG 68/2025` Art. I pct. 20 & Art. V(1)):
@@ -2242,23 +2242,23 @@ theorem reg_F4_legea141_2025_08_01_effective_date :
       accepting an explicit matching rate (`some 1198.28`)! -/
 theorem reg_F6_chewing_nasal_tobacco_pinned_row7 :
     let g2025Dec15 : Core.Date := ⟨2025, 12, 15⟩
-    evalNonHarmonizedExciseLei g2025Dec14 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 =
+    evalNonHarmonizedExciseLei g2025Dec14 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 =
       .blocked blockerProductNotInEffectBeforeDate ∧
-    evalNonHarmonizedExciseLei g2025Dec15 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 =
+    evalNonHarmonizedExciseLei g2025Dec15 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 =
       .value ((annex2Row7Chewing2025Bani : Rat) / 100) ∧
-    evalNonHarmonizedExciseLei g2025Dec15 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 =
+    evalNonHarmonizedExciseLei g2025Dec15 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 =
       .value ((117245 : Rat) / 100) ∧
-    evalNonHarmonizedExciseLei gMar31 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 =
+    evalNonHarmonizedExciseLei gMar31 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 =
       .value ((117245 : Rat) / 100) ∧
-    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 =
+    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 =
       .value ((annex2Row7Chewing2026Bani : Rat) / 100) ∧
-    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 =
+    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 =
       .value ((119828 : Rat) / 100) ∧
-    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 0 (some 0) =
+    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 0 (some 0) =
       .blocked (.conflict 439 442) ∧
-    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 2 100 (some 500) =
+    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 2 100 (some 500) =
       .blocked (.conflict 439 442) ∧
-    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 2 100 (some ((119828 : Rat) / 100)) =
+    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 2 100 (some ((119828 : Rat) / 100)) =
       .value ((229656 : Rat) / 100) := by
   decide +kernel
 
@@ -2444,9 +2444,9 @@ theorem reg_audit_astra_lane_e_blocker1_pinned_periods_and_mf_diesel :
     let goodDieselDec15 : DieselPlattsPublication :=
       ⟨⟨ymd 2026 12 1, some (ymd 2026 12 16)⟩, .thousandLitres15C, 25, (70107 : Rat) / 100⟩
     -- 1. Annex 2 Row 7 chewing tobacco: 0 override rejected; pinned rate returns 1,198.28 (Apr 1 2026) & 1,172.45 (Mar 31 2026)
-    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 0 (some 0) =
+    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 0 (some 0) =
       .blocked (.conflict 439 442) ∧
-    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoNC2403_99_10_00 1 =
+    evalNonHarmonizedExciseLei gApr01 .domesticProductionSaleInRO .chewingOrNasalTobaccoCn2403_99_10_00 1 =
       .value ((119828 : Rat) / 100) ∧
     -- 2. 2026 commercial electricity 100 MWh: contradictory CPI ⟨2025, 1⟩ rejected; default/ins2026 returns 384 lei
     evalEnergyExciseLei gApr01 .electricitySupplyToFinalConsumer .electricityCommercialPerMWh 100 true .none .none (some ⟨2025, 1⟩) =

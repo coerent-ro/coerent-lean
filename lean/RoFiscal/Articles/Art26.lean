@@ -71,7 +71,7 @@ theorem art26_gold_cites_fresh :
 private theorem clampNonneg_of_nonneg (a : Rat) (ha : 0 ≤ a) : RatUtil.clampNonneg a = a := by
   simp [RatUtil.clampNonneg, ha]
 
-structure LegalReserveInput where
+structure LegalReserveFacts where
   accountingProfit : Rat
   citExpense : Rat
   bookedAddition : Rat
@@ -90,7 +90,7 @@ deriving DecidableEq, Repr
 
 /-- `Art. 26(1) lit. a)` legal reserve deduction capped by actual `bookedAddition`,
     `5%` of gross profit (`profit + cit`), and `20%` (`1/5`) paid-in capital headroom. -/
-def evalLegalReserve (inp : LegalReserveInput) : LegalReserveResult :=
+def evalLegalReserve (inp : LegalReserveFacts) : LegalReserveResult :=
   let annCap := (5 / 100 : Rat) * RatUtil.clampNonneg (inp.accountingProfit + inp.citExpense)
   let ceil := (20 / 100 : Rat) * RatUtil.clampNonneg inp.subscribedPaidInCapital
   let openBal := RatUtil.clampNonneg inp.openingReserve
@@ -104,7 +104,7 @@ def evalLegalReserve (inp : LegalReserveInput) : LegalReserveResult :=
     nonDeductibleBooked := booked - ded
     newDeductibleBalance := openBal + ded }
 
-theorem legalReserve_conservation_and_bounds (inp : LegalReserveInput)
+theorem legalReserve_conservation_and_bounds (inp : LegalReserveFacts)
     (hOpenLeCeil : RatUtil.clampNonneg inp.openingReserve ≤ (20 / 100 : Rat) * RatUtil.clampNonneg inp.subscribedPaidInCapital) :
     let r := evalLegalReserve inp
     r.deductible + r.nonDeductibleBooked = RatUtil.clampNonneg inp.bookedAddition ∧
@@ -115,7 +115,7 @@ theorem legalReserve_conservation_and_bounds (inp : LegalReserveInput)
   rw [Rat.add_comm, Rat.add_le_iff_le_sub, clampNonneg_of_nonneg _ (RatUtil.sub_nonneg_of_le hOpenLeCeil)]
   exact Rat.le_trans (RatUtil.minRat_le_right _ _) (RatUtil.minRat_le_right _ _)
 
-structure ReceivableImpairmentInput where
+structure ReceivableImpairmentFacts where
   receivableGrossInclVat : Rat
   recordedAdjustment : Rat
   isClientReceivable : Bool
@@ -127,7 +127,7 @@ structure ReceivableImpairmentInput where
 deriving DecidableEq, Repr
 
 /-- `Art. 26(1) lit. c), j), (11), (12)` receivable impairment deductibility evaluator. -/
-def evalReceivableImpairment (inp : ReceivableImpairmentInput) : Verdict Rat :=
+def evalReceivableImpairment (inp : ReceivableImpairmentFacts) : Verdict Rat :=
   if inp.isGuaranteedByThirdParty || inp.isAffiliatedDebtor then
     .value 0
   else
@@ -149,7 +149,7 @@ def evalReceivableImpairment (inp : ReceivableImpairmentInput) : Verdict Rat :=
     else
       .value 0
 
-theorem receivable_guaranteed_or_affiliated_zero (inp : ReceivableImpairmentInput)
+theorem receivable_guaranteed_or_affiliated_zero (inp : ReceivableImpairmentFacts)
     (h : inp.isGuaranteedByThirdParty = true ∨ inp.isAffiliatedDebtor = true) :
     evalReceivableImpairment inp = .value 0 := by
   unfold evalReceivableImpairment
@@ -382,7 +382,7 @@ theorem legal_reserve_reorg_exception_zero_recapture (f : LegalReserveAndReducti
 
 /-! ## 3. Performance Warranty Provisions (`Art. 26(1) lit. b)` & `HG pct. 19(2)`) -/
 
-inductive WarrantyProvisionDecision where
+inductive WarrantyProvisionStatus where
   | calculated
   | nonDeductibleConditionsNotMet
   | invalidParticipationShare
@@ -404,7 +404,7 @@ structure WarrantyProvisionFacts where
 deriving DecidableEq
 
 structure WarrantyProvisionResult where
-  decision : WarrantyProvisionDecision
+  decision : WarrantyProvisionStatus
   statutoryLimitLei : Option Rat
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
@@ -625,7 +625,7 @@ inductive SectoralProvisionCase where
       (bookedImpairmentLei : Rat)
 deriving DecidableEq, Repr
 
-inductive SectoralProvisionDecision where
+inductive SectoralProvisionStatus where
   | deductible
   | deductibleWithFutureIncomeRecaptureLitM
   | nonDeductibleOrExcluded
@@ -633,7 +633,7 @@ inductive SectoralProvisionDecision where
 deriving DecidableEq, Repr
 
 structure SectoralProvisionResult where
-  decision : SectoralProvisionDecision
+  decision : SectoralProvisionStatus
   deductibleLei : Option Rat
   nonDeductibleLei : Option Rat
 deriving DecidableEq, Repr
@@ -799,7 +799,7 @@ theorem extractive_ignores_other_segments (f : ExtractiveProvisionFacts) (other 
 
 /-! ## 7. ROMATSA Quarterly Air-Route Provision (`Art. 26(4)`) -/
 
-inductive RomatsaProvisionDecision where
+inductive RomatsaProvisionStatus where
   | calculated
   | outsideArt26Para4NotRomatsa
   | needsEvidence
@@ -817,7 +817,7 @@ structure RomatsaProvisionFacts where
 deriving DecidableEq, Repr
 
 structure RomatsaProvisionResult where
-  decision : RomatsaProvisionDecision
+  decision : RomatsaProvisionStatus
   maxQuarterlyProvisionLei : Option Rat
   deductibleQuarterProvisionLei : Option Rat
   permittedUtilizationLei : Option Rat
@@ -852,7 +852,7 @@ inductive ReversalEventReason where
   | otherReductionOrCancellation
 deriving DecidableEq, Repr
 
-inductive ReversalTaxDecision where
+inductive ReversalTaxStatus where
   | taxableInclusionRequired
   | exemptReorganizationContinuity
   | partialReorganizationContinuity
@@ -871,7 +871,7 @@ structure ProvisionReversalFacts where
 deriving DecidableEq, Repr
 
 structure ProvisionReversalResult where
-  decision : ReversalTaxDecision
+  decision : ReversalTaxStatus
   taxableInclusionLei : Option Rat
   carriedOverExemptLayerLei : Option Rat
   nonTaxablePortionLei : Option Rat
@@ -937,12 +937,12 @@ inductive RevaluationAssetCategory where
   | para7_ifrsIntangibleAsset
 deriving DecidableEq, Repr
 
-inductive RevaluationReserveDecision where
+inductive RevaluationReserveStatus where
   | taxableConcurrently
   | nonTaxableBookOnlyRelease
   | outsideArt26Para6PreOrOn2004Jan1
   | outsideArt26Para7NotIfrs
-  | exemptReorgArt33Or34Neutrality
+  | exemptReorganizationArt33Or34Neutrality
   | invalidDisposalComponent
   | needsEvidence
 deriving DecidableEq, Repr
@@ -960,7 +960,7 @@ structure RevaluationReserveFacts where
 deriving DecidableEq, Repr
 
 structure RevaluationReserveResult where
-  decision : RevaluationReserveDecision
+  decision : RevaluationReserveStatus
   taxableDepreciationComponentLei : Option Rat
   taxableDisposalComponentLei : Option Rat
   taxableConcurrentInclusionLei : Option Rat
@@ -1023,7 +1023,7 @@ def evalArt26RevaluationReserveTaxation (f : RevaluationReserveFacts) :
         | none => ⟨.needsEvidence, none, none, none⟩
         | some true =>
             -- Neutrality exempts ONLY the transferred disposal component; prior depreciation remains taxable!
-            let dec := if depAmt == 0 then .exemptReorgArt33Or34Neutrality else .taxableConcurrently
+            let dec := if depAmt == 0 then .exemptReorganizationArt33Or34Neutrality else .taxableConcurrently
             ⟨dec, some depAmt, some 0, some depAmt⟩
         | some false =>
             match f.deductibleUntaxedDisposalComponentLei with
@@ -1052,7 +1052,7 @@ inductive GeneralIncentiveReserveAction where
   | maintainedUnchanged
 deriving DecidableEq, Repr
 
-inductive GeneralIncentiveReserveDecision where
+inductive GeneralIncentiveReserveStatus where
   | taxableMisuseRevenueLike
   | exemptMaintainedUntilLiquidation
   | exemptCreditInstitutionFxReserve
@@ -1068,7 +1068,7 @@ structure GeneralIncentiveReserveFacts where
 deriving DecidableEq, Repr
 
 structure GeneralIncentiveReserveResult where
-  decision : GeneralIncentiveReserveDecision
+  decision : GeneralIncentiveReserveStatus
   taxableRevenueLikeLei : Option Rat
 deriving DecidableEq, Repr
 
@@ -1095,7 +1095,7 @@ def evalArt26FiscalIncentiveReserve (f : GeneralIncentiveReserveFacts) :
 
 /-! ## 11. Full `Art. 26(9^1)` 5-Year Lockup with Separate Registration Order & Vintage Maturity (`OUG 8/2026`) -/
 
-inductive FiscalYearType where
+inductive FiscalYearKind where
   | calendarYear
   | modifiedFiscalYear
 deriving DecidableEq, Repr
@@ -1110,7 +1110,7 @@ deriving DecidableEq, Repr
 inductive Art26s9s1FifoStatus where
   | calculatedFifo
   | outsideOug8CommencementPre2026
-  | needsFyPeriodHistoryForArt16Change
+  | needsFiscalYearPeriodHistoryForArt16Change
   | ambiguousFifoTieNeedsOrderingEvidence
   | invalidTrancheDateOrFlag
   | invalidInsufficientReserveBalance
@@ -1120,7 +1120,7 @@ inductive Art26s9s1FifoStatus where
 deriving DecidableEq, Repr
 
 structure Art26s9s1FifoFacts where
-  fiscalYearType : FiscalYearType
+  fiscalYearType : FiscalYearKind
   modifiedFy2026CutoffDay : Option Day
   useFyEndYear : Nat
   useDay : Option Day
@@ -1141,7 +1141,7 @@ structure Art26s9s1FifoResult where
   maxPossibleTaxableLei : Option Rat
 deriving DecidableEq, Repr
 
-private def transitionCutoffYear (fyType : FiscalYearType) : Nat :=
+private def transitionCutoffYear (fyType : FiscalYearKind) : Nat :=
   match fyType with
   | .calendarYear => 2025
   | .modifiedFiscalYear => 2026
@@ -1162,18 +1162,18 @@ private def regularModFyEndDay (cutoff : Day) (fyEndYear : Nat) : Day :=
 private def regularModFyStartDay (cutoff : Day) (fyEndYear : Nat) : Day :=
   regularModFyEndDay cutoff (fyEndYear - 1) + 1
 
-private def earliestFyStartDay (fyType : FiscalYearType) (fyEndYear : Nat) : Day :=
+private def earliestFyStartDay (fyType : FiscalYearKind) (fyEndYear : Nat) : Day :=
   match fyType with
   | .calendarYear => ymd fyEndYear 1 1
   | .modifiedFiscalYear => ymd (fyEndYear - 1) 1 2
 
-private def trancheStructurallyValid (fyType : FiscalYearType) (t : Art26s9s1ReserveTranche) : Bool :=
+private def trancheStructurallyValid (fyType : FiscalYearKind) (t : Art26s9s1ReserveTranche) : Bool :=
   credibleYear t.constitutionFyEndYear &&
   credibleDay t.registrationDay &&
   decide (0 ≤ t.balanceLei) &&
   decide (earliestFyStartDay fyType t.constitutionFyEndYear ≤ t.registrationDay)
 
-private def useDayValidForFy (fyType : FiscalYearType) (useFyEndYear : Nat) (uDay : Day) : Bool :=
+private def useDayValidForFy (fyType : FiscalYearKind) (useFyEndYear : Nat) (uDay : Day) : Bool :=
   credibleDay uDay &&
   decide (earliestFyStartDay fyType useFyEndYear ≤ uDay ∧ uDay ≤ ymd useFyEndYear 12 31)
 
@@ -1216,7 +1216,7 @@ private def sliceTaxFor (useKind : FacilityReserveUse) (locked unlocked : Rat) :
   | .capitalIncreaseOrLossCoverage => locked
   | .distributionToShareholders => locked + (50 / 100 : Rat) * unlocked
 
-private inductive BucketConsumeOutcome where
+private inductive BucketConsumeStatus where
   | exact (within5 after5 tax : Rat)
   | tie (minTax maxTax : Rat)
 deriving DecidableEq, Repr
@@ -1277,7 +1277,7 @@ private def dayPartialOrderLockedBounds (rem : Rat) (dayLots : List EffectiveLot
     (RatUtil.minRat bestMin lo, RatUtil.maxRat bestMax hi)) init
 
 private def consumeDayGroups (useKind : FacilityReserveUse)
-    (accW accA accT : Rat) : Rat → List (List EffectiveLot) → BucketConsumeOutcome
+    (accW accA accT : Rat) : Rat → List (List EffectiveLot) → BucketConsumeStatus
   | rem, [] =>
       let _ := rem
       .exact accW accA accT
@@ -1388,7 +1388,7 @@ def evalArt26s9s1ReserveFifo (f : Art26s9s1FifoFacts) : Art26s9s1FifoResult :=
             else
               match f.hasArt16IrregularFyChangeInWindow with
               | none => ⟨.needsEvidence, totalAvail, none, none, none, none, none, none⟩
-              | some true => ⟨.needsFyPeriodHistoryForArt16Change, totalAvail, none, none, none, none, none, none⟩
+              | some true => ⟨.needsFiscalYearPeriodHistoryForArt16Change, totalAvail, none, none, none, none, none, none⟩
               | some false =>
                   if totalAvail < used then
                     ⟨.invalidInsufficientReserveBalance, totalAvail, none, none, none, none, none, none⟩

@@ -37,7 +37,7 @@ open RoFiscal.Articles.Art153_183_Cass (cassRate pfaBaseForYear)
 
 private def decemberNetBani (age dependants grossLei : Nat) : Option Int :=
   match evalMonthlyPayroll {
-    incomeMonthDay := ymd 2026 12 15, sector := .general, employment := .fullTimeCIM,
+    incomeMonthDay := ymd 2026 12 15, sector := .general, employment := .fullTimeEmploymentContract,
     workingConditions := .normal, isBaseFunction := true, contractBaseSalaryBani := 100 * grossLei,
     baseSalaryNotReduced := some true, workingTime := { totalWorkingDays := 20, activeWorkingDays := 20 },
     receivesMealVouchers := false, receivesHolidayVouchers := false,
@@ -184,7 +184,7 @@ theorem hg90_registration_scope :
       (.supplyEuB2bServiceArt278_2 true true true false true) =
       .value ⟨.mandatoryBeforeOperation, false, true, false, true⟩ ∧
     evalArt317SpecialRegistrationAndScope ⟨false, false, false, false, true, false, false, false, false⟩
-      (.intraCommunityAcquisitionOfGoods true 0 34001 false false) =
+      (.icaOfGoods true 0 34001 false false) =
       .value ⟨.mandatoryBeforeOperation, false, true, false, true⟩ := by
   decide +kernel
 

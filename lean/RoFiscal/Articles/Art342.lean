@@ -108,7 +108,7 @@ theorem art342_cites_catch_mutation :
 
 /-- Four-state boolean outcome separating unresolved missing facts (`pendingEvidence`) from
     genuinely inapplicable conditions (`notApplicable`). -/
-inductive Art342BoolOutcome where
+inductive Art342BoolStatus where
   | yes
   | no
   | pendingEvidence
@@ -116,27 +116,27 @@ inductive Art342BoolOutcome where
 deriving DecidableEq, Repr
 
 /-- Exact lei amount outcome separating determined figures from pending evidence and inapplicable rows. -/
-inductive Art342AmountLeiOutcome where
+inductive Art342AmountLeiStatus where
   | determined (amountLei : Rat)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
 /-- Exact physical quantity outcome separating determined values from pending evidence and inapplicable rows. -/
-inductive Art342QuantityOutcome where
+inductive Art342QuantityStatus where
   | determined (quantity : Rat)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
 /-- Exact calendar date outcome separating determined dates from pending evidence and inapplicable rows. -/
-inductive Art342DateOutcome where
+inductive Art342DateStatus where
   | determined (day : Day)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
-private def toBoolOutcome : Option Bool → Art342BoolOutcome
+private def toBoolOutcome : Option Bool → Art342BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -189,7 +189,7 @@ deriving DecidableEq, Repr
 
 /-- Separates INS/MF procedural timing compliance from arithmetic rate computation without inventing
     an automatic forfeiture rule where `Art. 342(1)` specifies deadlines only. -/
-inductive Art342CpiTimingEvidenceOutcome where
+inductive Art342CpiTimingEvidenceStatus where
   | timelyWithinUsualDeadlines
   | timelyWithinOuterDec31Deadline
   | lateOrOutOfWindowRequiresLegalReview
@@ -208,21 +208,21 @@ deriving DecidableEq, Repr
 
 structure Art342CpiIndexationResult where
   status : Art342CpiStatus
-  nominalScheduleEffectiveDay : Art342DateOutcome
-  insCommunicationDeadline : Art342DateOutcome
-  mfUsualPublicationDeadline : Art342DateOutcome
-  mfLatestPublicationDeadline : Art342DateOutcome
-  indexationApplied : Art342BoolOutcome
-  unroundedRateLei : Art342AmountLeiOutcome
-  finalRateLei : Art342AmountLeiOutcome
-  insDeadlineMet : Art342BoolOutcome
-  mfUsualDeadlineMet : Art342BoolOutcome
-  mfLatestDeadlineMet : Art342BoolOutcome
-  proceduralTimingStatus : Art342CpiTimingEvidenceOutcome
+  nominalScheduleEffectiveDay : Art342DateStatus
+  insCommunicationDeadline : Art342DateStatus
+  mfUsualPublicationDeadline : Art342DateStatus
+  mfLatestPublicationDeadline : Art342DateStatus
+  indexationApplied : Art342BoolStatus
+  unroundedRateLei : Art342AmountLeiStatus
+  finalRateLei : Art342AmountLeiStatus
+  insDeadlineMet : Art342BoolStatus
+  mfUsualDeadlineMet : Art342BoolStatus
+  mfLatestDeadlineMet : Art342BoolStatus
+  proceduralTimingStatus : Art342CpiTimingEvidenceStatus
 deriving DecidableEq, Repr
 
 private def evalCpiProceduralTiming (prevY : Int) (insOpt mfOpt : Option Day) (rateDetermined : Bool) :
-    Art342BoolOutcome × Art342BoolOutcome × Art342BoolOutcome × Art342CpiTimingEvidenceOutcome × Bool :=
+    Art342BoolStatus × Art342BoolStatus × Art342BoolStatus × Art342CpiTimingEvidenceStatus × Bool :=
   let sepStart := ymd prevY 9 1
   let insDue := ymd prevY 10 15
   let mfUsual := ymd prevY 10 20
@@ -231,7 +231,7 @@ private def evalCpiProceduralTiming (prevY : Int) (insOpt mfOpt : Option Day) (r
   let mfUsualOpt := mfOpt.map (fun d => decide (sepStart ≤ d && d ≤ mfUsual))
   let mfLatestOpt := mfOpt.map (fun d => decide (sepStart ≤ d && d ≤ mfLatest))
   let lateOrOutOfWindow : Bool := insMetOpt == some false || mfLatestOpt == some false
-  let timingOut : Art342CpiTimingEvidenceOutcome :=
+  let timingOut : Art342CpiTimingEvidenceStatus :=
     if lateOrOutOfWindow then .lateOrOutOfWindowRequiresLegalReview
     else if !rateDetermined then .pendingEvidence
     else match insMetOpt, mfUsualOpt, mfLatestOpt with
@@ -603,7 +603,7 @@ inductive Art342ReducedRateKind where
   | noReducedRateForCategory
 deriving DecidableEq, Repr
 
-inductive Art342SmallProducerOutcome where
+inductive Art342SmallProducerStatus where
   | qualifiesWithReducedRate
   | qualifiesSmallProducerNoReducedRate
   | exceedsCeilingTemporaryReducedRateInBreachMonth
@@ -638,15 +638,15 @@ structure Art342SmallProducerFacts where
 deriving DecidableEq, Repr
 
 structure Art342SmallProducerResult where
-  status : Art342SmallProducerOutcome
+  status : Art342SmallProducerStatus
   statutoryCeilingHl : Rat
-  countedProductionHl : Art342QuantityOutcome
+  countedProductionHl : Art342QuantityStatus
   traditionalNonSaleExclusionApplied : Bool
-  treatedAsSingleProducerByCooperation : Art342BoolOutcome
-  qualifiesAsSmallIndependentProducer : Art342BoolOutcome
-  reducedRateApplies : Art342BoolOutcome
+  treatedAsSingleProducerByCooperation : Art342BoolStatus
+  qualifiesAsSmallIndependentProducer : Art342BoolStatus
+  reducedRateApplies : Art342BoolStatus
   reducedRateType : Art342ReducedRateKind
-  reducedRateWithdrawalStartDay : Art342DateOutcome
+  reducedRateWithdrawalStartDay : Art342DateStatus
 deriving DecidableEq, Repr
 
 private def smallProducerCeiling : Art342SmallProducerCategory → Rat
@@ -776,7 +776,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
           | some c => some (decide (c ≤ cap))
           | none => if f.cooperatingRolling12MonthHl > cap then some false else none
         (cOpt, vOpt)
-    let countedOut : Art342QuantityOutcome :=
+    let countedOut : Art342QuantityStatus :=
       match countedOpt with
       | some c => .determined c
       | none => .pendingEvidence
@@ -785,7 +785,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
       if !hasCoop then some true
       else f.cooperatingProducerAlsoQualifies
     -- Gate Art. 342(1^3) cooperation strictly on qualifying independent parties AND combined like-period volumes ≤ cap.
-    let coopSingleOut : Art342BoolOutcome :=
+    let coopSingleOut : Art342BoolStatus :=
       if !hasCoop then .no
       else
         let coopPartiesOk := optAnd indepOk f.cooperatingProducerAlsoQualifies
@@ -828,7 +828,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
     -- Substantive small independent producer status derives strictly from Art. 342(1^2)-(1^3),
     -- independently of Art. 342(1^4) reduced-rate withdrawal.
     let qualStatusOpt : Option Bool := optAnd (optAnd indepOk coopPartnerOk) volOkOpt
-    let qualOut : Art342BoolOutcome := toBoolOutcome qualStatusOpt
+    let qualOut : Art342BoolStatus := toBoolOutcome qualStatusOpt
     -- Art. 342(1^4) next-month reduced-rate withdrawal applies ONLY to hasReduced categories on current-cycle breaches.
     let relevantBreachDay : Option Day :=
       if !hasReduced then none
@@ -839,7 +839,7 @@ def evalArt342SmallProducerStatus (f : Art342SmallProducerFacts) : Art342SmallPr
           if bxY == asY || (bxY + 1 == asY && bxM == 12) then some bx
           else none
     let withdrawalStartOpt : Option Day := relevantBreachDay.map firstOfNextMonth
-    let withdrawalStartOut : Art342DateOutcome :=
+    let withdrawalStartOut : Art342DateStatus :=
       if !hasReduced then .notApplicable
       else match withdrawalStartOpt with
       | some d => .determined d
@@ -1038,7 +1038,7 @@ inductive Art342ChildRelation where
   | otherRelation
 deriving DecidableEq, Repr
 
-inductive Art342FamilyOutcome where
+inductive Art342FamilyStatus where
   | qualifiesAsFamilyMember
   | notFamilyMember
   | needsEvidence
@@ -1057,9 +1057,9 @@ structure Art342FamilyFacts where
 deriving DecidableEq, Repr
 
 structure Art342FamilyResult where
-  status : Art342FamilyOutcome
-  qualifiesAsChild : Art342BoolOutcome
-  qualifiesAsFamily : Art342BoolOutcome
+  status : Art342FamilyStatus
+  qualifiesAsChild : Art342BoolStatus
+  qualifiesAsFamily : Art342BoolStatus
 deriving DecidableEq, Repr
 
 private def evalChildStatus (ageOpt : Option Nat) (eduOpt : Option Bool)
@@ -1147,7 +1147,7 @@ inductive Art342FruitDistillationRoute where
   | unregisteredOrUnauthorized
 deriving DecidableEq, Repr
 
-inductive Art342HouseholdOutcome where
+inductive Art342HouseholdStatus where
   | fullyExempt
   | partiallyExemptOverCap
   | combinedRouteCapComputedHg12ReviewRequired
@@ -1172,11 +1172,11 @@ structure Art342HouseholdExemptionFacts where
 deriving DecidableEq, Repr
 
 structure Art342HouseholdExemptionResult where
-  status : Art342HouseholdOutcome
-  annualCapLitres : Art342QuantityOutcome
-  remainingAllowanceBeforeLotLitres : Art342QuantityOutcome
-  exemptLitres : Art342QuantityOutcome
-  taxableLitres : Art342QuantityOutcome
+  status : Art342HouseholdStatus
+  annualCapLitres : Art342QuantityStatus
+  remainingAllowanceBeforeLotLitres : Art342QuantityStatus
+  exemptLitres : Art342QuantityStatus
+  taxableLitres : Art342QuantityStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 342(1^5), (1^6), (1^10)` household alcohol exemptions:
@@ -1254,7 +1254,7 @@ def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342Hou
             let ex := RatUtil.minRat f.lotLitres rem
             let tax := RatUtil.clampNonneg (f.lotLitres - rem)
             let isCombined := f.distillationRoute == some .bothRegisteredStillAndAuthorizedDistillery
-            let st : Art342HouseholdOutcome :=
+            let st : Art342HouseholdStatus :=
               if ex == 0 && tax > 0 then .capExhaustedFullyTaxable
               else if isCombined then .combinedRouteCapComputedHg12ReviewRequired
               else if tax == 0 then .fullyExempt
@@ -1291,7 +1291,7 @@ def evalArt342HouseholdExemption (f : Art342HouseholdExemptionFacts) : Art342Hou
         | some true =>
             let ex := RatUtil.minRat f.lotLitres rem
             let tax := RatUtil.clampNonneg (f.lotLitres - rem)
-            let st : Art342HouseholdOutcome :=
+            let st : Art342HouseholdStatus :=
               if ex == 0 && tax > 0 then .capExhaustedFullyTaxable
               else if tax == 0 then .fullyExempt
               else .partiallyExemptOverCap
@@ -1346,7 +1346,7 @@ inductive Art342OperatingMode where
   | newOrUpTo12Months
 deriving DecidableEq, Repr
 
-inductive Art342CertAuthorityOutcome where
+inductive Art342CertAuthorityStatus where
   | territorialCustomsAuthority
   | notApplicable
 deriving DecidableEq, Repr
@@ -1366,7 +1366,7 @@ inductive Art342EuRecognitionKind where
   | notApplicable
 deriving DecidableEq, Repr
 
-inductive Art342CertificateOutcome where
+inductive Art342CertificateStatus where
   | compliant
   | nonCompliant
   | notCoveredByArt342_17
@@ -1394,14 +1394,14 @@ structure Art342CertificateFacts where
 deriving DecidableEq, Repr
 
 structure Art342CertificateResult where
-  status : Art342CertificateOutcome
-  domesticCertificateAuthority : Art342CertAuthorityOutcome
-  eligibleForDomesticCertificateArt342_14 : Art342BoolOutcome
+  status : Art342CertificateStatus
+  domesticCertificateAuthority : Art342CertAuthorityStatus
+  eligibleForDomesticCertificateArt342_14 : Art342BoolStatus
   declarationRequiredArt342_15 : Bool
-  declarationCompliantArt342_15 : Art342BoolOutcome
-  movementDocumentCompliantArt342_16 : Art342BoolOutcome
+  declarationCompliantArt342_15 : Art342BoolStatus
+  movementDocumentCompliantArt342_16 : Art342BoolStatus
   euRecognitionKindArt342_17 : Art342EuRecognitionKind
-  euReducedRateRecognizedArt342_17 : Art342BoolOutcome
+  euReducedRateRecognizedArt342_17 : Art342BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 342(14), (15), (16), (17)` (with `HG 1/2016 Title VIII pct. 4(4)-(6), 9-12` & EU 2021/2266):
@@ -1472,14 +1472,14 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
                     | none => none
               optAnd (optAnd f.swornDeclarationFiledWithApplication f.independentSeparateNoLicence)
                 (optAnd whOk volOk)
-          let declOut : Art342BoolOutcome := if declReq then toBoolOutcome declOpt else .notApplicable
+          let declOut : Art342BoolStatus := if declReq then toBoolOutcome declOpt else .notApplicable
           let baseAppOk : Option Bool :=
             optAnd f.meetsSubstantiveStatusRequirements f.applicationSubmittedToCustoms
           let certEligOpt : Option Bool :=
             if declReq then optAnd baseAppOk declOpt
             else if f.independentSeparateNoLicence == some false then some false
             else baseAppOk
-          let st : Art342CertificateOutcome :=
+          let st : Art342CertificateStatus :=
             match certEligOpt with
             | some true => .compliant
             | some false => .nonCompliant
@@ -1508,7 +1508,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
             let moveDocBase : Option Bool := optAnd f.holdsOriginCertificate refCertOk
             let moveRegimePresent : Option Bool := if f.movementKind.isSome then some true else none
             let moveOk : Option Bool := optAnd moveDocBase moveRegimePresent
-            let st : Art342CertificateOutcome :=
+            let st : Art342CertificateStatus :=
               match moveOk with
               | some true => .compliant
               | some false => .nonCompliant
@@ -1551,7 +1551,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
         let moveRegimePresent : Option Bool := if f.movementKind.isSome then some true else none
         let euOk : Option Bool := optAnd evidenceAndRefOk moveRegimePresent
         if f.producerCategory == .stillWine then
-          let (st, kindOut, redOut) : Art342CertificateOutcome × Art342EuRecognitionKind × Art342BoolOutcome :=
+          let (st, kindOut, redOut) : Art342CertificateStatus × Art342EuRecognitionKind × Art342BoolStatus :=
             match euOk with
             | some true => (.compliant, .stillWineStandardDomesticParity, .no)
             | some false => (.nonCompliant, .denied, .no)
@@ -1565,7 +1565,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
             euRecognitionKindArt342_17 := kindOut
             euReducedRateRecognizedArt342_17 := redOut }
         else
-          let (st, kindOut, redOut) : Art342CertificateOutcome × Art342EuRecognitionKind × Art342BoolOutcome :=
+          let (st, kindOut, redOut) : Art342CertificateStatus × Art342EuRecognitionKind × Art342BoolStatus :=
             match euOk with
             | some true => (.compliant, .reducedRateRecognized, .yes)
             | some false => (.nonCompliant, .denied, .no)
@@ -1583,7 +1583,7 @@ def evalArt342SmallProducerCertificate (f : Art342CertificateFacts) : Art342Cert
 ## 8. Small Independent Still Wine Commercialization vs. Tax Warehouse Movement (`Art. 342(20), (21)`)
 -/
 
-inductive Art342SmallWineOutcome where
+inductive Art342SmallWineStatus where
   | releaseForConsumptionArt342_20
   | exemptWarehouseMovementArt342_21
   | notCommercialized
@@ -1607,10 +1607,10 @@ structure Art342SmallWineReleaseFacts where
 deriving DecidableEq, Repr
 
 structure Art342SmallWineReleaseResult where
-  status : Art342SmallWineOutcome
-  threeWineYearAverageHl : Art342QuantityOutcome
-  isReleaseForConsumption : Art342BoolOutcome
-  qualifiesSmallIndependentStillWineProducer : Art342BoolOutcome
+  status : Art342SmallWineStatus
+  threeWineYearAverageHl : Art342QuantityStatus
+  isReleaseForConsumption : Art342BoolStatus
+  qualifiesSmallIndependentStillWineProducer : Art342BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 342(20)` and `Art. 342(21)` for still wines produced by small independent wine producers:
@@ -1633,7 +1633,7 @@ def evalArt342SmallWineRelease (f : Art342SmallWineReleaseFacts) : Art342SmallWi
       match f.wineYear1TotalWineHl, f.wineYear2TotalWineHl, f.wineYear3TotalWineHl with
       | some y1, some y2, some y3 => some ((y1 + y2 + y3) / 3)
       | _, _, _ => none
-    let avgOut : Art342QuantityOutcome :=
+    let avgOut : Art342QuantityStatus :=
       match avgOpt with
       | some a => .determined a
       | none => if f.isStartupProducer == some true then .notApplicable else .pendingEvidence
@@ -1700,7 +1700,7 @@ inductive Art342CommercialVehicleKind where
   | otherVehicle
 deriving DecidableEq, Repr
 
-inductive Art342DieselRefundOutcome where
+inductive Art342DieselRefundStatus where
   | eligibleWithRefundComputed
   | eligibleNeedRateOrVolume
   | ineligibleArt342_9
@@ -1727,10 +1727,10 @@ structure Art342CommercialDieselFacts where
 deriving DecidableEq, Repr
 
 structure Art342CommercialDieselResult where
-  status : Art342DieselRefundOutcome
-  eligibleArt342_9 : Art342BoolOutcome
-  refundPer1000LLei : Art342AmountLeiOutcome
-  totalRefundLei : Art342AmountLeiOutcome
+  status : Art342DieselRefundStatus
+  eligibleArt342_9 : Art342BoolStatus
+  refundPer1000LLei : Art342AmountLeiStatus
+  totalRefundLei : Art342AmountLeiStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 342(9)` commercial road-transport diesel eligibility and `Art. 342(10)` refund calculation:

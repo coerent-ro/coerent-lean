@@ -157,12 +157,12 @@ deriving DecidableEq, Repr
 /-- Hybrid mismatch pattern under `Art. 40^1 pct. 11`. -/
 inductive AtadHybridPattern where
   | none
-  | dniFinancialInstrument_11a_i
-  | dniPaymentToHybridEntity_11a_ii
-  | dniAllocationBetweenHoAndPe_11a_iii
-  | dniDisregardedPe_11a_iv
-  | dniPaymentByHybridEntity_11a_v
-  | dniDeemedPePayment_11a_vi
+  | deductionWithoutInclusionFinancialInstrument_11a_i
+  | deductionWithoutInclusionPaymentToHybridEntity_11a_ii
+  | deductionWithoutInclusionAllocationBetweenHoAndPermanentEstablishment_11a_iii
+  | deductionWithoutInclusionDisregardedPermanentEstablishment_11a_iv
+  | deductionWithoutInclusionPaymentByHybridEntity_11a_v
+  | deductionWithoutInclusionDeemedPermanentEstablishmentPayment_11a_vi
   | doubleDeduction_11e_ii
 deriving DecidableEq, Repr
 
@@ -170,7 +170,7 @@ deriving DecidableEq, Repr
 inductive AtadPartyLink where
   | unrelatedNonStructured
   | associatedEnterprise
-  | headOfficeAndPeOrTwoPes
+  | headOfficeAndPermanentEstablishmentOrTwoPes
   | structuredArrangement
 deriving DecidableEq, Repr
 
@@ -181,7 +181,7 @@ inductive AtadAssociationScope where
 deriving DecidableEq, Repr
 
 /-- Input for `evalArt40s1AtadDefinitions` (`Art. 40^1 pct. 1-13`). -/
-structure Art40s1Input where
+structure Art40s1Facts where
   borrowingCostsTotal : Rat
   interestAndEquivalentIncome : Rat
   associationScope : AtadAssociationScope
@@ -216,10 +216,10 @@ deriving DecidableEq, Repr
 
 private def patternUsesFiftyPctHybridTest (pat : AtadHybridPattern) : Bool :=
   match pat with
-  | .dniPaymentToHybridEntity_11a_ii
-  | .dniAllocationBetweenHoAndPe_11a_iii
-  | .dniDisregardedPe_11a_iv
-  | .dniPaymentByHybridEntity_11a_v
+  | .deductionWithoutInclusionPaymentToHybridEntity_11a_ii
+  | .deductionWithoutInclusionAllocationBetweenHoAndPermanentEstablishment_11a_iii
+  | .deductionWithoutInclusionDisregardedPermanentEstablishment_11a_iv
+  | .deductionWithoutInclusionPaymentByHybridEntity_11a_v
   | .doubleDeduction_11e_ii => true
   | _ => false
 
@@ -229,7 +229,7 @@ private def patternUsesFiftyPctHybridTest (pat : AtadHybridPattern) : Bool :=
     mismatch qualification (`pct. 11`, using the 50% hybrid test independently of `associationScope` for
     `pt. 11(a)(ii)-(v)/(e)(ii)`, requiring ordinary non-structured trading for the regulated-market
     financial-trader carve-out `lit. b)` & `(e)(xiv)`, and prompting when trader evidence is missing). -/
-def evalArt40s1AtadDefinitions (inp : Art40s1Input) : Art40s1Result :=
+def evalArt40s1AtadDefinitions (inp : Art40s1Facts) : Art40s1Result :=
   let effVotingCheck := inp.directAndIndirectVotingPct + inp.actingTogetherAddedPct
   let effCapitalCheck := inp.directAndIndirectCapitalPct + inp.actingTogetherCapitalAddedPct
   if inp.borrowingCostsTotal < 0 || inp.interestAndEquivalentIncome < 0 ||
@@ -270,7 +270,7 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Input) : Art40s1Result :=
       match inp.partyLink with
       | .unrelatedNonStructured => isAssoc
       | .associatedEnterprise => isAssoc
-      | .headOfficeAndPeOrTwoPes => true
+      | .headOfficeAndPermanentEstablishmentOrTwoPes => true
       | .structuredArrangement => true
     match inp.hybridPattern with
     | .none =>
@@ -284,7 +284,7 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Input) : Art40s1Result :=
           regulatedMarketTraderCarveOutApplied := false
           needsPayeeInclusionEvidence := false
           needsNonDualOffsetEvidence := false }
-    | .dniFinancialInstrument_11a_i =>
+    | .deductionWithoutInclusionFinancialInstrument_11a_i =>
         if !inLinkScope then
           { status := .resolved
             exceedingBorrowingCosts := some ebc
@@ -358,7 +358,7 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Input) : Art40s1Result :=
                     regulatedMarketTraderCarveOutApplied := false
                     needsPayeeInclusionEvidence := false
                     needsNonDualOffsetEvidence := false }
-    | .dniPaymentByHybridEntity_11a_v | .dniDeemedPePayment_11a_vi | .doubleDeduction_11e_ii =>
+    | .deductionWithoutInclusionPaymentByHybridEntity_11a_v | .deductionWithoutInclusionDeemedPermanentEstablishmentPayment_11a_vi | .doubleDeduction_11e_ii =>
         if !inLinkScope then
           { status := .resolved
             exceedingBorrowingCosts := some ebc
@@ -394,7 +394,7 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Input) : Art40s1Result :=
                 regulatedMarketTraderCarveOutApplied := false
                 needsPayeeInclusionEvidence := false
                 needsNonDualOffsetEvidence := false }
-    | .dniPaymentToHybridEntity_11a_ii | .dniAllocationBetweenHoAndPe_11a_iii | .dniDisregardedPe_11a_iv =>
+    | .deductionWithoutInclusionPaymentToHybridEntity_11a_ii | .deductionWithoutInclusionAllocationBetweenHoAndPermanentEstablishment_11a_iii | .deductionWithoutInclusionDisregardedPermanentEstablishment_11a_iv =>
         { status := .resolved
           exceedingBorrowingCosts := some ebc
           applicableAssociationThresholdPct := thresholdNat
@@ -411,7 +411,7 @@ def evalArt40s1AtadDefinitions (inp : Art40s1Input) : Art40s1Result :=
 -/
 
 /-- Corporate reorganization type under `Art. 40^2(7)` sentences 2–3. -/
-inductive Art40s2ReorgKind where
+inductive Art40s2ReorganizationKind where
   | none
   | mergerOrDivisionCeasingExistence
   | partialSpinOffRetainingExistence
@@ -428,7 +428,7 @@ inductive Art40s2FinancialSubcapExemption where
 deriving DecidableEq, Repr
 
 /-- Input for `evalArt40s2BorrowingLimitsAndCarryforward` (`Art. 40^2(1)-(9)`). -/
-structure Art40s2Input where
+structure Art40s2Facts where
   isIndependentEntityArt40s2_5 : Bool
   financialSubcapExemption : Art40s2FinancialSubcapExemption
   accountingRevenue : Rat
@@ -451,7 +451,7 @@ structure Art40s2Input where
   infraOperatorRegisteredInEu : Option Bool
   infraCostsAssetsRevenuesInEu : Option Bool
   -- Art. 40^2(7) reorganization carryforward succession
-  reorgKind : Art40s2ReorgKind
+  reorgKind : Art40s2ReorganizationKind
   reorgTransferredAssets : Rat
   reorgRetainedAssets : Rat
   -- Art. 40^2(8) & HG pct. 40^1(4) asset fiscal value exclusion (post-1 Jan 2018 assets only!)
@@ -515,7 +515,7 @@ private def mkArt40s2Failure (st : AtadEvalStatus) (needBnr needInfra needAlloc 
     - `Art. 40^2(7^1)` proportional allocation separating invalid out-of-range sheltered amounts from missing evidence;
     - `Art. 40^2(8)` & `HG pct. 40^1(4)` post-1 Jan 2018 asset fiscal-value exclusion for non-independent entities;
     - `Art. 40^2(9)` pre-31 Dec 2017 Art. 27 carryforward. -/
-def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Input) : Art40s2Result :=
+def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Facts) : Art40s2Result :=
   if inp.currentAffiliatedNonAssetEbc < 0 || inp.currentOtherEbc < 0 ||
      inp.openingCarryforwardAffiliated < 0 || inp.openingCarryforwardOther < 0 ||
      inp.pre2018Art27CarryforwardAffiliated < 0 || inp.pre2018Art27CarryforwardOther < 0 ||
@@ -742,10 +742,10 @@ def evalArt40s2BorrowingLimitsAndCarryforward (inp : Art40s2Input) : Art40s2Resu
 
 /-- Direction and scenario under `Art. 40^3(3)` & `(9)`. -/
 inductive Art40s3TransferRoute where
-  | outboundHeadOfficeToForeignPe
-  | outboundRomanianPeToForeignOfficeOrPe
+  | outboundHeadOfficeToForeignPermanentEstablishment
+  | outboundRomanianPermanentEstablishmentToForeignOfficeOrPermanentEstablishment
   | outboundTaxResidenceAbroad
-  | outboundRomanianPeBusinessAbroad
+  | outboundRomanianPermanentEstablishmentBusinessAbroad
   | inboundFromEuMemberState
 deriving DecidableEq, Repr
 
@@ -774,7 +774,7 @@ inductive Art40s3FilingCadence where
 deriving DecidableEq, Repr
 
 /-- Input for `evalArt40s3ExitTaxInstalmentsAndInbound` (`Art. 40^3(1)-(7),(9),(11)`). -/
-structure Art40s3Input where
+structure Art40s3Facts where
   route : Art40s3TransferRoute
   losesRomanianTaxRight : Bool
   assetsRetainedInRomanianPe : Bool
@@ -936,7 +936,7 @@ private def computeArt40s3Deadlines (cadence : Art40s3FilingCadence)
     - `(9)` inbound EU Member State step-up value subject to market-value override;
     - `(11)` 4-purpose ≤12-month temporary asset transfer exemption (asking before taxing when return period is omitted,
       and emitting no exit-tax filing date when exempt). -/
-private def art40s3Outcome (inp : Art40s3Input) : Art40s3Result :=
+private def art40s3Outcome (inp : Art40s3Facts) : Art40s3Result :=
   if inp.marketValue < 0 || inp.fiscalValue < 0 || inp.priorSameNatureExitLossAvailable < 0 ||
      inp.offsettableCpfArt167AtFiling < 0 || inp.otherBudgetArrearsExclExitTax < 0 ||
      (match inp.instalmentPrincipalAlreadyPaidOpt with | some p => decide (p < 0) | none => false) then
@@ -987,7 +987,7 @@ private def art40s3Outcome (inp : Art40s3Input) : Art40s3Result :=
           | none => mkArt40s3Failure .invalidInput false false false false false
           | some (nomDue, adjDue) =>
               let isAssetRoute :=
-                inp.route == .outboundHeadOfficeToForeignPe || inp.route == .outboundRomanianPeToForeignOfficeOrPe
+                inp.route == .outboundHeadOfficeToForeignPermanentEstablishment || inp.route == .outboundRomanianPermanentEstablishmentToForeignOfficeOrPermanentEstablishment
               if isAssetRoute && inp.losesRomanianTaxRight && inp.temporaryPurpose != .none &&
                  inp.establishedReturnMonthsOpt == none then
                 -- F3: Art. 40^3(11) temporary collateral/financing/prudential/liquidity asset transfer with
@@ -1001,10 +1001,10 @@ private def art40s3Outcome (inp : Art40s3Input) : Art40s3Result :=
                   | none => false
                 let isTaxable :=
                   match inp.route with
-                  | .outboundHeadOfficeToForeignPe | .outboundRomanianPeToForeignOfficeOrPe =>
+                  | .outboundHeadOfficeToForeignPermanentEstablishment | .outboundRomanianPermanentEstablishmentToForeignOfficeOrPermanentEstablishment =>
                       inp.losesRomanianTaxRight && !tempExempt
                   | .outboundTaxResidenceAbroad => !inp.assetsRetainedInRomanianPe
-                  | .outboundRomanianPeBusinessAbroad => inp.losesRomanianTaxRight
+                  | .outboundRomanianPermanentEstablishmentBusinessAbroad => inp.losesRomanianTaxRight
                   | .inboundFromEuMemberState => false
                 if !isTaxable then
                   { status := .resolved
@@ -1301,7 +1301,7 @@ def art40s3FirstCoveredYear : Nat := 2025
 /-- `Art. 40^3`: an exit in a fiscal year that starts before `art40s3FirstCoveredYear` is before coverage,
     whatever the other facts say. An inbound transfer (`Art. 40^3(9)`) names no fiscal year. Every other case
     is `art40s3Outcome`. -/
-def evalArt40s3ExitTaxInstalmentsAndInbound (inp : Art40s3Input) : Verdict Art40s3Result :=
+def evalArt40s3ExitTaxInstalmentsAndInbound (inp : Art40s3Facts) : Verdict Art40s3Result :=
   if inp.route != .inboundFromEuMemberState && inp.fiscalYearStart.valid &&
       inp.fiscalYearStart.year < art40s3FirstCoveredYear then
     .blocked (.beforeCoverage (ymd art40s3FirstCoveredYear 1 1))
@@ -1313,7 +1313,7 @@ def evalArt40s3ExitTaxInstalmentsAndInbound (inp : Art40s3Input) : Verdict Art40
 
 /-- Input for `evalArt40s4GaarDisregardAndRecomputation` (`Art. 40^4(1),(3)`; substantive economic-reality
     appraisal under `Art. 40^4(2)` remains supplied as `validCommercialReasonsOpt`). -/
-structure Art40s4Input where
+structure Art40s4Facts where
   taxAdvantageMainPurposeOpt : Option Bool
   defeatsStatutoryPurposeOpt : Option Bool
   validCommercialReasonsOpt : Option Bool
@@ -1344,7 +1344,7 @@ deriving DecidableEq, Repr
 /-- `Art. 40^4(1),(3)`: Evaluates the 3 cumulative GAAR prongs with short-circuiting on any known
     non-abusive prong, and when disregarded computes the actual Title II CIT liability (16% CIT on
     reconstructed fiscal result net of 70%-capped Art. 31 fiscal loss recovery and allowable credits). -/
-def evalArt40s4GaarDisregardAndRecomputation (inp : Art40s4Input) : Art40s4Result :=
+def evalArt40s4GaarDisregardAndRecomputation (inp : Art40s4Facts) : Art40s4Result :=
   if inp.reportedCitDue < 0 || inp.reconstructedTotalRevenue < 0 || inp.reconstructedTotalExpense < 0 ||
      inp.reconstructedNonTaxableRevenue < 0 || inp.reconstructedNonDeductibleExpense < 0 ||
      inp.reconstructedLegalDeductions < 0 || inp.priorFiscalLossAvailableArt31 < 0 ||
@@ -1412,7 +1412,7 @@ def evalArt40s4GaarDisregardAndRecomputation (inp : Art40s4Input) : Art40s4Resul
 /-- Subject type under `Art. 40^5(1)` vs `(2)`. -/
 inductive Art40s5SubjectKind where
   | foreignSubsidiary
-  | ownForeignPeExemptInRo
+  | ownForeignPermanentEstablishmentExemptInRo
 deriving DecidableEq, Repr
 
 /-- Foreign tax credit status under `Art. 40^5(11)` & `Art. 39` (decoupled from inclusion!). -/
@@ -1426,15 +1426,15 @@ inductive Art40s5CreditStatus where
 deriving DecidableEq, Repr
 
 /-- Loss routing regime under `Art. 40^5(8)` for foreign PEs. -/
-inductive Art40s5PeLossRegime where
-  | noPeLoss
+inductive Art40s5PermanentEstablishmentLossRegime where
+  | noPermanentEstablishmentLoss
   | art40SeparatePerCountryForeignLoss
   | referToArt40GeographyAndTreatyCheck
   | generalArt31DomesticPooling
 deriving DecidableEq, Repr
 
 /-- Input for `evalArt40s5CfcControlPeriodAndRelief` (`Art. 40^5(1)-(11)`). -/
-structure Art40s5Input where
+structure Art40s5Facts where
   subjectKind : Art40s5SubjectKind
   -- Art. 40^5(1)(a) aggregated direct + indirect holdings (taxpayer + associated enterprises)
   taxpayerDirectVotingPct : Rat
@@ -1498,7 +1498,7 @@ structure Art40s5Result where
   art39CreditStatus : Art40s5CreditStatus
   art39ForeignTaxCredit : Option Rat
   netAdditionalRoCit : Option Rat
-  peLossRegime : Art40s5PeLossRegime
+  peLossRegime : Art40s5PermanentEstablishmentLossRegime
   distributionReliefArt40s5_9 : Option Rat
   disposalReliefArt40s5_10 : Option Rat
   totalDoubleTaxRelief : Option Rat
@@ -1521,7 +1521,7 @@ private def mkArt40s5Invalid : Art40s5Result :=
     art39CreditStatus := .notApplicable
     art39ForeignTaxCredit := none
     netAdditionalRoCit := none
-    peLossRegime := .noPeLoss
+    peLossRegime := .noPermanentEstablishmentLoss
     distributionReliefArt40s5_9 := none
     disposalReliefArt40s5_10 := none
     totalDoubleTaxRelief := none
@@ -1537,7 +1537,7 @@ private def mkArt40s5Invalid : Art40s5Result :=
     - `(8)` routes qualifying CFC foreign PE losses automatically to Art. 40;
     - `(9)-(10)` caps distribution and disposal double-tax relief at unrecovered prior CFC inclusion;
     - `(11)` gates Art. 39 credit on treaty + payment proof without blocking the underlying CFC inclusion! -/
-def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Input) : Art40s5Result :=
+def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Facts) : Art40s5Result :=
   let ownVoting := inp.taxpayerDirectVotingPct + inp.taxpayerIndirectVotingPct
   let ownCapital := inp.taxpayerDirectCapitalPct + inp.taxpayerIndirectCapitalPct
   let ownProfit := inp.taxpayerDirectProfitPct + inp.taxpayerIndirectProfitPct
@@ -1562,7 +1562,7 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Input) : Art40s5Result :=
      -- F6: Reconcile subsidiary attribution share against BOTH lower and upper bounds of own participation!
      (inp.subjectKind == .foreignSubsidiary &&
        (decide (inp.taxpayerAttributionSharePct < ownMin) || decide (inp.taxpayerAttributionSharePct > ownMax))) ||
-     (inp.subjectKind == .ownForeignPeExemptInRo && decide (inp.currentPeriodDistributedProfitFromCfc > 0)) ||
+     (inp.subjectKind == .ownForeignPermanentEstablishmentExemptInRo && decide (inp.currentPeriodDistributedProfitFromCfc > 0)) ||
      inp.cfcActualForeignTaxTotal < 0 || inp.cfcNotionalRoCitTotal < 0 ||
      inp.exemptForeignPeOfCfcActualTax < 0 || inp.exemptForeignPeOfCfcNotionalRoCit < 0 ||
      inp.exemptForeignPeOfCfcActualTax > inp.cfcActualForeignTaxTotal ||
@@ -1580,10 +1580,10 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Input) : Art40s5Result :=
     mkArt40s5Invalid
   else
     let maxControl : Rat := match inp.subjectKind with
-      | .ownForeignPeExemptInRo => (100 : Rat)
+      | .ownForeignPermanentEstablishmentExemptInRo => (100 : Rat)
       | .foreignSubsidiary => RatUtil.maxRat (RatUtil.maxRat aggVoting aggCapital) aggProfit
     let meetsControl := match inp.subjectKind with
-      | .ownForeignPeExemptInRo => true
+      | .ownForeignPermanentEstablishmentExemptInRo => true
       | .foreignSubsidiary => decide ((50 : Rat) < maxControl)
     let adjActualTax := inp.cfcActualForeignTaxTotal - inp.exemptForeignPeOfCfcActualTax
     let adjNotionalCit := inp.cfcNotionalRoCitTotal - inp.exemptForeignPeOfCfcNotionalRoCit
@@ -1593,12 +1593,12 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Input) : Art40s5Result :=
       decide (inp.totalEntityRevenues < 3 * inp.listedRevenuesWithTaxpayerAndAssoc)
     let isCfc := meetsControl && lowTax && overOneThirdAll && overOneThirdFin
     -- F6: Never default a non-CFC own foreign PE loss to domestic Art. 31 pooling without Art. 40 EU/EFTA/treaty check!
-    let peRegime : Art40s5PeLossRegime :=
-      if inp.foreignPeFiscalLoss = 0 then .noPeLoss
+    let peRegime : Art40s5PermanentEstablishmentLossRegime :=
+      if inp.foreignPeFiscalLoss = 0 then .noPermanentEstablishmentLoss
       else match inp.subjectKind with
-        | .ownForeignPeExemptInRo =>
+        | .ownForeignPermanentEstablishmentExemptInRo =>
             if isCfc then .art40SeparatePerCountryForeignLoss else .referToArt40GeographyAndTreatyCheck
-        | .foreignSubsidiary => .noPeLoss
+        | .foreignSubsidiary => .noPermanentEstablishmentLoss
     let distRelief := RatUtil.minRat inp.currentPeriodDistributedProfitFromCfc inp.unrecoveredPriorCfcInclusionBalance
     let remAfterDist := inp.unrecoveredPriorCfcInclusionBalance - distRelief
     let dispRelief := RatUtil.minRat inp.currentPeriodDisposalProceedsFromCfc remAfterDist
@@ -1608,7 +1608,7 @@ def evalArt40s5CfcControlPeriodAndRelief (inp : Art40s5Input) : Art40s5Result :=
                                 inp.cfcPeriodEnd.toDay ≤ inp.taxpayerPeriodEnd.toDay)
     let shareFrac : Rat :=
       match inp.subjectKind with
-      | .ownForeignPeExemptInRo => 1
+      | .ownForeignPermanentEstablishmentExemptInRo => 1
       | .foreignSubsidiary => inp.taxpayerAttributionSharePct / 100
     if !isCfc then
       { status := .resolved
@@ -1827,8 +1827,8 @@ inductive Art40s6Branch where
   | doubleDeduction_40s6_1
   | deductionWithoutInclusion_40s6_2_4_5
   | importedMismatch_40s6_3
-  | disregardedPe_40s6_6
-  | hybridTransferWhtRelief_40s6_7
+  | disregardedPermanentEstablishment_40s6_6
+  | hybridTransferWithholdingRelief_40s6_7
 deriving DecidableEq, Repr
 
 /-- Taxpayer role for `Art. 40^6(1)` and `(2)`. -/
@@ -1838,7 +1838,7 @@ inductive Art40s6Role where
 deriving DecidableEq, Repr
 
 /-- Input for `evalArt40s6HybridMismatchesExtended` (`Art. 40^6(1),(3),(4),(6),(7)`). -/
-structure Art40s6Input where
+structure Art40s6Facts where
   branch : Art40s6Branch
   role : Art40s6Role
   amount : Rat
@@ -1899,10 +1899,10 @@ private def mkArt40s6Failure (st : AtadEvalStatus) (needFor needChain : Bool) : 
 
 private def isExcluded4aPattern (pat : AtadHybridPattern) : Bool :=
   match pat with
-  | .dniPaymentToHybridEntity_11a_ii
-  | .dniAllocationBetweenHoAndPe_11a_iii
-  | .dniDisregardedPe_11a_iv
-  | .dniDeemedPePayment_11a_vi => true
+  | .deductionWithoutInclusionPaymentToHybridEntity_11a_ii
+  | .deductionWithoutInclusionAllocationBetweenHoAndPermanentEstablishment_11a_iii
+  | .deductionWithoutInclusionDisregardedPermanentEstablishment_11a_iv
+  | .deductionWithoutInclusionDeemedPermanentEstablishmentPayment_11a_vi => true
   | _ => false
 
 private def evalBanking4bEligibility (pat : AtadHybridPattern) (payDay : Day)
@@ -1910,7 +1910,7 @@ private def evalBanking4bEligibility (pat : AtadHybridPattern) (payDay : Day)
   -- F7: OG 6/2020 Art. I pts. 4-5 & Art. VI added Art. 40^6 effective 3 February 2020;
   -- banking loss-absorbing exclusion (4)(b) applies ONLY to financial-instrument interest to associated enterprises
   -- from 2020-02-03 through 2022-12-31 (Art. 40^6(5) sunset).
-  if pat != .dniFinancialInstrument_11a_i ||
+  if pat != .deductionWithoutInclusionFinancialInstrument_11a_i ||
      decide (payDay < ymd 2020 2 3) ||
      decide (ymd 2022 12 31 < payDay) then some false
   else match intAssoc, p1, p2, p3, p4 with
@@ -1929,7 +1929,7 @@ private def evalBanking4bEligibility (pat : AtadHybridPattern) (payDay : Day)
       questions, and tests interest-to-associated-enterprise + all 4 prongs of `(b)` within `2020-02-03`..`2022-12-31`;
     - `(6)` tests Romanian tax residence, foreign disregarded-PE activity, non-taxation in Romania, and DTT exemption;
     - `(7)` tests multi-party WHT-relief design and caps relief proportionally to `netTaxableIncome / grossPayment`. -/
-def evalArt40s6HybridMismatchesExtended (inp : Art40s6Input) : Art40s6Result :=
+def evalArt40s6HybridMismatchesExtended (inp : Art40s6Facts) : Art40s6Result :=
   if !inp.paymentDate.valid || inp.amount < 0 || inp.priorUnabsorbedDoubleDeduction < 0 ||
      inp.currentDualInclusionIncome < 0 || inp.claimedWhtRelief < 0 ||
      inp.netTaxableIncomeFromPayment < 0 then
@@ -2090,7 +2090,7 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Input) : Art40s6Result :=
                       needsForeignTreatmentEvidence := false
                       needsChainOrExclusionEvidence := false }
           | _, _, _ => mkArt40s6Failure .needsEvidence false true
-    | .disregardedPe_40s6_6 =>
+    | .disregardedPermanentEstablishment_40s6_6 =>
         match inp.isRomanianTaxResident, inp.foreignActivityThroughDisregardedPe,
               inp.incomeOtherwiseUntaxedInRo, inp.exemptUnderApplicableDtt with
         | some false, _, _, _ | _, some false, _, _ | _, _, some false, _ | _, _, _, some true =>
@@ -2116,7 +2116,7 @@ def evalArt40s6HybridMismatchesExtended (inp : Art40s6Input) : Art40s6Result :=
               needsForeignTreatmentEvidence := false
               needsChainOrExclusionEvidence := false }
         | _, _, _, _ => mkArt40s6Failure .needsEvidence true false
-    | .hybridTransferWhtRelief_40s6_7 =>
+    | .hybridTransferWithholdingRelief_40s6_7 =>
         if inp.amount ≤ 0 then mkArt40s6Failure .invalidInput false false
         else
           match inp.hybridTransferMultiPartyWhtReliefOpt with
@@ -2169,7 +2169,7 @@ deriving DecidableEq, Repr
     Only `referencedArticle` is required; all Art. 40^7 entity fields are optional so standalone
     Art. 40^9 / 40^10 queries work without artificial zeroes, and ownership rights are separated by axis
     (voting rights, capital ownership, profit entitlement) under `Art. 40^1 pt. 4^1(b)`. -/
-structure Art40s7_9_10Input where
+structure Art40s7_9_10Facts where
   -- Explicit query mode (omit to infer reference-only when no Art. 40^7 entity facts are supplied)
   queryMode : Option Art40s7_9_10QueryMode := none
   -- Art. 40^7(1) Romanian establishment, hybrid status, separate voting/capital/profit axes (>=50%, <=100%), foreign treatment
@@ -2237,7 +2237,7 @@ private def maxOptRat (a b : Option Rat) : Option Rat :=
     standalone or combined mandatory OECD BEPS Action 2 (2015 Final Report, as amended) interpretive
     applicability for Arts. 40^6–40^8 under `Art. 40^9`, and EU ATAD I (`2016/1164`) & ATAD II
     (`2017/952`) transposition confirmation under `Art. 40^10`. -/
-def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Input) : Art40s7_9_10Result :=
+def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Facts) : Art40s7_9_10Result :=
   let oecdApplies := inp.referencedArticle != .otherTitleIIProvision
   let hasAnyEntityFact :=
     inp.establishedOrRegisteredInRomaniaOpt.isSome ||
@@ -2399,7 +2399,7 @@ def evalArt40s7_9_10ReverseHybridAndAtadFramework (inp : Art40s7_9_10Input) : Ar
 -/
 
 /-- Universal `Art. 40^1` invariant: resolved exceeding borrowing costs are always nonnegative. -/
-theorem art40s1_ebc_nonneg (inp : Art40s1Input) (ebc : Rat)
+theorem art40s1_ebc_nonneg (inp : Art40s1Facts) (ebc : Rat)
     (h : (evalArt40s1AtadDefinitions inp).exceedingBorrowingCosts = some ebc) :
     0 ≤ ebc := by
   unfold evalArt40s1AtadDefinitions at h
@@ -2409,7 +2409,7 @@ theorem art40s1_ebc_nonneg (inp : Art40s1Input) (ebc : Rat)
   · generalize hLink : (match inp.partyLink with
       | .unrelatedNonStructured => _
       | .associatedEnterprise => _
-      | .headOfficeAndPeOrTwoPes => true
+      | .headOfficeAndPermanentEstablishmentOrTwoPes => true
       | .structuredArrangement => true) = inLink at h
     cases hPat : inp.hybridPattern <;> rw [hPat] at h <;> dsimp only at h
     · injection h with heq; subst heq; exact RatUtil.clampNonneg_nonneg _
@@ -2445,7 +2445,7 @@ theorem art40s1_ebc_nonneg (inp : Art40s1Input) (ebc : Rat)
 /-- Universal `Art. 40^2(5),(8),(9)` invariant: an independent entity with valid non-negative inputs
     deducts pre-2018 Art. 27 carryforwards in full, carries forward 0, and is NOT subject to Art. 40^2(8)
     asset borrowing-cost exclusion. -/
-theorem art40s2_independent_pre2018_full_deduction (inp : Art40s2Input)
+theorem art40s2_independent_pre2018_full_deduction (inp : Art40s2Facts)
     (hInd : inp.isIndependentEntityArt40s2_5 = true)
     (hRes : (evalArt40s2BorrowingLimitsAndCarryforward inp).status = .resolved) :
     (evalArt40s2BorrowingLimitsAndCarryforward inp).pre2018IndependentFullDeduction =
@@ -2485,7 +2485,7 @@ theorem art40s2_independent_pre2018_full_deduction (inp : Art40s2Input)
 /-- Universal `Art. 40^3(9)` invariant: an inbound EU Member State transfer with non-negative
     values resolves to the transferring Member State's exit-tax value when it reflects market value,
     and to market value when it does not. -/
-theorem art40s3_inbound_member_state_basis (inp : Art40s3Input) (msVal : Rat) (reflects : Bool)
+theorem art40s3_inbound_member_state_basis (inp : Art40s3Facts) (msVal : Rat) (reflects : Bool)
     (hRoute : inp.route = .inboundFromEuMemberState)
     (hNonNeg : !(inp.marketValue < 0 || inp.fiscalValue < 0 || inp.priorSameNatureExitLossAvailable < 0 ||
                  inp.offsettableCpfArt167AtFiling < 0 || inp.otherBudgetArrearsExclExitTax < 0 ||
@@ -2507,7 +2507,7 @@ theorem art40s3_inbound_member_state_basis (inp : Art40s3Input) (msVal : Rat) (r
 /-- Universal `Art. 40^4(1),(3)` invariant: when valid commercial reasons are established (`some true`)
     with non-contradictory non-negative subtotals, GAAR never disregards the arrangement and preserves
     reported CIT with zero adjustment. -/
-theorem art40s4_commercial_reasons_preserve_reported_cit (inp : Art40s4Input)
+theorem art40s4_commercial_reasons_preserve_reported_cit (inp : Art40s4Facts)
     (hValidSub : !(inp.reportedCitDue < 0 || inp.reconstructedTotalRevenue < 0 || inp.reconstructedTotalExpense < 0 ||
                    inp.reconstructedNonTaxableRevenue < 0 || inp.reconstructedNonDeductibleExpense < 0 ||
                    inp.reconstructedLegalDeductions < 0 || inp.priorFiscalLossAvailableArt31 < 0 ||
@@ -2543,7 +2543,7 @@ private theorem rat_mul_le_mul_of_nonneg_left {a b c : Rat} (ha : 0 ≤ a) (hbc 
 /-- Universal `Art. 40^5(1),(3)` attribution invariant: for any foreign subsidiary, any certified
     current-period CFC passive income inclusion is bounded above by the taxpayer's own maximum
     direct+indirect participation share applied to total undistributed listed passive income. -/
-theorem art40s5_attribution_bounded_by_own_share (inp : Art40s5Input) (incl : Rat)
+theorem art40s5_attribution_bounded_by_own_share (inp : Art40s5Facts) (incl : Rat)
     (hSub : inp.subjectKind = .foreignSubsidiary)
     (hIncl : (evalArt40s5CfcControlPeriodAndRelief inp).includedPassiveBaseCurrentPeriod = some incl) :
     incl ≤ (inp.undistributedInterestFinAssets + inp.undistributedRoyaltiesIp +
@@ -2622,7 +2622,7 @@ theorem art40s5_attribution_bounded_by_own_share (inp : Art40s5Input) (incl : Ra
     2. `allowedDeductionCurrent + carryforwardForFutureDualInclusion = priorUnabsorbedDoubleDeduction + amount`;
     3. `allowedDeductionCurrent ≤ (if otherDed then 0 else amount) + currentDualInclusionIncome`
        (prior denied deductions can NEVER be released beyond `currentDualInclusionIncome`!). -/
-theorem art40s6_double_deduction_conservation (inp : Art40s6Input) (otherDed : Bool)
+theorem art40s6_double_deduction_conservation (inp : Art40s6Facts) (otherDed : Bool)
     (hBr : inp.branch = .doubleDeduction_40s6_1)
     (hPat : inp.hybridPattern = .doubleDeduction_11e_ii)
     (hDate : ¬(inp.paymentDate.toDay < ymd 2020 2 3))
@@ -2691,7 +2691,7 @@ theorem art40s6_banking_exclusion_pre2020_inapplicable (pat : AtadHybridPattern)
 /-- Universal `Art. 40^7(2)` CIV carve-out invariant: a qualifying 4-prong Romanian collective
     investment vehicle (when not in standalone reference-only mode) is NEVER deemed Romanian tax
     resident under `Art. 40^7(1)`. -/
-theorem art40s7_civ_exempts_reverse_hybrid (inp : Art40s7_9_10Input)
+theorem art40s7_civ_exempts_reverse_hybrid (inp : Art40s7_9_10Facts)
     (hNotRef : inp.queryMode ≠ some .oecdAndAtadReferenceOnlyArt40s9_10)
     (hAxisValid : !(optPctInvalid inp.nonResidentAssociatedDirectIndirectPctOpt ||
                     optPctInvalid inp.actingTogetherAddedPct ||
@@ -2772,7 +2772,7 @@ theorem art40s1_kernel_regressions :
         directAndIndirectVotingPct := 30, directAndIndirectCapitalPct := 0, directAndIndirectProfitPct := 0,
         actingTogetherAddedPct := 25, actingTogetherCapitalAddedPct := 0,
         sameConsolidatedFinancialGroup := false, significantManagementInfluence := false,
-        financialUndertakingKind := .insurer_b, hybridPattern := .dniPaymentToHybridEntity_11a_ii,
+        financialUndertakingKind := .insurer_b, hybridPattern := .deductionWithoutInclusionPaymentToHybridEntity_11a_ii,
         partyLink := .associatedEnterprise,
         payeeIncludesWithin12MonthsOrReasonableArmLength := none,
         regulatedMarketFinancialTraderIncludesAllReceipts := none,
@@ -2788,7 +2788,7 @@ theorem art40s1_kernel_regressions :
         actingTogetherAddedPct := 0, actingTogetherCapitalAddedPct := 0,
         sameConsolidatedFinancialGroup := true, significantManagementInfluence := true,
         financialUndertakingKind := .creditOrInvestmentOrFundManager_a,
-        hybridPattern := .dniFinancialInstrument_11a_i, partyLink := .associatedEnterprise,
+        hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i, partyLink := .associatedEnterprise,
         payeeIncludesWithin12MonthsOrReasonableArmLength := some false,
         regulatedMarketFinancialTraderIncludesAllReceipts := some true,
         payerAllowsOffsetAgainstNonDualInclusion := none };
@@ -2801,7 +2801,7 @@ theorem art40s1_kernel_regressions :
         directAndIndirectVotingPct := 60, directAndIndirectCapitalPct := 0, directAndIndirectProfitPct := 0,
         actingTogetherAddedPct := 0, actingTogetherCapitalAddedPct := 0,
         sameConsolidatedFinancialGroup := false, significantManagementInfluence := false,
-        financialUndertakingKind := .none, hybridPattern := .dniFinancialInstrument_11a_i,
+        financialUndertakingKind := .none, hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         partyLink := .associatedEnterprise,
         payeeIncludesWithin12MonthsOrReasonableArmLength := none,
         regulatedMarketFinancialTraderIncludesAllReceipts := some false,
@@ -2873,7 +2873,7 @@ theorem art40s2_kernel_regressions :
 theorem art40s3_kernel_regressions :
     -- 1. Outbound to EU with >20k exit tax, waived guarantee via Art. 42^10 CIT fiscal group, and eligible EEA retransfer
     (let r := art40s3Outcome {
-        route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
+        route := .outboundHeadOfficeToForeignPermanentEstablishment, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
         establishedReturnMonthsOpt := none, filingCadence := .quarterlyArt41_1,
@@ -2925,7 +2925,7 @@ theorem art40s3_kernel_regressions :
       r.status = .resolved ∧ r.inboundRomanianFiscalValue = some 480000 ∧ r.exitTaxDue = none) ∧
     -- 3. Temporary <=12m collateral asset transfer exempt under Art. 40^3(11) with NO exit-tax filing date
     (let r := art40s3Outcome {
-        route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
+        route := .outboundHeadOfficeToForeignPermanentEstablishment, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 1000000, fiscalValue := 400000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .postedAsCollateral,
         establishedReturnMonthsOpt := some 12, filingCadence := .quarterlyArt41_1,
@@ -2998,7 +2998,7 @@ theorem art40s4_art40s5_kernel_regressions :
       r.needsArt39CreditEvidence = true) ∧
     -- 3. Art. 40^5(8): Qualifying CFC own foreign PE loss routed to Art. 40
     (let r := evalArt40s5CfcControlPeriodAndRelief {
-        subjectKind := .ownForeignPeExemptInRo,
+        subjectKind := .ownForeignPermanentEstablishmentExemptInRo,
         taxpayerDirectVotingPct := 0, taxpayerIndirectVotingPct := 0, associatedVotingPct := 0,
         taxpayerDirectCapitalPct := 0, taxpayerIndirectCapitalPct := 0, associatedCapitalPct := 0,
         taxpayerDirectProfitPct := 0, taxpayerIndirectProfitPct := 0, associatedProfitPct := 0,
@@ -3051,7 +3051,7 @@ theorem art40s6_40s10_kernel_regressions :
         paymentDate := { year := 2022, month := 12, day := 31 },
         otherJurisdictionDeductsOpt := none, priorUnabsorbedDoubleDeduction := 0,
         currentDualInclusionIncome := 0, originJurisdictionDeductedOpt := none,
-        hybridPattern := .dniFinancialInstrument_11a_i,
+        hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         bankingInterestToAssociatedEnterpriseOpt := some true,
         bankingProng1ConversionBailIn := some true, bankingProng2SoleLossAbsorbingPurpose := some true,
         bankingProng3ParentLinkRequiredLevelNonStructured := some true, bankingProng4GroupNetDedNotExceedMarket := some true,
@@ -3066,7 +3066,7 @@ theorem art40s6_40s10_kernel_regressions :
         paymentDate := { year := 2023, month := 1, day := 1 },
         otherJurisdictionDeductsOpt := none, priorUnabsorbedDoubleDeduction := 0,
         currentDualInclusionIncome := 0, originJurisdictionDeductedOpt := none,
-        hybridPattern := .dniFinancialInstrument_11a_i,
+        hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         bankingInterestToAssociatedEnterpriseOpt := some true,
         bankingProng1ConversionBailIn := some true, bankingProng2SoleLossAbsorbingPurpose := some true,
         bankingProng3ParentLinkRequiredLevelNonStructured := some true, bankingProng4GroupNetDedNotExceedMarket := some true,
@@ -3080,7 +3080,7 @@ theorem art40s6_40s10_kernel_regressions :
       r2023.exclusion4bBankingApplied = false ∧ r2023.disallowedDeductionCurrent = some 50000) ∧
     -- 3. Art. 40^6(7): multi-party hybrid transfer WHT relief cap (10k * 25k / 100k = 2,500)
     (let r := evalArt40s6HybridMismatchesExtended {
-        branch := .hybridTransferWhtRelief_40s6_7, role := .payeeOrInvestor, amount := 100000,
+        branch := .hybridTransferWithholdingRelief_40s6_7, role := .payeeOrInvestor, amount := 100000,
         paymentDate := { year := 2026, month := 3, day := 10 },
         otherJurisdictionDeductsOpt := none, priorUnabsorbedDoubleDeduction := 0,
         currentDualInclusionIncome := 0, originJurisdictionDeductedOpt := none,
@@ -3123,7 +3123,7 @@ theorem art40s1_40s10_review_fix_regressions :
         directAndIndirectVotingPct := 25, directAndIndirectCapitalPct := 0, directAndIndirectProfitPct := 0,
         actingTogetherAddedPct := 0, actingTogetherCapitalAddedPct := 0,
         sameConsolidatedFinancialGroup := false, significantManagementInfluence := false,
-        financialUndertakingKind := .none, hybridPattern := .dniPaymentToHybridEntity_11a_ii,
+        financialUndertakingKind := .none, hybridPattern := .deductionWithoutInclusionPaymentToHybridEntity_11a_ii,
         partyLink := .associatedEnterprise,
         payeeIncludesWithin12MonthsOrReasonableArmLength := none,
         regulatedMarketFinancialTraderIncludesAllReceipts := none,
@@ -3146,7 +3146,7 @@ theorem art40s1_40s10_review_fix_regressions :
         directAndIndirectVotingPct := 25, directAndIndirectCapitalPct := 0, directAndIndirectProfitPct := 0,
         actingTogetherAddedPct := 0, actingTogetherCapitalAddedPct := 25,
         sameConsolidatedFinancialGroup := false, significantManagementInfluence := false,
-        financialUndertakingKind := .none, hybridPattern := .dniPaymentToHybridEntity_11a_ii,
+        financialUndertakingKind := .none, hybridPattern := .deductionWithoutInclusionPaymentToHybridEntity_11a_ii,
         partyLink := .associatedEnterprise,
         payeeIncludesWithin12MonthsOrReasonableArmLength := none,
         regulatedMarketFinancialTraderIncludesAllReceipts := none,
@@ -3160,7 +3160,7 @@ theorem art40s1_40s10_review_fix_regressions :
         directAndIndirectVotingPct := 0, directAndIndirectCapitalPct := 0, directAndIndirectProfitPct := 0,
         actingTogetherAddedPct := 0, actingTogetherCapitalAddedPct := 0,
         sameConsolidatedFinancialGroup := false, significantManagementInfluence := false,
-        financialUndertakingKind := .none, hybridPattern := .dniFinancialInstrument_11a_i,
+        financialUndertakingKind := .none, hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         partyLink := .structuredArrangement,
         payeeIncludesWithin12MonthsOrReasonableArmLength := some false,
         regulatedMarketFinancialTraderIncludesAllReceipts := some true,
@@ -3171,7 +3171,7 @@ theorem art40s1_40s10_review_fix_regressions :
         directAndIndirectVotingPct := 60, directAndIndirectCapitalPct := 0, directAndIndirectProfitPct := 0,
         actingTogetherAddedPct := 0, actingTogetherCapitalAddedPct := 0,
         sameConsolidatedFinancialGroup := false, significantManagementInfluence := false,
-        financialUndertakingKind := .none, hybridPattern := .dniFinancialInstrument_11a_i,
+        financialUndertakingKind := .none, hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         partyLink := .associatedEnterprise,
         payeeIncludesWithin12MonthsOrReasonableArmLength := some false,
         regulatedMarketFinancialTraderIncludesAllReceipts := none,
@@ -3198,7 +3198,7 @@ theorem art40s1_40s10_review_fix_regressions :
     -- F3/F4: FY2026 Q4/annual -> 2027-06-25, FY2017 -> outsideScope, collateral omitted -> needsEvidence,
     --        disposalPending preserves lapse/grant/tax/deadline, insurance 0.015% -> 2400, Day 91 -> dueImmediately = balance
     (let rQ4 := art40s3Outcome {
-        route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
+        route := .outboundHeadOfficeToForeignPermanentEstablishment, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
         establishedReturnMonthsOpt := none, filingCadence := .quarterlyArt41_1,
@@ -3326,7 +3326,7 @@ theorem art40s1_40s10_final_approval_regressions :
         paymentDate := { year := 2017, month := 6, day := 1 },
         otherJurisdictionDeductsOpt := none, priorUnabsorbedDoubleDeduction := 0,
         currentDualInclusionIncome := 0, originJurisdictionDeductedOpt := none,
-        hybridPattern := .dniFinancialInstrument_11a_i,
+        hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         bankingInterestToAssociatedEnterpriseOpt := some false,
         bankingProng1ConversionBailIn := none, bankingProng2SoleLossAbsorbingPurpose := none,
         bankingProng3ParentLinkRequiredLevelNonStructured := none, bankingProng4GroupNetDedNotExceedMarket := none,
@@ -3340,7 +3340,7 @@ theorem art40s1_40s10_final_approval_regressions :
         paymentDate := { year := 2020, month := 1, day := 1 },
         otherJurisdictionDeductsOpt := none, priorUnabsorbedDoubleDeduction := 0,
         currentDualInclusionIncome := 0, originJurisdictionDeductedOpt := none,
-        hybridPattern := .dniFinancialInstrument_11a_i,
+        hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         bankingInterestToAssociatedEnterpriseOpt := some true,
         bankingProng1ConversionBailIn := some true, bankingProng2SoleLossAbsorbingPurpose := some true,
         bankingProng3ParentLinkRequiredLevelNonStructured := some true, bankingProng4GroupNetDedNotExceedMarket := some true,
@@ -3354,7 +3354,7 @@ theorem art40s1_40s10_final_approval_regressions :
         paymentDate := { year := 2020, month := 2, day := 2 },
         otherJurisdictionDeductsOpt := none, priorUnabsorbedDoubleDeduction := 0,
         currentDualInclusionIncome := 0, originJurisdictionDeductedOpt := none,
-        hybridPattern := .dniFinancialInstrument_11a_i,
+        hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         bankingInterestToAssociatedEnterpriseOpt := some true,
         bankingProng1ConversionBailIn := some true, bankingProng2SoleLossAbsorbingPurpose := some true,
         bankingProng3ParentLinkRequiredLevelNonStructured := some true, bankingProng4GroupNetDedNotExceedMarket := some true,
@@ -3368,7 +3368,7 @@ theorem art40s1_40s10_final_approval_regressions :
         paymentDate := { year := 2020, month := 2, day := 3 },
         otherJurisdictionDeductsOpt := none, priorUnabsorbedDoubleDeduction := 0,
         currentDualInclusionIncome := 0, originJurisdictionDeductedOpt := none,
-        hybridPattern := .dniFinancialInstrument_11a_i,
+        hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         bankingInterestToAssociatedEnterpriseOpt := some true,
         bankingProng1ConversionBailIn := some true, bankingProng2SoleLossAbsorbingPurpose := some true,
         bankingProng3ParentLinkRequiredLevelNonStructured := some true, bankingProng4GroupNetDedNotExceedMarket := some true,
@@ -3413,7 +3413,7 @@ theorem art40s1_40s10_final_approval_regressions :
         paymentDate := { year := 2026, month := 5, day := 15 },
         otherJurisdictionDeductsOpt := some true, priorUnabsorbedDoubleDeduction := 0,
         currentDualInclusionIncome := 0, originJurisdictionDeductedOpt := none,
-        hybridPattern := .dniFinancialInstrument_11a_i,
+        hybridPattern := .deductionWithoutInclusionFinancialInstrument_11a_i,
         bankingInterestToAssociatedEnterpriseOpt := none,
         bankingProng1ConversionBailIn := none, bankingProng2SoleLossAbsorbingPurpose := none,
         bankingProng3ParentLinkRequiredLevelNonStructured := none, bankingProng4GroupNetDedNotExceedMarket := none,
@@ -3429,7 +3429,7 @@ theorem art40s1_40s10_final_approval_regressions :
       rBadPat.status = .invalidInput) ∧
     -- Item 4: Art. 40^3(6)(c) EEA-origin PE business retransfer -> outsideScope; lapse with paid=32k -> 128k; paid=none -> needsPaidPrincipalEvidence
     (let r6cEea := art40s3Outcome {
-        route := .outboundRomanianPeBusinessAbroad, losesRomanianTaxRight := true,
+        route := .outboundRomanianPermanentEstablishmentBusinessAbroad, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
         establishedReturnMonthsOpt := none, filingCadence := .quarterlyArt41_1,
@@ -3450,7 +3450,7 @@ theorem art40s1_40s10_final_approval_regressions :
         instalmentPrincipalAlreadyPaidOpt := none,
         transferringMemberStateExitValueOpt := none, memberStateValueReflectsMarketValueOpt := none };
       let rPaid32k := art40s3Outcome {
-        route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
+        route := .outboundHeadOfficeToForeignPermanentEstablishment, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
         establishedReturnMonthsOpt := none, filingCadence := .quarterlyArt41_1,
@@ -3470,7 +3470,7 @@ theorem art40s1_40s10_final_approval_regressions :
         instalmentPrincipalAlreadyPaidOpt := some 32000,
         transferringMemberStateExitValueOpt := none, memberStateValueReflectsMarketValueOpt := none };
       let rPaidNone := art40s3Outcome {
-        route := .outboundHeadOfficeToForeignPe, losesRomanianTaxRight := true,
+        route := .outboundHeadOfficeToForeignPermanentEstablishment, losesRomanianTaxRight := true,
         assetsRetainedInRomanianPe := false, marketValue := 2000000, fiscalValue := 1000000,
         priorSameNatureExitLossAvailable := 0, temporaryPurpose := .none,
         establishedReturnMonthsOpt := none, filingCadence := .quarterlyArt41_1,

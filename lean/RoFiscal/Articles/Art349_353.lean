@@ -135,27 +135,27 @@ theorem art349_353_cites_catch_mutation :
 ## 2. Shared Typed Outcomes & Calendar Helpers
 -/
 
-inductive Section4BoolOutcome where
+inductive Section4BoolStatus where
   | yes
   | no
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Section4DateOutcome where
+inductive Section4DateStatus where
   | determined (day : Day)
   | outside2025_2032HolidayTable
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Section4QtyOutcome where
+inductive Section4QtyStatus where
   | determined (qty : Rat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Section4AmountOutcome where
+inductive Section4AmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
@@ -170,7 +170,7 @@ private def firstOfNextMonth (d : Day) : Day :=
   if m == 12 then ymd (y + 1) 1 1
   else ymd y (m + 1) 1
 
-private def cpfAdjustedDeadline (nominal : Day) : Section4DateOutcome :=
+private def cpfAdjustedDeadline (nominal : Day) : Section4DateStatus :=
   if holidayTableMinDay ≤ nominal && nominal ≤ holidayTableMaxDay then
     .determined (nextWorkingDay nominal roHolidays2025_2032)
   else
@@ -187,16 +187,16 @@ private def optAnd : Option Bool → Option Bool → Option Bool
 -/
 
 inductive Section4CnCode where
-  | nc2203Beer
-  | nc2204SparklingList
-  | nc2204Other
-  | nc2205
-  | nc2206_00_31
-  | nc2206_00_39
-  | nc2206_00_59
-  | nc2206_00_89
-  | nc2206Other
-  | nc2207Or2208
+  | cn2203Beer
+  | cn2204SparklingList
+  | cn2204Other
+  | cn2205
+  | cn2206_00_31
+  | cn2206_00_39
+  | cn2206_00_59
+  | cn2206_00_89
+  | cn2206Other
+  | cn2207Or2208
   | otherCnCode
 deriving DecidableEq, Repr
 
@@ -232,7 +232,7 @@ inductive Section4FermentedAnnex1Pos where
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Section4ClassifyOutcome where
+inductive Section4ClassifyStatus where
   | classified
   | referOverlapConflictArt349VsArt353
   | referPressureNotMeasuredAt20C
@@ -265,30 +265,30 @@ structure Section4AlcoholFacts where
 deriving DecidableEq, Repr
 
 structure Section4AlcoholResult where
-  status : Section4ClassifyOutcome
+  status : Section4ClassifyStatus
   alcoholClass : Section4AlcoholClass
   fermentedAnnex1Position : Section4FermentedAnnex1Pos
-  inArt335Alin2LitA : Section4BoolOutcome
-  pressure20CVerified : Section4BoolOutcome
+  inArt335Alin2LitA : Section4BoolStatus
+  pressure20CVerified : Section4BoolStatus
 deriving DecidableEq, Repr
 
 private def isCn2204Or2205 : Section4CnCode → Bool
-  | .nc2204SparklingList | .nc2204Other | .nc2205 => true
+  | .cn2204SparklingList | .cn2204Other | .cn2205 => true
   | _ => false
 
 private def isCn2204SparklingOr2205 : Section4CnCode → Bool
-  | .nc2204SparklingList | .nc2205 => true
+  | .cn2204SparklingList | .cn2205 => true
   | _ => false
 
 private def isCn2206 : Section4CnCode → Bool
-  | .nc2206_00_31 | .nc2206_00_39 | .nc2206_00_59 | .nc2206_00_89 | .nc2206Other => true
+  | .cn2206_00_31 | .cn2206_00_39 | .cn2206_00_59 | .cn2206_00_89 | .cn2206Other => true
   | _ => false
 
 private def isMeadCnCode : Section4CnCode → Bool
-  | .nc2206_00_59 | .nc2206_00_89 | .nc2206_00_39 => true
+  | .cn2206_00_59 | .cn2206_00_89 | .cn2206_00_39 => true
   | _ => false
 
-private def toBoolOutcome : Option Bool → Section4BoolOutcome
+private def toBoolOutcome : Option Bool → Section4BoolStatus
   | some true => .yes
   | some false => .no
   | none => .notApplicable
@@ -296,7 +296,7 @@ private def toBoolOutcome : Option Bool → Section4BoolOutcome
 private def mkCls
     (cls : Section4AlcoholClass)
     (pos : Section4FermentedAnnex1Pos := .notApplicable)
-    (p20 : Section4BoolOutcome := .notApplicable) : Section4AlcoholResult :=
+    (p20 : Section4BoolStatus := .notApplicable) : Section4AlcoholResult :=
   { status := .classified
   , alcoholClass := cls
   , fermentedAnnex1Position := pos
@@ -304,8 +304,8 @@ private def mkCls
   , pressure20CVerified := p20 }
 
 private def mkClsStatus
-    (st : Section4ClassifyOutcome)
-    (p20 : Section4BoolOutcome := .pendingEvidence) : Section4AlcoholResult :=
+    (st : Section4ClassifyStatus)
+    (p20 : Section4BoolStatus := .pendingEvidence) : Section4AlcoholResult :=
   { status := st
   , alcoholClass := if st == .invalidInput then .notApplicable else .pendingEvidence
   , fermentedAnnex1Position := if st == .invalidInput then .notApplicable else .pendingEvidence
@@ -425,7 +425,7 @@ private def evalArt351And352Cascade
     (f : Section4AlcoholFacts)
     (isSparkling : Bool)
     (hg11_2StillFromSparklingCn : Bool)
-    (p20 : Section4BoolOutcome) : Section4AlcoholResult :=
+    (p20 : Section4BoolStatus) : Section4AlcoholResult :=
   let abvGt5_5 : Bool := decide ((55 : Rat) / 10 < f.abvPct)
   let abvLt8_5 : Bool := decide (f.abvPct < (85 : Rat) / 10)
   let abvGt8_5 : Bool := decide ((85 : Rat) / 10 < f.abvPct)
@@ -462,7 +462,7 @@ private def evalArt351And352Cascade
             -- Determine Annex 1 position for sparkling fermented:
             -- Art. 351(4): named honey mead on NC 2206 00 39 (< 8.5%) goes to pos 3.1.2!
             -- Art. 351(5): apple/pear cider on NC 2206 00 (< 8.5%) requires actual pressure >= 3 bar for pos 3.2.1!
-            let posAndCheck : Option (Sum Section4ClassifyOutcome Section4FermentedAnnex1Pos) :=
+            let posAndCheck : Option (Sum Section4ClassifyStatus Section4FermentedAnnex1Pos) :=
               if abvLt8_5 && isCn2206 f.cnCode then
                 match f.fermentedSpecialty with
                 | .meadFromHoneySolution =>
@@ -500,7 +500,7 @@ private def evalArt351And352Cascade
           -- Still fermented (Art. 351(1)(a) or HG pct. 11(2) for 2206 00 31/39 with 1.5 <= bar < 3)
           let hasPositiveCarrier : Bool :=
             match f.flavorCarrierAbvIncreasePct with | some v => decide (0 < v) | none => false
-          let posAndCheck : Option (Sum Section4ClassifyOutcome Section4FermentedAnnex1Pos) :=
+          let posAndCheck : Option (Sum Section4ClassifyStatus Section4FermentedAnnex1Pos) :=
             if abvLt8_5 && isCn2206 f.cnCode then
               match f.fermentedSpecialty with
               | .appleOrPearCider =>
@@ -582,7 +582,7 @@ def evalSection4AlcoholClassification (f : Section4AlcoholFacts) : Section4Alcoh
     if f.isPotableSpirituousBeverage == some true then
       mkCls .ethylAlcoholArt353
     -- 2. Art. 353(1)(a) direct NC 2207/2208 > 1.2% (and <= 1.2% > 0% asks potable spirit flag before ruling outside)
-    else if f.cnCode == .nc2207Or2208 then
+    else if f.cnCode == .cn2207Or2208 then
       if abvGt1_2 then mkCls .ethylAlcoholArt353
       else if abvGt0 && f.isPotableSpirituousBeverage == none then mkClsStatus .needsEvidence
       else mkCls .outsideSection4
@@ -603,7 +603,7 @@ def evalSection4AlcoholClassification (f : Section4AlcoholFacts) : Section4Alcoh
     else if isCn2204Or2205 f.cnCode && abvGt22 then
       mkCls .ethylAlcoholArt353
     -- 5. Art. 349(1) Straight beer (NC 2203)
-    else if f.cnCode == .nc2203Beer then
+    else if f.cnCode == .cn2203Beer then
       if abvGt0_5 then mkCls .beerArt349 else mkCls .outsideSection4
     -- 6. NC 2206 > 22%: check beer-mixture overlap conflict (Art. 349(1) vs Art. 353(1)(b))
     else if isCn2206 f.cnCode && abvGt22 then
@@ -638,7 +638,7 @@ def evalSection4AlcoholClassification (f : Section4AlcoholFacts) : Section4Alcoh
         match f.entirelyFromFermentation with
         | some false =>
             -- Fails Art. 350 completely -> re-evaluate under Art. 351(1) using its CN list:
-            -- Art. 351(1)(b) lists nc2204SparklingList and nc2205 outside Art. 350 (HG 11(2) covers 2206 00 31/39 only).
+            -- Art. 351(1)(b) lists cn2204SparklingList and cn2205 outside Art. 350 (HG 11(2) covers 2206 00 31/39 only).
             if isCn2204SparklingOr2205 f.cnCode then
               evalArt351And352Cascade f true false (toBoolOutcome f.co2PressureMeasuredAt20C)
             else
@@ -682,7 +682,7 @@ def evalSection4AlcoholClassification (f : Section4AlcoholFacts) : Section4Alcoh
       if !abvLe15 then
         mkCls .intermediateProductArt352_1
       else
-        let is2206SparklingCode : Bool := f.cnCode == .nc2206_00_31 || f.cnCode == .nc2206_00_39
+        let is2206SparklingCode : Bool := f.cnCode == .cn2206_00_31 || f.cnCode == .cn2206_00_39
         if !is2206SparklingCode then
           evalArt351And352Cascade f false false (toBoolOutcome f.co2PressureMeasuredAt20C)
         else if f.mushroomStopperTied == some true then
@@ -733,7 +733,7 @@ inductive Section4FermentedExcessBucket where
   | mixedUnallocatedFermentedProducts
 deriving DecidableEq, Repr
 
-inductive Section4AnnualProducerOutcome where
+inductive Section4AnnualProducerStatus where
   | annualConditionsMetSubjectToArt342Gates
   | substantiveAnnualGatesMetFilingDefectDetected
   | disqualifiedPriorYearExcess
@@ -771,21 +771,21 @@ structure Section4AnnualProducerFacts where
 deriving DecidableEq, Repr
 
 structure Section4AnnualProducerResult where
-  status : Section4AnnualProducerOutcome
+  status : Section4AnnualProducerStatus
   statutoryCeilingQty : Rat
-  statutoryAnnex1UnitRateLei : Section4AmountOutcome
-  annualDeclarationDeadline : Section4DateOutcome
-  annualDeclarationTimely : Section4BoolOutcome
-  annualDeclarationAuthorityValid : Section4BoolOutcome
-  annualDeclarationContentComplete : Section4BoolOutcome
-  startupDeclarationValid : Section4BoolOutcome
-  disqualifiedNextYearByPriorExcess : Section4BoolOutcome
-  disqualifiedByOtherArt335_2_aProduct : Section4BoolOutcome
-  declarationBreachedWithExcess : Section4BoolOutcome
-  excessOverCeilingQty : Section4QtyOutcome
-  clawbackAssessmentDay : Section4DateOutcome
-  clawbackPaymentDeadline : Section4DateOutcome
-  clawbackAmountLei : Section4AmountOutcome
+  statutoryAnnex1UnitRateLei : Section4AmountStatus
+  annualDeclarationDeadline : Section4DateStatus
+  annualDeclarationTimely : Section4BoolStatus
+  annualDeclarationAuthorityValid : Section4BoolStatus
+  annualDeclarationContentComplete : Section4BoolStatus
+  startupDeclarationValid : Section4BoolStatus
+  disqualifiedNextYearByPriorExcess : Section4BoolStatus
+  disqualifiedByOtherArt335_2_aProduct : Section4BoolStatus
+  declarationBreachedWithExcess : Section4BoolStatus
+  excessOverCeilingQty : Section4QtyStatus
+  clawbackAssessmentDay : Section4DateStatus
+  clawbackPaymentDeadline : Section4DateStatus
+  clawbackAmountLei : Section4AmountStatus
 deriving DecidableEq, Repr
 
 private def producerKindCeiling : Section4SmallProducerKind → Rat
@@ -818,7 +818,7 @@ private def statutoryAnnex1Rate
     | .value rate => some rate
     | _ => none
 
-private def mkAnnualErr (st : Section4AnnualProducerOutcome) (cap : Rat) : Section4AnnualProducerResult :=
+private def mkAnnualErr (st : Section4AnnualProducerStatus) (cap : Rat) : Section4AnnualProducerResult :=
   { status := st
   , statutoryCeilingQty := cap
   , statutoryAnnex1UnitRateLei := .notApplicable
@@ -900,11 +900,11 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
       mkAnnualErr .invalidInput cap
     else
       let y : Int := (f.calendarYear : Int)
-      let declDue : Section4DateOutcome := cpfAdjustedDeadline (ymd y 1 15)
-      let payDueRaw : Section4DateOutcome := cpfAdjustedDeadline (ymd (y + 1) 1 15)
+      let declDue : Section4DateStatus := cpfAdjustedDeadline (ymd y 1 15)
+      let payDueRaw : Section4DateStatus := cpfAdjustedDeadline (ymd (y + 1) 1 15)
       -- F3 & P2-4: separate filing date timeliness strictly from competent authority and filing content.
       -- A filing on or before 15 January is ALWAYS timely regardless of the 2025-2032 holiday table!
-      let declTimely : Section4BoolOutcome :=
+      let declTimely : Section4BoolStatus :=
         match f.declarationFiledDay, declDue with
         | none, _ => .pendingEvidence
         | some fd, .determined due =>
@@ -920,7 +920,7 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
         declDue == .outside2025_2032HolidayTable &&
         f.declarationFiledDay.isSome &&
         declTimely == .pendingEvidence
-      let declAuthValid : Section4BoolOutcome :=
+      let declAuthValid : Section4BoolStatus :=
         match f.declarationFiledAtCompetentAuthorityHgAnnex2 with
         | some true => .yes
         | some false => .no
@@ -942,7 +942,7 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
           f.annex2CeilingUndertakingFiled == some true
       -- F3/F4: separate filing completeness; for Art. 350(3)/HG 10(3), prior wine-year reporting applies to established
       -- producers only (a new sparkling wine producer has no prior wine-year vintage).
-      let declComplete : Section4BoolOutcome :=
+      let declComplete : Section4BoolStatus :=
         if overCeilingForecast || f.annex2CeilingUndertakingFiled == some false then .no
         else match f.producerKind with
         | .smallDistilleryArt353 =>
@@ -964,28 +964,28 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
             if undertakingEstablished && (f.isNewlyEstablished || f.priorYearActualQty.isSome) then .yes
             else .pendingEvidence
       -- F1: NEVER let startup override known prior-year excess!
-      let priorBar : Section4BoolOutcome :=
+      let priorBar : Section4BoolStatus :=
         match f.priorYearActualQty with
         | some p => if decide (cap < p) then .yes else .no
         | none => if f.isNewlyEstablished then .no else .pendingEvidence
-      let startupValid : Section4BoolOutcome :=
+      let startupValid : Section4BoolStatus :=
         if f.isNewlyEstablished then
           match f.declaredCurrentYearQty with
           | some d => if decide (d < cap) then .yes else .no
           | none => .pendingEvidence
         else .notApplicable
-      let otherArt335Bar : Section4BoolOutcome :=
+      let otherArt335Bar : Section4BoolStatus :=
         match f.otherProductProduced with
         | some .otherArt335_2_aAlcoholProduct => .yes
         | some .noneOther | some .nonAlcoholProductOutsideArt335_2_a => .no
         | some .unclassifiedOtherProductNeedsArt335Check | none => .pendingEvidence
-      let excessQty : Section4QtyOutcome :=
+      let excessQty : Section4QtyStatus :=
         match f.actualCurrentYearQty with
         | some a => .determined (RatUtil.clampNonneg (a - cap))
         | none => .pendingEvidence
       -- F2/F3/F4: NEVER treat omitted declaredCurrentYearQty as a confirmed breach, AND NEVER let a contradictory
       -- over-ceiling forecast certify breach=no or zero clawback!
-      let breachOutcome : Section4BoolOutcome :=
+      let breachOutcome : Section4BoolStatus :=
         if overCeilingForecast then .notApplicable
         else match f.actualCurrentYearQty with
         | none => .pendingEvidence
@@ -997,12 +997,12 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
                   if f.annex2CeilingUndertakingFiled == some true then .yes
                   else .pendingEvidence
             else .no
-      let assessDay : Section4DateOutcome :=
+      let assessDay : Section4DateStatus :=
         match breachOutcome with
         | .yes => .determined (ymd y 12 31)
         | .no | .notApplicable => .notApplicable
         | .pendingEvidence => .pendingEvidence
-      let payDay : Section4DateOutcome :=
+      let payDay : Section4DateStatus :=
         match breachOutcome with
         | .yes => payDueRaw
         | .no | .notApplicable => .notApplicable
@@ -1014,7 +1014,7 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
         (f.producerKind == .smallFermentedBeverageProducerArt351 &&
           f.fermentedExcessBucket == some .mixedUnallocatedFermentedProducts)
       let unsupportedRateYear : Bool := ymd y 12 31 < RoFiscal.Articles.TitleVIII.annexCoveredFrom
-      let statRateOut : Section4AmountOutcome :=
+      let statRateOut : Section4AmountStatus :=
         match statRateOpt with
         | some sr => .determined sr
         | none =>
@@ -1023,7 +1023,7 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
       -- F2: require explicit isBeerMixtureHg5_1 BEFORE certifying full beer clawback;
       -- for mixtures, require reconciled split (ordinaryNonMixtureExcessHlHg5_1 = 0 for wholly mixed, or >0 with ordinary Plato)
       -- plus positive separated allocated beer-base hl and beer-base Plato under HG pct. 5(1)(a)!
-      let clawbackLei : Section4AmountOutcome :=
+      let clawbackLei : Section4AmountStatus :=
         match breachOutcome, excessQty with
         | .notApplicable, _ => .notApplicable
         | .no, _ => .determined 0
@@ -1057,7 +1057,7 @@ def evalSection4SmallProducerAnnualObligations (f : Section4AnnualProducerFacts)
       let filingDefect : Bool := declTimely == .no || declAuthValid == .no || declComplete == .no
       let filingPending : Bool :=
         declTimely == .pendingEvidence || declAuthValid == .pendingEvidence || declComplete == .pendingEvidence
-      let st : Section4AnnualProducerOutcome :=
+      let st : Section4AnnualProducerStatus :=
         if otherArt335Bar == .yes then .disqualifiedProducesOtherArt335_2_a
         else if priorBar == .yes then .disqualifiedPriorYearExcess
         else if startupValid == .no then .disqualifiedStartupDeclarationNotBelowCeiling
@@ -1113,7 +1113,7 @@ inductive Art353MovementKind where
   | deliveryUnderExciseSuspension
 deriving DecidableEq, Repr
 
-inductive Art353DistilleryOutcome where
+inductive Art353DistilleryStatus where
   | distilleryGatesMetSubjectToArt342AndAnnualGates
   | failsIndependenceOrLicence
   | exceeds10HlNetCeilingInBreachMonthWithdrawalNextMonth
@@ -1137,13 +1137,13 @@ structure Art353SmallDistilleryFacts where
 deriving DecidableEq, Repr
 
 structure Art353SmallDistilleryResult where
-  status : Art353DistilleryOutcome
-  rawServicePureAlcoholHl : Section4QtyOutcome
-  excludedServicePureAlcoholHl : Section4QtyOutcome
-  countedNetPureAlcoholHl : Section4QtyOutcome
-  netWithin10HlCeiling : Section4BoolOutcome
-  withdrawnFromNextMonthArt353_5 : Section4BoolOutcome
-  reducedRateWithdrawalStartDay : Section4DateOutcome
+  status : Art353DistilleryStatus
+  rawServicePureAlcoholHl : Section4QtyStatus
+  excludedServicePureAlcoholHl : Section4QtyStatus
+  countedNetPureAlcoholHl : Section4QtyStatus
+  netWithin10HlCeiling : Section4BoolStatus
+  withdrawnFromNextMonthArt353_5 : Section4BoolStatus
+  reducedRateWithdrawalStartDay : Section4DateStatus
 deriving DecidableEq, Repr
 
 private def serviceLotsValid : List Art353IndividualServiceLot → Bool
@@ -1235,7 +1235,7 @@ private def computePerCustomerExcludedHl (lots : List Art353IndividualServiceLot
   let aggs ← aggregateQualifyingCustomers lots
   sumAggregatedCustomerExcludedHl aggs
 
-private def mkDistErr (st : Art353DistilleryOutcome) : Art353SmallDistilleryResult :=
+private def mkDistErr (st : Art353DistilleryStatus) : Art353SmallDistilleryResult :=
   { status := st
   , rawServicePureAlcoholHl := .notApplicable
   , excludedServicePureAlcoholHl := .notApplicable
@@ -1284,12 +1284,12 @@ def evalArt353SmallDistilleryNetAndCutoff (f : Art353SmallDistilleryFacts) : Art
         , reducedRateWithdrawalStartDay := .pendingEvidence }
     | .ok exclHl =>
         let netHl := f.grossAnnualPureAlcoholHl - exclHl
-        let within10 : Section4BoolOutcome := if decide (netHl ≤ 10) then .yes else .no
-        let withdrawalStart : Section4DateOutcome :=
+        let within10 : Section4BoolStatus := if decide (netHl ≤ 10) then .yes else .no
+        let withdrawalStart : Section4DateStatus :=
           match f.firstExcessDay with
           | some bx => .determined (firstOfNextMonth bx)
           | none => if decide (10 < netHl) then .pendingEvidence else .notApplicable
-        let withdrawnOut : Section4BoolOutcome :=
+        let withdrawnOut : Section4BoolStatus :=
           match f.firstExcessDay with
           | some bx =>
               let s := firstOfNextMonth bx
@@ -1297,7 +1297,7 @@ def evalArt353SmallDistilleryNetAndCutoff (f : Art353SmallDistilleryFacts) : Art
           | none =>
               if decide (10 < netHl) then .pendingEvidence else .no
         let indepOk := optAnd f.independentOfOtherDistillery f.noOtherDistilleryProductLicence
-        let st : Art353DistilleryOutcome :=
+        let st : Art353DistilleryStatus :=
           match indepOk with
           | some false => .failsIndependenceOrLicence
           | _ =>
@@ -1479,7 +1479,7 @@ theorem art349_353_review_counterexamples :
     }
     -- F6 & F7: HG 11(2) 2 bar 12% non-wholly-fermented -> 352(2); 22060039 mead 6% 3 bar -> pos 3.1.2
     let f6Hg11_2 := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_31
+      cnCode := .cn2206_00_31
       abvPct := 12
       isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none
@@ -1499,7 +1499,7 @@ theorem art349_353_review_counterexamples :
       incorporated2207_2208ComponentAbvPct := none
     }
     let f7Mead3Bar := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_39
+      cnCode := .cn2206_00_39
       abvPct := 6
       isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none
@@ -1666,13 +1666,13 @@ theorem art349_353_final_f2_f3_f4_regressions :
     f3UndertakingOnly.annualDeclarationContentComplete = .yes := by
   decide +kernel
 
-private theorem mkClsStatus_ne_ethylAlcohol (st : Section4ClassifyOutcome) (p20 : Section4BoolOutcome) :
+private theorem mkClsStatus_ne_ethylAlcohol (st : Section4ClassifyStatus) (p20 : Section4BoolStatus) :
     (mkClsStatus st p20).alcoholClass ≠ .ethylAlcoholArt353 := by
   unfold mkClsStatus
   split <;> simp
 
 private theorem mkCls_ne_ethylAlcohol
-    (cls : Section4AlcoholClass) (pos : Section4FermentedAnnex1Pos) (p20 : Section4BoolOutcome)
+    (cls : Section4AlcoholClass) (pos : Section4FermentedAnnex1Pos) (p20 : Section4BoolStatus)
     (h : cls ≠ .ethylAlcoholArt353) :
     (mkCls cls pos p20).alcoholClass ≠ .ethylAlcoholArt353 := h
 
@@ -1682,7 +1682,7 @@ private theorem ite_alcoholClass_ne {p : Prop} [Decidable p] {a b : Section4Alco
   split <;> assumption
 
 private theorem evalArt351And352Cascade_ne_ethylAlcohol
-    (f : Section4AlcoholFacts) (isSparkling hg11_2 : Bool) (p20 : Section4BoolOutcome) :
+    (f : Section4AlcoholFacts) (isSparkling hg11_2 : Bool) (p20 : Section4BoolStatus) :
     (evalArt351And352Cascade f isSparkling hg11_2 p20).alcoholClass ≠ .ethylAlcoholArt353 := by
   unfold evalArt351And352Cascade
   dsimp only
@@ -1698,12 +1698,12 @@ private theorem evalArt351And352Cascade_ne_ethylAlcohol
 theorem art349_353_p1_chapter22_le22_never_ethyl_alcohol
     (f : Section4AlcoholFacts)
     (hNotPotable : f.isPotableSpirituousBeverage ≠ some true)
-    (hNot2207 : f.cnCode ≠ .nc2207Or2208)
+    (hNot2207 : f.cnCode ≠ .cn2207Or2208)
     (hNotOther : f.cnCode ≠ .otherCnCode)
     (hNotGt22 : ¬ (22 < f.abvPct)) :
     (evalSection4AlcoholClassification f).alcoholClass ≠ .ethylAlcoholArt353 := by
   have hBeqPot : (f.isPotableSpirituousBeverage == some true) = false := beq_false_of_ne hNotPotable
-  have hBeq2207 : (f.cnCode == .nc2207Or2208) = false := beq_false_of_ne hNot2207
+  have hBeq2207 : (f.cnCode == .cn2207Or2208) = false := beq_false_of_ne hNot2207
   have hBeqOther : (f.cnCode == .otherCnCode) = false := beq_false_of_ne hNotOther
   unfold evalSection4AlcoholClassification
   extract_lets _ _ _ _ _ _ _ _ _ _ _ abvGt22
@@ -1717,7 +1717,7 @@ theorem art349_353_p1_chapter22_le22_never_ethyl_alcohol
     | apply ite_alcoholClass_ne
     | split))
 
-/-- P1 specific theorem: fortified NC 2204 (`nc2204Other`) at 18% < ABV <= 22% (not wholly fermented)
+/-- P1 specific theorem: fortified NC 2204 (`cn2204Other`) at 18% < ABV <= 22% (not wholly fermented)
     with incorporated NC 2207/2208 spirit of any strength (e.g. 77% port wine) classifies directly as
     `.intermediateProductArt352_1`. -/
 theorem art349_353_p1_fortified_wine_never_ethyl_alcohol
@@ -1730,7 +1730,7 @@ theorem art349_353_p1_fortified_wine_never_ethyl_alcohol
     (hCompNonneg : ¬ (compAbv < 0))
     (hCompLe100 : ¬ (100 < compAbv)) :
     (evalSection4AlcoholClassification {
-      cnCode := .nc2204Other
+      cnCode := .cn2204Other
       abvPct := abv
       isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := none
@@ -1786,7 +1786,7 @@ theorem art349_353_p2_pre_og4_2022_not_applicable_all_kinds
 theorem art349_353_opus_p1_p2_regressions :
     -- P1: Port wine (NC 2204, 20%, +77% spirit), vermouth (NC 2205, 16%, +77% spirit), beer (NC 2203, 8%, +77% spirit)
     let p1Port := evalSection4AlcoholClassification {
-      cnCode := .nc2204Other, abvPct := 20, isBeerNonAlcoholicMix := none
+      cnCode := .cn2204Other, abvPct := 20, isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some false
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1796,7 +1796,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     let p1Beer := evalSection4AlcoholClassification {
-      cnCode := .nc2203Beer, abvPct := 8, isBeerNonAlcoholicMix := none
+      cnCode := .cn2203Beer, abvPct := 8, isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := none
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1807,7 +1807,7 @@ theorem art349_353_opus_p1_p2_regressions :
     }
     -- P2-1: NC 2204 12% wholly fermented without grape flag -> stillWineArt350; explicit false -> refer (NOT Art. 351!)
     let p2WineOmit := evalSection4AlcoholClassification {
-      cnCode := .nc2204Other, abvPct := 12, isBeerNonAlcoholicMix := none
+      cnCode := .cn2204Other, abvPct := 12, isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1817,7 +1817,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some false, incorporated2207_2208ComponentAbvPct := none
     }
     let p2WineFalse := evalSection4AlcoholClassification {
-      cnCode := .nc2204Other, abvPct := 12, isBeerNonAlcoholicMix := none
+      cnCode := .cn2204Other, abvPct := 12, isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := some false, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1853,7 +1853,7 @@ theorem art349_353_opus_p1_p2_regressions :
     }
     -- P2-5: Wholly fermented NC 2206 at 8% with omitted addedFlavoringsPresent -> needsEvidence (NOT Art. 351!)
     let p2OmitFlav := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
+      cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1870,7 +1870,7 @@ theorem art349_353_opus_p1_p2_regressions :
       movementKind := .releaseForConsumption
     }
     let p3Nc2207Low := evalSection4AlcoholClassification {
-      cnCode := .nc2207Or2208, abvPct := 1, isBeerNonAlcoholicMix := none
+      cnCode := .cn2207Or2208, abvPct := 1, isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := none
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1882,7 +1882,7 @@ theorem art349_353_opus_p1_p2_regressions :
     -- P2 (follow-up): wholly fermented NC 2204/2205/2206 + incorporated spirit >1.2% or unknown -> refer;
     --                 NC 2206 <= 1.2% flavour-carrier exception remains lawful!
     let p2Wine12Spirit := evalSection4AlcoholClassification {
-      cnCode := .nc2204Other, abvPct := 12, isBeerNonAlcoholicMix := none
+      cnCode := .cn2204Other, abvPct := 12, isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1892,7 +1892,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     let p2Wine17Spirit := evalSection4AlcoholClassification {
-      cnCode := .nc2204Other, abvPct := 17, isBeerNonAlcoholicMix := none
+      cnCode := .cn2204Other, abvPct := 17, isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := some true, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1902,7 +1902,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     let p2VermouthUnkSpirit := evalSection4AlcoholClassification {
-      cnCode := .nc2205, abvPct := 14, isBeerNonAlcoholicMix := none
+      cnCode := .cn2205, abvPct := 14, isBeerNonAlcoholicMix := none
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1912,7 +1912,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := none
     }
     let p2Nc2206Spirit77 := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
+      cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1922,7 +1922,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 77
     }
     let p2Nc2206Carrier40 := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
+      cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1932,7 +1932,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     let p2Nc2206CarrierNone := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_59, abvPct := 5, isBeerNonAlcoholicMix := some false
+      cnCode := .cn2206_00_59, abvPct := 5, isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1942,7 +1942,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := none
     }
     let p2Nc2206Cider40 := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_59, abvPct := 5, isBeerNonAlcoholicMix := some false
+      cnCode := .cn2206_00_59, abvPct := 5, isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := some 1
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .appleOrPearCider
@@ -1952,7 +1952,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     let p2Nc2206ZeroInc40 := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
+      cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1962,7 +1962,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     let p2Nc2206OmitInc40 := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
+      cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric
@@ -1972,7 +1972,7 @@ theorem art349_353_opus_p1_p2_regressions :
       containsIncorporatedNc2207Or2208 := some true, incorporated2207_2208ComponentAbvPct := some 40
     }
     let p2Nc2206OmitFlav40 := evalSection4AlcoholClassification {
-      cnCode := .nc2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
+      cnCode := .cn2206_00_59, abvPct := 8, isBeerNonAlcoholicMix := some false
       obtainedFromFreshGrapesOrGrapeMustArt350 := none, entirelyFromFermentation := some true
       obtainedWithoutEnrichment := none, mushroomStopperTied := none, co2PressureBar := none
       co2PressureMeasuredAt20C := none, fermentedSpecialty := .noneOrGeneric

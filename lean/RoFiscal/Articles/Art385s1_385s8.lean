@@ -73,7 +73,7 @@ theorem art385s1_385s8_cites_catch_mutation :
 
 /-- Four-state boolean outcome separating unresolved missing facts (`pendingEvidence`) from
     genuinely inapplicable conditions (`notApplicable`). -/
-inductive Art385s1BoolOutcome where
+inductive Art385s1BoolStatus where
   | yes
   | no
   | pendingEvidence
@@ -81,13 +81,13 @@ inductive Art385s1BoolOutcome where
 deriving DecidableEq, Repr
 
 /-- Exact calendar date outcome separating determined dates from pending evidence and inapplicable rows. -/
-inductive Art385s1DateOutcome where
+inductive Art385s1DateStatus where
   | determined (day : Day)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
-private def toBoolOut : Option Bool → Art385s1BoolOutcome
+private def toBoolOut : Option Bool → Art385s1BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -133,7 +133,7 @@ inductive Art385s1ExportProductCategory where
   | otherEnergyOrExcisableProductsOutsideArt435_3
 deriving DecidableEq, Repr
 
-inductive Art385s1ScopeOutcome where
+inductive Art385s1ScopeStatus where
   | activityPermittedCompliant
   | exemptAsAuthorizedWarehousekeeperArt385s1_2
   | registrationNotRequiredOutsideScope
@@ -150,10 +150,10 @@ structure Art385s1_385s2Facts where
 deriving DecidableEq, Repr
 
 structure Art385s1_385s2Result where
-  status : Art385s1ScopeOutcome
-  registrationRequiredArt385s1 : Art385s1BoolOutcome
-  exemptAsAuthorizedWarehousekeeperArt385s1_2 : Art385s1BoolOutcome
-  validCertificateRequiredForActivityArt385s2_1 : Art385s1BoolOutcome
+  status : Art385s1ScopeStatus
+  registrationRequiredArt385s1 : Art385s1BoolStatus
+  exemptAsAuthorizedWarehousekeeperArt385s1_2 : Art385s1BoolStatus
+  validCertificateRequiredForActivityArt385s2_1 : Art385s1BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 385^1(1)-(2)`, `Art. 385^2(1)-(2)`, `Art. 435(3)`, and `HG pct. 52^1`:
@@ -185,7 +185,7 @@ def evalArt385s1_385s2ExporterScopeAndActivity (f : Art385s1_385s2Facts) : Art38
           validCertificateRequiredForActivityArt385s2_1 := .no }
       else if f.intendsToExport == some true && f.holdsAuthorizedWarehousekeeperStatusArt385s1_2 == some false then
         let certAndForm := optAnd f.holdsValidExporterCertificateArt385s2_1 f.applicationFiledInHgAnnex18s1FormArt385s2_2
-        let st : Art385s1ScopeOutcome :=
+        let st : Art385s1ScopeStatus :=
           match certAndForm with
           | some true => .activityPermittedCompliant
           | some false => .unauthorizedOrMissingFormArt385s2
@@ -209,7 +209,7 @@ inductive Art385s3ApplicantLegalForm where
   | legalPersonArt385s3_c
 deriving DecidableEq, Repr
 
-inductive Art385s3ConditionsOutcome where
+inductive Art385s3ConditionsStatus where
   | eligibleForRegistration
   | disqualifiedByArt385s3Condition
   | needsEvidence
@@ -228,10 +228,10 @@ structure Art385s3ConditionsFacts where
 deriving DecidableEq, Repr
 
 structure Art385s3ConditionsResult where
-  status : Art385s3ConditionsOutcome
-  criminalAndCapacityGatePassedArt385s3_bc : Art385s1BoolOutcome
-  zeroAnafArrearsGatePassedArt385s3_d : Art385s1BoolOutcome
-  registrationEligibleArt385s3 : Art385s1BoolOutcome
+  status : Art385s3ConditionsStatus
+  criminalAndCapacityGatePassedArt385s3_bc : Art385s1BoolStatus
+  zeroAnafArrearsGatePassedArt385s3_d : Art385s1BoolStatus
+  registrationEligibleArt385s3 : Art385s1BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 385^3(a)-(d)` and `HG pct. 52^2`:
@@ -259,7 +259,7 @@ def evalArt385s3ExporterRegistrationConditions (f : Art385s3ConditionsFacts) : A
     let crimCapOk := disqualifyingRecord.map (!·)
     let arrearsOk := f.anafTaxArrearsLeiArt385s3_d.map (fun a => decide (a == 0))
     let allOk := optAnd f.hgAnnex18s1DocumentsSubmittedArt385s3_a (optAnd crimCapOk arrearsOk)
-    let st : Art385s3ConditionsOutcome :=
+    let st : Art385s3ConditionsStatus :=
       match allOk with
       | some true => .eligibleForRegistration
       | some false => .disqualifiedByArt385s3Condition
@@ -285,7 +285,7 @@ inductive Art385s5AppealForum where
   | notApplicable
 deriving DecidableEq, Repr
 
-inductive Art385s4_385s5Outcome where
+inductive Art385s4_385s5Status where
   | compliantOrValid
   | proceduralOrDeadlineBreach
   | needsEvidence
@@ -309,12 +309,12 @@ structure Art385s4_385s5LifecycleFacts where
 deriving DecidableEq, Repr
 
 structure Art385s4_385s5LifecycleResult where
-  status : Art385s4_385s5Outcome
-  issuanceDeadline60DaysArt385s4_1 : Art385s1DateOutcome
-  validityStartDayArt385s4_4 : Art385s1DateOutcome
+  status : Art385s4_385s5Status
+  issuanceDeadline60DaysArt385s4_1 : Art385s1DateStatus
+  validityStartDayArt385s4_4 : Art385s1DateStatus
   -- Exclusive boundary. The last valid day precedes this clamped anniversary by one day.
-  validityExpiryDay12MonthsFromIssuanceArt385s4_4 : Art385s1DateOutcome
-  tacitApprovalAppliesArt385s4_2 : Art385s1BoolOutcome
+  validityExpiryDay12MonthsFromIssuanceArt385s4_4 : Art385s1DateStatus
+  tacitApprovalAppliesArt385s4_2 : Art385s1BoolStatus
   refusalAppealForumArt385s5_2 : Art385s5AppealForum
 deriving DecidableEq, Repr
 
@@ -369,7 +369,7 @@ def evalArt385s4_385s5ExporterIssuanceAmendmentAndRefusal (f : Art385s4_385s5Lif
                   else
                     let timely := decide (issDay ≤ due60)
                     let overall := optAnd (some timely) f.allMandatoryArt385s4_3ElementsIncluded
-                    let st : Art385s4_385s5Outcome :=
+                    let st : Art385s4_385s5Status :=
                       match overall with
                       | some true => .compliantOrValid
                       | some false => .proceduralOrDeadlineBreach
@@ -381,7 +381,7 @@ def evalArt385s4_385s5ExporterIssuanceAmendmentAndRefusal (f : Art385s4_385s5Lif
                       tacitApprovalAppliesArt385s4_2 := .no
                       refusalAppealForumArt385s5_2 := .notApplicable }
   | .exOfficioAmendmentArt385s4_5_6 =>
-      let st : Art385s4_385s5Outcome :=
+      let st : Art385s4_385s5Status :=
         match optAnd f.materialErrorFoundHg52s3_3 f.priorNoticeAndReasonsGivenBeforeExOfficioAmendment with
         | some true => if f.originalValidityStartDay.isSome then .compliantOrValid else .needsEvidence
         | some false => .proceduralOrDeadlineBreach
@@ -395,7 +395,7 @@ def evalArt385s4_385s5ExporterIssuanceAmendmentAndRefusal (f : Art385s4_385s5Lif
         tacitApprovalAppliesArt385s4_2 := .no
         refusalAppealForumArt385s5_2 := .notApplicable }
   | .amendmentOnRequestArt385s4_5_7 =>
-      let st : Art385s4_385s5Outcome :=
+      let st : Art385s4_385s5Status :=
         match f.amendmentRequestCompliantWithHg52s3_4 with
         | some true => if f.certificateIssuedDay.isSome then .compliantOrValid else .needsEvidence
         | some false => .proceduralOrDeadlineBreach
@@ -409,7 +409,7 @@ def evalArt385s4_385s5ExporterIssuanceAmendmentAndRefusal (f : Art385s4_385s5Lif
         tacitApprovalAppliesArt385s4_2 := .no
         refusalAppealForumArt385s5_2 := .notApplicable }
   | .registrationRefusalAndAppealArt385s5_1_2 =>
-      let st : Art385s4_385s5Outcome :=
+      let st : Art385s4_385s5Status :=
         match f.refusalCommunicatedInWritingWithReasons with
         | some true => .compliantOrValid
         | some false => .proceduralOrDeadlineBreach
@@ -431,7 +431,7 @@ inductive Art385s6CheckKind where
   | monthlyExportReportArt385s6_2
 deriving DecidableEq, Repr
 
-inductive Art385s6ObligationOutcome where
+inductive Art385s6ObligationStatus where
   | compliant
   | nonCompliant
   | needsEvidence
@@ -454,10 +454,10 @@ structure Art385s6ObligationFacts where
 deriving DecidableEq, Repr
 
 structure Art385s6ObligationResult where
-  status : Art385s6ObligationOutcome
-  statutoryDeadline : Art385s1DateOutcome
-  submissionTimely : Art385s1BoolOutcome
-  breachCanTriggerArt385s8_1_aRevocation : Art385s1BoolOutcome
+  status : Art385s6ObligationStatus
+  statutoryDeadline : Art385s1DateStatus
+  submissionTimely : Art385s1BoolStatus
+  breachCanTriggerArt385s8_1_aRevocation : Art385s1BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 385^6(1)-(2)` and `HG pct. 52^3(4)(a)-(b), 52^5(1)-(2)`:
@@ -504,7 +504,7 @@ def evalArt385s6ExporterObligationsAndReporting (f : Art385s6ObligationFacts) : 
                   else
                     let timely := decide (sub ≤ due)
                     let overall := optAnd (some timely) f.criminalRecordCertificatesAttachedHg52s3_4_a
-                    let st : Art385s6ObligationOutcome :=
+                    let st : Art385s6ObligationStatus :=
                       match overall with
                       | some true => .compliant
                       | some false => .nonCompliant
@@ -531,7 +531,7 @@ def evalArt385s6ExporterObligationsAndReporting (f : Art385s6ObligationFacts) : 
           | some sub =>
               let timely := decide (sub + 15 ≤ expDay)
               let overall := optAnd (some timely) f.productListWithCnAndExciseCodesAttachedHg52s3_4_b
-              let st : Art385s6ObligationOutcome :=
+              let st : Art385s6ObligationStatus :=
                 match overall with
                 | some true => .compliant
                 | some false => .nonCompliant
@@ -590,7 +590,7 @@ inductive Art385s7TransferScenario where
   | unchangedNamedExporterOperating
 deriving DecidableEq, Repr
 
-inductive Art385s7TransferOutcome where
+inductive Art385s7TransferStatus where
   | certificateRemainsWithNamedHolder
   | transferProhibitedArt385s7
 deriving DecidableEq, Repr
@@ -600,9 +600,9 @@ structure Art385s7TransferFacts where
 deriving DecidableEq, Repr
 
 structure Art385s7TransferResult where
-  status : Art385s7TransferOutcome
-  issuedExclusivelyToNamedExporterArt385s7 : Art385s1BoolOutcome
-  certificateTransferableArt385s7 : Art385s1BoolOutcome
+  status : Art385s7TransferStatus
+  issuedExclusivelyToNamedExporterArt385s7 : Art385s1BoolStatus
+  certificateTransferableArt385s7 : Art385s1BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 385^7`: registered exporter certificates are issued exclusively to the named
@@ -635,7 +635,7 @@ inductive Art385s8RevocationMeasure where
   | voluntarySurrenderRevocationArt385s8_1_e_2
 deriving DecidableEq, Repr
 
-inductive Art385s8RevocationOutcome where
+inductive Art385s8RevocationStatus where
   | revocationEstablished
   | surrenderNoticeNonCompliantArt385s8_2
   | invalidInput
@@ -661,32 +661,32 @@ structure Art385s8RevocationFacts where
 deriving DecidableEq, Repr
 
 structure Art385s8RevocationResult where
-  status : Art385s8RevocationOutcome
+  status : Art385s8RevocationStatus
   applicableMeasure : Art385s8RevocationMeasure
-  surrenderNoticeLatestDayArt385s8_2 : Art385s1DateOutcome
-  communicationChannelValidArt385s8_3 : Art385s1BoolOutcome
-  effectiveFromDayArt385s8_3 : Art385s1DateOutcome
+  surrenderNoticeLatestDayArt385s8_2 : Art385s1DateStatus
+  communicationChannelValidArt385s8_3 : Art385s1BoolStatus
+  effectiveFromDayArt385s8_3 : Art385s1DateStatus
   appealForumArt385s8_4 : Art385s5AppealForum
-  appealSuspendsEffectsArt385s8_5 : Art385s1BoolOutcome
+  appealSuspendsEffectsArt385s8_5 : Art385s1BoolStatus
 deriving DecidableEq, Repr
 
 /-- The selected ground describes a possible revocation. A decision needs valid service to take
     effect. Under Art. 385^8(3) a CPF Art. 47(9) posting after refusal or absence counts that day. -/
-private def serviceChannel : Option Art385s8CommunicationChannel → Art385s1BoolOutcome
+private def serviceChannel : Option Art385s8CommunicationChannel → Art385s1BoolStatus
   | none => .pendingEvidence
   | some .otherUnlistedChannel => .no
   | some .anafSpvElectronicPlatformArt385s8_3
   | some .fiscalDomicileDeliveryCpf47_8_10
   | some .fiscalDomicileDoorNoticePostingCpf47_9 => .yes
 
-private def serviceStatus (f : Art385s8RevocationFacts) : Art385s8RevocationOutcome :=
+private def serviceStatus (f : Art385s8RevocationFacts) : Art385s8RevocationStatus :=
   match serviceChannel f.communicationChannel, f.communicationOrDoorPostingDay with
   | .no, _ => .invalidCommunicationArt385s8_3
   | .yes, some _ => .revocationEstablished
   | _, _ => .needsEvidence
 
 /-- Check the order of the surrender request, intended effect and service before assessing notice. -/
-private def surrenderStatus (f : Art385s8RevocationFacts) : Art385s8RevocationOutcome :=
+private def surrenderStatus (f : Art385s8RevocationFacts) : Art385s8RevocationStatus :=
   match f.surrenderNoticeSubmittedDay with
   | none => .needsEvidence
   | some notice =>
@@ -711,7 +711,7 @@ def evalArt385s8ExporterRevocationAndAppeals (f : Art385s8RevocationFacts) : Art
     | some true, _ => .revocationArt385s8_1_a_d
     | some false, some true => .voluntarySurrenderRevocationArt385s8_1_e_2
     | _, _ => .noneEstablished
-  let status : Art385s8RevocationOutcome :=
+  let status : Art385s8RevocationStatus :=
     match measure with
     | .revocationArt385s8_1_a_d => serviceStatus f
     | .voluntarySurrenderRevocationArt385s8_1_e_2 => surrenderStatus f
@@ -719,16 +719,16 @@ def evalArt385s8ExporterRevocationAndAppeals (f : Art385s8RevocationFacts) : Art
         if stdGround == some false && f.voluntarySurrenderRequestedArt385s8_1_e == some false then
           .noRevocationGround
         else .needsEvidence
-  let latest : Art385s1DateOutcome :=
+  let latest : Art385s1DateStatus :=
     if measure == .voluntarySurrenderRevocationArt385s8_1_e_2 then
       match f.intendedSurrenderEffectiveDay with
       | some target => .determined (target - 60)
       | none => .pendingEvidence
     else .notApplicable
-  let channel : Art385s1BoolOutcome :=
+  let channel : Art385s1BoolStatus :=
     if measure == .noneEstablished then .notApplicable
     else serviceChannel f.communicationChannel
-  let effect : Art385s1DateOutcome :=
+  let effect : Art385s1DateStatus :=
     match status, f.communicationOrDoorPostingDay with
     | .revocationEstablished, some day => .determined day
     | .needsEvidence, _ => .pendingEvidence

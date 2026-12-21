@@ -229,9 +229,9 @@ structure Art169And182_1Facts where
   track : Art169And182_1Track
   deriving Repr, DecidableEq
 
-inductive Art169And182_1Outcome where
-  | mandatoryArt122SingleReturnFilingArt169_1
-  | mandatoryArt122SingleReturnFilingArt169_2
+inductive Art169And182_1Status where
+  | mandatoryArt122D212FilingArt169_1
+  | mandatoryArt122D212FilingArt169_2
   | notRequiredOutsideScopeOrForeignCoordination
   | validDependantCassOptionFiledViaD212Art182_1_3
   | invalidDependantOptionMissingD212OrDisclosureArt182_1_3
@@ -241,7 +241,7 @@ inductive Art169And182_1Outcome where
   deriving Repr, DecidableEq
 
 structure Art169And182_1Result where
-  filingOutcome : Art169And182_1Outcome
+  filingOutcome : Art169And182_1Status
   secondInstalment75PctMay25Deadline : TitleVDeadline
   deriving Repr, DecidableEq
 
@@ -258,7 +258,7 @@ def art182_1FirstCoveredDay : Day := RoFiscal.Parameters.Payroll.cassEmployeeRat
     stored CASS rate is answered with `beforeCoverage`. -/
 def evalArt169_1To182_1CassDeclarationsAndDependantOption (f : Art169And182_1Facts) :
     Verdict Art169And182_1Result :=
-  let d212Duty (income coordination : Option Bool) (duty : Art169And182_1Outcome) : Verdict Art169And182_1Result :=
+  let d212Duty (income coordination : Option Bool) (duty : Art169And182_1Status) : Verdict Art169And182_1Result :=
     if income == some false || coordination == some false then
       .value ⟨.notRequiredOutsideScopeOrForeignCoordination, .notApplicable⟩
     else if income == some true && coordination == some true then
@@ -268,9 +268,9 @@ def evalArt169_1To182_1CassDeclarationsAndDependantOption (f : Art169And182_1Fac
   match f.track with
   | .unknown => .value ⟨.needsEvidence, .undeterminedNeedsFacts⟩
   | .art169_1ForeignBoardRemunerationD212 income coordination =>
-      d212Duty income coordination .mandatoryArt122SingleReturnFilingArt169_1
+      d212Duty income coordination .mandatoryArt122D212FilingArt169_1
   | .art169_2ForeignPensionSubjectToCassD212 income coordination =>
-      d212Duty income coordination .mandatoryArt122SingleReturnFilingArt169_2
+      d212Duty income coordination .mandatoryArt122D212FilingArt169_2
   | .art182_1_3DependantCassOptionD212 payer d212 disclosed filingDay =>
       if filingDay.any (fun d => decide (d < art182_1FirstCoveredDay)) then
         .blocked (.beforeCoverage art182_1FirstCoveredDay)
@@ -308,7 +308,7 @@ structure Art216To218Facts where
   foreignIncomeForBaseBani : Option Nat
   deriving Repr, DecidableEq
 
-inductive Art216To218CoverageOutcome where
+inductive Art216To218CoverageStatus where
   | roCasCassCamOnForeignSalaryArts139_157_220_4
   | roCasCassOnForeignIndependentArts148_170
   | noRoContributionsForeignLegislationOrOutsideScope
@@ -322,7 +322,7 @@ inductive Art217RegistrationRequirement where
   deriving Repr, DecidableEq
 
 structure Art216To218Result where
-  coverageAndBaseRule : Art216To218CoverageOutcome
+  coverageAndBaseRule : Art216To218CoverageStatus
   registrationRequirementArt217 : Art217RegistrationRequirement
   registrationDeadline30DaysArt217 : TitleVDeadline
   foreignIncomeSubjectToArt218BaseRulesBani : Option Nat
@@ -370,7 +370,7 @@ structure Art220_1And220_2Facts where
   workerHasArt60IncomeTaxExemption : Option Bool
   deriving Repr, DecidableEq
 
-inductive Art220_1And220_2Outcome where
+inductive Art220_1And220_2Status where
   | employerIsCamTaxpayerArt220_1_a
   | employeeSelfIsCamTaxpayerArt220_1_b
   | notLiableForCamOutsideArt220_1OrNotSalary
@@ -385,7 +385,7 @@ inductive Art60ExemptionEffectOnCam where
   deriving Repr, DecidableEq
 
 structure Art220_1And220_2Result where
-  camTaxpayerOutcome : Art220_1And220_2Outcome
+  camTaxpayerOutcome : Art220_1And220_2Status
   art60ExemptionEffect : Art60ExemptionEffectOnCam
   deriving Repr, DecidableEq
 
@@ -395,7 +395,7 @@ structure Art220_1And220_2Result where
     income tax exemption never removes the CAM (`Art. 220^2(2)`). -/
 def evalArt220_1And220_2CamTaxpayerAndScope (f : Art220_1And220_2Facts) :
     Verdict Art220_1And220_2Result :=
-  let due (taxpayer : Art220_1And220_2Outcome) : Verdict Art220_1And220_2Result :=
+  let due (taxpayer : Art220_1And220_2Status) : Verdict Art220_1And220_2Result :=
     .value ⟨taxpayer, match f.workerHasArt60IncomeTaxExemption with
       | some true => .camStillDueDespiteArt60ExemptionArt220_2_2
       | some false => .noArt60Exemption
@@ -509,7 +509,7 @@ theorem art157_1_suspended_official_base_is_minimum_wage (w : Nat) (wOpt : Optio
 theorem art169_1_foreign_board_d212_mandatory :
     evalArt169_1To182_1CassDeclarationsAndDependantOption
       ⟨.art169_1ForeignBoardRemunerationD212 (some true) (some true)⟩ =
-      .value ⟨.mandatoryArt122SingleReturnFilingArt169_1, .notApplicable⟩ := by
+      .value ⟨.mandatoryArt122D212FilingArt169_1, .notApplicable⟩ := by
   rfl
 
 /-- `Art. 182^1(1),(3)`: an option from an ineligible payer, or not filed through D212, never has an instalment date,

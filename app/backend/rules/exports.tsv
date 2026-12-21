@@ -640,7 +640,7 @@ RoFiscal.OtherActs.Compliance.evalSaftSanction	adapter reference
 RoFiscal.OtherActs.Compliance.nonprofitRegistrationDuty	catalog
 RoFiscal.OtherActs.Compliance.saftCadenceForVat	catalog
 RoFiscal.OtherActs.Compliance.separateArt319DeliveryRequired	catalog
-RoFiscal.Calculations.AnnualReturn.GoldTaxYear.toNat	internal
+RoFiscal.Calculations.AnnualReturn.TaxYear.toNat	internal
 RoFiscal.Calculations.AnnualReturn.evalFiling	internal
 RoFiscal.Calculations.AnnualReturn.factKeyPfaDisabilityExemptDays	internal
 RoFiscal.Calculations.AnnualReturn.computePfaNetAfterLoss	catalog
@@ -652,11 +652,11 @@ RoFiscal.Calculations.AnnualReturn.extractArt66Branch	internal
 RoFiscal.Calculations.AnnualReturn.goldIncomeTaxRate	catalog
 RoFiscal.Calculations.AnnualReturn.goldMw4050	internal
 RoFiscal.Calculations.AnnualReturn.isCasExemptArt150_1	catalog
-RoFiscal.OtherActs.TreatyCrossBorder.AppliedWhtBasis.code	internal
-RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberState.toIso2	internal
-RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	internal
-RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	internal
-RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	internal
+RoFiscal.OtherActs.TreatyCrossBorder.AppliedWithholdingBasis.code	internal
+RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberCountry.toIso2	internal
+RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	internal
+RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	internal
+RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	internal
 RoFiscal.OtherActs.TreatyCrossBorder.VerdictLeavesSatisfy	internal
 RoFiscal.OtherActs.TreatyCrossBorder.WhtLeDomestic	internal
 RoFiscal.OtherActs.TreatyCrossBorder.bpsToRat	internal
@@ -795,8 +795,8 @@ RoFiscal.Articles.ProfitDeep.profitDeep_cites	internal
 RoFiscal.Articles.ProfitDeep.ratSum	internal
 RoFiscal.Articles.TitleII_III.Art47ExitTurnover.forMidYearCap	catalog
 RoFiscal.Articles.TitleII_III.EmployeeGrace.satisfies	internal
-RoFiscal.Articles.TitleII_III.LinkedGraphGold.directShareByKind	catalog
-RoFiscal.Articles.TitleII_III.LinkedGraphGold.effectiveShareRat	catalog
+RoFiscal.Articles.TitleII_III.LinkedGraph.directShareByKind	catalog
+RoFiscal.Articles.TitleII_III.LinkedGraph.effectiveShareRat	catalog
 RoFiscal.Articles.TitleII_III.MicroQuarter.next	internal
 RoFiscal.Articles.TitleII_III.contractEq	internal
 RoFiscal.Articles.TitleII_III.evalMicroEligibilityGold	adapter reference
@@ -930,7 +930,7 @@ RoFiscal.Articles.TitleVIII.smallProducerExcessPaymentDeadline	catalog
 RoFiscal.Articles.TitleVIII.titleVIII_gold_cites	internal
 RoFiscal.Articles.TitleVIII.triggersAuthSuspensionArt433	catalog
 RoFiscal.Articles.TitleVII.EveryValue	internal
-RoFiscal.Articles.TitleVII.SmeTxn.counted	internal
+RoFiscal.Articles.TitleVII.SmallEnterpriseTxn.counted	internal
 RoFiscal.Articles.TitleVII.accrualExigibilityDay	catalog
 RoFiscal.Articles.TitleVII.addRatToVerdict	internal
 RoFiscal.Articles.TitleVII.art268IcaThresholdEurCents	catalog
@@ -954,7 +954,7 @@ RoFiscal.Articles.TitleVI.HoldingLeg.meetsYears	catalog
 RoFiscal.Articles.TitleVI.HoldingLeg.qualifies	internal
 RoFiscal.Articles.TitleVI.InterestRoyaltiesInfo.mkStrict	internal
 RoFiscal.Articles.TitleVI.ParentSubEUInfo.mkStrict	internal
-RoFiscal.Articles.TitleVI.TitleVIGoldFacts.mkStrict	internal
+RoFiscal.Articles.TitleVI.TitleVIFacts.mkStrict	internal
 RoFiscal.Articles.TitleVI.evalTitleVIInitial	adapter reference
 RoFiscal.Articles.TitleVI.grossUpGross	catalog
 RoFiscal.Articles.TitleVI.interestRoyaltyRefundDeadline	catalog
@@ -1208,7 +1208,7 @@ RoFiscal.Examples.Anaf.optionalCass2026	catalog
 RoFiscal.Examples.Anaf.rentalForfaitRate20Pct	worked example
 RoFiscal.Examples.Anaf.rentalNetBani	worked example
 RoFiscal.Examples.Anaf.taxAfterBonificatieBani	worked example
-RoFiscal.Examples.Hg111Examples.HGTitle.label	worked example
+RoFiscal.Examples.Hg111Examples.HgTitle.label	worked example
 RoFiscal.Examples.Hg111Examples.countByClass	worked example
 RoFiscal.Examples.Hg111Examples.countByTitle	worked example
 RoFiscal.Examples.Hg111Examples.countByTitleClass	worked example

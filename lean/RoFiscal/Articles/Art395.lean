@@ -101,7 +101,7 @@ structure ExemptionFacts where
   claim : ExemptionClaim
 deriving DecidableEq, Repr
 
-inductive ExemptionDecision where
+inductive ExemptionStatus where
   | exempt
   | notExempt
   | needsEvidence
@@ -130,7 +130,7 @@ inductive ExemptionReason where
 deriving DecidableEq, Repr
 
 structure ExemptionResult where
-  decision : ExemptionDecision
+  decision : ExemptionStatus
   reason : ExemptionReason
   quotaAuthority : QuotaAuthority
 deriving DecidableEq, Repr

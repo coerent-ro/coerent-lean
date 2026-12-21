@@ -52,7 +52,7 @@ deriving DecidableEq
 
 structure AttireResult where
   duty : AttireDuty
-  decision : PurchaseDecision
+  decision : PurchaseStatus
   amountStatus : AttireAmountStatus
   deductibleBani : Option Rat
 deriving DecidableEq, Repr
@@ -71,7 +71,7 @@ def attireDuty (c : AttireContext) (g : Garment) : AttireDuty :=
 
 /-- A prohibited use calls for separate review. For an unspecified use of a lawyer's robe
     request the context before accepting a claim. Neither condition creates a tax exclusion. -/
-def attireDecision (d : AttireDuty) (base : PurchaseDecision) : PurchaseDecision :=
+def attireDecision (d : AttireDuty) (base : PurchaseStatus) : PurchaseStatus :=
   match d, base with
   | .outsideRobeProhibited, _ => .separateRule
   | .robeContextUnclear, .fullExpense | .robeContextUnclear, .businessShareOnly => .needsEvidence
@@ -80,7 +80,7 @@ def attireDecision (d : AttireDuty) (base : PurchaseDecision) : PurchaseDecision
 /-- Art. 68(4)(a)-(b), (5)(i), (7)(a). A numeric allocation cannot establish business use.
     Zero is the amount claimable on the current record in the payment year under review.
     A missing or contradictory allocation leaves the amount open. -/
-def attireAmount (p : PurchaseDecision) (cost : Option Nat) (share : Option Rate) :
+def attireAmount (p : PurchaseStatus) (cost : Option Nat) (share : Option Rate) :
     AttireAmountStatus × Option Rat :=
   match p with
   | .separateRule | .needsEvidence => (.unresolved, none)
@@ -131,7 +131,7 @@ theorem attire_eligibility_requires_purchase (f : AttireFacts)
     f.purchase.paidInYear = some true ∧
     (f.purchase.purpose = .businessOnly ∨
      (f.purchase.purpose = .mixed ∧ f.purchase.businessShareSubstantiated = some true)) := by
-  have preserve (d : AttireDuty) (p : PurchaseDecision)
+  have preserve (d : AttireDuty) (p : PurchaseStatus)
       (hp : attireDecision d p = .fullExpense ∨ attireDecision d p = .businessShareOnly) :
       p = .fullExpense ∨ p = .businessShareOnly := by
     cases d <;> cases p <;> simp [attireDecision] at *

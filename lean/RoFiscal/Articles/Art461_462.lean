@@ -262,13 +262,13 @@ inductive BuildingBudgetDestination where
 deriving DecidableEq, Repr
 
 /-- Competent deliberative authority for the up-to-10% advance payment bonificatie (`Art. 462(2)`). -/
-inductive BuildingBonificatieAuthority where
+inductive BuildingBonusAuthority where
   | localCouncil
   | bucharestGeneralCouncil
 deriving DecidableEq, Repr
 
 /-- Deliberative authority that enacted a supplied bonificatie resolution (allows validating Bucharest CGMB exclusivity). -/
-inductive BuildingBonificatieEnactingAuthority where
+inductive BuildingBonusEnactingAuthority where
   | localCouncil
   | bucharestGeneralCouncil
   | bucharestSectorCouncil
@@ -309,12 +309,12 @@ private def routeBuildingBudget : BuildingTerritory → BuildingBudgetDestinatio
   | .municipality u => .municipalityLocalBudget u
   | .bucharestSector s => .bucharestSectorLocalBudget s
 
-private def routeBuildingBonificatieAuthority : BuildingTerritory → BuildingBonificatieAuthority
+private def routeBuildingBonificatieAuthority : BuildingTerritory → BuildingBonusAuthority
   | .bucharestSector _ => .bucharestGeneralCouncil
   | _ => .localCouncil
 
-private def bonificatieEnactingMatches (auth : BuildingBonificatieAuthority)
-    (enacting : BuildingBonificatieEnactingAuthority) : Bool :=
+private def bonificatieEnactingMatches (auth : BuildingBonusAuthority)
+    (enacting : BuildingBonusEnactingAuthority) : Bool :=
   match auth, enacting with
   | .localCouncil, .localCouncil => true
   | .bucharestGeneralCouncil, .bucharestGeneralCouncil => true
@@ -577,7 +577,7 @@ structure Art461NonDeclarationCheck where
 deriving DecidableEq, Repr
 
 /-- Certified `Art. 461(4)` late-declaration surcharge outcome. -/
-structure Art461NonDeclarationOutcome where
+structure Art461NonDeclarationResult where
   sixMonthDelayIntervals : Nat
   surchargeAppliesUnderLawDay : Bool
   surchargeRatePct : Rat
@@ -589,7 +589,7 @@ deriving DecidableEq, Repr
 /-- Building tax declaration event under `Art. 461(2), (3), (6), (7), (10)(c)`. -/
 inductive Art461DeclarationEvent where
   /-- `Art. 461(2)` & `HG pct. 57(a)-(c)`: building acquired via inter vivos deed, final court judgment, or fiducia contract. -/
-  | acquisitionByDeedJudgmentOrFiducia (acquisitionDay : Day)
+  | acquisitionByDeedJudgmentOrFiducie (acquisitionDay : Day)
   /-- `Art. 461(3)(a)`: new building completed integrally BEFORE building permit expiry. -/
   | newBuildCompletedBeforePermitExpiryArt461_3_a
       (permitExpiryDay : Day)
@@ -647,11 +647,11 @@ structure Art461DeclarationResult where
   ocpiRegistrationRequiredForDeclaration : Bool
   declarationWaivedByExemptionOrReduction : Bool
   declarationAppliesWithoutOrBreachingPermit : Bool
-  nonDeclarationSurcharge : Option Art461NonDeclarationOutcome
+  nonDeclarationSurcharge : Option Art461NonDeclarationResult
 deriving DecidableEq, Repr
 
 private def computeNonDeclarationOutcome (dueDay : Day) (chk : Art461NonDeclarationCheck) :
-    Verdict Art461NonDeclarationOutcome :=
+    Verdict Art461NonDeclarationResult :=
   if chk.initialAnnualTaxLei < 0 then
     .blocked (.conflict 46104 46104)
   else
@@ -688,7 +688,7 @@ def evalArt461NewBuildAndDeclaration
     Core.Verdict.bind (freeDaysDeadline triggerDay 30) fun effDue =>
       let (tY, _, _) := civilFromDays triggerDay
       let jan1Next : Day := ymd (tY + 1) 1 1
-      let nonDeclV : Verdict (Option Art461NonDeclarationOutcome) :=
+      let nonDeclV : Verdict (Option Art461NonDeclarationResult) :=
         match nonDeclarationCheck, underArt461_2 with
         | none, _ => .value none
         | some _, false => .blocked (.conflict 46104 46102)
@@ -700,7 +700,7 @@ def evalArt461NewBuildAndDeclaration
           (if isCessation then some jan1Next else none),
           unfinArea, partialRec, selfNotice, docCopy, false, false, true, surchOpt⟩
   match event with
-  | .acquisitionByDeedJudgmentOrFiducia acqDay =>
+  | .acquisitionByDeedJudgmentOrFiducie acqDay =>
       mkRequired acqDay false false false none false false false
   | .newBuildCompletedBeforePermitExpiryArt461_3_a expiryDay compDay recOpt =>
       if compDay ≥ expiryDay then
@@ -878,15 +878,15 @@ def evalArt461BuildingFeeDeclaration
 -/
 
 /-- Advance payment bonificatie context (`Art. 462(2)`, `HG pct. 62`). -/
-structure BuildingBonificatieContext where
+structure BuildingBonusContext where
   competentCouncilAdopted : Option Bool := none
-  enactingAuthority : Option BuildingBonificatieEnactingAuthority := none
+  enactingAuthority : Option BuildingBonusEnactingAuthority := none
   councilRate : Option Rat := none
   fullAdvancePaidDay : Option Day := none
 deriving DecidableEq, Repr
 
 /-- Single owned building annual tax item for `Art. 462(4)` local-budget aggregation. -/
-structure BuildingTaxItemInput where
+structure BuildingTaxItemFacts where
   territory : BuildingTerritory
   annualBuildingTaxExactLei : Rat
 deriving DecidableEq, Repr
@@ -905,7 +905,7 @@ deriving DecidableEq, Repr
 structure Art462BuildingTaxScheduleResult where
   taxpayerCategory : BuildingTaxpayerCategory
   targetBudget : BuildingBudgetDestination
-  bonificatieAuthority : BuildingBonificatieAuthority
+  bonificatieAuthority : BuildingBonusAuthority
   includedBuildingCount : Nat
   excludedOtherBudgetBuildingCount : Nat
   cumulativeExactTaxLei : Rat
@@ -920,7 +920,7 @@ deriving DecidableEq, Repr
 
 private def aggregateTargetBuildings
     (targetTerritory : BuildingTerritory)
-    (buildings : List BuildingTaxItemInput) : Verdict (Nat × Nat × Rat) :=
+    (buildings : List BuildingTaxItemFacts) : Verdict (Nat × Nat × Rat) :=
   match buildings with
   | [] => .value (0, 0, 0)
   | b :: rest =>
@@ -933,12 +933,12 @@ private def aggregateTargetBuildings
         Core.Verdict.bind (aggregateTargetBuildings targetTerritory rest) fun (inc, exc, sum) =>
           .value (inc + 1, exc, b.annualBuildingTaxExactLei + sum)
 
-/-- Validate `BuildingBonificatieContext` for internal contradictions and statutory `[0, 10%]` cap
+/-- Validate `BuildingBonusContext` for internal contradictions and statutory `[0, 10%]` cap
     (`Art. 462(2)`). Rejects `competentCouncilAdopted = some false` paired with an explicitly
     supplied adopted `councilRate`, a decision adopted by a body other than the competent council, and any
     `councilRate` outside `[0, 10%]`. -/
-private def validateBonificatieContext (authority : BuildingBonificatieAuthority)
-    (bonificatie : BuildingBonificatieContext) : Verdict Unit :=
+private def validateBonificatieContext (authority : BuildingBonusAuthority)
+    (bonificatie : BuildingBonusContext) : Verdict Unit :=
   match bonificatie.competentCouncilAdopted, bonificatie.councilRate with
   | some false, some _ => .blocked (.conflict 46202 4622)
   | adopted, rate =>
@@ -954,8 +954,8 @@ private def validateBonificatieContext (authority : BuildingBonificatieAuthority
     by working-day-adjusted 31 March extinguishes the full-year obligation in one advance payment, or
     `none` when the regular schedule applies (no advance payment date, late payment, or partial year). -/
 private def resolveFullYearAdvanceBonificatie
-    (fiscalYear : Nat) (authority : BuildingBonificatieAuthority) (roundedLei : Int) (coversFullFY : Bool)
-    (bonificatie : BuildingBonificatieContext) :
+    (fiscalYear : Nat) (authority : BuildingBonusAuthority) (roundedLei : Int) (coversFullFY : Bool)
+    (bonificatie : BuildingBonusContext) :
     Verdict (Option (Bool × Int × Int × Day × Day)) :=
   Core.Verdict.bind (validateBonificatieContext authority bonificatie) fun () =>
     match bonificatie.fullAdvancePaidDay with
@@ -992,8 +992,8 @@ def evalArt462BuildingTaxSchedule
     (taxpayerCategory : BuildingTaxpayerCategory)
     (targetTerritory : BuildingTerritory)
     (allOwnedBuildingsInTargetBudgetIncluded : Option Bool)
-    (buildings : List BuildingTaxItemInput)
-    (bonificatie : BuildingBonificatieContext) : Verdict Art462BuildingTaxScheduleResult :=
+    (buildings : List BuildingTaxItemFacts)
+    (bonificatie : BuildingBonusContext) : Verdict Art462BuildingTaxScheduleResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
   else if 2032 < fiscalYear then
@@ -1103,7 +1103,7 @@ structure Art462BuildingFeeContractResult where
   payerRole : BuildingFeePayerRole
   publicEntityMustCollectAndRemit : Bool
   targetBudget : BuildingBudgetDestination
-  bonificatieAuthority : BuildingBonificatieAuthority
+  bonificatieAuthority : BuildingBonusAuthority
   coversFullFiscalYear : Bool
   bonificatieApplied : Bool
   bonificatieAmountLei : Int
@@ -1241,7 +1241,7 @@ def evalArt462BuildingFeeContractSchedule
     (annualEquivalentBuildingFeeLei : Rat)
     (contractHoursOpt : Option Rat)
     (longTermSchedulePolicy : Option Art462LongTermPolicy)
-    (bonificatie : BuildingBonificatieContext)
+    (bonificatie : BuildingBonusContext)
     (isSubsequentPrivateSubtransfer : Option Bool := none)
     (repeatedShortIntervalsUnderOneMonth : Option Bool := none)
     (monthlyHourAllocations : Option (List BuildingFeeMonthlyHours) := none) :
@@ -1565,14 +1565,14 @@ theorem art461_newbuild_declarations_and_surcharge_verified :
     countSixMonthDelayIntervals (ymd 2025 7 1) (ymd 2026 1 1) = 1 ∧
     countSixMonthDelayIntervals (ymd 2025 7 1) (ymd 2026 1 2) = 2 ∧
     (match evalArt461NewBuildAndDeclaration (.municipality 1)
-        (.acquisitionByDeedJudgmentOrFiducia (ymd 2025 8 1)) true none false
+        (.acquisitionByDeedJudgmentOrFiducie (ymd 2025 8 1)) true none false
         (some ⟨ymd 2026 12 10, ymd 2026 3 10, 1000⟩) with
      | .value r => match r.nonDeclarationSurcharge with
          | some s => s.sixMonthDelayIntervals == 2 && s.totalTaxWithSurchargeRoundedLei == 1600
          | none => false
      | _ => false) = true ∧
     (match evalArt461NewBuildAndDeclaration (.municipality 1)
-        (.acquisitionByDeedJudgmentOrFiducia (ymd 2025 8 1)) true none false
+        (.acquisitionByDeedJudgmentOrFiducie (ymd 2025 8 1)) true none false
         (some ⟨ymd 2026 12 11, ymd 2026 3 10, 1000⟩) with
      | .value r => match r.nonDeclarationSurcharge with
          | some s => s.surchargeAppliesUnderLawDay == false && s.totalTaxWithSurchargeRoundedLei == 1000
@@ -1710,7 +1710,7 @@ theorem art461_unestablished_results_verified :
     -- The surcharge needs an undeclared building and OUG 7/2026 in force
     evalArt461NewBuildAndDeclaration (.municipality 1) (.buildingDemolitionArt461_7 (ymd 2026 3 1) true)
       false none false (some ⟨ymd 2026 12 10, ymd 2026 12 1, 1000⟩) = .blocked (.conflict 46104 46102) ∧
-    evalArt461NewBuildAndDeclaration (.municipality 1) (.acquisitionByDeedJudgmentOrFiducia (ymd 2025 1 10))
+    evalArt461NewBuildAndDeclaration (.municipality 1) (.acquisitionByDeedJudgmentOrFiducie (ymd 2025 1 10))
       false none false (some ⟨ymd 2025 12 1, ymd 2025 12 1, 1000⟩) = .blocked (.missing [.historicalText 46100 400]) ∧
     -- Residential value doubled: Art. 461(6) and HG pct. 57(e) diverge
     evalArt461NewBuildAndDeclaration (.municipality 1)
@@ -1746,13 +1746,13 @@ theorem art461_fee_declarant_verified :
     full-year discount on every schedule, whole-contract hours, partial months and the 2032 calendar edge. -/
 theorem art462_fee_contract_regimes_verified :
     let fee := fun (fy : Nat) (cStart cEnd : Day) (annual : Rat) (hours : Option Rat)
-        (policy : Option Art462LongTermPolicy) (bonif : BuildingBonificatieContext) (repeated : Option Bool)
+        (policy : Option Art462LongTermPolicy) (bonif : BuildingBonusContext) (repeated : Option Bool)
         (allocs : Option (List BuildingFeeMonthlyHours)) =>
       evalArt462BuildingFeeContractSchedule fy .lease (.municipality 1) (some true) (some false)
         cStart cEnd annual hours policy bonif (some false) repeated allocs
     let paid := fun (v : Verdict Art462BuildingFeeContractResult) =>
       match v with | .value r => some (r.totalPayableLei, r.bonificatieAmountLei) | _ => none
-    let tenPct : BuildingBonificatieContext := ⟨some true, some .localCouncil, some (10 / 100), some (ymd 2026 1 10)⟩
+    let tenPct : BuildingBonusContext := ⟨some true, some .localCouncil, some (10 / 100), some (ymd 2026 1 10)⟩
     -- Ongoing contract over one year needs the legal reading
     fee 2026 (ymd 2025 1 1) (ymd 2027 12 31) 40 none none {} none none = .blocked (.conflict 46241 46205) ∧
     -- Entry year owes nothing under either reading, 1 January included

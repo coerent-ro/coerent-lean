@@ -214,7 +214,7 @@ inductive Art84OrdinaryRentalStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt84OrdinaryRentalAnnual` (`Art. 84(1), (2), (3), (3^1), (10)`). -/
-structure Art84OrdinaryRentalInput where
+structure Art84OrdinaryRentalFacts where
   incomeYear : Nat
   fromPersonalPatrimony : Option Bool
   isPaidByAccountingEntity : Bool
@@ -273,7 +273,7 @@ private def mkOrdinaryNeedsEvidence (st : Art84OrdinaryRentalStatus) : Art84Ordi
     and fiscal-register/accounting exemption for ordinary personal-patrimony rentals (excluding accounting-entity
     payers, agricultural leases, short-term room rentals, and independent activities). Uses accrual basis
     independent of collection dates and converts FX rent at the BNR annual average exchange rate (`Art. 84(3^1)`). -/
-def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalInput) : Verdict Art84OrdinaryRentalResult :=
+def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalFacts) : Verdict Art84OrdinaryRentalResult :=
   if f.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if f.isAgriculturalLease then
@@ -350,7 +350,7 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalInput) : Verdict Art84
 /-- Universal accrual theorem (`Art. 84(1)-(2)`): changing `actualCashCollectedInYearBani`
     never alters the ordinary rental verdict, gross income, net income, or tax. -/
 theorem evalArt84OrdinaryRentalAnnual_accrual_independent_of_collection
-    (f : Art84OrdinaryRentalInput) (c1 c2 : Option Nat) :
+    (f : Art84OrdinaryRentalFacts) (c1 c2 : Option Nat) :
     evalArt84OrdinaryRentalAnnual { f with actualCashCollectedInYearBani := c1 } =
     evalArt84OrdinaryRentalAnnual { f with actualCashCollectedInYearBani := c2 } := by
   rfl
@@ -361,7 +361,7 @@ theorem evalArt84OrdinaryRentalAnnual_accrual_independent_of_collection
 
 /-- One in-kind agricultural product received as `arendă`, with county council / CGMB average prices
     (`Art. 84(5)`) and optional mid-year revision communicated to DGRFP (`Art. 84(6)`). -/
-structure Art84ArendaInKindItem where
+structure Art84AgriculturalLeaseInKindItem where
   quantityUnits : Nat
   initialCouncilPriceBani : Option Nat
   initialDecisionIssuedDay : Option Day
@@ -371,7 +371,7 @@ structure Art84ArendaInKindItem where
 deriving DecidableEq, Repr
 
 /-- Which agricultural average price source governed in-kind valuation (`Art. 84(5)-(6)`). -/
-inductive Art84ArendaPriceSource where
+inductive Art84AgriculturalLeasePriceSource where
   | notApplicableCashOnly
   | initialAnnualPrice
   | revisedMidYearPrice
@@ -380,7 +380,7 @@ inductive Art84ArendaPriceSource where
 deriving DecidableEq, Repr
 
 /-- Typed status for `evalArt84AgriculturalLease`. -/
-inductive Art84ArendaStatus where
+inductive Art84AgriculturalLeaseStatus where
   | computed
   | needsPersonalPatrimonyEvidence
   | needsInitialCouncilPrice
@@ -389,19 +389,19 @@ inductive Art84ArendaStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for one dated agricultural lease (`arendă`) payment under `Art. 84(4)-(10)`. -/
-structure Art84ArendaPaymentInput where
+structure Art84AgriculturalLeasePaymentFacts where
   paymentDay : Day
   fromPersonalPatrimony : Option Bool
   cashReceivedBani : Nat
-  inKindItems : List Art84ArendaInKindItem
+  inKindItems : List Art84AgriculturalLeaseInKindItem
   /-- Additional owner costs and investments attributable to this payment under HG IV point 20(1)-(2). -/
   additionalCostsAndInvestmentsBani : Nat
 deriving DecidableEq, Repr
 
 /-- Result of `evalArt84AgriculturalLease`. -/
-structure Art84ArendaPaymentResult where
-  status : Art84ArendaStatus
-  inKindPriceSource : Art84ArendaPriceSource
+structure Art84AgriculturalLeasePaymentResult where
+  status : Art84AgriculturalLeaseStatus
+  inKindPriceSource : Art84AgriculturalLeasePriceSource
   cashGrossBani : Option Rat
   inKindGrossBani : Option Rat
   totalGrossBani : Option Rat
@@ -421,7 +421,7 @@ structure Art84ArendaPaymentResult where
   exemptFromAccountingRecords : Option Bool
 deriving DecidableEq, Repr
 
-private def mkArendaNeedsEvidence (st : Art84ArendaStatus) : Art84ArendaPaymentResult :=
+private def mkArendaNeedsEvidence (st : Art84AgriculturalLeaseStatus) : Art84AgriculturalLeasePaymentResult :=
   { status := st
     inKindPriceSource := .undetermined
     cashGrossBani := none
@@ -442,13 +442,13 @@ private def mkArendaNeedsEvidence (st : Art84ArendaStatus) : Art84ArendaPaymentR
     exemptFromFiscalRegister := none
     exemptFromAccountingRecords := none }
 
-private inductive ArendaItemEval where
+private inductive AgriculturalLeaseItemEval where
   | ok (valBani : Nat) (usedInitial usedRevised : Bool) (revEff : Option Day)
        (issuedTimely transTimely : Option Bool)
-  | missing (st : Art84ArendaStatus)
+  | missing (st : Art84AgriculturalLeaseStatus)
   | conflict (scopeId : Nat)
 
-private def evalOneArendaItem (paymentDay : Day) (paymentYear : Int) (it : Art84ArendaInKindItem) : ArendaItemEval :=
+private def evalOneArendaItem (paymentDay : Day) (paymentYear : Int) (it : Art84AgriculturalLeaseInKindItem) : AgriculturalLeaseItemEval :=
   let yearStart := ymd paymentYear 1 1
   let yearEnd := ymd paymentYear 12 31
   let badChrono : Bool :=
@@ -492,7 +492,7 @@ private def combineTimely (a b : Option Bool) : Option Bool :=
   | none, none => none
 
 private def evalArendaItems (paymentDay : Day) (paymentYear : Int) :
-    List Art84ArendaInKindItem → ArendaItemEval
+    List Art84AgriculturalLeaseInKindItem → AgriculturalLeaseItemEval
   | [] => .ok 0 false false none none none
   | it :: rest =>
       match evalOneArendaItem paymentDay paymentYear it with
@@ -532,7 +532,7 @@ private def evalArendaItems (paymentDay : Day) (paymentYear : Int) :
     deadlines, deducts 20% at each payment, withholds 10% final tax (Art. 66 rounded), computes the state-budget
     remittance deadline (25th of next month, Dec 21/preceding working day for November), and confirms REF/accounting
     exemption. -/
-def evalArt84AgriculturalLease (f : Art84ArendaPaymentInput) : Verdict Art84ArendaPaymentResult :=
+def evalArt84AgriculturalLease (f : Art84AgriculturalLeasePaymentFacts) : Verdict Art84AgriculturalLeasePaymentResult :=
   if f.paymentDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if f.fromPersonalPatrimony == some false then
@@ -557,7 +557,7 @@ def evalArt84AgriculturalLease (f : Art84ArendaPaymentInput) : Verdict Art84Aren
             let ded20 := flatDed20 totalGross
             let net := netAfter20 totalGross
             let pit := pit10 net
-            let pSrc : Art84ArendaPriceSource :=
+            let pSrc : Art84AgriculturalLeasePriceSource :=
               match usedInitial, usedRevised with
               | false, false => .notApplicableCashOnly
               | true, false => .initialAnnualPrice
@@ -611,7 +611,7 @@ inductive Art84s1RentalStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for one dated legal-entity / accounting-entity rental event under `Art. 84^1(1)-(9)`. -/
-structure Art84s1RentalInput where
+structure Art84s1RentalFacts where
   paymentOrEventDay : Day
   payerKeepsAccountingRecords : Option Bool
   fromPersonalPatrimony : Option Bool
@@ -675,7 +675,7 @@ private def isArt84s1ExceptionMode : Art84s1PaymentMode → Bool
     or guarantee applied to rent), computes 20% lump-sum deduction, net income, 10% tax, monthly CPF Art. 155(2)
     remittance or annual D212 May 25 deadlines, annual `Art. 132(2)` Form 205 deadlines, certificate-on-request
     duties (`(4)`), and recipient REF/accounting exemptions (`(7)`). -/
-def evalArt84s1LegalEntityRental (f : Art84s1RentalInput) : Verdict Art84s1RentalResult :=
+def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1RentalResult :=
   if f.paymentOrEventDay < RoFiscal.Articles.PitSscResidual.firstCoveredDay then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else if f.isAgriculturalLease then
@@ -790,7 +790,7 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalInput) : Verdict Art84s1Renta
 /-- Rental or short-term accommodation category for register, accounting, and annual filing obligations. -/
 inductive Art84ArrangementKind where
   | ordinaryIndividualTenant
-  | agriculturalLeaseArenda
+  | agriculturalLease
   | legalEntityCashOrMixed
   | legalEntityExclusivelyInKind
   | legalEntityGuaranteeApplied
@@ -808,9 +808,9 @@ inductive Art84FiscalRegisterObligation where
 deriving DecidableEq, Repr
 
 /-- Annual/periodic payer declaration regime (`Art. 132(2)-(3)` & `Art. 84^1(9)`). -/
-inductive Art84PayerAnnualFilingType where
+inductive Art84PayerAnnualFilingKind where
   | noneLandlordSelfAssessed
-  | d112ArendaArt132_2
+  | d112AgriculturalLeaseArt132_2
   | form205WithholdingArt132_2
   | form205InKindOrGuaranteeArt84s1_9
   | undetermined
@@ -822,7 +822,7 @@ inductive Art84RecordsFilingStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt84RentalRecordsAndFiling`. -/
-structure Art84RecordsFilingInput where
+structure Art84RecordsFilingFacts where
   incomeYear : Nat
   arrangement : Art84ArrangementKind
   /-- Optional event date in `incomeYear`. -/
@@ -838,7 +838,7 @@ structure Art84RecordsFilingResult where
   accommodationOccupancySheetRequired : Option Bool
   landlordMustFileD212ForPit : Option Bool
   landlordD212DueDay : Option Day
-  payerAnnualFilingType : Art84PayerAnnualFilingType
+  payerAnnualFilingType : Art84PayerAnnualFilingKind
   payerAnnualArt132s2DueDay : Option Day
   payerMustIssueCertificateOnRequest : Option Bool
 deriving DecidableEq, Repr
@@ -848,7 +848,7 @@ deriving DecidableEq, Repr
     records (distinguishing the revenue-section-only register and occupancy sheet required for short-term rooms),
     whether the landlord files D212 for income tax, and whether the payer files D112 or annual Form 205 (`Art. 132(2)`)
     and must issue a withholding certificate on request (`Art. 84^1(4)`). -/
-def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingInput) : Verdict Art84RecordsFilingResult :=
+def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingFacts) : Verdict Art84RecordsFilingResult :=
   if f.incomeYear < RoFiscal.Articles.PitSscResidual.firstCoveredIncomeYear then
     .blocked (.beforeCoverage RoFiscal.Articles.PitSscResidual.firstCoveredDay)
   else
@@ -905,7 +905,7 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingInput) : Verdict Art8
               payerAnnualFilingType := .noneLandlordSelfAssessed
               payerAnnualArt132s2DueDay := none
               payerMustIssueCertificateOnRequest := some false }
-      | .agriculturalLeaseArenda =>
+      | .agriculturalLease =>
           .value {
             status := .determined
             fiscalRegisterObligation := .exemptArt84_10
@@ -914,7 +914,7 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingInput) : Verdict Art8
             accommodationOccupancySheetRequired := some false
             landlordMustFileD212ForPit := some false
             landlordD212DueDay := none
-            payerAnnualFilingType := .d112ArendaArt132_2
+            payerAnnualFilingType := .d112AgriculturalLeaseArt132_2
             payerAnnualArt132s2DueDay := none
             payerMustIssueCertificateOnRequest := some false }
       | .legalEntityCashOrMixed =>
@@ -1032,7 +1032,7 @@ theorem art84_ordinary_rental_regressions :
     average prices, `Art. 84(6)` 1st-of-next-month revision switch (before vs on/after July 1),
     `Art. 84(5)` pre-year-start deadline check, and `CPF Art. 155(2)` Nov -> Dec 19 (2025) / Dec 21 (2026). -/
 theorem art84_arenda_regressions :
-    let item : Art84ArendaInKindItem := {
+    let item : Art84AgriculturalLeaseInKindItem := {
       quantityUnits := 1000
       initialCouncilPriceBani := some 100
       initialDecisionIssuedDay := some (ymd 2025 12 10)
@@ -1163,7 +1163,7 @@ theorem art84s1_legal_entity_regressions :
 /-- Only cash can be remitted to the holder. An Art. 84^1(8) amount of 625 bani
     and another 625 bani for the same source produce one annual tax of 100 bani. -/
 theorem art84s1_cash_and_annual_rounding :
-    let payment : Art84s1RentalInput := {
+    let payment : Art84s1RentalFacts := {
       paymentOrEventDay := ymd 2026 3 16, payerKeepsAccountingRecords := some true,
       fromPersonalPatrimony := some true, isAgriculturalLease := false, isShortTermRoomRental := false,
       paymentMode := .monetaryLei 100000, landlordExpensesPaidByTenantBani := 20000 }

@@ -81,7 +81,7 @@ theorem art439_450_cites_catch_mutation :
   decide +kernel
 
 /-- Reusable three-state factual flag for Title VIII Arts. 439-450 evaluators. -/
-inductive Art439TriState where
+inductive Art439TriStatus where
   | yes
   | no
   | unknown
@@ -91,13 +91,13 @@ deriving DecidableEq, Repr
 
 /-- Candidate product category under Art. 439(2)(a)-(g) and HG 1/2016 Title VIII pct. 165(1). -/
 inductive Art439ProductCandidate where
-  | heatedTobaccoNC2404_11_00
-  | eLiquidNC2404_12_00_or_2404_19_90
-  | tobaccoSubstituteNC2404_12_00_or_2404_19_10
-  | nonAlcoholicBeverageNC2202
-  | lowAlcoholBeverageMax1_2ABV_NC2204_2205_2206_2208
-  | oralNicotinePouchesTobaccoFreeNC2404_91_90
-  | chewingOrNasalTobaccoNC2403_99_10_00
+  | heatedTobaccoCn2404_11_00
+  | eLiquidCn2404_12_00_or_2404_19_90
+  | tobaccoSubstituteCn2404_12_00_or_2404_19_10
+  | nonAlcoholicBeverageCn2202
+  | lowAlcoholBeverageMax1_2ABV_Cn2204_2205_2206_2208
+  | oralNicotinePouchesTobaccoFreeCn2404_91_90
+  | chewingOrNasalTobaccoCn2403_99_10_00
   | otherOutsideArt439
 deriving DecidableEq, Repr
 
@@ -150,8 +150,8 @@ inductive Art439ScopeStatus where
   | subjectArt439_2_g_ChewingOrNasalTobacco
   | outsideArt439OtherProduct
   | outsideArt439BeverageNoStatutoryAddedSugar
-  | outsideArt439BeverageExcludedUnderHGPct165_2
-  | restaurantOrCateringServiceNotProductionOrSaleHGPct165_3
+  | outsideArt439BeverageExcludedUnderHgPct165_2
+  | restaurantOrCateringServiceNotProductionOrSaleHgPct165_3
   | outsideArt439BeverageBelow5gSugarThreshold
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
@@ -208,9 +208,9 @@ private def art439BeverageScope (f : Art439ProductFacts) : Verdict Art439ScopeRe
     .blocked (.conflict 43902 43902)
   else match f.beverageDeliveryForm, sugar, f.totalSugarGramsPer100Ml with
     | .restaurantOrCateringService, _, _ =>
-        art439Scope .restaurantOrCateringServiceNotProductionOrSaleHGPct165_3 sugar .outsideChapterIIScope
+        art439Scope .restaurantOrCateringServiceNotProductionOrSaleHgPct165_3 sugar .outsideChapterIIScope
     | .concentrateSyrupOrPowderNotReadyToDrink, _, _ | .preparedOnSpotUnmeasurableSugar, _, _ =>
-        art439Scope .outsideArt439BeverageExcludedUnderHGPct165_2 sugar .outsideChapterIIScope
+        art439Scope .outsideArt439BeverageExcludedUnderHgPct165_2 sugar .outsideChapterIIScope
     | _, .notStatutoryAddedSugar, _ =>
         art439Scope .outsideArt439BeverageNoStatutoryAddedSugar sugar .outsideChapterIIScope
     | .readyToDrinkPackagedOrMeasurable, .statutoryAddedSugarArt439_4, some s =>
@@ -227,19 +227,19 @@ def evalArt439ProductScopeAndSugar (f : Art439ProductFacts) : Verdict Art439Scop
       art439Scope .undeterminedNeedsEvidence .undeterminedNeedsEvidence .undeterminedNeedsEvidence
   | .verifiedCn2023OrCorrespondence =>
       match f.productCandidate with
-      | .heatedTobaccoNC2404_11_00 =>
+      | .heatedTobaccoCn2404_11_00 =>
           art439Scope .subjectArt439_2_a_HeatedTobacco .notApplicableNonBeverage .eligibleForArt448_1AndArt448_3
-      | .eLiquidNC2404_12_00_or_2404_19_90 =>
+      | .eLiquidCn2404_12_00_or_2404_19_90 =>
           art439Scope .subjectArt439_2_b_ELiquid .notApplicableNonBeverage .standardChapterIIOnly
-      | .tobaccoSubstituteNC2404_12_00_or_2404_19_10 =>
+      | .tobaccoSubstituteCn2404_12_00_or_2404_19_10 =>
           art439Scope .subjectArt439_2_c_TobaccoSubstitute .notApplicableNonBeverage .standardChapterIIOnly
-      | .oralNicotinePouchesTobaccoFreeNC2404_91_90 =>
+      | .oralNicotinePouchesTobaccoFreeCn2404_91_90 =>
           art439Scope .subjectArt439_2_f_OralNicotinePouches .notApplicableNonBeverage .standardChapterIIOnly
-      | .chewingOrNasalTobaccoNC2403_99_10_00 =>
+      | .chewingOrNasalTobaccoCn2403_99_10_00 =>
           art439Scope .subjectArt439_2_g_ChewingOrNasalTobacco .notApplicableNonBeverage .eligibleForArt448_1AndArt448_3
       | .otherOutsideArt439 =>
           art439Scope .outsideArt439OtherProduct .notApplicableNonBeverage .outsideChapterIIScope
-      | .nonAlcoholicBeverageNC2202 | .lowAlcoholBeverageMax1_2ABV_NC2204_2205_2206_2208 =>
+      | .nonAlcoholicBeverageCn2202 | .lowAlcoholBeverageMax1_2ABV_Cn2204_2205_2206_2208 =>
           art439BeverageScope f
 
 /-! ## 2. Articles 445 & 447(1) — Taxpayer Obligations, Annual Return & Payment Deadlines -/
@@ -247,7 +247,7 @@ def evalArt439ProductScopeAndSugar (f : Art439ProductFacts) : Verdict Art439Scop
 /-- Non-harmonized excise taxpayer role and operation under Arts. 441, 444, 445, 447, and 448^1. -/
 inductive Art445OperationRole where
   | domesticProducerSellingInRomaniaArt441_c
-  | intraEUAcquisitionInRomaniaArt441_a
+  | icaInRomaniaArt441_a
   | importReleasedForFreeCirculationArt441_b
   | romanianProductionWarehouseArt448_1
   | nonTaxableExportOrPersonalUseNotArt444
@@ -257,7 +257,7 @@ deriving DecidableEq, Repr
 structure Art445And447Facts where
   operationRole : Art445OperationRole
   chargeabilityDate : Core.Date
-  hasArt319InvoicingObligation : Art439TriState
+  hasArt319InvoicingObligation : Art439TriStatus
 deriving DecidableEq, Repr
 
 inductive Art445TaxpayerComplianceStatus where
@@ -267,7 +267,7 @@ inductive Art445TaxpayerComplianceStatus where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art447PaymentDeadlineOutcome where
+inductive Art447PaymentDeadlineStatus where
   | dueOnWorkingDayArt447_1 (day : Day)
   | dueOnChargeabilityDayImportArt447_2 (day : Day)
   | routedToChapterIArt345ViaArt448_1
@@ -276,7 +276,7 @@ inductive Art447PaymentDeadlineOutcome where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art445AnnualReturnOutcome where
+inductive Art445AnnualReturnStatus where
   | dueOnWorkingDayFollowingApril30 (day : Day)
   | routedToChapterIWarehouseRegimeArt448_1
   | notRequiredNonTaxpayer
@@ -284,7 +284,7 @@ inductive Art445AnnualReturnOutcome where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art445InvoiceDisclosureOutcome where
+inductive Art445InvoiceDisclosureStatus where
   | requiredSeparateExciseLineArt445_d
   | notRequiredNotProducerSellingInRomania
   | notRequiredNoArt319InvoiceObligation
@@ -296,9 +296,9 @@ deriving DecidableEq, Repr
 
 structure Art445And447Result where
   complianceStatus : Art445TaxpayerComplianceStatus
-  paymentDeadline : Art447PaymentDeadlineOutcome
-  annualReturnDeadline : Art445AnnualReturnOutcome
-  invoiceDisclosureArt445_d : Art445InvoiceDisclosureOutcome
+  paymentDeadline : Art447PaymentDeadlineStatus
+  annualReturnDeadline : Art445AnnualReturnStatus
+  invoiceDisclosureArt445_d : Art445InvoiceDisclosureStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates Art. 445(a)-(d) obligations (registration, remittance responsibility, April 30 annual return,
@@ -330,9 +330,9 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
         invoiceDisclosureArt445_d := .routedToChapterIWarehouseRegimeArt448_1
       }
   | .domesticProducerSellingInRomaniaArt441_c
-  | .intraEUAcquisitionInRomaniaArt441_a
+  | .icaInRomaniaArt441_a
   | .importReleasedForFreeCirculationArt441_b =>
-      let payOutcome : Art447PaymentDeadlineOutcome :=
+      let payOutcome : Art447PaymentDeadlineStatus :=
         match f.operationRole with
         | .importReleasedForFreeCirculationArt441_b =>
             .dueOnChargeabilityDayImportArt447_2 f.chargeabilityDate.serial
@@ -340,11 +340,11 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
             match following25WorkingDay f.chargeabilityDate.year.toNat f.chargeabilityDate.month with
             | .value d => .dueOnWorkingDayArt447_1 d
             | _ => .calendarOutOf2025_2032RangeNeedsVerification
-      let retOutcome : Art445AnnualReturnOutcome :=
+      let retOutcome : Art445AnnualReturnStatus :=
         match nextWorkingDayVerdict (ymd (f.chargeabilityDate.year + 1) 4 30) with
         | .value d => .dueOnWorkingDayFollowingApril30 d
         | _ => .calendarOutOf2025_2032RangeNeedsVerification
-      let invOutcome : Art445InvoiceDisclosureOutcome :=
+      let invOutcome : Art445InvoiceDisclosureStatus :=
         match f.operationRole with
         | .domesticProducerSellingInRomaniaArt441_c =>
             match f.hasArt319InvoicingObligation with
@@ -365,7 +365,7 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
 inductive Art448_1ProductKind where
   | heatedTobaccoArt439_2_a
   | chewingOrNasalTobaccoArt439_2_g
-  | mixedRefillHeatedTobaccoWithLiquidOrSubstituteHGPct165_8
+  | mixedRefillHeatedTobaccoWithLiquidOrSubstituteHgPct165_8
   | otherArt439ProductIneligibleFor448_1
   | unknownProduct
 deriving DecidableEq, Repr
@@ -381,43 +381,43 @@ deriving DecidableEq, Repr
 structure Art448_1WarehouseFacts where
   productKind : Art448_1ProductKind
   facilityActivity : Art448_1FacilityActivity
-  hasAncillaryProductionActivities : Art439TriState
-  holdsManufacturedTobaccoWarehouseAuth : Art439TriState
-  intendsToDiscontinueManufacturedTobacco : Art439TriState
+  hasAncillaryProductionActivities : Art439TriStatus
+  holdsManufacturedTobaccoWarehouseAuth : Art439TriStatus
+  intendsToDiscontinueManufacturedTobacco : Art439TriStatus
   plannedDiscontinuationDay : Option Day
   customsNoticeDay : Option Day
 deriving DecidableEq, Repr
 
-inductive Art448_1WarehouseRegimeOutcome where
+inductive Art448_1WarehouseRegimeStatus where
   | chapterIProductionWarehouseExceptionApplies
-  | chapterIRulesForMixedRefillHGPct165_8
+  | chapterIRulesForMixedRefillHgPct165_8
   | standardChapterIIAppliesOutsideArt448_1
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art448_1AncillaryActivityOutcome where
+inductive Art448_1AncillaryActivityStatus where
   | noAncillaryActivitiesReported
   | requiresPrincipalActivityConnectionAppraisalArt448_1_3
-  | notListedForMixedRefillHGPct165_8
+  | notListedForMixedRefillHgPct165_8
   | notApplicableOutsideArt448_1Warehouse
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art448_1DiscontinuationNoticeOutcome where
+inductive Art448_1DiscontinuationNoticeStatus where
   | timelyCustomsNoticeMin5DaysPrior (latestNoticeDay : Day)
   | lateCustomsNoticeBelow5DaysPrior (latestNoticeDay : Day)
   | noticeNotPriorToDiscontinuation (latestNoticeDay : Day)
   | customsNoticeRequiredByDay (latestNoticeDay : Day)
   | customsNoticeRequiredMin5DaysPriorNeedsDates
   | notRequiredNoDiscontinuationOrNotMixedTobaccoWarehouse
-  | notListedForMixedRefillHGPct165_8
+  | notListedForMixedRefillHgPct165_8
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
 structure Art448_1WarehouseResult where
-  warehouseRegime : Art448_1WarehouseRegimeOutcome
-  ancillaryActivityStatus : Art448_1AncillaryActivityOutcome
-  discontinuationNoticeArt448_1_5 : Art448_1DiscontinuationNoticeOutcome
+  warehouseRegime : Art448_1WarehouseRegimeStatus
+  ancillaryActivityStatus : Art448_1AncillaryActivityStatus
+  discontinuationNoticeArt448_1_5 : Art448_1DiscontinuationNoticeStatus
 deriving DecidableEq, Repr
 
 /-- Last day on which an Art. 448^1(5) notice leaves 5 free days before the change. CPF Art. 75 sends
@@ -431,7 +431,7 @@ private def latestArt448_1_5NoticeDay (changeDay : Day) : Day := changeDay - 6
     Refills mixing Art. 439(2)(a) with (b) or (c) follow the shorter HG pct. 165(8) list of Chapter I
     rules and Art. 444^1. That list does not name Art. 448^1(3) or (5). -/
 def evalArt448_1WarehouseException (f : Art448_1WarehouseFacts) : Verdict Art448_1WarehouseResult :=
-  let regime : Art448_1WarehouseRegimeOutcome :=
+  let regime : Art448_1WarehouseRegimeStatus :=
     match f.productKind, f.facilityActivity with
     | .otherArt439ProductIneligibleFor448_1, _
     | _, .storageOrDistributionOnly | _, .productionOutsideRomania =>
@@ -439,24 +439,24 @@ def evalArt448_1WarehouseException (f : Art448_1WarehouseFacts) : Verdict Art448
     | .heatedTobaccoArt439_2_a, .productionOrTransformationInRomania
     | .chewingOrNasalTobaccoArt439_2_g, .productionOrTransformationInRomania =>
         .chapterIProductionWarehouseExceptionApplies
-    | .mixedRefillHeatedTobaccoWithLiquidOrSubstituteHGPct165_8, .productionOrTransformationInRomania =>
-        .chapterIRulesForMixedRefillHGPct165_8
+    | .mixedRefillHeatedTobaccoWithLiquidOrSubstituteHgPct165_8, .productionOrTransformationInRomania =>
+        .chapterIRulesForMixedRefillHgPct165_8
     | _, _ => .undeterminedNeedsEvidence
-  let ancillary : Art448_1AncillaryActivityOutcome :=
+  let ancillary : Art448_1AncillaryActivityStatus :=
     match regime with
     | .standardChapterIIAppliesOutsideArt448_1 => .notApplicableOutsideArt448_1Warehouse
     | .undeterminedNeedsEvidence => .undeterminedNeedsEvidence
-    | .chapterIRulesForMixedRefillHGPct165_8 => .notListedForMixedRefillHGPct165_8
+    | .chapterIRulesForMixedRefillHgPct165_8 => .notListedForMixedRefillHgPct165_8
     | .chapterIProductionWarehouseExceptionApplies =>
         match f.hasAncillaryProductionActivities with
         | .no => .noAncillaryActivitiesReported
         | .yes => .requiresPrincipalActivityConnectionAppraisalArt448_1_3
         | .unknown => .undeterminedNeedsEvidence
-  let notice : Art448_1DiscontinuationNoticeOutcome :=
+  let notice : Art448_1DiscontinuationNoticeStatus :=
     match regime, f.holdsManufacturedTobaccoWarehouseAuth, f.intendsToDiscontinueManufacturedTobacco with
     | .standardChapterIIAppliesOutsideArt448_1, _, _ | _, .no, _ | _, _, .no =>
         .notRequiredNoDiscontinuationOrNotMixedTobaccoWarehouse
-    | .chapterIRulesForMixedRefillHGPct165_8, _, _ => .notListedForMixedRefillHGPct165_8
+    | .chapterIRulesForMixedRefillHgPct165_8, _, _ => .notListedForMixedRefillHgPct165_8
     | .chapterIProductionWarehouseExceptionApplies, .yes, .yes =>
         match f.plannedDiscontinuationDay, f.customsNoticeDay with
         | none, _ => .customsNoticeRequiredMin5DaysPriorNeedsDates
@@ -505,14 +505,14 @@ deriving DecidableEq, Repr
 structure Art448_3TravelerFacts where
   productQuantity : Art448_3ProductQuantity
   originTerritory : Art448_3OriginTerritory
-  acquiredByIndividualPersonallyTransported : Art439TriState
-  transportIsRepetitive : Art439TriState
-  transportIsSystematic : Art439TriState
+  acquiredByIndividualPersonallyTransported : Art439TriStatus
+  transportIsRepetitive : Art439TriStatus
+  transportIsSystematic : Art439TriStatus
   commercialAppraisal : Art448_3CommercialAppraisal
-  destinedForConsumptionInRomania : Art439TriState
+  destinedForConsumptionInRomania : Art439TriStatus
 deriving DecidableEq, Repr
 
-inductive Art448_3QuantityCheckOutcome where
+inductive Art448_3QuantityCheckStatus where
   | withinPersonalUseLimitsArt448_3_5
   | exceedsPersonalUseLimitsArt448_3_5
   | splitHeatedTobaccoMetricsNeedsJointOrderVerification
@@ -520,7 +520,7 @@ inductive Art448_3QuantityCheckOutcome where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art448_3TaxabilityOutcome where
+inductive Art448_3TaxabilityStatus where
   | chargeableOnlyInAcquisitionMsArt448_3_1
   | chargeableOnlyInAcquisitionMsDeemedOwnUseArt448_3_5
   | commercialAcquisitionExciseDueInRomaniaArt448_3_6
@@ -536,8 +536,8 @@ inductive Art448_3TaxabilityOutcome where
 deriving DecidableEq, Repr
 
 structure Art448_3TravelerResult where
-  quantityStatus : Art448_3QuantityCheckOutcome
-  taxabilityOutcome : Art448_3TaxabilityOutcome
+  quantityStatus : Art448_3QuantityCheckStatus
+  taxabilityOutcome : Art448_3TaxabilityStatus
 deriving DecidableEq, Repr
 
 /-- Chargeability of Art. 439(2)(a)/(g) tobacco brought from another Member State. Above the alin. (5)
@@ -545,8 +545,8 @@ deriving DecidableEq, Repr
     not (outside alin. (1)-(2)), so occasionality decides only smaller quantities. Occasional carriage
     within the limits is deemed own use by alin. (5) unless the alin. (3) elements show a commercial
     purpose. -/
-private def art448_3Chargeability (f : Art448_3TravelerFacts) (quantity : Art448_3QuantityCheckOutcome) :
-    Art448_3TaxabilityOutcome :=
+private def art448_3Chargeability (f : Art448_3TravelerFacts) (quantity : Art448_3QuantityCheckStatus) :
+    Art448_3TaxabilityStatus :=
   let occasional := f.transportIsRepetitive == .no && f.transportIsSystematic == .no
   let notOwnUse := f.acquiredByIndividualPersonallyTransported == .no ||
     (f.transportIsRepetitive == .yes && f.transportIsSystematic == .yes) ||
@@ -580,7 +580,7 @@ private def art448_3Chargeability (f : Art448_3TravelerFacts) (quantity : Art448
     products from another EU Member State into Romania, fixing the heated-tobacco alternative-limit
     model ("250 g sau 800 de stickuri") and enforcing the Art. 448^3(6) Romanian-consumption gate. -/
 def evalArt448_3PrivateIndividualTobacco (f : Art448_3TravelerFacts) : Verdict Art448_3TravelerResult :=
-  let qtyVerdict : Verdict Art448_3QuantityCheckOutcome :=
+  let qtyVerdict : Verdict Art448_3QuantityCheckStatus :=
     match f.productQuantity with
     | .otherNonHarmonizedProductOutside448_3 => .value .outsideArt448_3ProductScope
     | .unknownProductOrQuantity => .value .undeterminedNeedsEvidence
@@ -659,12 +659,12 @@ deriving DecidableEq, Repr
 structure Art449SanctionFacts where
   offence : Art449Offence
   criminalBoundary : Art449CriminalBoundary
-  goodsAlreadySold : Art439TriState
-  isWholesaleOrRetailTrader : Art439TriState
-  isExciseProducer : Art439TriState
+  goodsAlreadySold : Art439TriStatus
+  isWholesaleOrRetailTrader : Art439TriStatus
+  isExciseProducer : Art439TriStatus
   cigaretteExcessDifference : Option Art449CigaretteExcessDifference
   heldPermitOrAttestation : Art449PermitOrAttestation
-  hasControlBodyProposal : Art439TriState
+  hasControlBodyProposal : Art439TriStatus
 deriving DecidableEq, Repr
 
 inductive Art449ContraventionStatus where
@@ -674,14 +674,14 @@ inductive Art449ContraventionStatus where
   | undeterminedNeedsCriminalStatus
 deriving DecidableEq, Repr
 
-inductive Art449FineBandOutcome where
+inductive Art449FineBandStatus where
   | lei2000To5000Art449_1
   | lei20000To100000Art449_3
   | notApplicableCriminalOffence
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art449ConfiscationOutcome where
+inductive Art449ConfiscationStatus where
   | confiscateProducts
   | confiscateSaleProceeds
   | confiscateProductsOrProceedsIfSold
@@ -690,14 +690,14 @@ inductive Art449ConfiscationOutcome where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art449TransportConfiscationOutcome where
+inductive Art449TransportConfiscationStatus where
   | confiscateTankersContainersVehiclesArt449_3_b
   | noTransportConfiscation
   | notApplicableCriminalOffence
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art449TradingSuspensionOutcome where
+inductive Art449TradingSuspensionStatus where
   | suspendTrading1To3MonthsArt449_3_c_or_e
   | noTradingSuspension
   | needsTraderStatusForArt449_3_c
@@ -705,7 +705,7 @@ inductive Art449TradingSuspensionOutcome where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art449ProductionSealOutcome where
+inductive Art449ProductionSealStatus where
   | stopProductionBySealingInstallationArt449_3_d
   | noProductionSealing
   | needsProducerStatusForArt449_3_d
@@ -713,7 +713,7 @@ inductive Art449ProductionSealOutcome where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art449ExciseDifferenceOutcome where
+inductive Art449ExciseDifferenceStatus where
   | dueExciseDifferenceLeiArt449_3_a2 (amountLei : Rat)
   | dueExciseDifferenceNeedsRatesAndExcessQuantity
   | noExciseDifferenceSanction
@@ -721,7 +721,7 @@ inductive Art449ExciseDifferenceOutcome where
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
-inductive Art449PermitMeasureOutcome where
+inductive Art449PermitMeasureStatus where
   | competentAuthorityMaySuspendAuthorizationArt449_4
   | competentAuthorityMayRevokePermitOrAttestationArt449_5
   | eligibleNeedsControlBodyProposal
@@ -734,13 +734,13 @@ deriving DecidableEq, Repr
 
 structure Art449SanctionResult where
   contraventionStatus : Art449ContraventionStatus
-  fineBand : Art449FineBandOutcome
-  confiscation : Art449ConfiscationOutcome
-  transportConfiscation : Art449TransportConfiscationOutcome
-  tradingSuspension : Art449TradingSuspensionOutcome
-  productionSealing : Art449ProductionSealOutcome
-  exciseDifference : Art449ExciseDifferenceOutcome
-  permitMeasure : Art449PermitMeasureOutcome
+  fineBand : Art449FineBandStatus
+  confiscation : Art449ConfiscationStatus
+  transportConfiscation : Art449TransportConfiscationStatus
+  tradingSuspension : Art449TradingSuspensionStatus
+  productionSealing : Art449ProductionSealStatus
+  exciseDifference : Art449ExciseDifferenceStatus
+  permitMeasure : Art449PermitMeasureStatus
 deriving DecidableEq, Repr
 
 def Art449Offence.isMinor : Art449Offence → Bool
@@ -793,7 +793,7 @@ private inductive Art449PermitMeasureGate where
 
 /-- The single Art. 449(4)-(5) test shared by the sanction (Art. 449) and competence (Art. 450) rules. -/
 private def permitMeasureGate (measure : Art449PermitMeasureKind) (offence : Art449Offence)
-    (permit : Art449PermitOrAttestation) (proposal : Art439TriState) : Art449PermitMeasureGate :=
+    (permit : Art449PermitOrAttestation) (proposal : Art439TriStatus) : Art449PermitMeasureGate :=
   if !measure.listsOffence offence then .offenceNotListed
   else if permit == .unknownPermitOrAttestation then
     if proposal == .no then .proposalMissing else .permitUnknown
@@ -837,7 +837,7 @@ def evalArt449ExciseContraventionSanction (f : Art449SanctionFacts) : Verdict Ar
       let measure : Art449PermitMeasureKind :=
         if Art449PermitMeasureKind.suspensionArt449_4.listsOffence f.offence then .suspensionArt449_4
         else .revocationArt449_5
-      let permitOutcome : Art449PermitMeasureOutcome :=
+      let permitOutcome : Art449PermitMeasureStatus :=
         match permitMeasureGate measure f.offence f.heldPermitOrAttestation f.hasControlBodyProposal, measure with
         | .offenceNotListed, _ | .permitNotCovered, _ => .noPermitMeasureForOffenceOrInstrument
         | .permitUnknown, _ => .needsHeldPermitOrAttestationInfo
@@ -860,7 +860,7 @@ def evalArt449ExciseContraventionSanction (f : Art449SanctionFacts) : Verdict Ar
         let goodsOrProceedsOffence :=
           [Art449Offence.major_b, .major_f, .major_g1, .major_h, .major_i, .major_j, .major_k,
            .major_l, .major_m, .major_n, .major_o435_3_4, .major_sComma, .major_t, .major_tComma].contains f.offence
-        let confOutcome : Art449ConfiscationOutcome :=
+        let confOutcome : Art449ConfiscationStatus :=
           if goodsOrProceedsOffence then
             match f.goodsAlreadySold with
             | .yes => .confiscateSaleProceeds
@@ -870,12 +870,12 @@ def evalArt449ExciseContraventionSanction (f : Art449SanctionFacts) : Verdict Ar
             .confiscateSaleProceeds
           else
             .noProductOrProceedsConfiscation
-        let transportOutcome : Art449TransportConfiscationOutcome :=
+        let transportOutcome : Art449TransportConfiscationStatus :=
           if f.offence == .major_i || f.offence == .major_k then
             .confiscateTankersContainersVehiclesArt449_3_b
           else
             .noTransportConfiscation
-        let tradingOutcome : Art449TradingSuspensionOutcome :=
+        let tradingOutcome : Art449TradingSuspensionStatus :=
           if f.offence == .major_sComma then
             .suspendTrading1To3MonthsArt449_3_c_or_e
           else if f.offence == .major_k || f.offence == .major_o435_3_4 || f.offence == .major_o435_13_14 then
@@ -885,7 +885,7 @@ def evalArt449ExciseContraventionSanction (f : Art449SanctionFacts) : Verdict Ar
             | .unknown => .needsTraderStatusForArt449_3_c
           else
             .noTradingSuspension
-        let sealOutcome : Art449ProductionSealOutcome :=
+        let sealOutcome : Art449ProductionSealStatus :=
           if f.offence == .major_g || f.offence == .major_m || f.offence == .major_r then
             match f.isExciseProducer with
             | .yes => .stopProductionBySealingInstallationArt449_3_d
@@ -893,7 +893,7 @@ def evalArt449ExciseContraventionSanction (f : Art449SanctionFacts) : Verdict Ar
             | .unknown => .needsProducerStatusForArt449_3_d
           else
             .noProductionSealing
-        let diffVerdict : Verdict Art449ExciseDifferenceOutcome :=
+        let diffVerdict : Verdict Art449ExciseDifferenceStatus :=
           if f.offence == .major_a1 then
             match f.cigaretteExcessDifference with
             | none => .value .dueExciseDifferenceNeedsRatesAndExcessQuantity
@@ -955,13 +955,13 @@ structure Art450EnforcementFacts where
   offence : Art449Offence
   actor : Art450EnforcementActor
   measure : Art450EnforcementMeasure
-  withinStatutoryCompetence : Art439TriState
+  withinStatutoryCompetence : Art439TriStatus
   heldPermitOrAttestation : Art449PermitOrAttestation
-  hasControlBodyProposal : Art439TriState
+  hasControlBodyProposal : Art439TriStatus
   offenderEntityKind : Art450OffenderEntityKind
 deriving DecidableEq, Repr
 
-inductive Art450CompetenceOutcome where
+inductive Art450CompetenceStatus where
   | competentUnderArt450_1_GeneralControl
   | competentUnderArt450_1_LicensingAuthorityOnProposal
   | competentUnderArt449_5_CertifiedAttestationNotNamedInArt450_1
@@ -978,7 +978,7 @@ inductive Art450CompetenceOutcome where
   | needsControlBodyProposalVerification
 deriving DecidableEq, Repr
 
-inductive Art450AddresseeOutcome where
+inductive Art450AddresseeStatus where
   | applySanctionToNaturalPersonArt450_2
   | applySanctionToLegalPersonArt450_2
   | applySanctionToEntityRepresentativeArt450_2
@@ -986,15 +986,15 @@ inductive Art450AddresseeOutcome where
 deriving DecidableEq, Repr
 
 structure Art450EnforcementResult where
-  competenceOutcome : Art450CompetenceOutcome
-  sanctionAddressee : Art450AddresseeOutcome
+  competenceOutcome : Art450CompetenceStatus
+  sanctionAddressee : Art450AddresseeStatus
 deriving DecidableEq, Repr
 
 /-- Art. 450(1) reserves suspension and revocation to the competent authority acting on a control-body
     proposal. Its list omits the certified consignee and consignor attestations, for which the same
     competence follows from Art. 449(5) alone. -/
 private def permitMeasureCompetence (f : Art450EnforcementFacts) (measure : Art449PermitMeasureKind) :
-    Art450CompetenceOutcome :=
+    Art450CompetenceStatus :=
   match permitMeasureGate measure f.offence f.heldPermitOrAttestation f.hasControlBodyProposal, f.actor with
   | .offenceNotListed, _ => .notCompetentPermitMeasureNotProvidedForOffence
   | .permitNotCovered, .competentLicensingAuthority => .notCompetentHeldPermitNotCoveredByMeasure
@@ -1013,7 +1013,7 @@ private def permitMeasureCompetence (f : Art450EnforcementFacts) (measure : Art4
     gendarmerie/local-police ascertaining and sanctioning competence strictly for Art. 449(2)(k), and
     Art. 450(2) sanction addressee assignment (natural person, legal person, or entity representative). -/
 def evalArt450CompetenceAndAddressee (f : Art450EnforcementFacts) : Verdict Art450EnforcementResult :=
-  let comp : Art450CompetenceOutcome :=
+  let comp : Art450CompetenceStatus :=
     match f.measure with
     | .suspendAuthorizationArt449_4 => permitMeasureCompetence f .suspensionArt449_4
     | .revokeAuthorizationOrAttestationArt449_5 => permitMeasureCompetence f .revocationArt449_5
@@ -1032,7 +1032,7 @@ def evalArt450CompetenceAndAddressee (f : Art450EnforcementFacts) : Verdict Art4
             else .notCompetentArt450_1_1LimitedToArt449_2_k
         | .competentLicensingAuthority | .otherNonListedPersonnelOrBody =>
             .notCompetentNonListedPersonnelOrBody
-  let addr : Art450AddresseeOutcome :=
+  let addr : Art450AddresseeStatus :=
     match f.offenderEntityKind with
     | .naturalPerson => .applySanctionToNaturalPersonArt450_2
     | .legalPerson => .applySanctionToLegalPersonArt450_2
@@ -1065,7 +1065,7 @@ theorem art439_unverified_tariff_always_undetermined
 /-- Ready-to-drink NC 2202 beverages with statutory added sugar in `[5, 8]` g/100 ml fall under Art. 439(2)(d). -/
 theorem art439_beverage_brackets_exact (s : Rat) (h0 : ¬ s < 0) (h5 : ¬ s < 5) (h8 : s ≤ 8) :
     evalArt439ProductScopeAndSugar
-      { productCandidate := .nonAlcoholicBeverageNC2202
+      { productCandidate := .nonAlcoholicBeverageCn2202
         tariffVerification := .verifiedCn2023OrCorrespondence
         addedSugarIngredient := .caneBrownSugarOrCrystallineSucrose
         beverageDeliveryForm := .readyToDrinkPackagedOrMeasurable
@@ -1080,7 +1080,7 @@ theorem art439_beverage_brackets_exact (s : Rat) (h0 : ¬ s < 0) (h5 : ¬ s < 5)
 /-- Strictly above `8` g/100 ml the same beverages fall under Art. 439(2)(e). -/
 theorem art439_beverage_over_8g_exact (s : Rat) (h0 : ¬ s < 0) (h5 : ¬ s < 5) (h8 : ¬ s ≤ 8) :
     evalArt439ProductScopeAndSugar
-      { productCandidate := .nonAlcoholicBeverageNC2202
+      { productCandidate := .nonAlcoholicBeverageCn2202
         tariffVerification := .verifiedCn2023OrCorrespondence
         addedSugarIngredient := .caneBrownSugarOrCrystallineSucrose
         beverageDeliveryForm := .readyToDrinkPackagedOrMeasurable
@@ -1095,7 +1095,7 @@ theorem art439_beverage_over_8g_exact (s : Rat) (h0 : ¬ s < 0) (h5 : ¬ s < 5) 
 /-- A beverage described with a non-beverage form is contradictory input for every ingredient and sugar level. -/
 theorem art439_beverage_with_nonbeverage_form_blocked (ing : Art439AddedSugarIngredient) (s : Option Rat) :
     evalArt439ProductScopeAndSugar
-      { productCandidate := .nonAlcoholicBeverageNC2202
+      { productCandidate := .nonAlcoholicBeverageCn2202
         tariffVerification := .verifiedCn2023OrCorrespondence
         addedSugarIngredient := ing
         beverageDeliveryForm := .notApplicableNonBeverage
@@ -1106,7 +1106,7 @@ theorem art439_beverage_with_nonbeverage_form_blocked (ing : Art439AddedSugarIng
 theorem art439_negative_sugar_always_blocked (ing : Art439AddedSugarIngredient) (form : Art439BeverageDeliveryForm)
     (s : Rat) (hs : s < 0) (hi : ing ≠ .notApplicableNonBeverage) (hf : form ≠ .notApplicableNonBeverage) :
     evalArt439ProductScopeAndSugar
-      { productCandidate := .nonAlcoholicBeverageNC2202
+      { productCandidate := .nonAlcoholicBeverageCn2202
         tariffVerification := .verifiedCn2023OrCorrespondence
         addedSugarIngredient := ing
         beverageDeliveryForm := form
@@ -1118,19 +1118,19 @@ theorem art439_negative_sugar_always_blocked (ing : Art439AddedSugarIngredient) 
 theorem art439_restaurant_catering_excluded (ing : Art439AddedSugarIngredient)
     (hi : ing ≠ .notApplicableNonBeverage) (s : Rat) (hs : ¬ s < 0) :
     Core.Verdict.map (·.scopeStatus) (evalArt439ProductScopeAndSugar
-      { productCandidate := .nonAlcoholicBeverageNC2202
+      { productCandidate := .nonAlcoholicBeverageCn2202
         tariffVerification := .verifiedCn2023OrCorrespondence
         addedSugarIngredient := ing
         beverageDeliveryForm := .restaurantOrCateringService
         totalSugarGramsPer100Ml := some s }) =
-      .value .restaurantOrCateringServiceNotProductionOrSaleHGPct165_3 := by
+      .value .restaurantOrCateringServiceNotProductionOrSaleHgPct165_3 := by
   simp [evalArt439ProductScopeAndSugar, art439BeverageScope, art439Scope, Core.Verdict.map, hs, hi]
 
 /-- Art. 445(d) separate excise invoice disclosure is NEVER required for intra-EU acquirers or importers
     (only for operators that both produce and sell Art. 439 products in Romania). -/
-theorem art445_d_not_required_for_intra_eu_acquirer (d : Core.Date) (h : ¬ d.year < 2025) (inv : Art439TriState) :
+theorem art445_d_not_required_for_intra_eu_acquirer (d : Core.Date) (h : ¬ d.year < 2025) (inv : Art439TriStatus) :
     Core.Verdict.map (·.invoiceDisclosureArt445_d) (evalArt445And447ObligationsAndDeadlines
-      { operationRole := .intraEUAcquisitionInRomaniaArt441_a
+      { operationRole := .icaInRomaniaArt441_a
         chargeabilityDate := d
         hasArt319InvoicingObligation := inv }) =
       .value .notRequiredNotProducerSellingInRomania := by
@@ -1249,7 +1249,7 @@ theorem art449_criminal_always_excluded (f : Art449SanctionFacts)
 
 /-- Art. 449(3)(a): Art. 449(2)(o) triggers product/proceeds confiscation ONLY for Art. 435(3)-(4),
     NEVER for Art. 435(13)-(14). -/
-theorem art449_o435_13_14_no_product_confiscation (sold tr pr prop : Art439TriState)
+theorem art449_o435_13_14_no_product_confiscation (sold tr pr prop : Art439TriStatus)
     (perm : Art449PermitOrAttestation) :
     Core.Verdict.map (·.confiscation) (evalArt449ExciseContraventionSanction
       { offence := .major_o435_13_14
@@ -1263,7 +1263,7 @@ theorem art449_o435_13_14_no_product_confiscation (sold tr pr prop : Art439TriSt
       .value .noProductOrProceedsConfiscation := by
   cases sold <;> cases tr <;> cases pr <;> cases perm <;> cases prop <;> rfl
 
-private def belowCriminalLimits (off : Art449Offence) (perm : Art449PermitOrAttestation) (prop : Art439TriState) :
+private def belowCriminalLimits (off : Art449Offence) (perm : Art449PermitOrAttestation) (prop : Art439TriStatus) :
     Art449SanctionFacts :=
   { offence := off
     criminalBoundary := .notCriminalBelowArt452Limits
@@ -1275,7 +1275,7 @@ private def belowCriminalLimits (off : Art449Offence) (perm : Art449PermitOrAtte
     hasControlBodyProposal := prop }
 
 private def licensingAuthorityActs (off : Art449Offence) (measure : Art450EnforcementMeasure)
-    (perm : Art449PermitOrAttestation) (prop : Art439TriState) : Art450EnforcementFacts :=
+    (perm : Art449PermitOrAttestation) (prop : Art439TriStatus) : Art450EnforcementFacts :=
   { offence := off
     actor := .competentLicensingAuthority
     measure := measure
@@ -1287,7 +1287,7 @@ private def licensingAuthorityActs (off : Art449Offence) (measure : Art450Enforc
 /-- Arts. 449(4) and 450(1) agree: the licensing authority is competent to suspend exactly where the
     sanction rule allows suspension. -/
 theorem art450_suspension_competence_iff_art449_4 (off : Art449Offence) (perm : Art449PermitOrAttestation)
-    (prop : Art439TriState) :
+    (prop : Art439TriStatus) :
     Core.Verdict.map (·.competenceOutcome) (evalArt450CompetenceAndAddressee
         (licensingAuthorityActs off .suspendAuthorizationArt449_4 perm prop)) =
       .value .competentUnderArt450_1_LicensingAuthorityOnProposal ↔
@@ -1307,7 +1307,7 @@ theorem art450_certified_attestation_basis (perm : Art449PermitOrAttestation)
 /-- Art. 450(1^1): listed police/border-police/gendarmerie/local-police personnel are NEVER competent
     for any Art. 449 offence other than Art. 449(2)(k). -/
 theorem art450_1_1_police_limited_to_449_2_k (off : Art449Offence) (hNe : off ≠ .major_k)
-    (comp prop : Art439TriState) (perm : Art449PermitOrAttestation) (ent : Art450OffenderEntityKind) :
+    (comp prop : Art439TriStatus) (perm : Art449PermitOrAttestation) (ent : Art450OffenderEntityKind) :
     Core.Verdict.map (·.competenceOutcome) (evalArt450CompetenceAndAddressee
       { offence := off
         actor := .romanianPoliceOfficerOrAgent
@@ -1323,7 +1323,7 @@ theorem art450_1_1_police_limited_to_449_2_k (off : Art449Offence) (hNe : off �
 /-- Art. 450(2): associations and other entities without legal personality are always sanctioned
     through their representative. -/
 theorem art450_2_non_legal_entity_representative (off : Art449Offence)
-    (actor : Art450EnforcementActor) (m : Art450EnforcementMeasure) (comp prop : Art439TriState)
+    (actor : Art450EnforcementActor) (m : Art450EnforcementMeasure) (comp prop : Art439TriStatus)
     (perm : Art449PermitOrAttestation) :
     Core.Verdict.map (·.sanctionAddressee) (evalArt450CompetenceAndAddressee
       { offence := off
@@ -1339,7 +1339,7 @@ theorem art450_2_non_legal_entity_representative (off : Art449Offence)
 theorem art439_450_kernel_regressions :
     -- 1. Art. 439(2)(d)/(e) & (4): beverage with honey sugar at 6 g/100 ml -> (d); at 9 g -> (e); intrinsic -> excluded
     (evalArt439ProductScopeAndSugar
-      { productCandidate := .nonAlcoholicBeverageNC2202
+      { productCandidate := .nonAlcoholicBeverageCn2202
         tariffVerification := .verifiedCn2023OrCorrespondence
         addedSugarIngredient := .honeySugars
         beverageDeliveryForm := .readyToDrinkPackagedOrMeasurable

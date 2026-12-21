@@ -479,20 +479,20 @@ inductive TaxResidenceStatus where
   | roDomiciled
   | foreignResidentVitalInterests (firstDay : Day) (departureDay : Option Day) (hasDttResidenceCert : Bool)
   | foreignResidentOver183Days (arrivalDay : Day) (departureDay : Option Day)
-  | roDomiciledMovedToDttState (changeDay : Day) (hasForeignResidenceCert : Bool)
-  | roDomiciledMovedToNonDttState (changeYear : Nat)
-  | nonResidentPfaViaPE
+  | roDomiciledMovedToTreatyState (changeDay : Day) (hasForeignResidenceCert : Bool)
+  | roDomiciledMovedToNonTreatyState (changeYear : Nat)
+  | nonResidentPfaViaPermanentEstablishment
   | nonResidentDependentInRO
   | nonResidentOtherRoSource
 deriving DecidableEq, Repr
 
 /-- Territorial scope outcome under `Art. 59`. -/
-inductive PitScopeOutcome where
+inductive PitScopeStatus where
   | worldwide
   | roSourceOnly
-  | peAttributableNetOnly
+  | permanentEstablishmentAttributableNetOnly
   | roDependentNetOnly
-  | dttGoverns
+  | treatyGoverns
 deriving DecidableEq, Repr
 
 /-- Input facts for `Art. 59` PIT territorial scope evaluation (evaluation year derived strictly from `evalDay`). -/
@@ -503,7 +503,7 @@ deriving DecidableEq, Repr
 
 /-- `Art. 59(1)-(7)`: Determine PIT territorial scope (3-year non-DTT tail derived from `evalDay`,
     DTT cert proof, arrival-day start, and `Art. 59(4)` departure end-date). -/
-def evalArt59PitScopeOnCoveredDay (f : Art59Facts) : Verdict PitScopeOutcome :=
+def evalArt59PitScopeOnCoveredDay (f : Art59Facts) : Verdict PitScopeStatus :=
   match f.status with
   | .roDomiciled => .value .worldwide
   | .foreignResidentVitalInterests firstDay depOpt hasDttCert =>
@@ -511,11 +511,11 @@ def evalArt59PitScopeOnCoveredDay (f : Art59Facts) : Verdict PitScopeOutcome :=
       | some dep =>
           if dep < firstDay then
             .blocked (.conflict BlockId.conflictArt59DepartureBeforeArrival 5904)
-          else if hasDttCert then .value .dttGoverns
+          else if hasDttCert then .value .treatyGoverns
           else if firstDay ≤ f.evalDay && f.evalDay ≤ dep then .value .worldwide
           else .value .roSourceOnly
       | none =>
-          if hasDttCert then .value .dttGoverns
+          if hasDttCert then .value .treatyGoverns
           else if firstDay ≤ f.evalDay then .value .worldwide
           else .value .roSourceOnly
   | .foreignResidentOver183Days arrivalDay depOpt =>
@@ -528,21 +528,21 @@ def evalArt59PitScopeOnCoveredDay (f : Art59Facts) : Verdict PitScopeOutcome :=
       | none =>
           if arrivalDay ≤ f.evalDay then .value .worldwide
           else .value .roSourceOnly
-  | .roDomiciledMovedToDttState changeDay hasForeignCert =>
+  | .roDomiciledMovedToTreatyState changeDay hasForeignCert =>
       if f.evalDay < changeDay then .value .worldwide
       else if hasForeignCert then .value .roSourceOnly
       else .value .worldwide
-  | .roDomiciledMovedToNonDttState changeYear =>
+  | .roDomiciledMovedToNonTreatyState changeYear =>
       let tailEndDay : Day := ymd ((changeYear + 3 : Nat) : Int) 12 31
       if f.evalDay ≤ tailEndDay then .value .worldwide
       else .value .roSourceOnly
-  | .nonResidentPfaViaPE => .value .peAttributableNetOnly
+  | .nonResidentPfaViaPermanentEstablishment => .value .permanentEstablishmentAttributableNetOnly
   | .nonResidentDependentInRO => .value .roDependentNetOnly
   | .nonResidentOtherRoSource => .value .roSourceOnly
 
 /-- Public rule of `evalArt59PitScopeOnCoveredDay`. When the evaluated day is before 2025,
     the first year of the stored law text, it is blocked with `beforeCoverage`. -/
-def evalArt59PitScope (f : Art59Facts) : Verdict PitScopeOutcome :=
+def evalArt59PitScope (f : Art59Facts) : Verdict PitScopeStatus :=
   if f.evalDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else evalArt59PitScopeOnCoveredDay f
 
@@ -711,7 +711,7 @@ structure CeiHolderEligibility where
 deriving DecidableEq, Repr
 
 /-- Input facts for **Div 3 Resolution (`Art. 68(1), (4)(b), (4^3), (5), (6), (7)`)**. -/
-structure Art68RealInput where
+structure Art68RealFacts where
   incomeYear : Nat
   grossIncomeBani : Nat
   ordinaryDeductibleBani : Nat                 -- Art. 68(4), (4^1), (4^2)
@@ -768,7 +768,7 @@ deriving DecidableEq, Repr
     1-ordinary-car-per-person cap alongside `Art. 68(7)(k)` fractions, enforces `Legea 202/2026 Art. 5(2)`
     eligibility for CEI-D (`≥ 2027`, age `< 65`, no pension), blocks FX non-bank interest with
     `.unresolvedRef 680514`, and requires `bnrRateEur` for eligible EUR items. -/
-def evalArt68RealSystemOnCoveredYear (f : Art68RealInput) : Verdict Art68RealResult :=
+def evalArt68RealSystemOnCoveredYear (f : Art68RealFacts) : Verdict Art68RealResult :=
   if f.hasFxNonBankInterest then
     .blocked (.unresolvedRef BlockId.unresolvedArt68_5_nFxInterest)
   else if 0 < f.ceiDContributionsBani && f.incomeYear < legea202_2026_effYear then
@@ -821,7 +821,7 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealInput) : Verdict Art68RealRes
             let eurDedVerdict : Verdict (Rat × Rat × Rat) :=
               match f.bnrRateEur with
               | none =>
-                  if needsEurRate then .blocked (.missing [.bnrFixingCloseFY]) else .value (0, 0, 0)
+                  if needsEurRate then .blocked (.missing [.bnrFixingCloseFiscalYear]) else .value (0, 0, 0)
               | some r =>
                   let cap400 := eurWholeToBaniRat 400 r
                   let cap100 := eurWholeToBaniRat 100 r
@@ -868,12 +868,12 @@ def evalArt68RealSystemOnCoveredYear (f : Art68RealInput) : Verdict Art68RealRes
 
 /-- Public rule of `evalArt68RealSystemOnCoveredYear`. When the income year is before 2025,
     the first year of the stored law text, it is blocked with `beforeCoverage`. -/
-def evalArt68RealSystem (f : Art68RealInput) : Verdict Art68RealResult :=
+def evalArt68RealSystem (f : Art68RealFacts) : Verdict Art68RealResult :=
   if f.incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
   else evalArt68RealSystemOnCoveredYear f
 
 /-- Input facts for `Art. 68^1` + `Art. 153(2)` + `Art. 174(5)` sports contract withholding (**Div 5**). -/
-structure Art68_sup1_SportsFacts where
+structure Art68s1SportsFacts where
   incomeYear : Nat
   grossPaymentBani : Nat
   ytdSportsCassBaseBeforeBani : Nat
@@ -884,7 +884,7 @@ structure Art68_sup1_SportsFacts where
 deriving DecidableEq, Repr
 
 /-- Output of `Art. 68^1` + `Art. 174(5)` sports contract withholding. -/
-structure Art68_sup1_SportsResult where
+structure Art68s1SportsResult where
   withholdingApplies : Bool
   cassBaseThisPaymentExactBani : Rat
   cassWithheldExactBani : Rat
@@ -900,7 +900,7 @@ deriving DecidableEq, Repr
     `cassApplicable` (foreign coverage yields 0 CASS so PIT is 10% of full gross), caps cumulative
     sports CASS base at `72 MW`, deducts withheld CASS from PIT base, and applies 10% final PIT. -/
 def evalArt68_sup1_SportsAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
-    (f : Art68_sup1_SportsFacts) : Verdict Art68_sup1_SportsResult :=
+    (f : Art68s1SportsFacts) : Verdict Art68s1SportsResult :=
   if !f.payerHasBookkeepingObligation || f.payeeIsAssociationOrBookkeepingEntity then
     .value {
       withholdingApplies := false, cassBaseThisPaymentExactBani := 0, cassWithheldExactBani := 0
@@ -931,7 +931,7 @@ def evalArt68_sup1_SportsAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : 
     schedule.
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
-def evalArt68_sup1_Sports (f : Art68_sup1_SportsFacts) : Verdict Art68_sup1_SportsResult :=
+def evalArt68_sup1_Sports (f : Art68s1SportsFacts) : Verdict Art68s1SportsResult :=
   (RoFiscal.Calculations.AnnualReturn.januaryMinWageBani f.incomeYear f.jan1MinWageBani).bind fun wage =>
     (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval (ymd f.incomeYear 1 1)).bind
       (evalArt68_sup1_SportsAtJanuaryWage wage · f)
@@ -939,7 +939,7 @@ def evalArt68_sup1_Sports (f : Art68_sup1_SportsFacts) : Verdict Art68_sup1_Spor
 /-- Statutory tax route for ANRP claim payments (`Arts. 62, 68^2, 114(2)(k^1), 115(1^2),(2^1), 116`). -/
 inductive AnrpTaxRoute where
   | nonTaxableOriginalOwnerOrHeir
-  | independentActivityArt68_sup2
+  | independentActivityArt68s2
   | otherSourcesArt114_2_k1
 deriving DecidableEq, Repr
 
@@ -958,15 +958,15 @@ def evalArt68_sup2_AnrpAdvance (isOwnerOrHeir : Bool) (criteria : Nat) (grossBan
   else some (applyRateRat pitStandardRate (grossBani : Rat))
 
 /-- Input facts for `Arts. 68^2, 114(2)(k^1), 115(1^2)-(2^1), 116(1^1)-(3^2), 123(8)` ANRP annual settlement. -/
-structure Art68_sup2_AnrpFacts where
+structure Art68s2AnrpFacts where
   operations : List AnrpOperation        -- All ANRP payments collected during the fiscal year
   isOriginalOwnerOrHeir : Bool
   art7CriteriaMetCount : Nat
-  annualRealSystemPitDueBani : Nat       -- Used when independentActivityArt68_sup2 applies (>= 4 criteria)
+  annualRealSystemPitDueBani : Nat       -- Used when independentActivityArt68s2 applies (>= 4 criteria)
 deriving DecidableEq, Repr
 
 /-- Output of `Arts. 68^2 / 114(2)(k^1) / 115(1^2)-(2^1) / 116(1^1)-(3^2) / 123(8)` ANRP advance & settlement. -/
-structure Art68_sup2_AnrpResult where
+structure Art68s2AnrpResult where
   route : AnrpTaxRoute
   qualifiedAsIndependentActivity : Bool
   isFinalWithholdingOnly : Bool
@@ -991,7 +991,7 @@ deriving DecidableEq, Repr
         `totalClaimRightValue < gross` or `totalClaimRightValue == 0` on positive gross).
       - `totalAnnualPitExactBani = finalWithholdingTaxExactBani + annualAssessmentPitDueExactBani` and
         `annualSettlementDiffExactBani = annualAssessmentPitDueExactBani - advanceWithheldByCecBankExactBani`. -/
-def evalArt68_sup2_Anrp (f : Art68_sup2_AnrpFacts) : Verdict Art68_sup2_AnrpResult :=
+def evalArt68_sup2_Anrp (f : Art68s2AnrpFacts) : Verdict Art68s2AnrpResult :=
   if f.isOriginalOwnerOrHeir then
     .value {
       route := .nonTaxableOriginalOwnerOrHeir
@@ -1011,7 +1011,7 @@ def evalArt68_sup2_Anrp (f : Art68_sup2_AnrpFacts) : Verdict Art68_sup2_AnrpResu
         RatUtil.sumRat (f.operations.map fun op => applyRateRat pitStandardRate (op.grossPaymentBani : Rat))
       let annualAssess : Rat := (f.annualRealSystemPitDueBani : Rat)
       .value {
-        route := .independentActivityArt68_sup2
+        route := .independentActivityArt68s2
         qualifiedAsIndependentActivity := true
         isFinalWithholdingOnly := false
         finalWithholdingTaxExactBani := 0
@@ -1059,7 +1059,7 @@ def evalArt68_sup2_Anrp (f : Art68_sup2_AnrpFacts) : Verdict Art68_sup2_AnrpResu
         }
 
 /-- Input facts for `Art. 68^3` short-term accommodation services (tourism economic operator, `≥ 2026`). -/
-structure Art68_sup3_AccommFacts where
+structure Art68s3AccommFacts where
   incomeYear : Nat
   grossReceiptsBani : Nat
   platformCommissionRetainedBani : Nat
@@ -1075,7 +1075,7 @@ deriving DecidableEq, Repr
 
 /-- `Art. 68^3(1)-(12)` & `Art. 133(34)`: Gated to `incomeYear ≥ 2026` (2025 tourist income uses
     realization-year rules outside snapshot); gross excludes platform commission, 30% flat deduction, 10% final PIT. -/
-def evalArt68_sup3_Accommodation (f : Art68_sup3_AccommFacts) : Verdict ShortTermAccommResult :=
+def evalArt68_sup3_Accommodation (f : Art68s3AccommFacts) : Verdict ShortTermAccommResult :=
   if f.incomeYear < firstCoveredIncomeYear then
     .blocked (.beforeCoverage firstCoveredDay)
   else if f.incomeYear < 2026 then
@@ -1143,7 +1143,7 @@ def evalArt69NormEligibilityOnCoveredYear (f : Art69EligibilityFacts) : Verdict 
       if isOpted then .value .optedRealSystemLocked
       else if f.priorYearGrossBani == 0 then .value .incomeNorm
       else match f.priorYearBnrAnnualAvg with
-        | none => .blocked (.missing [.bnrFixingCloseFY])
+        | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
         | some avgRate =>
             if eurWholeToBaniRat 25000 avgRate < (f.priorYearGrossBani : Rat) then
               .value .mandatoryRealSystem
@@ -1303,7 +1303,7 @@ inductive RegistrationRole where
   | notDesignatedYet
 deriving DecidableEq, Repr
 
-inductive RegistrationOutcome where
+inductive RegistrationStatus where
   | exempt
   | otherHolderFiles
   | designateHolder (deadline : Day)
@@ -1323,7 +1323,7 @@ open RoFiscal.Procedure.CpfBridge in
     proprietate personală", and from 2026 `Art. 83(5)` excludes "cele din închirierea pe termen scurt
     de către proprietari a camerelor situate în locuințe proprietate personală". -/
 def evalLeaseRegistration (kind : LeaseKind) (landlord : RegistrationRole) (eventDay : Day) :
-    Verdict RegistrationOutcome :=
+    Verdict RegistrationStatus :=
   if eventDay < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
     match kind, landlord with
@@ -1336,9 +1336,9 @@ def evalLeaseRegistration (kind : LeaseKind) (landlord : RegistrationRole) (even
 
 inductive RentalChannel where
   | individualTenantArt84
-  | agriculturalLeaseArendaArt84
-  | legalPersonPayerCashArt84_sup1
-  | legalPersonPayerInKindOrDepositArt84_sup1_8
+  | agriculturalLeaseArt84
+  | legalPersonPayerCashArt84s1
+  | legalPersonPayerInKindOrDepositArt84s1_8
 deriving DecidableEq, Repr
 
 structure RentalFacts where
@@ -1363,8 +1363,8 @@ private def rentalFromGross (channel : RentalChannel) (gross : Rat) : RentalResu
   let net := gross - ded
   let withheld :=
     match channel with
-    | .agriculturalLeaseArendaArt84 | .legalPersonPayerCashArt84_sup1 => true
-    | .individualTenantArt84 | .legalPersonPayerInKindOrDepositArt84_sup1_8 => false
+    | .agriculturalLeaseArt84 | .legalPersonPayerCashArt84s1 => true
+    | .individualTenantArt84 | .legalPersonPayerInKindOrDepositArt84s1_8 => false
   { grossExactBani := gross
     flatDeduction20ExactBani := ded
     netIncomeExactBani := net
@@ -1417,10 +1417,10 @@ def evalArt84_sup1_CompanyEur (incomeYear : Nat) (payments : List RentalEurPayme
     else
       let gross (p : RentalEurPayment) : Rat :=
         (p.rentCents : Rat) * (p.bnrRate.ron4 : Rat) / 10000 + (p.landlordExpensesPaidByTenantBani : Rat)
-      let annual := rentalFromGross .legalPersonPayerCashArt84_sup1
+      let annual := rentalFromGross .legalPersonPayerCashArt84s1
         (payments.foldl (fun acc p => acc + gross p) 0)
       let withheld := payments.foldl (fun acc p =>
-        let item := rentalFromGross .legalPersonPayerCashArt84_sup1 (gross p)
+        let item := rentalFromGross .legalPersonPayerCashArt84s1 (gross p)
         acc + roundArt66HalfDownRat item.pitDueExactBani) (0 : Int)
       let base := RoFiscal.Calculations.AnnualReturn.computeGoldBucketBCassBase jan1MinWageBani
         (annual.netIncomeExactBani + (otherBucketBNetBani : Rat))
@@ -1661,7 +1661,7 @@ def art118TaxableBaseAfterSsc (recalculatedNetExactBani : Rat) (deductibleCasExa
   netPos - RatUtil.minRat netPos sscTotal
 
 /-- Input facts for **Div 7 Resolution (`Art. 121`, `Art. 151(14)`, `Art. 174(17)`)**. -/
-structure BonificatieFacts where
+structure BonusFacts where
   incomeYear : Int
   liabilityBani : Nat
   enactedBudgetRateBp : Option Nat     -- 0..1000 basis points (0.00%..10.00%)
@@ -1669,14 +1669,14 @@ structure BonificatieFacts where
   meetsBudgetLawConditions : Bool
 deriving DecidableEq, Repr
 
-structure BonificatieResult where
+structure BonusResult where
   bonificationExactBani : Rat
   netPayableExactBani : Rat
 deriving DecidableEq, Repr
 
 /-- **Div 7 Resolution (`Art. 121(1)-(2)`)**: Enforces `incomeYear ≥ 2021`, `≤ 10%` (`1000` bp),
     budget-law enactment, deadline, and statutory conditions. -/
-def evalArt121Bonificatie (f : BonificatieFacts) : Verdict BonificatieResult :=
+def evalArt121Bonificatie (f : BonusFacts) : Verdict BonusResult :=
   if f.incomeYear < (firstCoveredIncomeYear : Int) then
     .blocked (.beforeCoverage firstCoveredDay)
   else match f.enactedBudgetRateBp with
@@ -1759,15 +1759,15 @@ def evalArt123Settlement (f : Art123SettlementFacts) : Verdict Art123SettlementR
     ANAF `Art. 25(4^1)` registry check applies strictly to nonprofit entities & religious units, NOT to private scholarships.
     Private scholarships require documented eligible expenditure (`documentedPaidBani`) capped at the 3.5% ceiling and take
     priority when sharing the same ceiling with a registered nonprofit/religious unit. -/
-inductive RedirectionBeneficiaryType where
+inductive RedirectionBeneficiaryKind where
   | nonprofitOrReligiousUnit
   | privateScholarship (documentedPaidBani : Option Nat) (alsoRedirectRemainderToRegisteredNonprofit : Bool)
 deriving DecidableEq, Repr
 
 /-- Input facts for **Div 7 Resolution (`Art. 123^1(1)-(10)`)** 3.5% NGO/cult/scholarship redirection. -/
-structure Art123_sup1_RedirectionFacts where
+structure Art123s1RedirectionFacts where
   isSalaryOrAssimilatedArt78_82 : Bool
-  beneficiaryType : RedirectionBeneficiaryType
+  beneficiaryType : RedirectionBeneficiaryKind
   annualSalaryPitBani : Nat
   coveredPeriodSalaryPitBani : Option Nat -- Art. 123^1(6)-(7): actual salary PIT covered by written employer agreement; required when viaEmployerWithholdingOption = true
   requestedRateBps : Option Nat           -- OPANAF 103/2025 pct. 13(a)-(b) & D230 v1.0.9 (2-decimal pct, 0..350 bps = 0.00%..3.50%): `none` = blank (uses 350 bps cap on filed Form 230, blocked on employer option); `some 0` = explicit 0.00%
@@ -1781,7 +1781,7 @@ structure Art123_sup1_RedirectionFacts where
   hasWrittenEmployerAgreement : Bool      -- Art. 123^1(6): required when viaEmployerWithholdingOption = true
 deriving DecidableEq, Repr
 
-structure Art123_sup1_RedirectionResult where
+structure Art123s1RedirectionResult where
   permitted : Bool
   scholarshipReimbursedExactBani : Rat
   nonprofitRedirectedExactBani : Rat
@@ -1790,8 +1790,8 @@ structure Art123_sup1_RedirectionResult where
   forfeitedLateFiling : Bool
 deriving DecidableEq, Repr
 
-private def allocateArt123_sup1_Ceiling (btype : RedirectionBeneficiaryType)
-    (inRegistry : Bool) (maxLegalCap requestedNgoAmt : Rat) : Verdict Art123_sup1_RedirectionResult :=
+private def allocateArt123_sup1_Ceiling (btype : RedirectionBeneficiaryKind)
+    (inRegistry : Bool) (maxLegalCap requestedNgoAmt : Rat) : Verdict Art123s1RedirectionResult :=
   match btype with
   | .nonprofitOrReligiousUnit =>
       if !inRegistry then
@@ -1835,8 +1835,8 @@ private def allocateArt123_sup1_Ceiling (btype : RedirectionBeneficiaryType)
       scholarship) into year 2 (`firstYr < incomeYear`);
     - Employer monthly withholding (`(6)-(8)`): written employer agreement, covered tax-year window, and actual
       `coveredPeriodSalaryPitBani ≤ annualSalaryPitBani`. -/
-def evalArt123_sup1_RedirectionOnCoveredYear (f : Art123_sup1_RedirectionFacts) : Verdict Art123_sup1_RedirectionResult :=
-  let zeroRes (unreg late : Bool) : Art123_sup1_RedirectionResult := {
+def evalArt123_sup1_RedirectionOnCoveredYear (f : Art123s1RedirectionFacts) : Verdict Art123s1RedirectionResult :=
+  let zeroRes (unreg late : Bool) : Art123s1RedirectionResult := {
     permitted := false, scholarshipReimbursedExactBani := 0, nonprofitRedirectedExactBani := 0
     redirectedAmountExactBani := 0, mustRefuseUnregistered := unreg, forfeitedLateFiling := late
   }
@@ -1905,7 +1905,7 @@ def evalArt123_sup1_RedirectionOnCoveredYear (f : Art123_sup1_RedirectionFacts) 
 
 /-- Public rule of `evalArt123_sup1_RedirectionOnCoveredYear`. When the income year is before 2025,
     the first year of the stored law text, it is blocked with `beforeCoverage`. -/
-def evalArt123_sup1_Redirection (f : Art123_sup1_RedirectionFacts) : Verdict Art123_sup1_RedirectionResult :=
+def evalArt123_sup1_Redirection (f : Art123s1RedirectionFacts) : Verdict Art123s1RedirectionResult :=
   if f.incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
   else evalArt123_sup1_RedirectionOnCoveredYear f
 
@@ -1924,7 +1924,7 @@ def evalArt124CoOwnerShare (totalNetExactBani : Rat) (knownShare : Option (Nat �
     | none =>
         .value (totalNetExactBani / (coOwnerCount : Rat))
 
-inductive AssocPartnerType where
+inductive AssocPartnerKind where
   | individualsOnlyRealSystem
   | withCitLegalPersonTitleII
   | withMicroLegalPersonTitleIII
@@ -1940,7 +1940,7 @@ structure Art125AssocResult where
 deriving DecidableEq, Repr
 
 /-- `Art. 125(4)-(10)`: Association without legal personality distribution & last-day-of-February deadline. -/
-def evalArt125AssociationOnCoveredYear (incomeYear : Nat) (partnerType : AssocPartnerType)
+def evalArt125AssociationOnCoveredYear (incomeYear : Nat) (partnerType : AssocPartnerKind)
     (assocNetExactBani : Rat) (shareNum shareDen : Nat) : Verdict Art125AssocResult :=
   if shareDen == 0 || shareDen < shareNum then
     .blocked (.conflict BlockId.conflictArt125InvalidShare 12505)
@@ -1970,7 +1970,7 @@ def evalArt125AssociationOnCoveredYear (incomeYear : Nat) (partnerType : AssocPa
 
 /-- Public rule of `evalArt125AssociationOnCoveredYear`. When the income year is before 2025,
     the first year of the stored law text, it is blocked with `beforeCoverage`. -/
-def evalArt125Association (incomeYear : Nat) (partnerType : AssocPartnerType)
+def evalArt125Association (incomeYear : Nat) (partnerType : AssocPartnerKind)
     (assocNetExactBani : Rat) (shareNum shareDen : Nat) : Verdict Art125AssocResult :=
   if incomeYear < firstCoveredIncomeYear then .blocked (.beforeCoverage firstCoveredDay)
   else evalArt125AssociationOnCoveredYear incomeYear partnerType assocNetExactBani shareNum shareDen
@@ -1980,7 +1980,7 @@ def evalArt125Association (incomeYear : Nat) (partnerType : AssocPartnerType)
 -/
 
 /-- Output of `Art. 126(1)-(2)`, `Art. 118(2),(2^2)-(2^4),(4)`, `Art. 123(1)` non-resident PE PFA calculation. -/
-structure Art126PePfaResult where
+structure Art126PermanentEstablishmentPfaResult where
   annualNetBeforeLossExactBani : Rat
   recalculatedNetAfterLossExactBani : Rat
   taxableBaseAfterSscExactBani : Rat
@@ -1991,7 +1991,7 @@ deriving DecidableEq, Repr
     usable prior loss carry-forward, deductible CAS & regular `Art. 174(1)` CASS applied AFTER losses
     via `art118TaxableBaseAfterSsc`, and 10% PIT on the final annual taxable base. -/
 def evalArt126NonResidentPePfa (peGrossBani peDeductibleBani usablePriorLossCarryforwardBani
-    deductibleCasBani deductibleCassArt174_1Bani : Nat) : Art126PePfaResult :=
+    deductibleCasBani deductibleCassArt174_1Bani : Nat) : Art126PermanentEstablishmentPfaResult :=
   let net : Rat := (peGrossBani : Rat) - (peDeductibleBani : Rat)
   let netPos : Rat := RatUtil.clampNonneg net
   let lossUsed : Rat := RatUtil.minRat netPos (usablePriorLossCarryforwardBani : Rat)
@@ -2134,7 +2134,7 @@ def evalArt130ForeignPensionPit (monthlyExemptArt100Bani : Nat)
 structure Art131ForeignReliefFacts where
   countryId : Nat
   incomeKindId : Nat
-  method : DttReliefMethod
+  method : TreatyReliefMethod
   incomeInArt61Category : Bool
   hasProofForeignTaxPaid : Bool
   proofMatchesIncomePeriodAndYear : Option Bool -- Art. 131(1),(4): binds proof to same income, period & payment year
@@ -2157,7 +2157,7 @@ deriving DecidableEq, Repr
 def evalArt131ForeignRelief (f : Art131ForeignReliefFacts) : Verdict Art131ForeignReliefResult :=
   let roTax := applyRateRat f.roTaxRateOnCategory (f.foreignIncomeTaxableRoBani : Rat)
   match f.method with
-  | .noDttInForce =>
+  | .noTreatyInForce =>
       .value {
         roTaxBeforeReliefExactBani := roTax, foreignTaxCreditAllowedExactBani := 0
         exemptedRoTaxExactBani := 0, netRoTaxPayableExactBani := roTax, mustDeclareInD212 := true
@@ -2195,7 +2195,7 @@ def evalArt131ForeignRelief (f : Art131ForeignReliefFacts) : Verdict Art131Forei
             }
         | some true =>
             match f.foreignTaxPaidRonBani with
-            | none => .blocked (.missing [.bnrFixingCloseFY])
+            | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
             | some paidRon =>
                 let credit := RatUtil.minRat (paidRon : Rat) roTax
                 .value {
@@ -2541,7 +2541,7 @@ def art174_sup1_SinglePayerWithholdsCass (incomeYear estimatedNetBani : Nat) (ja
   (RoFiscal.Calculations.AnnualReturn.januaryMinWageBani incomeYear jan1MinWageBani).map fun wage =>
     art174_sup1_SinglePayerWithholdsCassAtJanuaryWage estimatedNetBani wage isIpAndHasSalaryOrPension
 
-structure Art174_sup1_BucketBFacts where
+structure Art174s1BucketBFacts where
   incomeYear : Nat
   jan1MinWageBani : Option Nat
   ipNetIncomeBani : Nat                    -- Art. 155(1)(c): excluded if hasSalaryOrPensionArt154_1_h1
@@ -2553,7 +2553,7 @@ structure Art174_sup1_BucketBFacts where
   art180AlreadyCreditedInBucketA : Bool
 deriving DecidableEq, Repr
 
-structure Art174_sup1_BucketBResult where
+structure Art174s1BucketBResult where
   bandMultiplierMW : Nat
   bucketBCassDueExactBani : Rat
   netCassPayableD212ExactBani : Rat
@@ -2565,8 +2565,8 @@ deriving DecidableEq, Repr
     `0 / 6 / 12 / 24 MW` bands, applies payer withholding, non-double-credited `Art. 180` credit, AND
     `Art. 174^1(12)`/`Art. 174(16)` direct CASS prepayments to distinguish declared `bucketBCassDueExactBani`
     from remaining `netCassPayableD212ExactBani`, while requiring D212 whenever `optedArt180SameYear = true`. -/
-def evalArt174_sup1_BucketBCassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174_sup1_BucketBFacts) :
-    Art174_sup1_BucketBResult :=
+def evalArt174_sup1_BucketBCassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174s1BucketBFacts) :
+    Art174s1BucketBResult :=
   let mw6 := 6 * jan1MinWageBani
   let mw12 := 12 * jan1MinWageBani
   let mw24 := 24 * jan1MinWageBani
@@ -2594,7 +2594,7 @@ def evalArt174_sup1_BucketBCassAtJanuaryWage (jan1MinWageBani : Nat) (f : Art174
     schedule.
     A wage the user gives counts only for a year whose wage is not published. A year before the
     schedule starts is blocked with `beforeCoverage`. -/
-def evalArt174_sup1_BucketBCass (f : Art174_sup1_BucketBFacts) : Verdict Art174_sup1_BucketBResult :=
+def evalArt174_sup1_BucketBCass (f : Art174s1BucketBFacts) : Verdict Art174s1BucketBResult :=
   (RoFiscal.Calculations.AnnualReturn.januaryMinWageBani f.incomeYear f.jan1MinWageBani).map
     (evalArt174_sup1_BucketBCassAtJanuaryWage · f)
 
@@ -2621,7 +2621,7 @@ def evalArt180OptionalCass (optionYear : Nat) (jan1MinWageBani : Option Nat) : V
   (RoFiscal.Calculations.AnnualReturn.januaryMinWageBani optionYear jan1MinWageBani).map fun wage =>
     applyRateRat cassRate ((6 * wage : Nat) : Rat)
 
-structure Art182_sup1_DependantCassResult where
+structure Art182s1DependantCassResult where
   perDependantCassExactBani : Rat
   totalCassDueExactBani : Rat
   tranche1AtFiling25ExactBani : Rat
@@ -2637,7 +2637,7 @@ deriving DecidableEq, Repr
     - Computes `10% * 6 MW` per dependant in `25%` (at filing) + `75%` (by May 25 next year) tranches. -/
 def evalArt182_sup1_DependantCassAtJanuaryWage (filingDay : Day) (jan1MinWageBani : Nat)
     (payerEarnsQualifyingArt155IncomeWithCass : Bool) (dependantCount : Nat) :
-    Verdict Art182_sup1_DependantCassResult :=
+    Verdict Art182s1DependantCassResult :=
   if filingDay < art182_sup1_effDay then
     .blocked (.beforeCoverage art182_sup1_effDay)
   else if !payerEarnsQualifyingArt155IncomeWithCass || dependantCount == 0 then
@@ -2662,7 +2662,7 @@ def evalArt182_sup1_DependantCassAtJanuaryWage (filingDay : Day) (jan1MinWageBan
     (`Legea 141/2025 Art. VII alin. (1) lit. g)`). -/
 def evalArt182_sup1_DependantCass (filingDay : Day) (jan1MinWageBani : Option Nat)
     (payerEarnsQualifyingArt155IncomeWithCass : Bool) (dependantCount : Nat) :
-    Verdict Art182_sup1_DependantCassResult :=
+    Verdict Art182s1DependantCassResult :=
   if filingDay < art182_sup1_effDay then
     .blocked (.beforeCoverage art182_sup1_effDay)
   else
@@ -2723,7 +2723,7 @@ def art220_sup8_HistoricalRealizationRulesApply (incomeYear : Int) (touristRenta
 ## 9. Deferred `Legea nr. 202/2026` CEI-S & CEI-D Accounts (Strictly Gated `≥ 2027-01-01`, **Div 13**)
 -/
 
-inductive CeiAccountType where
+inductive CeiAccountKind where
   | ceiS
   | ceiD
 deriving DecidableEq, Repr
@@ -2737,7 +2737,7 @@ deriving DecidableEq, Repr
 
 structure CeiContributionFacts where
   evalDay : Day
-  accountType : CeiAccountType
+  accountType : CeiAccountKind
   contributor : CeiContributorRole
   contributionBani : Nat
   holderAgeYears : Nat
@@ -2819,7 +2819,7 @@ def evalCeiContribution (f : CeiContributionFacts) : Verdict CeiContributionResu
 
 structure CeiWithdrawalFacts where
   evalDay : Day
-  accountType : CeiAccountType
+  accountType : CeiAccountKind
   withdrawalAmountBani : Nat
   holderAgeYears : Nat
   hasOpenedPensionRights : Bool
@@ -2905,8 +2905,8 @@ theorem gold_art62_catalogue_29_distinct :
 /-- Universal Theorem 2 (`Art. 59(7)`): Non-DTT emigration keeps worldwide tax through `Dec 31` of
     `changeYear + 3` and transitions to RO-source-only on `Jan 1` of `changeYear + 4` (derived strictly from `evalDay`). -/
 theorem gold_art59_non_dtt_three_year_tail (changeYear : Nat) :
-    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonDttState changeYear, evalDay := ymd ((changeYear + 3 : Nat) : Int) 12 31 } = .value .worldwide ∧
-    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonDttState changeYear, evalDay := ymd ((changeYear + 4 : Nat) : Int) 1 1 } = .value .roSourceOnly := by
+    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonTreatyState changeYear, evalDay := ymd ((changeYear + 3 : Nat) : Int) 12 31 } = .value .worldwide ∧
+    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonTreatyState changeYear, evalDay := ymd ((changeYear + 4 : Nat) : Int) 1 1 } = .value .roSourceOnly := by
   unfold evalArt59PitScopeOnCoveredDay
   constructor
   · simp
@@ -2968,9 +2968,9 @@ theorem gold_art118_taxable_after_ssc_nonneg (recalcNet cas cass : Rat) :
   have hle := RatUtil.minRat_le_left (RatUtil.clampNonneg recalcNet) (RatUtil.clampNonneg cas + RatUtil.clampNonneg cass)
   grind
 
-private theorem allocateArt123_1Ceiling_le (btype : RedirectionBeneficiaryType)
+private theorem allocateArt123_1Ceiling_le (btype : RedirectionBeneficiaryKind)
     (inReg : Bool) (maxLegalCap requestedNgoAmt : Rat) (hnn : (0 : Rat) ≤ maxLegalCap)
-    (res : Art123_sup1_RedirectionResult)
+    (res : Art123s1RedirectionResult)
     (h : allocateArt123_sup1_Ceiling btype inReg maxLegalCap requestedNgoAmt = .value res) :
     res.redirectedAmountExactBani ≤ maxLegalCap ∧
     res.redirectedAmountExactBani = res.scholarshipReimbursedExactBani + res.nonprofitRedirectedExactBani := by
@@ -2995,7 +2995,7 @@ private theorem allocateArt123_1Ceiling_le (btype : RedirectionBeneficiaryType)
     withholding routes, across year-1 and year-2 carryforwards, and for both standalone and combined
     scholarship + nonprofit claims), and ALWAYS decomposes cleanly as
     `scholarshipReimbursedExactBani + nonprofitRedirectedExactBani`. -/
-theorem gold_art123_1_redirection_le_3_5_pct (f : Art123_sup1_RedirectionFacts) (res : Art123_sup1_RedirectionResult)
+theorem gold_art123_1_redirection_le_3_5_pct (f : Art123s1RedirectionFacts) (res : Art123s1RedirectionResult)
     (h : evalArt123_sup1_RedirectionOnCoveredYear f = .value res) :
     res.redirectedAmountExactBani ≤ applyRateRat ngoRedirectionMaxRate (f.annualSalaryPitBani : Rat) ∧
     res.redirectedAmountExactBani = res.scholarshipReimbursedExactBani + res.nonprofitRedirectedExactBani := by
@@ -3083,7 +3083,7 @@ theorem gold_art123_1_redirection_le_3_5_pct (f : Art123_sup1_RedirectionFacts) 
     separates final withholding from creditable advances, satisfies
     `totalAnnualPitExactBani = finalWithholdingTaxExactBani + annualAssessmentPitDueExactBani`, and settles ONLY
     `annualAssessmentPitDueExactBani - advanceWithheldByCecBankExactBani`. -/
-theorem gold_art68_2_anrp_accounting_identities (f : Art68_sup2_AnrpFacts) (res : Art68_sup2_AnrpResult)
+theorem gold_art68_2_anrp_accounting_identities (f : Art68s2AnrpFacts) (res : Art68s2AnrpResult)
     (h : evalArt68_sup2_Anrp f = .value res) :
     res.totalAnnualPitExactBani = res.finalWithholdingTaxExactBani + res.annualAssessmentPitDueExactBani ∧
     res.annualSettlementDiffExactBani = res.annualAssessmentPitDueExactBani - res.advanceWithheldByCecBankExactBani := by
@@ -3113,7 +3113,7 @@ theorem gold_art131_ftc_bounded_and_nonneg (f : Art131ForeignReliefFacts) (res :
     (0 : Rat) ≤ res.netRoTaxPayableExactBani := by
   unfold evalArt131ForeignRelief at h
   cases hm : f.method with
-  | noDttInForce =>
+  | noTreatyInForce =>
       simp only [hm] at h; cases h
       have hnn := applyRateRat_nat_nonneg f.roTaxRateOnCategory f.foreignIncomeTaxableRoBani
       exact ⟨hnn, hnn⟩
@@ -3240,7 +3240,7 @@ theorem january_wage_rules_read_the_schedule :
 /-- Universal Theorem 9 (`Art. 182^1(4)`): The 25% filing tranche and 75% May-25 tranche of dependant
     optional CASS ALWAYS sum to the exact total CASS due. -/
 theorem gold_art182_1_tranches_sum_to_total (filingDay : Day) (jan1MW depCount : Nat)
-    (res : Art182_sup1_DependantCassResult)
+    (res : Art182s1DependantCassResult)
     (h : evalArt182_sup1_DependantCassAtJanuaryWage filingDay jan1MW true depCount = .value res) :
     res.tranche1AtFiling25ExactBani + res.tranche2ByMay25NextYear75ExactBani = res.totalCassDueExactBani := by
   unfold evalArt182_sup1_DependantCassAtJanuaryWage at h
@@ -3559,8 +3559,8 @@ theorem gold_audit_astra63_B1_to_B8_and_D1_to_D15_closed :
       changedPrimaryEmployerMidMonth := false, priorEmployerMonthDeductionProofBani := none
       monthlyBaseSalaryBani := 100000, other33PctBenefitsUsedBani := 23000 }) = .value true ∧
     -- D1: Art. 59(4),(7) evalYear derived from evalDay; departure end-date; >183-day absence check
-    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonDttState 2023, evalDay := ymd 2026 12 31 } = .value .worldwide ∧
-    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonDttState 2023, evalDay := ymd 2027 1 1 } = .value .roSourceOnly ∧
+    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonTreatyState 2023, evalDay := ymd 2026 12 31 } = .value .worldwide ∧
+    evalArt59PitScopeOnCoveredDay { status := .roDomiciledMovedToNonTreatyState 2023, evalDay := ymd 2027 1 1 } = .value .roSourceOnly ∧
     evalArt59PitScopeOnCoveredDay { status := .foreignResidentOver183Days (ymd 2026 1 1) (some (ymd 2026 9 1)), evalDay := ymd 2026 9 2 } = .value .roSourceOnly ∧
     art59DepartureFormDue (ymd 2026 10 1) 183 = none ∧
     art59DepartureFormDue (ymd 2026 10 1) 184 = some (ymd 2026 9 1) ∧
@@ -3747,7 +3747,7 @@ theorem gold_audit_astra63_v2_B1_to_B4_and_D1_to_D9_closed :
         { grossPaymentBani := 10000, totalClaimRightValueBani := 10000, documentedTotalCostBani := 0, hasExpenseSubstantiation := false },
         { grossPaymentBani := 10000, totalClaimRightValueBani := 10000, documentedTotalCostBani := 0, hasExpenseSubstantiation := false }]
       isOriginalOwnerOrHeir := false, art7CriteriaMetCount := 4, annualRealSystemPitDueBani := 1600 } =
-      .value { route := .independentActivityArt68_sup2, qualifiedAsIndependentActivity := true
+      .value { route := .independentActivityArt68s2, qualifiedAsIndependentActivity := true
                isFinalWithholdingOnly := false
                finalWithholdingTaxExactBani := 0, advanceWithheldByCecBankExactBani := 2000
                annualAssessmentPitDueExactBani := 1600, totalAnnualPitExactBani := 1600
@@ -4336,12 +4336,12 @@ theorem gold_audit_astra63_v4_form230_closed :
 theorem public_rules_before_2025_are_before_coverage
     (f59 : Art59Facts) (h59 : f59.evalDay < firstCoveredDay)
     (y65 : Nat) (death : Option Day) (h65 : y65 < firstCoveredIncomeYear)
-    (f68 : Art68RealInput) (h68 : f68.incomeYear < firstCoveredIncomeYear)
+    (f68 : Art68RealFacts) (h68 : f68.incomeYear < firstCoveredIncomeYear)
     (f69 : Art69EligibilityFacts) (h69 : f69.evalYear < (firstCoveredIncomeYear : Int))
     (fIp : IpIncomeFacts) (hIp : fIp.evalYear < (firstCoveredIncomeYear : Int))
-    (f121 : BonificatieFacts) (h121 : f121.incomeYear < (firstCoveredIncomeYear : Int))
-    (f123 : Art123_sup1_RedirectionFacts) (h123 : f123.incomeYear < firstCoveredIncomeYear)
-    (y125 : Nat) (partner : AssocPartnerType) (net : Rat) (num den : Nat)
+    (f121 : BonusFacts) (h121 : f121.incomeYear < (firstCoveredIncomeYear : Int))
+    (f123 : Art123s1RedirectionFacts) (h123 : f123.incomeYear < firstCoveredIncomeYear)
+    (y125 : Nat) (partner : AssocPartnerKind) (net : Rat) (num den : Nat)
     (h125 : y125 < firstCoveredIncomeYear) :
     evalArt59PitScope f59 = .blocked (.beforeCoverage firstCoveredDay) ∧
     evalArt65TaxPeriod y65 death = .blocked (.beforeCoverage firstCoveredDay) ∧

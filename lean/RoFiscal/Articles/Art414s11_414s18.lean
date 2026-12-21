@@ -271,7 +271,7 @@ private def issueAttestation (holder : Art414_14HolderKind) (dossier issued : Op
   | none => check none
   | some start => Core.Verdict.bind (consignorDeadline start) fun due => check (some due)
 
-private inductive AmendmentAssessment where
+private inductive AmendmentStatus where
   | compliant
   | deficient
   | invalidChronology
@@ -280,9 +280,9 @@ private inductive AmendmentAssessment where
 /-- HG 136^8(4) applies to both an amendment request and the Art. 414^16 filing duty.
     Only letter (c) specifies a minimum interval of 30 calendar days before dispatch. -/
 private def checkAmendment (request : Art414_14AmendmentRequestKind) :
-    Verdict (AmendmentAssessment × Option Day) :=
+    Verdict (AmendmentStatus × Option Day) :=
   let assess (evidence : List (Option Bool)) (due : Option Day) :=
-    let status : AmendmentAssessment :=
+    let status : AmendmentStatus :=
       if evidence.contains (some false) then .deficient
       else if evidence.contains none then .needsEvidence
       else .compliant

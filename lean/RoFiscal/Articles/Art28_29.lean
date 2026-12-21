@@ -506,10 +506,10 @@ inductive Art28MethodAssetGroup where
   | otherTangibleArt28s5c
 deriving DecidableEq, Repr
 
-inductive Art28TaxpayerFyRegime2026 where
+inductive Art28TaxpayerFiscalYearRegime where
   | calendarYear2026
-  | existingModifiedFyStarting2026 (modFyStartDay modFyEndDay : Day)
-  | enteringFirstModifiedFyIn2026Art28s8s3a (modFyStartDay modFyEndDay : Day)
+  | existingModifiedFiscalYearStarting2026 (modFyStartDay modFyEndDay : Day)
+  | enteringFirstModifiedFiscalYearIn2026Art28s8s3a (modFyStartDay modFyEndDay : Day)
   | revertingToCalendarIn2026Art28s8s3b
 deriving DecidableEq, Repr
 
@@ -522,7 +522,7 @@ inductive Art28MethodScenario where
       (electedYear1Pct : Option Rat)
   | para8s1_to_8s3_superAccelerated2026
       (assetGroup : Art28MethodAssetGroup)
-      (fyRegime : Art28TaxpayerFyRegime2026)
+      (fyRegime : Art28TaxpayerFiscalYearRegime)
       (isNewAsset : Option Bool)
       (claimsArt22ReinvestedProfitRelief : Option Bool)
       (isWipStartedBeforeWindowArt28s8s2 : Bool)
@@ -622,7 +622,7 @@ def evalArt28MethodsAndSuperAccelerated (c : Art28MethodScenario) : Art28MethodR
             ⟨.methodNotPermittedForAssetGroup, none, none, none, none, none⟩
   | .para8s1_to_8s3_superAccelerated2026 grp reg isNew claimsArt22 isWip acqOrWipStart commDay basis lifeY pct =>
       let badRegime : Bool := match reg with
-        | .existingModifiedFyStarting2026 s e | .enteringFirstModifiedFyIn2026Art28s8s3a s e =>
+        | .existingModifiedFiscalYearStarting2026 s e | .enteringFirstModifiedFiscalYearIn2026Art28s8s3a s e =>
             !isValidNominal12MonthModFy2026 s e
         | _ => false
       if basis ≤ 0 || lifeY < 2 || pct ≤ 0 || 65 < pct ||
@@ -639,7 +639,7 @@ def evalArt28MethodsAndSuperAccelerated (c : Art28MethodScenario) : Art28MethodR
             let (winStart, winEnd, wipMaxStart) : Day × Day × Day := match reg with
               | .calendarYear2026 | .revertingToCalendarIn2026Art28s8s3b =>
                   (ymd 2026 1 1, ymd 2026 12 31, ymd 2025 12 31)
-              | .existingModifiedFyStarting2026 s e | .enteringFirstModifiedFyIn2026Art28s8s3a s e =>
+              | .existingModifiedFiscalYearStarting2026 s e | .enteringFirstModifiedFiscalYearIn2026Art28s8s3a s e =>
                   (s, e, s - 1)
             let commInWin : Bool := decide (winStart ≤ commDay ∧ commDay ≤ winEnd)
             let startOk : Bool :=
@@ -1272,7 +1272,7 @@ def evalArt28NaturalResourcesAndDeepWater (c : Art28NaturalResourceScenario) :
 
 /-! ## 8. Financial, Operational & IFRS 16 Leasing Tax Treatment (`Art. 29(1)-(5)` & `Art. 45(5)`) -/
 
-inductive Art29LeaseType where
+inductive Art29LeaseKind where
   | nonIfrsFinancialLeasing
   | nonIfrsOperatingLeasing
   | ifrsTransferOrPurchaseOptionArt29s4a
@@ -1301,7 +1301,7 @@ inductive Art29FxRule where
 deriving DecidableEq, Repr
 
 structure Art29LeasingFacts where
-  leaseType : Art29LeaseType
+  leaseType : Art29LeaseKind
   contractConcludedDay : Option Day
   confirmedLaw296ArtVIIEffectiveDay : Option Day
   isUnderlyingArt28s4ExcludedNonGoodwill : Option Bool
@@ -1576,7 +1576,7 @@ theorem art28_14_prohibits_km_hours_for_m1 (rawDep : Rat) (hNonNeg : 0 ≤ rawDe
     `2020-12-24..2020-12-31` window with no confirmed Law 296/2020 effective date surfaces the
     explicit dispute status rather than guessing a cutoff. -/
 theorem art29_4_ifrs_disputes_2020_dec24_to_31_when_unconfirmed
-    (lt : Art29LeaseType)
+    (lt : Art29LeaseKind)
     (hIfrs : lt = .ifrsTransferOrPurchaseOptionArt29s4a ∨
              lt = .ifrsNonTransferLeaseTermAmortArt29s4b1 ∨
              lt = .ifrsNonTransferUnderlyingLifeAmortArt29s4b2 ∨
@@ -1695,12 +1695,12 @@ theorem art28_29_worked_examples :
     --    Art. 22(9) relief conflicts with 65%; entering 2026-07-01..2027-06-30 admits WIP at 65% when Art. 22 = false.
     (evalArt28MethodsAndSuperAccelerated
       (.para8s1_to_8s3_superAccelerated2026 .techEquipmentSub21Art28s5b
-        (.existingModifiedFyStarting2026 (ymd 2026 7 1) (ymd 2027 12 30))
+        (.existingModifiedFiscalYearStarting2026 (ymd 2026 7 1) (ymd 2027 12 30))
         (some true) (some false) false (ymd 2026 7 1) (ymd 2027 7 1) 100000 5 65)).status =
       .invalidInput ∧
     (evalArt28MethodsAndSuperAccelerated
       (.para8s1_to_8s3_superAccelerated2026 .techEquipmentSub21Art28s5b
-        (.enteringFirstModifiedFyIn2026Art28s8s3a (ymd 2026 7 1) (ymd 2026 7 2))
+        (.enteringFirstModifiedFiscalYearIn2026Art28s8s3a (ymd 2026 7 1) (ymd 2026 7 2))
         (some true) (some false) false (ymd 2026 7 1) (ymd 2026 7 2) 100000 5 65)).status =
       .invalidInput ∧
     (evalArt28MethodsAndSuperAccelerated
@@ -1709,12 +1709,12 @@ theorem art28_29_worked_examples :
       .superAcceleratedIneligibleArt22s9ReliefConflict ∧
     (evalArt28MethodsAndSuperAccelerated
       (.para8s1_to_8s3_superAccelerated2026 .techEquipmentSub21Art28s5b
-        (.enteringFirstModifiedFyIn2026Art28s8s3a (ymd 2026 7 1) (ymd 2027 6 30))
+        (.enteringFirstModifiedFiscalYearIn2026Art28s8s3a (ymd 2026 7 1) (ymd 2027 6 30))
         (some true) (some false) false (ymd 2026 3 1) (ymd 2026 3 15) 100000 5 65)).status =
       .superAcceleratedIneligibleOutsideWindowOrAsset ∧
     (evalArt28MethodsAndSuperAccelerated
       (.para8s1_to_8s3_superAccelerated2026 .techEquipmentSub21Art28s5b
-        (.enteringFirstModifiedFyIn2026Art28s8s3a (ymd 2026 7 1) (ymd 2027 6 30))
+        (.enteringFirstModifiedFiscalYearIn2026Art28s8s3a (ymd 2026 7 1) (ymd 2027 6 30))
         (some true) (some false) true (ymd 2026 6 30) (ymd 2026 9 1) 100000 5 65)) =
       ⟨.scheduleCalculated, some 65000, some 8750, some (8750 / 12), none, none⟩ ∧
     -- 3. Art. 28(9)-(11): 3y software linear = 1,000/yr; formation > 60m invalid; 60m valid!

@@ -358,31 +358,31 @@ deriving DecidableEq, Repr
 /-- Employment relationship kind (`DIV-03`: `Art. 146(5^6)` floor applies to CIM only; `300/200` slice
     applies to BOTH full-time CIM and full-time `raport de serviciu` per `OUG 156/2024 Art. LXVI(3)` / `OUG 89/2025 Art. III(3)`). -/
 inductive EmploymentKind where
-  | fullTimeCIM
-  | partTimeCIM
+  | fullTimeEmploymentContract
+  | partTimeEmploymentContract
   | fullTimePublicService
   | partTimePublicService
 deriving DecidableEq, Repr
 
 def EmploymentKind.isFullTime : EmploymentKind → Bool
-  | .fullTimeCIM | .fullTimePublicService => true
-  | .partTimeCIM | .partTimePublicService => false
+  | .fullTimeEmploymentContract | .fullTimePublicService => true
+  | .partTimeEmploymentContract | .partTimePublicService => false
 
 def EmploymentKind.isCIM : EmploymentKind → Bool
-  | .fullTimeCIM | .partTimeCIM => true
+  | .fullTimeEmploymentContract | .partTimeEmploymentContract => true
   | .fullTimePublicService | .partTimePublicService => false
 
 /-- Statutory working conditions for employer CAS (`Art. 138 lit. b), c)`). -/
 inductive WorkingConditions where
   | normal     -- 0% employer CAS
-  | deosebite  -- +4% employer CAS
-  | speciale   -- +8% employer CAS
+  | particularConditions  -- +4% employer CAS
+  | specialConditions   -- +8% employer CAS
 deriving DecidableEq, Repr
 
 def employerCasRate : WorkingConditions → Rate
   | .normal => casEmployerNormalRate
-  | .deosebite => casEmployerDeosebiteRate
-  | .speciale => casEmployerSpecialeRate
+  | .particularConditions => casEmployerDeosebiteRate
+  | .specialConditions => casEmployerSpecialeRate
 
 private theorem day_before {d a b : Int} (h : d < a) (hab : a ≤ b) : ¬ b ≤ d := by omega
 
@@ -564,7 +564,7 @@ def WorkingTime.resolvedFraction (w : WorkingTime) : Verdict Rat :=
           .blocked (.outOfScope scopeIdInvalidWorkingTime)
         else .value f
 
-structure SliceInput where
+structure SliceFacts where
   incomeMonthDay : Day
   sector : PayrollSector
   employment : EmploymentKind
@@ -578,7 +578,7 @@ structure SliceInput where
 deriving DecidableEq, Repr
 
 /-- Public `Ask RoFiscal` entrypoint: evaluate exact `300 -> 200 lei` non-taxable minimum-wage slice (in bani). -/
-def evalNonTaxableSlice (inp : SliceInput) : Verdict Rat :=
+def evalNonTaxableSlice (inp : SliceFacts) : Verdict Rat :=
   Core.Verdict.bind inp.workingTime.resolvedFraction fun frac =>
     match generalMinWageBani inp.incomeMonthDay with
     | none => .blocked beforeWageCoverage
@@ -757,7 +757,7 @@ def evalOccasionalGifts (femaleEmployee : Option Bool) (gifts : List OccasionalG
 ## 6. Part-Time / Low-Wage CAS & CASS Floor (`Art. 146(5^6)-(5^9)`, `Art. 168(6^1)`)
 
 Adjudicated resolutions (`DIV-01`, `DIV-02`, `DIV-03`, `DIV-04`):
-- Applies ONLY to `EmploymentKind.isCIM` (`fullTimeCIM | partTimeCIM`), NOT `raport de serviciu` (`DIV-03`).
+- Applies ONLY to `EmploymentKind.isCIM` (`fullTimeEmploymentContract | partTimeEmploymentContract`), NOT `raport de serviciu` (`DIV-03`).
 - `Art. 146(5^7)` age boundaries: student `< 26`, apprentice `< 18` (`DIV-01`).
 - `Art. 146(5^7) lit. e)` multiple-CIM cumulative base threshold: `partTimeFloorRefBaseBani d` (`3,750 lei` in
   2025–H1 2026, `4,125 lei` in H2 2026, the full minimum wage from `2027-01-01`) per `OUG 156/2024 Art. LXVI(5)`
@@ -802,7 +802,7 @@ def partTimeProratedFloorBase (d : Day) (w : WorkingTime) : Verdict Rat :=
     | some refBase =>
         .value (((refBase * w.activeWorkingDays : Nat) : Rat) / (w.totalWorkingDays : Rat))
 
-private inductive FloorGroundOutcome where
+private inductive FloorGroundStatus where
   | exempt
   | ruledOut
   | missingStatus
@@ -819,26 +819,26 @@ def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
   match partTimeFloorRefBaseBani d with
   | none => .blocked beforeWageCoverage
   | some refBase =>
-      let gStudent : FloorGroundOutcome :=
+      let gStudent : FloorGroundStatus :=
         if !(f.employeeAgeYears < 26) then .ruledOut
         else match f.enrolledStudent with
           | none => .missingStatus
           | some false => .ruledOut
           | some true =>
               if f.evidencedStudent == some true then .exempt else .missingEvidence
-      let gApprentice : FloorGroundOutcome :=
+      let gApprentice : FloorGroundStatus :=
         if !(f.employeeAgeYears < 18) then .ruledOut
         else match f.apprentice with
           | none => .missingStatus
           | some false => .ruledOut
           | some true => .exempt
-      let gShortDay : FloorGroundOutcome :=
+      let gShortDay : FloorGroundStatus :=
         match f.disabilityOrReducedHoursRight with
         | none => .missingStatus
         | some false => .ruledOut
         | some true =>
             if f.evidencedShortDay == some true then .exempt else .missingEvidence
-      let gPension : FloorGroundOutcome :=
+      let gPension : FloorGroundStatus :=
         match f.publicOldAgePension with
         | none => .missingStatus
         | some false => .ruledOut
@@ -848,7 +848,7 @@ def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
             | some true => .ruledOut
             | some false =>
                 if f.evidencedPension == some true then .exempt else .missingEvidence
-      let gMultiple : FloorGroundOutcome :=
+      let gMultiple : FloorGroundStatus :=
         match f.cimContractCount with
         | none => .missingStatus
         | some cnt =>
@@ -859,7 +859,7 @@ def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
                   if cumBase < refBase then .ruledOut
                   else if f.evidencedMultipleCims == some true then .exempt
                   else .missingEvidence
-      let outcomes : List FloorGroundOutcome :=
+      let outcomes : List FloorGroundStatus :=
         [gStudent, gApprentice, gShortDay, gPension, gMultiple]
       if outcomes.any (· == .exempt) then
         .value true
@@ -922,7 +922,7 @@ structure SchoolChildSpec where
   designatedToThisParentAndEmployer : Bool
 deriving DecidableEq, Repr
 
-structure PersonalDeductionInput where
+structure PersonalDeductionFacts where
   /-- `Art. 77(1)` residency under `Art. 59(1)(a), (2), (2^1)`: `none` blocks at `funcția de bază`! -/
   residentEligibleArt59 : Option Bool
   permanentMissionAbroad : Bool
@@ -950,7 +950,7 @@ def evalPersonalDeduction
     (isBaseFunction : Bool)
     (grossExactBani : Rat)
     (netBeforePersonalExactBani : Rat)
-    (inp : PersonalDeductionInput) : Verdict PersonalDeductionResult :=
+    (inp : PersonalDeductionFacts) : Verdict PersonalDeductionResult :=
   if !isBaseFunction || inp.permanentMissionAbroad || netBeforePersonalExactBani ≤ 0 then
     .value {
       eligibleDependantsCount := 0
@@ -1019,7 +1019,7 @@ def compatiblePostedSocialLei (wholeLei : Nat) (exactBani : Rat) : Bool :=
   (wholeLei : Int) == q.floor || (wholeLei : Int) == q.ceil
 
 /-- Complete canonical monthly payroll input record (zero silent fact-asserting defaults on unknown facts!). -/
-structure PayrollInput where
+structure PayrollFacts where
   incomeMonthDay : Day
   sector : PayrollSector
   employment : EmploymentKind
@@ -1052,8 +1052,8 @@ structure PayrollInput where
   bnrEurRon4 : Option Nat := none
   /-- `Art. 146(5^7)-(5^8)` part-time floor status: `none` blocks whenever `isCIM && actualBase < proratedFloor`! -/
   partTimeFloorStatus : Option PartTimeFloorFacts := none
-  personal : PersonalDeductionInput
-  empArt78Deductions : EmployeeArt78Input := {}
+  personal : PersonalDeductionFacts
+  empArt78Deductions : EmployeeArt78Facts := {}
   pitExemption : RoFiscal.Articles.Art60.ActivePitExemption
   exemptFromCasArt141 : Bool
   /-- Optional verified D112 whole-leu `(casLei, cassLei)` override (`DIV-16`); defaults to D112 half-up rounding! -/
@@ -1061,7 +1061,7 @@ structure PayrollInput where
 deriving DecidableEq, Repr
 
 /-- Complete canonical monthly payroll assessment (BOTH exact `Rat` Title V liabilities AND D112 whole-leu amounts!). -/
-structure PayrollAssessment where
+structure PayrollResult where
   nonTaxableSliceExactBani : Rat
   mealVouchersTotalBani : Nat
   giftsExemptBani : Nat
@@ -1101,7 +1101,7 @@ structure PayrollAssessment where
 deriving DecidableEq, Repr
 
 /-- Public `Ask RoFiscal` entrypoint: unified Romanian monthly payroll evaluator for months from January 2025. -/
-def evalMonthlyPayroll (inp : PayrollInput) : Verdict PayrollAssessment :=
+def evalMonthlyPayroll (inp : PayrollFacts) : Verdict PayrollResult :=
   match lowestActiveMinWageBani inp.incomeMonthDay, sectorMinWageBani inp.sector inp.incomeMonthDay with
   | none, _ | _, none => .blocked beforeWageCoverage
   | some lowestMW, some secMW =>
@@ -1140,7 +1140,7 @@ def evalMonthlyPayroll (inp : PayrollInput) : Verdict PayrollAssessment :=
           grossCashExclFoodAllowRat +
           ((giftsTax + inp.culturalAndNurseryVouchersBani : Nat) : Rat) +
           fr33.totalTaxableExactBani
-        let sliceInp : SliceInput := {
+        let sliceInp : SliceFacts := {
           incomeMonthDay := inp.incomeMonthDay
           sector := inp.sector
           employment := inp.employment
@@ -1308,7 +1308,7 @@ inductive EmployerEntityKind where
   | publicInstitution
   | ngoNonProfit
   | profitTaxCompany (priorYearTotalRevEur : Nat) (priorYearAvgEmployees : Nat)
-  | microenterprise (priorYearAvgEmployees : Nat)
+  | microEnterprise (priorYearAvgEmployees : Nat)
   | pfaOrNaturalPersonEmployer
 deriving DecidableEq, Repr
 
@@ -1318,7 +1318,7 @@ def evalFilingCadence : EmployerEntityKind → PayrollFilingCadence
   | .ngoNonProfit => .quarterly
   | .profitTaxCompany revEur avgEmp =>
       if revEur ≤ 100000 && avgEmp < 3 then .quarterly else .monthly
-  | .microenterprise avgEmp =>
+  | .microEnterprise avgEmp =>
       if avgEmp < 3 then .quarterly else .monthly
   | .pfaOrNaturalPersonEmployer => .quarterly
 
@@ -1448,11 +1448,11 @@ theorem gold_slice_disqualifier_short_circuits
     (hd1 : day2025Jan1 ≤ d) (hd2 : d < day2027Jan1)
     (hw : w.totalWorkingDays > 0 ∧ w.activeWorkingDays ≤ w.totalWorkingDays ∧ w.fractionAtMinWage = none) :
     evalNonTaxableSlice
-      { incomeMonthDay := d, sector := s, employment := .partTimeCIM, isBaseFunction := true
+      { incomeMonthDay := d, sector := s, employment := .partTimeEmploymentContract, isBaseFunction := true
         contractBaseSalaryBani := baseBani, baseSalaryNotReduced := none
         sliceTestGrossRat := grossRat, workingTime := w } = .value 0 ∧
     evalNonTaxableSlice
-      { incomeMonthDay := d, sector := s, employment := .fullTimeCIM, isBaseFunction := false
+      { incomeMonthDay := d, sector := s, employment := .fullTimeEmploymentContract, isBaseFunction := false
         contractBaseSalaryBani := baseBani, baseSalaryNotReduced := none
         sliceTestGrossRat := grossRat, workingTime := w } = .value 0 := by
   rcases hw with ⟨htot, hact, hfrac⟩
@@ -1547,7 +1547,7 @@ theorem gold_personal_deduction_zero_invariants
 
 /-- Universal secondary-job (`Art. 78(2) lit. b)`) zero employee deduction theorem. -/
 theorem gold_art78_zero_outside_base_function
-    (d : Day) (grossRat : Rat) (e : EmployeeArt78Input) :
+    (d : Day) (grossRat : Rat) (e : EmployeeArt78Facts) :
     evalEmployeeArt78 d false grossRat none e = .value 0 := rfl
 
 /-- Universal `Art. 77(3)-(4)` zero basic deduction above `MW + 2,000 lei`:
@@ -1563,7 +1563,7 @@ theorem gold_art77_bracket_none_above_ceiling (mwBani : Nat) (grossExactBani : R
 /-- A payroll month before the first stored minimum wage is before coverage: for every sector and every
     payslip `evalMinWage` and `evalMonthlyPayroll` block with the first covered day, `2025-01-01`
     (`HG 1506/2024 Art. 1`). No year decides the scope. -/
-theorem payroll_month_before_coverage (s : PayrollSector) (inp : PayrollInput)
+theorem payroll_month_before_coverage (s : PayrollSector) (inp : PayrollFacts)
     (hd : inp.incomeMonthDay < day2025Jan1) :
     evalMinWage s inp.incomeMonthDay = .blocked (.beforeCoverage day2025Jan1) ∧
     evalMonthlyPayroll inp = .blocked (.beforeCoverage day2025Jan1) := by
@@ -1614,7 +1614,7 @@ private def holdsOnValue {α : Type} (v : Verdict α) (p : α → Bool) : Bool :
   | .value r => p r
   | _ => false
 
-private def stdPersonal (age : Nat := 35) : PersonalDeductionInput :=
+private def stdPersonal (age : Nat := 35) : PersonalDeductionFacts :=
   { residentEligibleArt59 := some true
     permanentMissionAbroad := false
     employeeAgeYears := age }
@@ -1629,10 +1629,10 @@ private def noPartTimeExemptions (age : Nat) : PartTimeFloorFacts :=
     cimContractCount := some 1
     cumulativeCimBaseBani := some 0 }
 
-private def mwInput2025 : PayrollInput := {
+private def mwInput2025 : PayrollFacts := {
   incomeMonthDay := ymd 2025 3 15
   sector := .general
-  employment := .fullTimeCIM
+  employment := .fullTimeEmploymentContract
   workingConditions := .normal
   isBaseFunction := true
   contractBaseSalaryBani := 405000
@@ -1645,10 +1645,10 @@ private def mwInput2025 : PayrollInput := {
   exemptFromCasArt141 := false
 }
 
-private def mwInputH2_2026 : PayrollInput := {
+private def mwInputH2_2026 : PayrollFacts := {
   incomeMonthDay := ymd 2026 7 15
   sector := .general
-  employment := .fullTimeCIM
+  employment := .fullTimeEmploymentContract
   workingConditions := .normal
   isBaseFunction := true
   contractBaseSalaryBani := 432500
@@ -1700,7 +1700,7 @@ theorem gold_official_mw_payslips_2025_and_h2_2026 :
       `3,749.99 lei` is NOT exempt; in Jan 2027 the reference is the full minimum wage of `4,325 lei`, so `4,125 lei`
       is NOT exempt and `4,325 lei` is.
     - `DIV-03`: Low-pay `partTimePublicService` (`1,500 lei`) incurs `0` employer floor top-up (CIM-only rule!),
-      while `partTimeCIM` (`1,500 lei`) incurs employer top-up (`563` CAS + `225` CASS).
+      while `partTimeEmploymentContract` (`1,500 lei`) incurs employer top-up (`563` CAS + `225` CASS).
     - `DIV-04`: Missing `partTimeFloorStatus = none` blocks with `factKeyPartTimeFloorStatus`; unevidenced student
       blocks with `factKeyPartTimeFloorEvidence`; apprentice `< 18` needs NO external document! -/
 theorem gold_reg_div01_to_div04_part_time_floor :
@@ -1746,7 +1746,7 @@ theorem gold_reg_div01_to_div04_part_time_floor :
     }) (fun r => r.employerCasFloorTopUpBani == 0 && r.employerCassFloorTopUpBani == 0) = true ∧
     holdsOnValue (evalMonthlyPayroll { mwInput2025 with
       incomeMonthDay := ymd 2026 6 15
-      employment := .partTimeCIM
+      employment := .partTimeEmploymentContract
       contractBaseSalaryBani := 150000
       baseSalaryNotReduced := none
       partTimeFloorStatus := some (noPartTimeExemptions 35)
@@ -1754,7 +1754,7 @@ theorem gold_reg_div01_to_div04_part_time_floor :
     -- DIV-04: unknown status blocks & unevidenced student blocks
     evalMonthlyPayroll { mwInput2025 with
       incomeMonthDay := ymd 2026 6 15
-      employment := .partTimeCIM
+      employment := .partTimeEmploymentContract
       contractBaseSalaryBani := 150000
       baseSalaryNotReduced := none
       partTimeFloorStatus := none
@@ -1779,7 +1779,7 @@ theorem gold_reg_div05_and_div06_slice_and_meal_vouchers :
     evalNonTaxableSlice {
       incomeMonthDay := ymd 2026 6 15
       sector := .general
-      employment := .fullTimeCIM
+      employment := .fullTimeEmploymentContract
       isBaseFunction := true
       contractBaseSalaryBani := 405000
       baseSalaryNotReduced := some true
@@ -1835,7 +1835,7 @@ theorem gold_reg_div07_and_div08_art77_rounding_and_gap :
       intermediary blocks!
     - `DIV-11`: Missing `priorUsedEurCents = none` blocks with `factKeyAnnualEurPriorLedger`; missing
       `qualifyingDocumentation = none` blocks with `factKeyAnnualEurDocumentation`; missing `bnrEurRon4` blocks
-      with `.bnrFixingCloseFY`! -/
+      with `.bnrFixingCloseFiscalYear`! -/
 theorem gold_reg_div09_to_div11_art78_and_oug8 :
     let docClaim (paid : Nat) (priorCents : Nat := 0) : AnnualEurClaim :=
       { paidBani := paid, priorUsedEurCents := some priorCents, qualifyingDocumentation := some true }
@@ -1863,7 +1863,7 @@ theorem gold_reg_div09_to_div11_art78_and_oug8 :
       { paidBani := 50000, priorUsedEurCents := some 0, qualifyingDocumentation := none } =
       .blocked (.missing [factKeyAnnualEurDocumentation]) ∧
     evalAnnualEurAllowance 400 none (docClaim 50000) =
-      .blocked (.missing [.bnrFixingCloseFY]) := by
+      .blocked (.missing [.bnrFixingCloseFiscalYear]) := by
   decide +kernel
 
 /-- **Regression DIV-12, DIV-13, DIV-14, DIV-15 (`Art. 76(4^1)-(4^2)` 33% Benefits & `Art. 76(4)(a)` Gifts)**:
@@ -1914,7 +1914,7 @@ theorem gold_reg_div12_to_div15_fringe33_and_gifts :
       `allocatedHere = false` is excluded; full-time CIM below `sectorMinWageBani` blocks with
       `scopeIdContractBelowMinWage`! -/
 theorem gold_reg_div16_and_div17_rounding_residency_and_filing :
-    let inp7008 : PayrollInput := { mwInput2025 with
+    let inp7008 : PayrollFacts := { mwInput2025 with
       incomeMonthDay := ymd 2026 6 15
       contractBaseSalaryBani := 700800
       baseSalaryNotReduced := none -- short-circuits because 7,008 != 4,050!
@@ -1988,14 +1988,14 @@ theorem gold_audit_opus_B1_BUG1_BUG2_closed :
       (fun r => r.giftsExemptBani == 20000 && r.employeeNetCashBani == 257400) = true ∧
     -- B1c: PartTimeFloorFacts with only employeeAgeYears := 20 blocks on Art. 146(5^7) status; explicit ruling-out computes top-up
     evalMonthlyPayroll { mwInput2025 with
-      employment := .partTimeCIM
+      employment := .partTimeEmploymentContract
       contractBaseSalaryBani := 200000
       baseSalaryNotReduced := none
       partTimeFloorStatus := some { employeeAgeYears := 20 }
       personal := stdPersonal 20
     } = .blocked (.missing [factKeyPartTimeFloorStatus]) ∧
     holdsOnValue (evalMonthlyPayroll { mwInput2025 with
-      employment := .partTimeCIM
+      employment := .partTimeEmploymentContract
       contractBaseSalaryBani := 200000
       baseSalaryNotReduced := none
       partTimeFloorStatus := some (noPartTimeExemptions 20)
@@ -2054,8 +2054,8 @@ theorem gold_audit_opus_B1_BUG1_BUG2_closed :
       - Payment dated `2026-12-01` with `settledInIncomeMonth = true` in March 2026 (`2026-03-01`)
         rejects with `.blocked (.conflict clauseSecuritiesPaymentAfterIncomeMonth ...)`. -/
 theorem gold_audit_astra63_B4_G13_G14_M3_closed :
-    let pay : PayrollInput := {
-      incomeMonthDay := ymd 2026 11 1, sector := .general, employment := .fullTimeCIM
+    let pay : PayrollFacts := {
+      incomeMonthDay := ymd 2026 11 1, sector := .general, employment := .fullTimeEmploymentContract
       workingConditions := .normal, isBaseFunction := true, contractBaseSalaryBani := 432500
       baseSalaryNotReduced := some true, workingTime := ⟨20, 20, none⟩
       receivesMealVouchers := false, receivesHolidayVouchers := false
@@ -2155,10 +2155,10 @@ theorem cei_refused_claim_needs_no_further_fact (d : Day) (lowestMW paid : Nat) 
   · rcases hfails with rfl | rfl <;> simp [evalFringeItem, hne, hnot, hcov]
   · simp [evalFringeItem, FringeBenefitItem.atPlaceOfWork, hne, hnot, hcov]
 
-private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat) : PayrollInput := {
+private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat) : PayrollFacts := {
   incomeMonthDay := incomeMonthDay
   sector := .general
-  employment := .fullTimeCIM
+  employment := .fullTimeEmploymentContract
   workingConditions := .normal
   isBaseFunction := true
   contractBaseSalaryBani := contractBaseSalaryBani

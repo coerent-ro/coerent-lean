@@ -87,7 +87,7 @@ theorem art370_377_cites_catch_mutation :
 
 /-- Four-state boolean outcome separating unresolved missing facts (`pendingEvidence`) from
     genuinely inapplicable conditions (`notApplicable`). -/
-inductive Art370BoolOutcome where
+inductive Art370BoolStatus where
   | yes
   | no
   | pendingEvidence
@@ -95,13 +95,13 @@ inductive Art370BoolOutcome where
 deriving DecidableEq, Repr
 
 /-- Exact calendar date outcome separating determined dates from pending evidence and inapplicable rows. -/
-inductive Art370DateOutcome where
+inductive Art370DateStatus where
   | determined (day : Day)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
-private def toBoolOut : Option Bool → Art370BoolOutcome
+private def toBoolOut : Option Bool → Art370BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -167,7 +167,7 @@ inductive Art370ActivityKind where
   | directDeliveryUnderSuspensionHg43_3_4
 deriving DecidableEq, Repr
 
-inductive Art370ScopeOutcome where
+inductive Art370ScopeStatus where
   | activityPermittedCompliant
   | prohibitedSuspendedActivityArt370_2
   | directDeliveryProhibitedForOccasionalHg43_4
@@ -194,11 +194,11 @@ structure Art370_371Facts where
 deriving DecidableEq, Repr
 
 structure Art370_371Result where
-  status : Art370ScopeOutcome
-  registeredConsigneeAuthorizationRequiredArt370_1 : Art370BoolOutcome
-  suspendedProductionStorageOrDispatchPermittedArt370_2 : Art370BoolOutcome
-  directDeliveryPermittedHg43_3_4 : Art370BoolOutcome
-  occasionalLimitsMetArt371_2 : Art370BoolOutcome
+  status : Art370ScopeStatus
+  registeredConsigneeAuthorizationRequiredArt370_1 : Art370BoolStatus
+  suspendedProductionStorageOrDispatchPermittedArt370_2 : Art370BoolStatus
+  directDeliveryPermittedHg43_3_4 : Art370BoolStatus
+  occasionalLimitsMetArt371_2 : Art370BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 370(1)-(2)`, `Art. 371(1)-(3)`, and `HG 1/2016 Title VIII pct. 42, 43(3)-(4)`:
@@ -237,7 +237,7 @@ def evalArt370_371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371Re
           occasionalLimitsMetArt371_2 := .notApplicable }
       else
         let authOk := optAnd authorized f.directDeliveryRequirementsMetHg124
-        let st : Art370ScopeOutcome :=
+        let st : Art370ScopeStatus :=
           match authOk with
           | some true => .activityPermittedCompliant
           | some false => .unauthorizedOrScopeBreach
@@ -255,7 +255,7 @@ def evalArt370_371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371Re
             optAnd f.singleConsignorOnlyArt371_2
               (optAnd f.withinAuthorizedQuantityLimitArt371_2 f.withinLimitedAuthorizedPeriodArt371_2)
           let overall := optAnd authOk occOk
-          let st : Art370ScopeOutcome :=
+          let st : Art370ScopeStatus :=
             match overall with
             | some true => .activityPermittedCompliant
             | some false => .unauthorizedOrScopeBreach
@@ -266,7 +266,7 @@ def evalArt370_371ConsigneeScopeAndActivity (f : Art370_371Facts) : Art370_371Re
             directDeliveryPermittedHg43_3_4 := .no
             occasionalLimitsMetArt371_2 := toBoolOut occOk }
       | .standardRegisteredConsigneeArt371_1 | .endUserRegisteredConsigneeHg42_3 =>
-          let st : Art370ScopeOutcome :=
+          let st : Art370ScopeStatus :=
             match authOk with
             | some true => .activityPermittedCompliant
             | some false => .unauthorizedOrScopeBreach
@@ -286,7 +286,7 @@ inductive Art372ApplicantLegalForm where
   | legalPersonArt372_4_c
 deriving DecidableEq, Repr
 
-inductive Art372ConditionsOutcome where
+inductive Art372ConditionsStatus where
   | eligibleForAuthorization
   | rejectedMissingLocationOrRegistrationArt372_3
   | disqualifiedByArt372_4Condition
@@ -310,12 +310,12 @@ structure Art372ConditionsFacts where
 deriving DecidableEq, Repr
 
 structure Art372ConditionsResult where
-  status : Art372ConditionsOutcome
-  locationsAndOnrcConditionsMetArt372_1_3 : Art370BoolOutcome
-  criminalAndCapacityGatePassedArt372_4_bc : Art370BoolOutcome
-  zeroAnafArrearsGatePassedArt372_4_d : Art370BoolOutcome
-  computerizedRecordsGatePassedArt372_4_e : Art370BoolOutcome
-  authorizationEligibleArt372 : Art370BoolOutcome
+  status : Art372ConditionsStatus
+  locationsAndOnrcConditionsMetArt372_1_3 : Art370BoolStatus
+  criminalAndCapacityGatePassedArt372_4_bc : Art370BoolStatus
+  zeroAnafArrearsGatePassedArt372_4_d : Art370BoolStatus
+  computerizedRecordsGatePassedArt372_4_e : Art370BoolStatus
+  authorizationEligibleArt372 : Art370BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 372(1), (2), (3), (4)` and `HG pct. 43`:
@@ -420,7 +420,7 @@ inductive Art374AppealForum where
   | notApplicable
 deriving DecidableEq, Repr
 
-inductive Art373_374Outcome where
+inductive Art373_374Status where
   | compliantOrValid
   | proceduralOrDeadlineBreach
   | needsEvidence
@@ -446,11 +446,11 @@ structure Art373_374LifecycleFacts where
 deriving DecidableEq, Repr
 
 structure Art373_374LifecycleResult where
-  status : Art373_374Outcome
-  issuanceDeadline60DaysArt373_1 : Art370DateOutcome
-  validityStartDayArt373_4_5 : Art370DateOutcome
-  validityExpiryDayArt373_5OrHg44_2 : Art370DateOutcome
-  tacitApprovalAppliesArt373_2 : Art370BoolOutcome
+  status : Art373_374Status
+  issuanceDeadline60DaysArt373_1 : Art370DateStatus
+  validityStartDayArt373_4_5 : Art370DateStatus
+  validityExpiryDayArt373_5OrHg44_2 : Art370DateStatus
+  tacitApprovalAppliesArt373_2 : Art370BoolStatus
   refusalAppealForumArt374_2 : Art374AppealForum
 deriving DecidableEq, Repr
 
@@ -466,10 +466,10 @@ deriving DecidableEq, Repr
       follow HG pct. 44(7).
     - `Art. 374(1)-(2)`: written motivated refusal; appealable to MF central appeals structure. -/
 def evalArt373_374IssuanceAmendmentAndRefusal (f : Art373_374LifecycleFacts) : Art373_374LifecycleResult :=
-  let result (status : Art373_374Outcome) (deadline start last : Art370DateOutcome)
+  let result (status : Art373_374Status) (deadline start last : Art370DateStatus)
       (forum : Art374AppealForum := .notApplicable) : Art373_374LifecycleResult :=
     ⟨status, deadline, start, last, .no, forum⟩
-  let outcome : Option Bool → Art373_374Outcome
+  let outcome : Option Bool → Art373_374Status
     | some true => .compliantOrValid
     | some false => .proceduralOrDeadlineBreach
     | none => .needsEvidence
@@ -531,7 +531,7 @@ inductive Art375CheckKind where
   | receiptAtNewLocationArt375_3
 deriving DecidableEq, Repr
 
-inductive Art375CoreOutcome where
+inductive Art375CoreStatus where
   | compliant
   | nonCompliant
   | prohibitedUndeclaredLocationArt375_3
@@ -564,11 +564,11 @@ structure Art375CoreObligationFacts where
 deriving DecidableEq, Repr
 
 structure Art375CoreObligationResult where
-  status : Art375CoreOutcome
-  statutoryDeadline : Art370DateOutcome
-  submissionTimely : Art370BoolOutcome
-  receiptPermittedAtLocationArt375_3 : Art370BoolOutcome
-  breachExcludedFromArt377_1_aRevocation : Art370BoolOutcome
+  status : Art375CoreStatus
+  statutoryDeadline : Art370DateStatus
+  submissionTimely : Art370BoolStatus
+  receiptPermittedAtLocationArt375_3 : Art370BoolStatus
+  breachExcludedFromArt377_1_aRevocation : Art370BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 375(1), (2), (3)` and `HG 1/2016 pct. 46, 44(7)`:
@@ -584,7 +584,7 @@ def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art3
   let notice (deadline : Day) (attachments : Option Bool) : Art375CoreObligationResult :=
     let timely := f.changeNoticeSubmittedDay.map (fun d => decide (d ≤ deadline))
     let status := match optAnd timely attachments with
-      | some true => Art375CoreOutcome.compliant
+      | some true => Art375CoreStatus.compliant
       | some false => .nonCompliant
       | none => .needsEvidence
     ⟨status, .determined deadline, toBoolOut timely, .notApplicable, .no⟩
@@ -594,7 +594,7 @@ def evalArt375CoreObligationsAndLocations (f : Art375CoreObligationFacts) : Art3
         optAnd f.guaranteePostedBeforeDispatchArt375_1_a
           (optAnd f.receivedGoodsRecordedAtMovementEndArt375_1_b
             (optAnd f.authorityReceiptControlAcceptedArt375_1_c f.art372ConditionsMaintainedContinuouslyArt375_1_d))
-      let st : Art375CoreOutcome :=
+      let st : Art375CoreStatus :=
         match allOk with
         | some true => .compliant
         | some false => .nonCompliant
@@ -690,7 +690,7 @@ inductive Art375HighRiskAuthority where
   | notApplicable
 deriving DecidableEq, Repr
 
-inductive Art375HighRiskOutcome where
+inductive Art375HighRiskStatus where
   | notHighFiscalRisk
   | highRiskActiveCompliant
   | highRiskActiveNonCompliant
@@ -727,13 +727,13 @@ structure Art375HighRiskFacts where
 deriving DecidableEq, Repr
 
 structure Art375HighRiskResult where
-  status : Art375HighRiskOutcome
-  anyArt367_1_3CriterionTriggered : Art370BoolOutcome
+  status : Art375HighRiskStatus
+  anyArt367_1_3CriterionTriggered : Art370BoolStatus
   notifyingAuthorityArt375_1_4 : Art375HighRiskAuthority
-  exhaustionNoticeLatestDayArt375_1_2 : Art370DateOutcome
-  exhaustionNoticeTimelyArt375_1_2 : Art370BoolOutcome
-  cessationEligibleFromDayArt375_1_5 : Art370DateOutcome
-  highRiskCeasedArt375_1_5 : Art370BoolOutcome
+  exhaustionNoticeLatestDayArt375_1_2 : Art370DateStatus
+  exhaustionNoticeTimelyArt375_1_2 : Art370BoolStatus
+  cessationEligibleFromDayArt375_1_5 : Art370DateStatus
+  highRiskCeasedArt375_1_5 : Art370BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 375(1^1)-(1^5)` (high fiscal risk registered consignees):
@@ -810,7 +810,7 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
         let first := f.firstSwornDeclarationDay
         let filed := if first.isSome then some true else f.swornQuantityDeclarationFiledArt375_1_1
         let cessation := first.map (fun d => addMonths d 36)
-        let cessationDate : Art370DateOutcome :=
+        let cessationDate : Art370DateStatus :=
           match cessation with
           | some d => .determined d
           | none => if filed == some false then .notApplicable else .pendingEvidence
@@ -826,7 +826,7 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
         | none =>
           ⟨.needsEvidence, .yes, .notApplicable, .pendingEvidence, .pendingEvidence, cessationDate, .pendingEvidence⟩
         | some false =>
-          let (latest, timely) : Art370DateOutcome × Option Bool :=
+          let (latest, timely) : Art370DateStatus × Option Bool :=
             match f.declaredQuantityExhaustionDay with
             | none =>
               if f.quantityExhaustionExpectedArt375_1_2 == some false || filed == some false then
@@ -835,7 +835,7 @@ def evalArt375HighRiskConsigneeAndCessation (f : Art375HighRiskFacts) : Art375Hi
             | some exDay =>
               (.determined (exDay - 3), f.exhaustionNoticeToAuthorityDay.map (fun d => decide (d ≤ exDay - 3)))
           let activeComp := optAnd filed (optAnd f.art348GuaranteeConstitutedArt375_1_1 timely)
-          let st : Art375HighRiskOutcome :=
+          let st : Art375HighRiskStatus :=
             match activeComp with
             | some true => .highRiskActiveCompliant
             | some false => .highRiskActiveNonCompliant
@@ -858,7 +858,7 @@ inductive Art376TransferScenario where
   | unchangedNamedConsigneeOperating
 deriving DecidableEq, Repr
 
-inductive Art376TransferOutcome where
+inductive Art376TransferStatus where
   | authorizationRemainsWithNamedHolder
   | transferProhibited
   | transferProhibitedNewAuthorizationRequired
@@ -871,11 +871,11 @@ structure Art376TransferFacts where
 deriving DecidableEq, Repr
 
 structure Art376TransferResult where
-  status : Art376TransferOutcome
-  issuedExclusivelyToNamedConsigneeArt376_1 : Art370BoolOutcome
-  authorizationTransferableArt376_1 : Art370BoolOutcome
-  transfersToNewOwnerOnLocationSaleArt376_2 : Art370BoolOutcome
-  newOwnerMustObtainOwnAuthorizationArt376_2 : Art370BoolOutcome
+  status : Art376TransferStatus
+  issuedExclusivelyToNamedConsigneeArt376_1 : Art370BoolStatus
+  authorizationTransferableArt376_1 : Art370BoolStatus
+  transfersToNewOwnerOnLocationSaleArt376_2 : Art370BoolStatus
+  newOwnerMustObtainOwnAuthorizationArt376_2 : Art370BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 376(1)` and `Art. 376(2)`:
@@ -890,7 +890,7 @@ def evalArt376ConsigneeNonTransferability (f : Art376TransferFacts) : Art376Tran
       ⟨.transferProhibited, .yes, .no, .no, .notApplicable⟩
   | .saleOfReceiptLocationToNewOwnerArt376_2 =>
       let status := match f.newOwnerIntendsToReceiveSuspendedGoods with
-        | some true => Art376TransferOutcome.transferProhibitedNewAuthorizationRequired
+        | some true => Art376TransferStatus.transferProhibitedNewAuthorizationRequired
         | some false => .transferProhibited
         | none => .needsEvidence
       ⟨status, .yes, .no, .no, toBoolOut f.newOwnerIntendsToReceiveSuspendedGoods⟩
@@ -913,7 +913,7 @@ inductive Art377RevocationMeasure where
   | voluntarySurrenderRevocationArt377_1_e_2
 deriving DecidableEq, Repr
 
-inductive Art377RevocationOutcome where
+inductive Art377RevocationStatus where
   | revocationEstablished
   | surrenderNoticeNonCompliantArt377_2
   | noRevocationGround
@@ -947,15 +947,15 @@ structure Art377RevocationFacts where
 deriving DecidableEq, Repr
 
 structure Art377RevocationResult where
-  status : Art377RevocationOutcome
+  status : Art377RevocationStatus
   applicableMeasure : Art377RevocationMeasure
-  mandatory3DayDecisionDeadlineArt377_1_1 : Art370DateOutcome
-  decisionIssuedWithin3DaysArt377_1_1 : Art370BoolOutcome
-  surrenderNoticeLatestDayArt377_2 : Art370DateOutcome
-  communicationChannelValidArt377_1_2 : Art370BoolOutcome
-  effectiveFromDayArt377_1_2_2 : Art370DateOutcome
+  mandatory3DayDecisionDeadlineArt377_1_1 : Art370DateStatus
+  decisionIssuedWithin3DaysArt377_1_1 : Art370BoolStatus
+  surrenderNoticeLatestDayArt377_2 : Art370DateStatus
+  communicationChannelValidArt377_1_2 : Art370BoolStatus
+  effectiveFromDayArt377_1_2_2 : Art370DateStatus
   appealForumArt377_4 : Art374AppealForum
-  appealSuspendsEffectsArt377_5 : Art370BoolOutcome
+  appealSuspendsEffectsArt377_5 : Art370BoolStatus
 deriving DecidableEq, Repr
 
 /-- Art. 377(1^2) applies to the high-risk holder even on ordinary grounds.
@@ -969,7 +969,7 @@ private def validService (f : Art377RevocationFacts) : Option Bool :=
   | some .generalCommunicationArt377_2 => some (!f.isHighFiscalRiskConsignee)
   | some .otherUnlistedMethod => some false
 
-private def hasRevocationDecision (status : Art377RevocationOutcome) (measure : Art377RevocationMeasure)
+private def hasRevocationDecision (status : Art377RevocationStatus) (measure : Art377RevocationMeasure)
     (issued : Option Day) : Bool :=
   match status with
   | .revocationEstablished => true
@@ -977,14 +977,14 @@ private def hasRevocationDecision (status : Art377RevocationOutcome) (measure : 
     measure != .noneEstablished && issued.isSome
   | _ => false
 
-private def effectiveDate (status : Art377RevocationOutcome) (valid : Art370BoolOutcome)
-    (served : Option Day) : Art370DateOutcome :=
+private def effectiveDate (status : Art377RevocationStatus) (valid : Art370BoolStatus)
+    (served : Option Day) : Art370DateStatus :=
   match status, valid, served with
   | .revocationEstablished, .yes, some d => .determined d
   | .needsEvidence, .yes, _ | .needsEvidence, .pendingEvidence, _ => .pendingEvidence
   | _, _, _ => .notApplicable
 
-private def appealSuspension (decisionExists : Bool) : Art370BoolOutcome :=
+private def appealSuspension (decisionExists : Bool) : Art370BoolStatus :=
   if decisionExists then .no else .notApplicable
 
 /-- Evaluates `Art. 377(1), (1^1), (1^2), (2), (4), (5)`:
@@ -1032,7 +1032,7 @@ def evalArt377ConsigneeRevocationAndAppeals (f : Art377RevocationFacts) : Art377
     | some notice =>
       precedes f.intendedSurrenderEffectiveDay (some (notice + 60)) ||
       (channel == some true && precedes served (some (notice + 60)))
-  let status : Art377RevocationOutcome :=
+  let status : Art377RevocationStatus :=
     if measure == .noneEstablished then
       if hrGround == some false && stdGround == some false && f.voluntarySurrenderRequestedArt377_1_e == some false
       then .noRevocationGround else .needsEvidence
@@ -1045,7 +1045,7 @@ def evalArt377ConsigneeRevocationAndAppeals (f : Art377RevocationFacts) : Art377
       .needsEvidence
     else .revocationEstablished
   let operative := measure != .noneEstablished && status != .invalidInput && !outside
-  let selectedDate (d : Option Day) : Art370DateOutcome :=
+  let selectedDate (d : Option Day) : Art370DateStatus :=
     match d with | some day => .determined day | none => .pendingEvidence
   let timely := do
     let decision ← issued

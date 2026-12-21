@@ -180,7 +180,7 @@ def CensusSummary.add (a b : CensusSummary) : CensusSummary :=
     sunset46_2 := a.sunset46_2 + b.sunset46_2
     other := a.other + b.other }
 
-def singleVerdict (v : Verdict ResolveOutcome) : CensusSummary :=
+def singleVerdict (v : Verdict ResolveStatus) : CensusSummary :=
   match v with
   | .value .ok => { total := 1, ok := 1 }
   | .value (.okViaRedirect _ _ _) => { total := 1, okViaRedirect := 1 }
@@ -202,7 +202,7 @@ def singleVerdict (v : Verdict ResolveOutcome) : CensusSummary :=
       else { total := 1, other := 1 }
   | _ => { total := 1, other := 1 }
 
-def classifyVerdict (acc : CensusSummary) (v : Verdict ResolveOutcome) : CensusSummary :=
+def classifyVerdict (acc : CensusSummary) (v : Verdict ResolveStatus) : CensusSummary :=
   acc.add (singleVerdict v)
 
 def summarizeRefs (t : ATree) (clauses : List SavingClause) (unrev : List Desig)
@@ -214,7 +214,7 @@ private theorem CensusSummary.add_assoc (a b c : CensusSummary) :
   cases a; cases b; cases c
   simp [CensusSummary.add, Nat.add_assoc]
 
-private theorem foldl_classifyVerdict_add (f : RefOcc → Verdict ResolveOutcome)
+private theorem foldl_classifyVerdict_add (f : RefOcc → Verdict ResolveStatus)
     (acc1 acc2 : CensusSummary) (rs : List RefOcc) :
     rs.foldl (fun acc r => classifyVerdict acc (f r)) (acc1.add acc2) =
       acc1.add (rs.foldl (fun acc r => classifyVerdict acc (f r)) acc2) := by

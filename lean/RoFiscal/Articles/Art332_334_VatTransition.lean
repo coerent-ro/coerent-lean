@@ -188,7 +188,7 @@ def evalArt332PreAccessionBuildingSaleAdjustment (f : Art332SaleFacts) :
 -/
 
 inductive Art332ContractKind where
-  | installmentSaleConcludedBy2006_12_31Art332_15
+  | instalmentSaleConcludedBy2006_12_31Art332_15
   | leasingContractConcludedBy2006_12_31Art332_15
   | preAccessionImportedLeasedMovablesBoughtAfterAccessionArt332_16
   | capitalGoodCommissionedIn2006Art332_17
@@ -215,7 +215,7 @@ structure Art332TransitionalFacts where
   deriving Repr, DecidableEq
 
 inductive Art332TransitionalOutcomeStatus where
-  | installmentVatChargeableOnContractualDueDatesArt332_15
+  | instalmentVatChargeableOnContractualDueDatesArt332_15
   | leasingInterestExcludedFromVatBaseArt332_15
   | importAtLeaseCompletionOnResidualValueArt332_16
   | contractEffectiveDateLawArt332_19
@@ -251,14 +251,14 @@ def evalArt332TransitionalContractsCertificatesAnd2013Theft (f : Art332Transitio
     | some d => .value ⟨if d < euAccessionDate then outcome else .specialConditionsNotMet⟩
   match f.contractOrScenarioKind with
   | .unknown => .value ⟨.needsEvidence⟩
-  | .installmentSaleConcludedBy2006_12_31Art332_15
+  | .instalmentSaleConcludedBy2006_12_31Art332_15
   | .leasingContractConcludedBy2006_12_31Art332_15 =>
       if f.continuesAfterAccessionArt332_15 == some false ||
           f.relevantDateOrAddendumDate.any (· ≥ euAccessionDate) then
         .value ⟨.specialConditionsNotMet⟩
       else if f.continuesAfterAccessionArt332_15.isNone then .value ⟨.needsEvidence⟩
-      else if f.contractOrScenarioKind == .installmentSaleConcludedBy2006_12_31Art332_15 then
-        datedException .installmentVatChargeableOnContractualDueDatesArt332_15
+      else if f.contractOrScenarioKind == .instalmentSaleConcludedBy2006_12_31Art332_15 then
+        datedException .instalmentVatChargeableOnContractualDueDatesArt332_15
       else datedException .leasingInterestExcludedFromVatBaseArt332_15
   | .preAccessionImportedLeasedMovablesBoughtAfterAccessionArt332_16 =>
       match f.romanianLessorAndUserArt332_16 with

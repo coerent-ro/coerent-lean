@@ -88,8 +88,8 @@ theorem art394_400_cites_catch_one_bit_change :
 /-! ## 1. Art. 394(1), (2), (5) & HG 1/2016 pts. 68–73 — Energy & Electricity Exceptions -/
 
 inductive Art394ProductKind where
-  | woodOrCharcoalNc4401_4402
-  | downstreamHeatFromNc4401_4402
+  | woodOrCharcoalCn4401_4402
+  | downstreamHeatFromCn4401_4402
   | energyProductListedInArt355_2
   | energyProductArt355_2_2710_11_21_25_or_19_29
   | coalCokeOrNaturalGasArt355_3
@@ -98,7 +98,7 @@ inductive Art394ProductKind where
 deriving DecidableEq, Repr
 
 inductive Art394UseClaim where
-  | nc4401_4402OrDownstreamHeat
+  | cn4401_4402OrDownstreamHeat
   | nonMotorNonHeatingUse
   | dualUseHeatingPlusNonFuelOrChemElecMet
   | electricityChemicalElectrolyticMetallurgical (usedPrincipallyInProcess : Option Bool)
@@ -197,9 +197,9 @@ def evalArt394EnergyException (f : Art394ExceptionFacts) : Art394ExceptionResult
     let (proc, regDays, valYrs) := derivePt72Procedure f.productKind f.ownImportOrIntraEuAcquisition
     ⟨.excludedFromExciseRegime, ctrl, proc, regDays, valYrs⟩
   match f.useClaim with
-  | .nc4401_4402OrDownstreamHeat =>
+  | .cn4401_4402OrDownstreamHeat =>
       match f.productKind with
-      | .woodOrCharcoalNc4401_4402 | .downstreamHeatFromNc4401_4402 => excluded
+      | .woodOrCharcoalCn4401_4402 | .downstreamHeatFromCn4401_4402 => excluded
       | _ => ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none⟩
   | _ =>
   if f.divertedFromDeclaredPurpose = some true then
@@ -231,7 +231,7 @@ def evalArt394EnergyException (f : Art394ExceptionFacts) : Art394ExceptionResult
     | .mineralogicalProcessesCaenDiv23 =>
         if isArt394EnergyFuelOrHydrocarbon f.productKind ∨ isArt394Electricity f.productKind then okRes
         else ⟨.productUseMismatch, .notApplicable, .notApplicable, none, none⟩
-    | .ordinaryMotorOrHeatingOrOtherUse | .nc4401_4402OrDownstreamHeat =>
+    | .ordinaryMotorOrHeatingOrOtherUse | .cn4401_4402OrDownstreamHeat =>
         ⟨.notExcludedSubjectToExciseRegime, .notApplicable, .notApplicable, none, none⟩
 
 /-! ## 2. Art. 394(3)–(4) — Operations Not Considered Energy-Product Production -/
@@ -424,7 +424,7 @@ inductive Art397ExemptionGround where
       (denaturedPerMsOrRoNorms : Option Bool)
       (incorporatedOrEquipmentCleaning : Option Bool)
       (isRubbingAlcoholSanitar : Option Bool)
-  | vinegarNc2209LitC
+  | vinegarCn2209LitC
       (integratedSystemWarehouse : Option Bool)
   | medicinesDirectives2001_82_83LitD
   | foodAromasLitE
@@ -449,7 +449,7 @@ deriving DecidableEq, Repr
 inductive Art397SupplyRoute where
   | fiscalWarehouse
   | registeredConsignee
-  | ownIntraEuAcquisitionAsRegisteredConsignee
+  | ownIcaAsRegisteredConsignee
   | ownImport
   | pharmaceuticalWarehousePt90_3
   | otherSupplier
@@ -517,7 +517,7 @@ def noChannelArt397Result : Art397ExemptionResult :=
     an own import. Pt. 90(3) adds pharmaceutical warehouses for hospitals and pharmacies. -/
 def directBySupplyRoutePt81_1 (hospitalOrPharmacy : Bool) : Option Art397SupplyRoute → Art397ExemptionResult
   | none => channelPendingArt397Result
-  | some .fiscalWarehouse | some .ownIntraEuAcquisitionAsRegisteredConsignee | some .ownImport =>
+  | some .fiscalWarehouse | some .ownIcaAsRegisteredConsignee | some .ownImport =>
       directArt397Result
   | some .pharmaceuticalWarehousePt90_3 =>
       if hospitalOrPharmacy then directArt397Result else noChannelArt397Result
@@ -528,7 +528,7 @@ def directBySupplyRoutePt81_1 (hospitalOrPharmacy : Bool) : Option Art397SupplyR
 def indirectBySupplyRoutePt81_2 : Option Art397SupplyRoute → Art397ExemptionResult
   | none => channelPendingArt397Result
   | some .fiscalWarehouse | some .registeredConsignee
-  | some .ownIntraEuAcquisitionAsRegisteredConsignee | some .ownImport => indirectArt397Result
+  | some .ownIcaAsRegisteredConsignee | some .ownImport => indirectArt397Result
   | some .pharmaceuticalWarehousePt90_3 | some .otherSupplier => noChannelArt397Result
 
 /-- Public evaluator for Fiscal Code Art. 397(1)(a)–(j), Art. 397(3) diversion ban, and
@@ -566,7 +566,7 @@ def evalArt397AlcoholExemption (f : Art397ExemptionFacts) : Art397ExemptionResul
             | none => channelPendingArt397Result
           else
             refused .needsEvidence
-      | .vinegarNc2209LitC integrated =>
+      | .vinegarCn2209LitC integrated =>
           match integrated with
           | some true => directArt397Result
           | some false => byUserRefund
@@ -758,7 +758,7 @@ inductive Art398Status where
 deriving DecidableEq, Repr
 
 inductive Art398AccompanyingDoc where
-  | deliveryNoteAvizDeInsotireRequiredPt91_4
+  | deliveryNoteRequiredPt91_4
   | noExternalTransferDocumentRequired
   | notApplicable
 deriving DecidableEq, Repr
@@ -819,7 +819,7 @@ def evalArt398TobaccoTestingExemption (f : Art398TobaccoFacts) : Art398TobaccoRe
           | some .directByProducerWarehousekeeper, some prior, some batch =>
               semesterCapResultPt91_2 prior batch .noExternalTransferDocumentRequired
           | some .specializedTestingCompany, some prior, some batch =>
-              semesterCapResultPt91_2 prior batch .deliveryNoteAvizDeInsotireRequiredPt91_4
+              semesterCapResultPt91_2 prior batch .deliveryNoteRequiredPt91_4
           | _, _, _ => without .needsEvidence
 
 /-! ## 7. Art. 399(1)(a)–(n), (2) & HG 1/2016 pts. 92–115 — Energy Products & Electricity Exemptions -/
@@ -835,11 +835,11 @@ inductive Art399ProductKind where
   | electricity
 deriving DecidableEq, Repr
 
-inductive Art399LitLNcGroup where
-  | nc1507To1518
-  | nc3824_90BiomassComponent
-  | nc2207_20_or_2905_11NonSynthetic
-  | biomassIncludingNc4401_4402
+inductive Art399LitLCnGroup where
+  | cn1507To1518
+  | cn3824_90BiomassComponent
+  | cn2207_20_or_2905_11NonSynthetic
+  | biomassIncludingCn4401_4402
   | syntheticOrNonBiomass
 deriving DecidableEq, Repr
 
@@ -884,7 +884,7 @@ inductive Art399ExemptionClaim where
       (usedAsHeatingFuel : Option Bool)
       (suppliedFromFiscalWarehouse : Option Bool)
   | biomassOriginEnergyProductLitL
-      (ncGroup : Art399LitLNcGroup)
+      (ncGroup : Art399LitLCnGroup)
       (isArt435_4RegisteredRetailer : Option Bool)
   | renewableElectricityLitM
       (suppliedDirectlyToFinalConsumer : Option Bool)
@@ -1118,8 +1118,8 @@ def evalArt399EnergyAndElectricityExemption (f : Art399ExemptionFacts) : Art399E
 /-! ## 8. Art. 400(1)–(5), (7) & HG 1/2016 pts. 119–123 — Excise Refunds & Remissions -/
 
 inductive Art400ReliefRequest where
-  | refundRestituire
-  | remissionRemitere
+  | refund
+  | remission
 deriving DecidableEq, Repr
 
 /-- Fiscal marks on the goods. Pts. 120(4)(c), 121(4), 122(4) and 123(4) require customs-endorsed
@@ -1293,8 +1293,8 @@ def checkPriorNoticeArt400 (required : Option Nat) : Option Art400PriorCustomsNo
     comes before that deadline (pt. 123(8^1)), so the request cannot be filed on or after it. -/
 def checkClaimTimingArt400 (f : Art400RefundFacts) : Art400Check :=
   match f.reliefRequest with
-  | .refundRestituire => checkArt400 .barredByCpfPrescriptionArt400_6 f.withinCpfPrescriptionTermArt400_6
-  | .remissionRemitere =>
+  | .refund => checkArt400 .barredByCpfPrescriptionArt400_6 f.withinCpfPrescriptionTermArt400_6
+  | .remission =>
       let minimum := match f.scenario with
         | .alcoholOrTobaccoWithdrawnUnfitArt400_2 _ _ _ => 10
         | _ => 1
@@ -1314,11 +1314,11 @@ def evalArt400ExciseRefundOrRemission (f : Art400RefundFacts) : Art400RefundResu
   let paid := f.actuallyPaidToStateBudgetLei
   let without (s : Art400Status) : Art400RefundResult := ⟨s, none, none, notice, minutes, none⟩
   if claimed ≤ 0 ∨ paid < 0 then without .invalidClaimOrPaidAmount
-  else if f.reliefRequest = .remissionRemitere ∧ allowsRemissionArt400_7 f.scenario = false then
+  else if f.reliefRequest = .remission ∧ allowsRemissionArt400_7 f.scenario = false then
     without .remissionNotAvailableOnlyForArt400_2And4
-  else if f.reliefRequest = .remissionRemitere ∧ 0 < paid then
+  else if f.reliefRequest = .remission ∧ 0 < paid then
     without .remissionNotAvailableExciseAlreadyPaid
-  else if f.reliefRequest = .refundRestituire ∧ paid = 0 then
+  else if f.reliefRequest = .refund ∧ paid = 0 then
     without .ineligibleNothingPaidToStateBudget
   else
     match firstFailureOrPending
@@ -1329,9 +1329,9 @@ def evalArt400ExciseRefundOrRemission (f : Art400RefundFacts) : Art400RefundResu
     | .pending => without .needsEvidence
     | .met =>
         match f.reliefRequest with
-        | .remissionRemitere =>
+        | .remission =>
             ⟨.eligibleRemissionArt400_7, some claimed, none, notice, minutes, some 5⟩
-        | .refundRestituire =>
+        | .refund =>
             if claimed ≤ paid then
               ⟨.eligibleRefundFullClaim, some claimed, some 0, notice, minutes, some 5⟩
             else
@@ -1351,7 +1351,7 @@ theorem art394_electricity_exact_50pct_not_excluded (c : Rat)
 
 /-- Art. 340(4): a use-based Art. 394(1)(2) exclusion is certified only when diversion is ruled out. -/
 theorem art394_use_exclusion_requires_no_diversion (f : Art394ExceptionFacts)
-    (huse : f.useClaim ≠ .nc4401_4402OrDownstreamHeat)
+    (huse : f.useClaim ≠ .cn4401_4402OrDownstreamHeat)
     (hex : (evalArt394EnergyException f).status = .excludedFromExciseRegime) :
     f.divertedFromDeclaredPurpose = some false := by
   obtain ⟨p, u, d, b, o⟩ := f
@@ -1403,7 +1403,7 @@ theorem art398_prior_overuse_never_within_cap (f : Art398TobaccoFacts) (prior : 
 /-- Art. 400(7) remission scope invariant: remission is NEVER granted for Art. 400(1) or Art. 400(3) scenarios. -/
 theorem art400_7_remission_blocked_for_art400_1_and_3
     (f : Art400RefundFacts)
-    (hrem : f.reliefRequest = .remissionRemitere)
+    (hrem : f.reliefRequest = .remission)
     (hnot : allowsRemissionArt400_7 f.scenario = false)
     (hvalid : ¬(f.claimedExciseLei ≤ 0 ∨ f.actuallyPaidToStateBudgetLei < 0)) :
     (evalArt400ExciseRefundOrRemission f).status = .remissionNotAvailableOnlyForArt400_2And4 := by
@@ -1411,14 +1411,14 @@ theorem art400_7_remission_blocked_for_art400_1_and_3
 
 /-- Art. 400(7): no amount is remitted once any of the excise has been paid. -/
 theorem art400_7_remission_never_on_paid_excise (f : Art400RefundFacts)
-    (hrem : f.reliefRequest = .remissionRemitere) (hpaid : 0 < f.actuallyPaidToStateBudgetLei) :
+    (hrem : f.reliefRequest = .remission) (hpaid : 0 < f.actuallyPaidToStateBudgetLei) :
     (evalArt400ExciseRefundOrRemission f).approvedMaxExciseLei = none := by
   simp only [evalArt400ExciseRefundOrRemission, hrem]
   (repeat' split) <;> simp_all
 
 /-- Art. 400(5) refund cap invariant: a refund NEVER approves more than actually paid. -/
 theorem art400_5_refund_never_exceeds_paid (f : Art400RefundFacts)
-    (href : f.reliefRequest = .refundRestituire) (val : Rat)
+    (href : f.reliefRequest = .refund) (val : Rat)
     (hval : (evalArt400ExciseRefundOrRemission f).approvedMaxExciseLei = some val) :
     val ≤ f.actuallyPaidToStateBudgetLei := by
   simp only [evalArt400ExciseRefundOrRemission, href] at hval
@@ -1431,7 +1431,7 @@ theorem art400_5_refund_never_exceeds_paid (f : Art400RefundFacts)
 theorem art394_400_examples :
     -- 1. Art. 394(1)(1): downstream heat from NC 4401 wood -> excluded, no Art. 355(2) control
     evalArt394EnergyException
-      ⟨.downstreamHeatFromNc4401_4402, .nc4401_4402OrDownstreamHeat, some false, none, none⟩ =
+      ⟨.downstreamHeatFromCn4401_4402, .cn4401_4402OrDownstreamHeat, some false, none, none⟩ =
       ⟨.excludedFromExciseRegime, .notSubjectToArt355_2, .noPt72NotificationRequired, none, none⟩ ∧
     -- 2. Art. 394(1)(2)(d) + pt. 72: electricity 600 / 1000 (>50%) -> excluded + Annex 23 (5 days, 1 yr)
     evalArt394EnergyException
@@ -1478,7 +1478,7 @@ theorem art394_400_examples :
       ⟨some true, .cigarettes, some .scientificOrProductQualityTestingOnly, some false,
        some .specializedTestingCompany, some true, some 180000, some 50000⟩ =
       ⟨.partiallyOrFullyExceeds200kSemesterCapPt91_2, some 20000, some 30000,
-       .deliveryNoteAvizDeInsotireRequiredPt91_4⟩ ∧
+       .deliveryNoteRequiredPt91_4⟩ ∧
     -- 9. Art. 399(1)(n): stationary DC source exempt without needing <250 kW; 250 kW generator rejected
     evalArt399EnergyAndElectricityExemption
       ⟨.electricity, .offGridOrSmallElectricityLitN .stationaryDcSources⟩ =
@@ -1495,12 +1495,12 @@ theorem art394_400_examples :
       ⟨.exemptDirect, .directWithAnnex23Notification⟩ ∧
     -- 10. Art. 400(1)+(5): claimed 1200 lei, actually paid 1000 lei, 2 working days notice -> capped at 1000 lei (200 excess)
     evalArt400ExciseRefundOrRemission
-      ⟨.refundRestituire, .energyProductReturnedForRecyclingArt400_1 (some true) (some true),
+      ⟨.refund, .energyProductReturnedForRecyclingArt400_1 (some true) (some true),
        some true, some true, 1200, 1000, some (.writtenNotice 2), none⟩ =
       ⟨.eligibleRefundCappedAtActuallyPaidArt400_5, some 1000, some 200, some 2, some false, some 5⟩ ∧
     -- 11. Art. 400(2)+(7): withdrawn unfit alcohol, 7 working days notice, request 10 working days before the deadline -> remission
     evalArt400ExciseRefundOrRemission
-      ⟨.remissionRemitere, .alcoholOrTobaccoWithdrawnUnfitArt400_2 (some true) (some .destruction) none,
+      ⟨.remission, .alcoholOrTobaccoWithdrawnUnfitArt400_2 (some true) (some .destruction) none,
        some true, none, 5000, 0, some (.writtenNotice 7), some 10⟩ =
       ⟨.eligibleRemissionArt400_7, some 5000, none, some 7, some false, some 5⟩ := by
   decide +kernel

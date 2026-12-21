@@ -72,13 +72,13 @@ def ReverseChargeCategory.requiresAnafTraderList : ReverseChargeCategory → Boo
       operator DAM/IDM or centralized electricity single acquirer);
     - `gasCentralizedMarketOperatorCounterparty`: `Art. 331(2)(l)` ONLY (ANRE-licensed centralized
       natural-gas market operator acting as counterparty);
-    - `firstYearLicenseSellerDecl`: buyer acquiring an ANRE license in the current calendar year who sends
+    - `firstYearLicenceSellerDeclaration`: buyer acquiring an ANRE license in the current calendar year who sends
       the negligible-own-consumption self-declaration directly to the seller (`Art. 331(2)(e),(l)` final sentence). -/
 inductive EnergyTraderRoute where
   | annualAnafTraderList
   | marketOperatorOrSingleAcquirer
   | gasCentralizedMarketOperatorCounterparty
-  | firstYearLicenseSellerDecl (hasValidAnreLicense : Option Bool) (buyerSentSellerDecl : Option Bool)
+  | firstYearLicenceSellerDeclaration (hasValidAnreLicense : Option Bool) (buyerSentSellerDecl : Option Bool)
 deriving DecidableEq, Repr
 
 structure DomesticReverseChargeFacts where
@@ -112,7 +112,7 @@ def evalDomesticReverseCharge (f : DomesticReverseChargeFacts) : Verdict Bool :=
           | .gasCentralizedMarketOperatorCounterparty =>
               -- Art. 331(2)(l) ONLY (natural gas centralized market operator acting as counterparty)!
               .value (cat == .naturalGasTrader)
-          | .firstYearLicenseSellerDecl hasLic hasDecl =>
+          | .firstYearLicenceSellerDeclaration hasLic hasDecl =>
               match hasLic, hasDecl with
               | some false, _ | _, some false => .value false
               | some true, some true => .value true
@@ -228,7 +228,7 @@ inductive MissingFact where
   | taxableOperation
   | supplierRegisteredArt316
   | buyerRegisteredArt316
-  | combinedNomenclatureCode
+  | cnCode
   | cropIntendedForFinalConsumers
   | ingotOnlyFromListedMetalWaste
   | buyerEnvironmentalPermitCopyHeld
@@ -997,7 +997,7 @@ inductive AdjustmentGround287 where
   | litACancelledBeforeSupply
   | litBRefusalOrCancelledContract
   | litCLaterPriceReduction
-  | litDBankruptcyOrReorganisation
+  | litDBankruptcyOrReorganization
   | litEReturnedPackaging
   | litFUnpaidByIndividual
 deriving DecidableEq, Repr
@@ -1039,14 +1039,14 @@ deriving DecidableEq, Repr
 /-- Only letters d) and f) of Art. 287 provide for undoing an earlier adjustment, for example when the
     claim is collected later. The other letters only reduce the taxable amount. -/
 private def AdjustmentGround287.allowsIncrease (g : AdjustmentGround287) : Bool :=
-  g == .litDBankruptcyOrReorganisation || g == .litFUnpaidByIndividual
+  g == .litDBankruptcyOrReorganization || g == .litFUnpaidByIndividual
 
 private def adjustmentDocument (f : TaxableAmountAdjustmentFacts) : AdjustmentDocumentResult :=
   let reduces := f.direction == .reduces
   let signed := if reduces then -f.adjustmentLei else f.adjustmentLei
   let invoice : AdjustmentDocumentResult :=
     ⟨.documentDetermined, some .adjustmentInvoice, some signed, some reduces,
-      some (f.ground != .litDBankruptcyOrReorganisation), []⟩
+      some (f.ground != .litDBankruptcyOrReorganization), []⟩
   let stop (s : AdjustmentDocumentStatus) (missing : List MissingFact) : AdjustmentDocumentResult :=
     ⟨s, none, none, none, none, missing⟩
   if f.adjustmentLei ≤ 0 then stop .invalidInput []
@@ -1402,7 +1402,7 @@ private def itemConditions (f : ReverseChargeScopeFacts) : List ReverseChargeCon
       [⟨f.buyerEnvironmentalPermitCopyHeld, .buyerEnvironmentalPermitCopyHeld, .environmentalPermitMissing⟩,
        ⟨f.acquiredForDismantlingOrTreatment, .acquiredForDismantlingOrTreatment, .notAcquiredForDismantlingOrTreatment⟩]
   | .litCCerealsAndTechnicalCrops =>
-      [⟨f.combinedNomenclatureCode.map listedCropCode, .combinedNomenclatureCode, .nomenclatureCodeNotListed⟩,
+      [⟨f.combinedNomenclatureCode.map listedCropCode, .cnCode, .nomenclatureCodeNotListed⟩,
        ⟨f.cropIntendedForFinalConsumers.map (!·), .cropIntendedForFinalConsumers, .cropForFinalConsumers⟩]
   | .litGBuildingsAndLand => [⟨f.realEstateTaxed, .realEstateTaxed, .realEstateExempt⟩]
   | .litHInvestmentGold => [⟨f.supplierOptedToTaxGold, .supplierOptedToTaxGold, .goldNotTaxedByOption⟩]
@@ -1437,7 +1437,7 @@ private def reviewedFacts (f : ReverseChargeScopeFacts) : RoFiscal.Articles.Titl
       | some .electricityMarketOperator | some .electricitySinglePurchaser => .marketOperatorOrSingleAcquirer
       | some .gasMarketOperator => .gasCentralizedMarketOperatorCounterparty
       | some .licenceObtainedInDeliveryYear =>
-          .firstYearLicenseSellerDecl f.buyerHoldsAnreLicence f.buyerDeclarationReceived
+          .firstYearLicenceSellerDeclaration f.buyerHoldsAnreLicence f.buyerDeclarationReceived
       | _ => .annualAnafTraderList }
 
 private def reverseChargeScope (f : ReverseChargeScopeFacts) : ReverseChargeScopeResult :=
@@ -1857,7 +1857,7 @@ theorem untransmitted_invoice_is_cancelled (f : InvoiceCorrectionFacts)
 /-- Only the insolvency ground releases the supplier from sending an adjustment invoice (Art. 330(2)). -/
 theorem only_insolvency_ground_is_not_sent (f : TaxableAmountAdjustmentFacts) (sent : Bool)
     (h : (adjustmentDocument f).sendToRecipient = some sent) :
-    sent = (f.ground != .litDBankruptcyOrReorganisation) := by
+    sent = (f.ground != .litDBankruptcyOrReorganization) := by
   unfold adjustmentDocument at h
   dsimp only at h
   repeat' split at h
@@ -2048,7 +2048,7 @@ theorem later_correction_never_covers_future_operation (f : LaterCorrectionFacts
 /-- An increase is documented only under letters d) and f) of Art. 287. -/
 theorem increase_only_under_letters_d_and_f (f : TaxableAmountAdjustmentFacts) (h : f.direction = .increases)
     (hd : (adjustmentDocument f).status = .documentDetermined) :
-    f.ground = .litDBankruptcyOrReorganisation ∨ f.ground = .litFUnpaidByIndividual := by
+    f.ground = .litDBankruptcyOrReorganization ∨ f.ground = .litFUnpaidByIndividual := by
   rcases f with ⟨day, ground, direction, amount, direct⟩
   cases ground <;> simp_all [adjustmentDocument, AdjustmentGround287.allowsIncrease] <;>
     repeat' (split at hd <;> simp_all)

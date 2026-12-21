@@ -11,13 +11,13 @@ inductive Question where
   | artificialTransaction (txnId : Nat)       -- Art. 11 alin. (1)
   | exclusiveBusinessUse (vehicleId : Nat)    -- Art. 68 alin. (7) lit. k)
   | roundingScopeArt66                        -- Does Art. 66 govern computed Titlul IV tax or fixed amounts only?
-  | priorScopeOG3                             -- Did taxpayer enter Art. 18^3 scope before 2025-01-01?
+  | priorScopeOg3                             -- Did taxpayer enter Art. 18^3 scope before 2025-01-01?
   | disputedNormFraction                      -- Art. 52(5^2): Q2-Q4 cumulative k/4 vs flat 1/4 of adjusted annual norm
 deriving DecidableEq, Repr
 
 /-- Typed keys for missing non-Boolean inputs (e.g., BNR fixing, dividend payment status). -/
 inductive FactKey where
-  | bnrFixingCloseFY
+  | bnrFixingCloseFiscalYear
   | dividendPaidStatus
   | dividendWithholdingEvidence
   | historicalText (art : Nat) (para : Nat)
@@ -126,7 +126,7 @@ def microEligibilityShortCircuit (isExcludedSector : Bool) (bnrQuote : Option Na
     Verdict Bool :=
   if isExcludedSector then .value false
   else match bnrQuote with
-    | none => .blocked (.missing [.bnrFixingCloseFY])
+    | none => .blocked (.missing [.bnrFixingCloseFiscalYear])
     | some ron4 => .value (decide (revBani ≤ ron4 * 1000))
 
 theorem disqualifier_short_circuits (revBani : Nat) :

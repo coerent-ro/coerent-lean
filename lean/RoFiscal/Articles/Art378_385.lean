@@ -73,7 +73,7 @@ theorem art378_385_cites_catch_mutation :
 
 /-- Four-state boolean outcome separating unresolved missing facts (`pendingEvidence`) from
     genuinely inapplicable conditions (`notApplicable`). -/
-inductive Art378BoolOutcome where
+inductive Art378BoolStatus where
   | yes
   | no
   | pendingEvidence
@@ -81,13 +81,13 @@ inductive Art378BoolOutcome where
 deriving DecidableEq, Repr
 
 /-- Exact calendar date outcome separating determined dates from pending evidence and inapplicable rows. -/
-inductive Art378DateOutcome where
+inductive Art378DateStatus where
   | determined (day : Day)
   | pendingEvidence
   | notApplicable
 deriving DecidableEq, Repr
 
-private def toBoolOut : Option Bool → Art378BoolOutcome
+private def toBoolOut : Option Bool → Art378BoolStatus
   | some true => .yes
   | some false => .no
   | none => .pendingEvidence
@@ -128,7 +128,7 @@ inductive Art378ConsignorActivityKind where
   | dispatchFromNonImportDomesticPremises
 deriving DecidableEq, Repr
 
-inductive Art378ScopeOutcome where
+inductive Art378ScopeStatus where
   | activityPermittedCompliant
   | prohibitedOutsideImportDispatchScope
   | unauthorizedOrMissingFormArt379
@@ -149,11 +149,11 @@ structure Art378_379Facts where
 deriving DecidableEq, Repr
 
 structure Art378_379Result where
-  status : Art378ScopeOutcome
-  registeredConsignorAuthorizationRequiredArt378 : Art378BoolOutcome
+  status : Art378ScopeStatus
+  registeredConsignorAuthorizationRequiredArt378 : Art378BoolStatus
   requiredEnclosuresHg48 : Art379ApplicationEnclosures
-  holdingStorageOrProductionUnderSuspensionPermitted : Art378BoolOutcome
-  dispatchFromPlaceOfImportOnly : Art378BoolOutcome
+  holdingStorageOrProductionUnderSuspensionPermitted : Art378BoolStatus
+  dispatchFromPlaceOfImportOnly : Art378BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 378`, `Art. 379(1)-(2)`, `Art. 336 pct. 9`, and `HG pct. 47(2), 48`:
@@ -179,7 +179,7 @@ def evalArt378_379ConsignorScopeAndActivity (f : Art378_379Facts) : Art378_379Re
       let allOk :=
         optAnd f.goodsReleasedForFreeCirculationAtImport
           (optAnd f.holdsValidCommissionAuthorizationArt379_1 f.applicationFiledInPrescribedFormArt379_2)
-      let st : Art378ScopeOutcome :=
+      let st : Art378ScopeStatus :=
         match f.goodsReleasedForFreeCirculationAtImport with
         | some false => .prohibitedOutsideImportDispatchScope
         | _ =>
@@ -205,7 +205,7 @@ inductive Art380ApplicantLegalForm where
   | legalPersonArt380_c
 deriving DecidableEq, Repr
 
-inductive Art380ConditionsOutcome where
+inductive Art380ConditionsStatus where
   | eligibleForAuthorization
   | disqualifiedByArt380Condition
   | needsEvidence
@@ -222,10 +222,10 @@ structure Art380ConditionsFacts where
 deriving DecidableEq, Repr
 
 structure Art380ConditionsResult where
-  status : Art380ConditionsOutcome
-  criminalAndCapacityGatePassedArt380_bc : Art378BoolOutcome
-  zeroAnafArrearsGatePassedArt380_d : Art378BoolOutcome
-  authorizationEligibleArt380 : Art378BoolOutcome
+  status : Art380ConditionsStatus
+  criminalAndCapacityGatePassedArt380_bc : Art378BoolStatus
+  zeroAnafArrearsGatePassedArt380_d : Art378BoolStatus
+  authorizationEligibleArt380 : Art378BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 380(a)-(d)` and `HG pct. 49`:
@@ -251,7 +251,7 @@ def evalArt380ConsignorAuthorizationConditions (f : Art380ConditionsFacts) : Art
       | .legalPersonArt380_c => optAnd (optAnd capOk crimOk) f.allAdministratorsMeetArt380_c
     let arrearsOk := f.anafTaxArrearsLeiArt380_d.map (fun a => decide (a == 0))
     let allOk := optAnd f.hgRequiredDocumentsSubmittedArt380_a (optAnd crimCapOk arrearsOk)
-    let st : Art380ConditionsOutcome :=
+    let st : Art380ConditionsStatus :=
       match allOk with
       | some true => .eligibleForAuthorization
       | some false => .disqualifiedByArt380Condition
@@ -277,7 +277,7 @@ inductive Art382AppealForum where
   | notApplicable
 deriving DecidableEq, Repr
 
-inductive Art381_382Outcome where
+inductive Art381_382Status where
   | compliantOrValid
   | proceduralOrDeadlineBreach
   | needsEvidence
@@ -303,11 +303,11 @@ structure Art381_382LifecycleFacts where
 deriving DecidableEq, Repr
 
 structure Art381_382LifecycleResult where
-  status : Art381_382Outcome
-  issuanceDeadline60DaysArt381_1 : Art378DateOutcome
-  validityStartDayArt381_4 : Art378DateOutcome
-  unlimitedValidityPeriodHg50_2 : Art378BoolOutcome
-  tacitApprovalAppliesArt381_2 : Art378BoolOutcome
+  status : Art381_382Status
+  issuanceDeadline60DaysArt381_1 : Art378DateStatus
+  validityStartDayArt381_4 : Art378DateStatus
+  unlimitedValidityPeriodHg50_2 : Art378BoolStatus
+  tacitApprovalAppliesArt381_2 : Art378BoolStatus
   refusalAppealForumArt382_2 : Art382AppealForum
 deriving DecidableEq, Repr
 
@@ -324,7 +324,7 @@ deriving DecidableEq, Repr
 def evalArt381_382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleFacts) : Art381_382LifecycleResult :=
   match f.operationKind with
   | .initialIssuanceArt381_1_4 =>
-      let deadline : Art378DateOutcome :=
+      let deadline : Art378DateStatus :=
         match f.completeDossierSubmittedDay with
         | none => .pendingEvidence
         | some subDay =>
@@ -353,7 +353,7 @@ def evalArt381_382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleF
         | .notApplicable, _ =>
             { pending with status := .outsideHolidayCalendar2025_2032, validityStartDayArt381_4 := .notApplicable }
         | .determined due, some issued =>
-            let (startOut, startOk) : Art378DateOutcome × Option Bool :=
+            let (startOut, startOk) : Art378DateStatus × Option Bool :=
               match f.applicantIsAlsoAuthorizedWarehousekeeperArt381_4 with
               | some true => (.determined issued, some true)
               | some false =>
@@ -363,7 +363,7 @@ def evalArt381_382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleF
                   | _, _ => (.pendingEvidence, none)
               | none => (.pendingEvidence, none)
             let overall := optAnd (some (decide (issued ≤ due))) (optAnd f.allMandatoryArt381_3ElementsIncluded startOk)
-            let st : Art381_382Outcome :=
+            let st : Art381_382Status :=
               match overall with
               | some true => .compliantOrValid
               | some false => .proceduralOrDeadlineBreach
@@ -371,7 +371,7 @@ def evalArt381_382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleF
             { pending with status := st, validityStartDayArt381_4 := startOut }
         | _, _ => pending
   | .exOfficioAmendmentArt381_5_6 =>
-      let st : Art381_382Outcome :=
+      let st : Art381_382Status :=
         match optAnd f.priorNoticeAndReasonsGivenBeforeExOfficioAmendment
             f.materialErrorCorrectedWithOriginalStartHg50_3 with
         | some true => .compliantOrValid
@@ -384,7 +384,7 @@ def evalArt381_382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleF
         tacitApprovalAppliesArt381_2 := .no
         refusalAppealForumArt382_2 := .notApplicable }
   | .amendmentOnRequestArt381_5_7 =>
-      let st : Art381_382Outcome :=
+      let st : Art381_382Status :=
         match f.amendmentRequestCompliantWithHg50_4 with
         | some true => .compliantOrValid
         | some false => .proceduralOrDeadlineBreach
@@ -396,7 +396,7 @@ def evalArt381_382ConsignorIssuanceAmendmentAndRefusal (f : Art381_382LifecycleF
         tacitApprovalAppliesArt381_2 := .no
         refusalAppealForumArt382_2 := .notApplicable }
   | .authorizationRefusalAndAppealArt382_1_2 =>
-      let st : Art381_382Outcome :=
+      let st : Art381_382Status :=
         match f.refusalCommunicatedInWritingWithReasons with
         | some true => .compliantOrValid
         | some false => .proceduralOrDeadlineBreach
@@ -420,7 +420,7 @@ inductive Art383CheckKind where
   | monthlyDeliveryReportArt383_3
 deriving DecidableEq, Repr
 
-inductive Art383ObligationOutcome where
+inductive Art383ObligationStatus where
   | compliant
   | nonCompliant
   | needsEvidence
@@ -446,10 +446,10 @@ structure Art383ObligationFacts where
 deriving DecidableEq, Repr
 
 structure Art383ObligationResult where
-  status : Art383ObligationOutcome
-  statutoryDeadline : Art378DateOutcome
-  submissionTimely : Art378BoolOutcome
-  breachExcludedFromArt385_1_aRevocation : Art378BoolOutcome
+  status : Art383ObligationStatus
+  statutoryDeadline : Art378DateStatus
+  submissionTimely : Art378BoolStatus
+  breachExcludedFromArt385_1_aRevocation : Art378BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 383(1)-(3)` and `HG pct. 8(17),(19), 50(4), 52`:
@@ -464,7 +464,7 @@ deriving DecidableEq, Repr
 def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art383ObligationResult :=
   match f.checkKind with
   | .preDispatchExciseGuaranteeArt383_1 =>
-      let st : Art383ObligationOutcome :=
+      let st : Art383ObligationStatus :=
         match optOr f.warehousekeeperOwnImportToOwnWarehouseHg8_19 f.guaranteePostedBeforeDispatchArt383_1 with
         | some true => .compliant
         | some false => .nonCompliant
@@ -525,7 +525,7 @@ def evalArt383ConsignorObligationsAndReporting (f : Art383ObligationFacts) : Art
                     let timely := decide (sub ≤ due)
                     let enclosed := optAnd f.tradeRegisterCertificateAttachedHg50_4_b
                       f.holderAndAdministratorCriminalRecordsAttachedHg50_4_b
-                    let st : Art383ObligationOutcome :=
+                    let st : Art383ObligationStatus :=
                       match optAnd (some timely) enclosed with
                       | some true => .compliant
                       | some false => .nonCompliant
@@ -605,7 +605,7 @@ inductive Art384TransferScenario where
   | unchangedNamedConsignorOperating
 deriving DecidableEq, Repr
 
-inductive Art384TransferOutcome where
+inductive Art384TransferStatus where
   | authorizationRemainsWithNamedHolder
   | transferProhibitedNewAuthorizationRequired
 deriving DecidableEq, Repr
@@ -615,9 +615,9 @@ structure Art384TransferFacts where
 deriving DecidableEq, Repr
 
 structure Art384TransferResult where
-  status : Art384TransferOutcome
-  issuedExclusivelyToNamedConsignorArt384 : Art378BoolOutcome
-  authorizationTransferableArt384 : Art378BoolOutcome
+  status : Art384TransferStatus
+  issuedExclusivelyToNamedConsignorArt384 : Art378BoolStatus
+  authorizationTransferableArt384 : Art378BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 384`: registered consignor authorizations are issued exclusively to the named
@@ -650,7 +650,7 @@ inductive Art385RevocationMeasure where
   | voluntarySurrenderRevocationArt385_1_e_2
 deriving DecidableEq, Repr
 
-inductive Art385RevocationOutcome where
+inductive Art385RevocationStatus where
   | revocationEstablished
   | surrenderNoticeNonCompliantArt385_2
   | invalidCommunicationArt385_3
@@ -676,18 +676,18 @@ structure Art385RevocationFacts where
 deriving DecidableEq, Repr
 
 structure Art385RevocationResult where
-  status : Art385RevocationOutcome
+  status : Art385RevocationStatus
   applicableMeasure : Art385RevocationMeasure
-  surrenderNoticeLatestDayArt385_2 : Art378DateOutcome
-  communicationChannelValidArt385_3 : Art378BoolOutcome
-  effectiveFromDayArt385_3 : Art378DateOutcome
+  surrenderNoticeLatestDayArt385_2 : Art378DateStatus
+  communicationChannelValidArt385_3 : Art378BoolStatus
+  effectiveFromDayArt385_3 : Art378DateStatus
   appealForumArt385_4 : Art382AppealForum
-  appealSuspendsEffectsArt385_5 : Art378BoolOutcome
+  appealSuspendsEffectsArt385_5 : Art378BoolStatus
 deriving DecidableEq, Repr
 
 /-- Without an established decision there are no effects for an appeal to suspend. -/
-private def beforeDecision (status : Art385RevocationOutcome) (measure : Art385RevocationMeasure)
-    (latest : Art378DateOutcome) : Art385RevocationResult :=
+private def beforeDecision (status : Art385RevocationStatus) (measure : Art385RevocationMeasure)
+    (latest : Art378DateStatus) : Art385RevocationResult :=
   { status := status
     applicableMeasure := measure
     surrenderNoticeLatestDayArt385_2 := latest
@@ -699,7 +699,7 @@ private def beforeDecision (status : Art385RevocationOutcome) (measure : Art385R
 /-- Art. 385(3)-(5). A permitted channel and its service date establish the effects of a decision.
     Door posting under CPF 47(9) denotes refusal or absence and counts on the posting date. -/
 private def servedDecision (f : Art385RevocationFacts) (measure : Art385RevocationMeasure)
-    (latest : Art378DateOutcome) (noticeDay : Option Day) : Art385RevocationResult :=
+    (latest : Art378DateStatus) (noticeDay : Option Day) : Art385RevocationResult :=
   let pending := beforeDecision .needsEvidence measure latest
   match f.communicationChannel with
   | none =>

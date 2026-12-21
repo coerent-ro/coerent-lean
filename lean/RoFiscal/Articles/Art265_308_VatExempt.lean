@@ -413,9 +413,9 @@ inductive Art293ExemptionGround where
 
 inductive Art293ReimportTreatment where
   | unchangedCustomsExemptSameExporterArt293_1_i
-  | workUntaxedIfPerformedInRomaniaHG63_5
-  | outwardProcessingServiceTaxedSeparatelyHG63_3
-  | outwardProcessingServiceInReimportBaseHG63_4
+  | workUntaxedIfPerformedInRomaniaHg63_5
+  | outwardProcessingServiceTaxedSeparatelyHg63_3
+  | outwardProcessingServiceInReimportBaseHg63_4
   | outwardProcessingServiceRequiresAssessment
   | unknown
   deriving Repr, DecidableEq
@@ -436,9 +436,9 @@ structure Art293Facts where
 
 inductive Art293OutcomeStatus where
   | exemptImportOrIcaUnderArt293_1
-  | partialReimportExportValueOnlySeparateServiceHG63_3
-  | partialReimportExportValueOnlyServiceInBaseHG63_4
-  | partialReimportExportValueOnlyReviewServiceHG63
+  | partialReimportExportValueOnlySeparateServiceHg63_3
+  | partialReimportExportValueOnlyServiceInBaseHg63_4
+  | partialReimportExportValueOnlyReviewServiceHg63
   | noReliefOnSelectedGroundArt293_1
   | mustNotifyCustomsAndPayVatUnderCurrentConditionsArt293_3
   | covidImportExemptionContinuesArt293_3
@@ -462,14 +462,14 @@ def evalArt293ImportAndIcaExemptionsAndCovidClawback (f : Art293Facts) :
       | .reimportSameStateOrOutwardProcessingCappedArt293_1_i_j, some true =>
           match treatmentOpt with
           | some .unchangedCustomsExemptSameExporterArt293_1_i
-          | some .workUntaxedIfPerformedInRomaniaHG63_5 =>
+          | some .workUntaxedIfPerformedInRomaniaHg63_5 =>
               .value ⟨.exemptImportOrIcaUnderArt293_1⟩
-          | some .outwardProcessingServiceTaxedSeparatelyHG63_3 =>
-              .value ⟨.partialReimportExportValueOnlySeparateServiceHG63_3⟩
-          | some .outwardProcessingServiceInReimportBaseHG63_4 =>
-              .value ⟨.partialReimportExportValueOnlyServiceInBaseHG63_4⟩
+          | some .outwardProcessingServiceTaxedSeparatelyHg63_3 =>
+              .value ⟨.partialReimportExportValueOnlySeparateServiceHg63_3⟩
+          | some .outwardProcessingServiceInReimportBaseHg63_4 =>
+              .value ⟨.partialReimportExportValueOnlyServiceInBaseHg63_4⟩
           | some .outwardProcessingServiceRequiresAssessment =>
-              .value ⟨.partialReimportExportValueOnlyReviewServiceHG63⟩
+              .value ⟨.partialReimportExportValueOnlyReviewServiceHg63⟩
           | none | some .unknown => .value ⟨.needsEvidence⟩
       | _, some true => .value ⟨.exemptImportOrIcaUnderArt293_1⟩
       | _, some false => .value ⟨.noReliefOnSelectedGroundArt293_1⟩
@@ -907,8 +907,8 @@ theorem reg_vat_relief_requires_specific_evidence :
         (some true) (some false) (some true)⟩ = .value ⟨.noPublicInterestExemptionArt292_1⟩ ∧
     evalArt293ImportAndIcaExemptionsAndCovidClawback
       ⟨.importOrIcaExemptionArt293_1 .reimportSameStateOrOutwardProcessingCappedArt293_1_i_j
-        (some true) (some .outwardProcessingServiceInReimportBaseHG63_4)⟩ =
-      .value ⟨.partialReimportExportValueOnlyServiceInBaseHG63_4⟩ ∧
+        (some true) (some .outwardProcessingServiceInReimportBaseHg63_4)⟩ =
+      .value ⟨.partialReimportExportValueOnlyServiceInBaseHg63_4⟩ ∧
     evalArt294ExportIcsCertificateCovidAndProstheses
       ⟨.prosthesesAccessoriesAndOrthopedicsArt294_5 .dentalProsthesisRoutedToArt292_1_b none⟩ =
       .value ⟨.needsEvidence⟩ := by

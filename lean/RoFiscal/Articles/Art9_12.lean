@@ -57,7 +57,7 @@ theorem art9_12_cites_fresh :
 ## 2. Shared Helper Types
 -/
 
-inductive Art9BoolOutcome where
+inductive Art9BoolStatus where
   | yes
   | no
   | notApplicable
@@ -65,7 +65,7 @@ inductive Art9BoolOutcome where
   | invalidInput
   deriving DecidableEq, Repr
 
-inductive Art9AmountOutcome where
+inductive Art9AmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
@@ -90,7 +90,7 @@ inductive Art9TaxRegimeKind where
   | otherExpressStatutoryForeignCurrencyRegime
   deriving DecidableEq, Repr
 
-inductive Art9CurrencyComplianceOutcome where
+inductive Art9CurrencyComplianceStatus where
   | yes
   | no
   | referExpressSpecialRegime
@@ -120,7 +120,7 @@ inductive Art9FxBasis where
   | invalidInput
   deriving DecidableEq, Repr
 
-inductive Art9RateSourceOutcome where
+inductive Art9RateSourceStatus where
   | bnrCommunicatedRateArt9_4
   | expressStatutoryExceptionRateArt9_4
   | referEcbRateOssIossArt314_315_315s2
@@ -130,7 +130,7 @@ inductive Art9RateSourceOutcome where
   | invalidInput
   deriving DecidableEq, Repr
 
-structure Art9CurrencyInput where
+structure Art9CurrencyFacts where
   taxRegimeArt9_1_2 : Option Art9TaxRegimeKind
   paymentCurrencyArt9_1 : Art9CurrencyKind
   declarationCurrencyArt9_2 : Art9CurrencyKind
@@ -144,16 +144,16 @@ structure Art9CurrencyInput where
   deriving DecidableEq, Repr
 
 structure Art9CurrencyResult where
-  paymentCurrencyCompliantArt9_1 : Art9CurrencyComplianceOutcome
-  declarationCurrencyCompliantArt9_2 : Art9CurrencyComplianceOutcome
+  paymentCurrencyCompliantArt9_1 : Art9CurrencyComplianceStatus
+  declarationCurrencyCompliantArt9_2 : Art9CurrencyComplianceStatus
   fxConversionBasisArt9_3_4 : Art9FxBasis
-  appliedRateSourceArt9_4 : Art9RateSourceOutcome
-  rateSourceCompliantArt9_4 : Art9BoolOutcome
-  convertedAmountRon : Art9AmountOutcome
+  appliedRateSourceArt9_4 : Art9RateSourceStatus
+  rateSourceCompliantArt9_4 : Art9BoolStatus
+  convertedAmountRon : Art9AmountStatus
   deriving DecidableEq, Repr
 
 private def currencyComplianceForRegime
-    (reg : Option Art9TaxRegimeKind) (cur : Art9CurrencyKind) : Art9CurrencyComplianceOutcome :=
+    (reg : Option Art9TaxRegimeKind) (cur : Art9CurrencyKind) : Art9CurrencyComplianceStatus :=
   match reg with
   | none => .pendingEvidence
   | some .generalDomesticTaxRegimeArt9_1_2 =>
@@ -163,8 +163,8 @@ private def currencyComplianceForRegime
   | some .otherExpressStatutoryForeignCurrencyRegime =>
       .referExpressSpecialRegime
 
-private def evalArt9FxBody (f : Art9CurrencyInput) :
-    Art9FxBasis × Art9RateSourceOutcome × Art9BoolOutcome × Art9AmountOutcome :=
+private def evalArt9FxBody (f : Art9CurrencyFacts) :
+    Art9FxBasis × Art9RateSourceStatus × Art9BoolStatus × Art9AmountStatus :=
   let hasInvalidAmount : Bool :=
     match f.foreignAmount with
     | some amt => decide (amt < 0)
@@ -194,13 +194,13 @@ private def evalArt9FxBody (f : Art9CurrencyInput) :
     -- Arts. 314(10), 315(12), 315^2(22): OSS/IOSS returns are in EUR and foreign-currency sales
     -- are converted into EUR at the ECB exchange rate for the last day of the reporting period,
     -- NOT into RON at a BNR rate under Art. 9(3)-(4).
-    let ossRateOk : Art9BoolOutcome :=
+    let ossRateOk : Art9BoolStatus :=
       match f.exchangeRateSourceArt9_4 with
       | some .bnrCommunicatedRateArt9_4 | some .otherNonBnrRate => .no
       | _ => .notApplicable
     (.referEcbLastDayPeriodRateOssIossArt314_315_315s2, .referEcbRateOssIossArt314_315_315s2, ossRateOk, .notApplicable)
   else
-    let (rateSourceOut, srcOk) : Art9RateSourceOutcome × Art9BoolOutcome :=
+    let (rateSourceOut, srcOk) : Art9RateSourceStatus × Art9BoolStatus :=
       match f.exchangeRateSourceArt9_4 with
       | some .bnrCommunicatedRateArt9_4 => (.bnrCommunicatedRateArt9_4, .yes)
       | some .expressStatutoryExceptionRateArt9_4 => (.expressStatutoryExceptionRateArt9_4, .yes)
@@ -215,7 +215,7 @@ private def evalArt9FxBody (f : Art9CurrencyInput) :
             -- Art. 9(3)(a) conditions are not met: Art. 9(3)(b) receipt/payment date rate applies instead.
             -- Never reuse `applicableExchangeRateRonPerUnit` (period-average slot); require the
             -- dedicated `receiptOrPaymentDateFallbackRateRonPerUnit` slot before certifying a RON amount.
-            let convOut : Art9AmountOutcome :=
+            let convOut : Art9AmountStatus :=
               match srcOk with
               | .no => .notApplicable
               | .yes =>
@@ -225,7 +225,7 @@ private def evalArt9FxBody (f : Art9CurrencyInput) :
               | _ => .pendingEvidence
             (.fallbackToReceiptOrPaymentDateArt9_3_b, rateSourceOut, srcOk, convOut)
         | some true, some true =>
-            let convOut : Art9AmountOutcome :=
+            let convOut : Art9AmountStatus :=
               match srcOk with
               | .no => .notApplicable
               | .yes =>
@@ -237,7 +237,7 @@ private def evalArt9FxBody (f : Art9CurrencyInput) :
         | _, _ =>
             (.pendingEvidence, rateSourceOut, srcOk, if srcOk == .no then .notApplicable else .pendingEvidence)
     | some .generalReceiptOrPaymentDateArt9_3_b =>
-        let convOut : Art9AmountOutcome :=
+        let convOut : Art9AmountStatus :=
           match srcOk with
           | .no => .notApplicable
           | .yes =>
@@ -247,7 +247,7 @@ private def evalArt9FxBody (f : Art9CurrencyInput) :
           | _ => .pendingEvidence
         (.receiptOrPaymentDateRateArt9_3_b, rateSourceOut, srcOk, convOut)
     | some .expressFiscalCodeDateExceptionArt9_3_b =>
-        let convOut : Art9AmountOutcome :=
+        let convOut : Art9AmountStatus :=
           match srcOk with
           | .no => .notApplicable
           | .yes =>
@@ -270,7 +270,7 @@ Evaluates Fiscal Code Art. 9(1)-(4) alongside express EUR special VAT schemes (A
 - `Art. 9(4)`: blocks non-positive exchange rates and negative foreign amounts as `invalidInput`,
   and requires a resolved compliant rate source before certifying a final statutory RON amount.
 -/
-def evalArt9CurrencyAndFxConversion (f : Art9CurrencyInput) : Art9CurrencyResult :=
+def evalArt9CurrencyAndFxConversion (f : Art9CurrencyFacts) : Art9CurrencyResult :=
   let (basis, rateSourceOut, srcOk, convOut) := evalArt9FxBody f
   { paymentCurrencyCompliantArt9_1 := currencyComplianceForRegime f.taxRegimeArt9_1_2 f.paymentCurrencyArt9_1
   , declarationCurrencyCompliantArt9_2 := currencyComplianceForRegime f.taxRegimeArt9_1_2 f.declarationCurrencyArt9_2
@@ -296,7 +296,7 @@ inductive Art10EvaluationStatus where
   | invalidInput
   deriving DecidableEq, Repr
 
-structure Art10TaxableIncomeInput where
+structure Art10TaxableIncomeFacts where
   taxabilityEstablishedUnderApplicableTitle : Option Bool
   incomeForm : Art10IncomeForm
   cashAmountLei : Option Rat
@@ -306,10 +306,10 @@ structure Art10TaxableIncomeInput where
 
 structure Art10TaxableIncomeResult where
   status : Art10EvaluationStatus
-  includedInTaxableIncomeArt10_1 : Art9BoolOutcome
-  cashComponentLei : Art9AmountOutcome
-  inKindMarketValueLei : Art9AmountOutcome
-  totalTaxableIncomeLei : Art9AmountOutcome
+  includedInTaxableIncomeArt10_1 : Art9BoolStatus
+  cashComponentLei : Art9AmountStatus
+  inKindMarketValueLei : Art9AmountStatus
+  totalTaxableIncomeLei : Art9AmountStatus
   deriving DecidableEq, Repr
 
 private def isNegativeOpt (x : Option Rat) : Bool :=
@@ -330,7 +330,7 @@ Evaluates Fiscal Code Art. 10(1) (alongside protected Art. 10(2)):
 - Branch-specific components are optional so omitting irrelevant fields does not error, while
   supplying positive amounts for an excluded component (or any negative number) returns `invalidInput`.
 -/
-def evalArt10CashAndInKindIncome (f : Art10TaxableIncomeInput) : Art10TaxableIncomeResult :=
+def evalArt10CashAndInKindIncome (f : Art10TaxableIncomeFacts) : Art10TaxableIncomeResult :=
   let hasNeg : Bool :=
     isNegativeOpt f.cashAmountLei ||
     isNegativeOpt f.inKindQuantity ||
@@ -414,13 +414,13 @@ def evalArt10CashAndInKindIncome (f : Art10TaxableIncomeInput) : Art10TaxableInc
 -/
 
 inductive Art11TaxDomain where
-  | directTaxCitPitMicroWhtOrLocal
+  | directTaxCitPitMicroWithholdingOrLocal
   | vatIndirectTax
   | exciseDutiesTitleVIII
   | otherTaxOutsideArt11_11Scope
   deriving DecidableEq, Repr
 
-structure Art11ScopeAndCjeuInput where
+structure Art11ScopeAndCjeuFacts where
   taxDomain : Art11TaxDomain
   deriving DecidableEq, Repr
 
@@ -440,9 +440,9 @@ Evaluates Fiscal Code Art. 11(5) and Art. 11(11):
   from an abuse finding.
 -/
 def evalArt11DirectTaxScopeAndCjeuCaseLaw
-    (f : Art11ScopeAndCjeuInput) : Art11ScopeAndCjeuResult :=
+    (f : Art11ScopeAndCjeuFacts) : Art11ScopeAndCjeuResult :=
   match f.taxDomain with
-  | .directTaxCitPitMicroWhtOrLocal =>
+  | .directTaxCitPitMicroWithholdingOrLocal =>
       { art11_1To4DirectTaxRulesApplyArt11_5 := true
       , cjeuCaseLawAccountedForByTaxAndOtherNationalAuthoritiesArt11_11 := false
       , art11_12VatAbuseProvisionInDomain := false }
@@ -524,7 +524,7 @@ inductive Art11ConsequenceStatus where
   | invalidInput
   deriving DecidableEq, Repr
 
-structure Art11InactiveVatInput where
+structure Art11InactiveVatFacts where
   partyRole : Art11InactiveRole
   supplierEstablishedInRomania : Option Bool
   supplierCarriedOutTaxableOrEconomicActivityDuringPeriod : Option Bool
@@ -547,13 +547,13 @@ structure Art11InactiveVatInput where
 
 structure Art11InactiveVatResult where
   consequenceStatus : Art11ConsequenceStatus
-  supplierOwesTaxesOrCollectedVatDuringPeriod : Art9BoolOutcome
-  expenseDeductionAllowedDuringPeriod : Art9BoolOutcome
-  vatDeductionAllowedDuringPeriod : Art9BoolOutcome
-  postReregistrationVatDeductionAllowedInArt323Return : Art9BoolOutcome
+  supplierOwesTaxesOrCollectedVatDuringPeriod : Art9BoolStatus
+  expenseDeductionAllowedDuringPeriod : Art9BoolStatus
+  vatDeductionAllowedDuringPeriod : Art9BoolStatus
+  postReregistrationVatDeductionAllowedInArt323Return : Art9BoolStatus
   postReregistrationOutputInvoiceModeHg5s1 : Art11OutputInvoiceMode
-  postReregistrationSupplierInvoiceExcludedFromArt323Collected : Art9BoolOutcome
-  art323CollectedVatDifferenceLeiHg5s1_3 : Art9AmountOutcome
+  postReregistrationSupplierInvoiceExcludedFromArt323Collected : Art9BoolStatus
+  art323CollectedVatDifferenceLeiHg5s1_3 : Art9AmountStatus
   expenseRestorationTimingOnReactivation : Art11ExpenseRecoveryTiming
   deriving DecidableEq, Repr
 
@@ -598,7 +598,7 @@ private def evalSupplierHg5s1OutputInvoicing
     (handling : Option Art11Hg5s1PeriodHandling)
     (issuedInv : Option Bool)
     (vatColl vatInv : Option Rat) :
-    Art11OutputInvoiceMode × Art9BoolOutcome × Art9AmountOutcome :=
+    Art11OutputInvoiceMode × Art9BoolStatus × Art9AmountStatus :=
   match rereg with
   | some false => (.notApplicable, .notApplicable, .notApplicable)
   | none => (.pendingEvidence, .pendingEvidence, .pendingEvidence)
@@ -627,14 +627,14 @@ private def evalSupplierHg5s1OutputInvoicing
                     match vatColl, vatInv with
                     | some c, some iv =>
                         let diff := iv - c
-                        let excl : Art9BoolOutcome := if diff == 0 then .yes else .no
+                        let excl : Art9BoolStatus := if diff == 0 then .yes else .no
                         (mode, excl, .determined diff)
                     | _, _ => (mode, .pendingEvidence, .pendingEvidence)
 
 /-- The expense restriction ends on the supplier's effective day, but only on the day
 after registry entry for a buyer. A year alone cannot place a transaction within that year. -/
-private def expenseDuringInactivity (f : Art11InactiveVatInput) (tx : Day)
-    (supplier : Bool) (reactivated : Option Bool) : Art9BoolOutcome :=
+private def expenseDuringInactivity (f : Art11InactiveVatFacts) (tx : Day)
+    (supplier : Bool) (reactivated : Option Bool) : Art9BoolStatus :=
   match f.fiscalReactivationDayCpf92 with
   | some day =>
       if (if supplier then decide (day ≤ tx) else decide (day < tx)) then .notApplicable else .no
@@ -665,11 +665,11 @@ private def outsideArt11Period : Art11InactiveVatResult :=
 
 /-- Combine only the consequences that apply to this transaction. A VAT decision after
 fiscal reactivation still covers supplies made while the VAT code was cancelled. -/
-private def art11Transaction (f : Art11InactiveVatInput) (tx : Day) (supplier inactive : Bool)
+private def art11Transaction (f : Art11InactiveVatFacts) (tx : Day) (supplier inactive : Bool)
     (reactivated reregistered : Option Bool) (restoration : Art11ExpenseRecoveryTiming) :
     Art11InactiveVatResult :=
   let expense := if inactive then expenseDuringInactivity f tx supplier reactivated else .notApplicable
-  let vat : Art9BoolOutcome :=
+  let vat : Art9BoolStatus :=
     match f.vatReregistrationDayArt316_12, reregistered with
     | some rd, _ => if tx < rd then .no else .notApplicable
     | none, some false => if inactive then expense else .no
@@ -690,7 +690,7 @@ private def art11Transaction (f : Art11InactiveVatInput) (tx : Day) (supplier in
       if expense == .notApplicable then .notApplicable
       else if needPurchase || expense == .pendingEvidence then .pendingEvidence
       else restoration
-    let vatRecovery : Art9BoolOutcome :=
+    let vatRecovery : Art9BoolStatus :=
       if vat == .notApplicable then .notApplicable
       else if needPurchase || vat == .pendingEvidence then .pendingEvidence
       else if reregistered == some false then .no
@@ -701,7 +701,7 @@ private def art11Transaction (f : Art11InactiveVatInput) (tx : Day) (supplier in
         | none => .pendingEvidence
     let (invoice, excluded, difference) :=
       if !supplier || vat == .notApplicable then
-        (Art11OutputInvoiceMode.notApplicable, Art9BoolOutcome.notApplicable, Art9AmountOutcome.notApplicable)
+        (Art11OutputInvoiceMode.notApplicable, Art9BoolStatus.notApplicable, Art9AmountStatus.notApplicable)
       else
         evalSupplierHg5s1OutputInvoicing reregistered f.vatReregistrationDayArt316_12
           f.supplierHasArt319InvoicingObligation f.supplierPeriodVatHandlingHg5s1_2
@@ -741,7 +741,7 @@ Title I pct. 5^1(1)-(6):
   collected-VAT differential (`vatOnPostReregistrationInvoiceLei - vatCollectedOrDueDuringPeriodLei`).
 -/
 def evalArt11InactiveAndCancelledVatConsequences
-    (f : Art11InactiveVatInput) : Art11InactiveVatResult :=
+    (f : Art11InactiveVatFacts) : Art11InactiveVatResult :=
   let isInactiveTrack : Bool :=
     f.partyRole == .inactiveSupplierArt11_6 || f.partyRole == .buyerFromInactiveSupplierArt11_7
   let isSupplier : Bool :=
@@ -850,13 +850,13 @@ def evalArt11InactiveAndCancelledVatConsequences
 
 /-- All 20 statutory Romanian-source categories under Fiscal Code Art. 12(a)-(s-comma). -/
 inductive Art12IncomeCategory where
-  | litA_attributableToRomanianPe
+  | litA_attributableToRomanianPermanentEstablishment
   | litB_dependentWorkPerformedInRomania
   | litC_dividendsFromResident
   | litD_interestFromResident
-  | litE_interestFromNonResidentWithRomanianPe
+  | litE_interestFromNonResidentWithRomanianPermanentEstablishment
   | litF_royaltiesFromResident
-  | litG_royaltiesFromNonResidentWithRomanianPe
+  | litG_royaltiesFromNonResidentWithRomanianPermanentEstablishment
   | litH_foreignCompanyRomanianRealEstateResourcesOrParticipations
   | litI_nonResidentIndividualRomanianRealEstateParticipationsOrSecurities
   | litJ_pensionsDefinedAtArt99
@@ -864,7 +864,7 @@ inductive Art12IncomeCategory where
   | litL_managementOrConsultancyServices
   | litM_administratorFounderOrBoardRemunerationFromResident
   | litN_commissionsFromResident
-  | litO_commissionsFromNonResidentWithRomanianPe
+  | litO_commissionsFromNonResidentWithRomanianPermanentEstablishment
   | litP_sportsOrEntertainmentInRomania
   | litQ_prizesFromContestsOrganizedInRomania
   | litR_gamblingPracticedInRomania
@@ -872,7 +872,7 @@ inductive Art12IncomeCategory where
   | litSComma_fiduciaryTransferToNonResidentBeneficiary
   deriving DecidableEq, Repr
 
-inductive Art12SourceOutcome where
+inductive Art12SourceStatus where
   | romanianSourceArt12
   | excludedFromArt12_kIntlTransportCheckResidual
   | notCapturedBySelectedLetterReferResidualArt12
@@ -888,7 +888,7 @@ inductive Art12MatchedBasis where
   | invalidInput
   deriving DecidableEq, Repr
 
-structure Art12RomanianSourceInput where
+structure Art12RomanianSourceFacts where
   incomeCategory : Art12IncomeCategory
   receivedAbroad : Bool
   isExpenseOfRomanianPe : Option Bool
@@ -898,7 +898,7 @@ structure Art12RomanianSourceInput where
   deriving DecidableEq, Repr
 
 structure Art12RomanianSourceResult where
-  isRomanianSourceIncomeArt12 : Art12SourceOutcome
+  isRomanianSourceIncomeArt12 : Art12SourceStatus
   matchedArt12Basis : Art12MatchedBasis
   receiptLocationIrrelevant : Bool
   deriving DecidableEq, Repr
@@ -916,8 +916,8 @@ Evaluates all 20 statutory letters `Art. 12(a)-(s-comma)`:
   cases (`notCapturedBySelectedLetterReferResidualArt12`) rather than issuing a global denial.
 -/
 def evalArt12NonResidentRomanianSource
-    (f : Art12RomanianSourceInput) : Art12RomanianSourceResult :=
-  let (src, basis) : Art12SourceOutcome × Art12MatchedBasis :=
+    (f : Art12RomanianSourceFacts) : Art12RomanianSourceResult :=
+  let (src, basis) : Art12SourceStatus × Art12MatchedBasis :=
     match f.incomeCategory with
     | .litC_dividendsFromResident
     | .litD_interestFromResident
@@ -929,7 +929,7 @@ def evalArt12NonResidentRomanianSource
           (.invalidInput, .invalidInput)
         else
           (.romanianSourceArt12, .selectedArt12Letter)
-    | .litA_attributableToRomanianPe
+    | .litA_attributableToRomanianPermanentEstablishment
     | .litB_dependentWorkPerformedInRomania
     | .litH_foreignCompanyRomanianRealEstateResourcesOrParticipations
     | .litI_nonResidentIndividualRomanianRealEstateParticipationsOrSecurities
@@ -939,9 +939,9 @@ def evalArt12NonResidentRomanianSource
     | .litR_gamblingPracticedInRomania
     | .litSComma_fiduciaryTransferToNonResidentBeneficiary =>
         (.romanianSourceArt12, .selectedArt12Letter)
-    | .litE_interestFromNonResidentWithRomanianPe
-    | .litG_royaltiesFromNonResidentWithRomanianPe
-    | .litO_commissionsFromNonResidentWithRomanianPe =>
+    | .litE_interestFromNonResidentWithRomanianPermanentEstablishment
+    | .litG_royaltiesFromNonResidentWithRomanianPermanentEstablishment
+    | .litO_commissionsFromNonResidentWithRomanianPermanentEstablishment =>
         if f.payerIsRomanianResident == some true then
           (.invalidInput, .invalidInput)
         else
@@ -984,7 +984,7 @@ def evalArt12NonResidentRomanianSource
 
 /-- Art. 9(1)-(2): under the general domestic tax regime, non-RON payment and filing are non-compliant. -/
 theorem art9_1_2_general_regime_non_ron_noncompliant
-    (f : Art9CurrencyInput)
+    (f : Art9CurrencyFacts)
     (hReg : f.taxRegimeArt9_1_2 = some .generalDomesticTaxRegimeArt9_1_2)
     (hPay : f.paymentCurrencyArt9_1 ≠ .ronNationalCurrency)
     (hDecl : f.declarationCurrencyArt9_2 ≠ .ronNationalCurrency) :
@@ -998,7 +998,7 @@ theorem art9_1_2_general_regime_non_ron_noncompliant
 /-- Arts. 314(10)-(11), 315(12)-(13), 315^2(22)-(23): under special VAT OSS/IOSS regimes, EUR payment
 and declaration are compliant. -/
 theorem art9_1_2_oss_ioss_eur_compliant
-    (f : Art9CurrencyInput)
+    (f : Art9CurrencyFacts)
     (hReg : f.taxRegimeArt9_1_2 = some .specialVatOssOrIossEuroRegimeArt314_315_315s2)
     (hPay : f.paymentCurrencyArt9_1 = .eurCurrency)
     (hDecl : f.declarationCurrencyArt9_2 = .eurCurrency) :
@@ -1009,7 +1009,7 @@ theorem art9_1_2_oss_ioss_eur_compliant
 /-- Arts. 314(10), 315(12), 315^2(22): under the special VAT OSS/IOSS EUR regimes, the rule NEVER
 certifies BNR as a compliant rate source or emits a determined RON conversion amount. -/
 theorem art9_oss_ioss_never_certifies_bnr_ron_conversion
-    (f : Art9CurrencyInput)
+    (f : Art9CurrencyFacts)
     (hReg : f.taxRegimeArt9_1_2 = some .specialVatOssOrIossEuroRegimeArt314_315_315s2) :
     (evalArt9CurrencyAndFxConversion f).rateSourceCompliantArt9_4 ≠ .yes ∧
     (∀ x, (evalArt9CurrencyAndFxConversion f).convertedAmountRon ≠ .determined x) := by
@@ -1025,7 +1025,7 @@ theorem art9_oss_ioss_never_certifies_bnr_ron_conversion
 
 /-- The currency regime is a premise of any certified national-currency conversion. -/
 theorem art9_missing_regime_withholds_rate_and_amount
-    (f : Art9CurrencyInput) (h : f.taxRegimeArt9_1_2 = none) :
+    (f : Art9CurrencyFacts) (h : f.taxRegimeArt9_1_2 = none) :
     (evalArt9CurrencyAndFxConversion f).rateSourceCompliantArt9_4 ≠ .yes ∧
     (∀ x, (evalArt9CurrencyAndFxConversion f).convertedAmountRon ≠ .determined x) := by
   have hBody :
@@ -1039,7 +1039,7 @@ theorem art9_missing_regime_withholds_rate_and_amount
 /-- Art. 10(1): receipts independently established as non-taxable under the applicable title
 (e.g. Art. 62 private cash gifts) are never converted into taxable income by Art. 10(1). -/
 theorem art10_1_nontaxable_receipt_never_made_taxable
-    (f : Art10TaxableIncomeInput)
+    (f : Art10TaxableIncomeFacts)
     (hNonTax : f.taxabilityEstablishedUnderApplicableTitle = some false)
     (hCash : isNegativeOpt f.cashAmountLei = false)
     (hQty : isNegativeOpt f.inKindQuantity = false)
@@ -1054,15 +1054,15 @@ theorem art10_1_nontaxable_receipt_never_made_taxable
 
 /-- Art. 11(5): Art. 11(1)-(4) apply strictly to direct taxes, never to indirect taxes. -/
 theorem art11_5_direct_taxes_only
-    (f : Art11ScopeAndCjeuInput) :
+    (f : Art11ScopeAndCjeuFacts) :
     (evalArt11DirectTaxScopeAndCjeuCaseLaw f).art11_1To4DirectTaxRulesApplyArt11_5 =
-      (f.taxDomain == .directTaxCitPitMicroWhtOrLocal) := by
+      (f.taxDomain == .directTaxCitPitMicroWithholdingOrLocal) := by
   cases hDom : f.taxDomain <;> simp [evalArt11DirectTaxScopeAndCjeuCaseLaw, hDom]
 
 /-- Art. 11(11): CJEU case law must be taken into account by tax and other national authorities for
 VAT and all Title VIII excise duties (harmonized and non-harmonized). -/
 theorem art11_11_cjeu_mandatory_for_vat_and_excises
-    (f : Art11ScopeAndCjeuInput)
+    (f : Art11ScopeAndCjeuFacts)
     (h : f.taxDomain = .vatIndirectTax ∨ f.taxDomain = .exciseDutiesTitleVIII) :
     (evalArt11DirectTaxScopeAndCjeuCaseLaw f).cjeuCaseLawAccountedForByTaxAndOtherNationalAuthoritiesArt11_11 = true := by
   rcases h with h | h <;> simp [evalArt11DirectTaxScopeAndCjeuCaseLaw, h]
@@ -1096,7 +1096,7 @@ theorem art11_7_vs_9_bankrupt_services_distinction :
 
 /-- Art. 12: receiving income abroad never alters Romanian-source classification. -/
 theorem art12_receipt_abroad_never_changes_source
-    (f : Art12RomanianSourceInput) :
+    (f : Art12RomanianSourceFacts) :
     (evalArt12NonResidentRomanianSource { f with receivedAbroad := true }).isRomanianSourceIncomeArt12 =
     (evalArt12NonResidentRomanianSource { f with receivedAbroad := false }).isRomanianSourceIncomeArt12 := by
   rfl
@@ -1369,7 +1369,7 @@ example :
 
 -- A separate VAT decision leaves a period of cancelled registration after fiscal reactivation.
 example :
-    let supply : Art11InactiveVatInput := {
+    let supply : Art11InactiveVatFacts := {
       partyRole := .inactiveSupplierArt11_6
       supplierEstablishedInRomania := some true
       supplierCarriedOutTaxableOrEconomicActivityDuringPeriod := some true

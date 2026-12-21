@@ -59,7 +59,7 @@ structure BatchCFxPin where
 deriving DecidableEq, Repr
 
 /-- Pinned provenance record for an ANAF DTT index or EUR-Lex social-security coordination raw file. -/
-structure BatchCEuDttPin where
+structure BatchCEuTreatyPin where
   pinId : String
   label : String
   relRawPath : String
@@ -367,7 +367,7 @@ def batchCFxPins : List BatchCFxPin := [
 ## 5. Pinned ANAF Bilateral DTT Index & EUR-Lex Social Security Coordination Sources (3 Raw Files + DTT JSON)
 -/
 
-def batchCEuDttPins : List BatchCEuDttPin := [
+def batchCEuDttPins : List BatchCEuTreatyPin := [
   { pinId := "anaf_dtt_index"
     label := "ANAF Bilateral DTT Index (Conventii.htm, 90 treaties: 88 active + 2 suspended BY/RU)"
     relRawPath := "data/raw/batch_c/anaf_conventii_index.htm"
@@ -496,7 +496,7 @@ def findBatchCFxPin (id : String) : Option BatchCFxPin :=
   batchCFxPins.find? (fun p => p.feedId == id)
 
 /-- Lookup a Batch C EU/DTT raw file pin by exact `pinId`. -/
-def findBatchCEuDttPin (id : String) : Option BatchCEuDttPin :=
+def findBatchCEuDttPin (id : String) : Option BatchCEuTreatyPin :=
   batchCEuDttPins.find? (fun p => p.pinId == id)
 
 /-- All 57 pinned SHA-256 hex digests across Batch C primary laws (24), supplemental acts (24), FX feeds (5), EU/DTT raw files (3), and `batch_c_dtt.json` (1). -/

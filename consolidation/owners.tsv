@@ -16,7 +16,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 2		RoFiscal.Articles.Art1_8s1_221_222.evalArt1And2ScopeTreatyPriorityAndTaxCatalogue	RoFiscal.Articles.Art1_8s1_221_222	article	catalog	0	yes		card	checked
 2		RoFiscal.Articles.CapitalGains.addYearsCivil	RoFiscal.Articles.Art111	article	dependency	3	no		doc	lead
 2		RoFiscal.Articles.CapitalGains.withinYearsInclusive	RoFiscal.Articles.Art111	article	dependency	3	no		doc	lead
-2	(2)	RoFiscal.Articles.CitIntlPillar2.PriorFyScopeRecord.daysConsistent	RoFiscal.Articles.CitIntlPillar2	topic	dependency	0	no		doc	lead
+2	(2)	RoFiscal.Articles.CitIntlPillar2.PriorFiscalYearScopeRecord.daysConsistent	RoFiscal.Articles.CitIntlPillar2	topic	dependency	0	no		doc	lead
 2	(1)-(5)	RoFiscal.Articles.CitIntlPillar2.evalPillar2Scope	RoFiscal.Articles.CitIntlPillar2	topic	catalog	0	no		doc	lead
 2	(4)-(5)	RoFiscal.Articles.CitIntlPillar2.isPillar2ExcludedEntity	RoFiscal.Articles.CitIntlPillar2	topic	dependency	1	no		doc	lead
 2	(2)	RoFiscal.Articles.CitIntlPillar2.pillar2ScopeThresholdEur	RoFiscal.Articles.CitIntlPillar2	topic	dependency	1	no		doc	lead
@@ -71,7 +71,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 7	(6)(b)	RoFiscal.Articles.CitResidual.evalBonusPostDecision	RoFiscal.Articles.CitResidual	topic	catalog	0	no		doc	lead
 7		RoFiscal.Corpus.BatchDProvenance.eTvaArt7RepealDay	RoFiscal.Corpus.BatchDProvenance	foundation		1	no		name	checked
 7		RoFiscal.Corpus.BatchDProvenance.eTvaHistSanctionStartDay	RoFiscal.Corpus.BatchDProvenance	foundation		0	no		doc	lead
-7		RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.mliEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
+7		RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.mliEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
 7		RoFiscal.OtherActs.TreatyCrossBorder.fkCommissionsArt7Scope	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		name	checked
 7		RoFiscal.OtherActs.TreatyCrossBorder.ordinaryTreatyCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act		1	no		doc	lead
 7		RoFiscal.Procedure.ProcSanctions.eTvaHistoricalArt7Fine	RoFiscal.Procedure.ProcSanctions	procedure	dependency	1	no		name	checked
@@ -170,7 +170,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 8		RoFiscal.Examples.Anaf.bonificatie3PctRoundedVerdict	RoFiscal.Examples.Anaf	foundation	dependency	1	no		section	lead
 8		RoFiscal.Examples.Anaf.bonificatieRate3Pct	RoFiscal.Examples.Anaf	foundation	dependency	0	no		section	lead
 8		RoFiscal.Examples.Anaf.taxAfterBonificatieVerdict	RoFiscal.Examples.Anaf	foundation	dependency	1	no		section	lead
-8		RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.mliEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
+8		RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.mliEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
 8	(1)(f)	RoFiscal.Procedure.ProcSanctions.legea137EffDay	RoFiscal.Procedure.ProcSanctions	procedure	dependency	1	no		doc	lead
 8^1		RoFiscal.Articles.Art1_8s1_221_222.evalArt8_1ForeignEntityPoemProcedureAndObligations	RoFiscal.Articles.Art1_8s1_221_222	article	catalog	0	yes		card	checked
 8^1	(1)-(4)	RoFiscal.Articles.Art1_8s1_221_222.freeDayDeadline	RoFiscal.Articles.Art1_8s1_221_222	article	internal	1	yes		section	lead
@@ -214,12 +214,12 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 10	(1)	RoFiscal.OtherActs.Compliance.evalEFacturaOffSystemFineBani	RoFiscal.OtherActs.Compliance	other_act	adapter reference	0	no		doc	lead
 10	(1^1)	RoFiscal.OtherActs.Compliance.evalEFacturaOffSystemFineBani	RoFiscal.OtherActs.Compliance	other_act	adapter reference	0	no		doc	lead
 10	(1)	RoFiscal.OtherActs.Compliance.evalETransportSanction	RoFiscal.OtherActs.Compliance	other_act	dependency	1	no		doc	lead
-10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-10	(6)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.requiresPurposeTestOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
+10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+10	(6)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.requiresPurposeTestOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
 10	(2)(b)(i)	RoFiscal.OtherActs.TreatyCrossBorder.businessProfitsExemption	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 10	(2)(a), (3)	RoFiscal.OtherActs.TreatyCrossBorder.checkDividendPayerCondition	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		doc	lead
 10	(2)(a)	RoFiscal.OtherActs.TreatyCrossBorder.dividendParticipationCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	1	no		doc	lead
@@ -263,24 +263,24 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 11	(2)	RoFiscal.OtherActs.Compliance.eTransportUitValidityDays	RoFiscal.OtherActs.Compliance	other_act	dependency	1	no		doc	lead
 11	(5)	RoFiscal.OtherActs.Compliance.evalETransportPostExpiryEdit	RoFiscal.OtherActs.Compliance	other_act	catalog	0	no		doc	lead
 11	(1)	RoFiscal.OtherActs.Compliance.evalETransportPreDeclareTimely	RoFiscal.OtherActs.Compliance	other_act	catalog	0	no		doc	lead
-11	(3)(a)	RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberState.toIso2	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-11	(8)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.requiresPurposeTestOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
+11	(3)(a)	RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberCountry.toIso2	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
 11	(3)(a)	RoFiscal.OtherActs.TreatyCrossBorder.Eu883Scenario.primaryActivityKind	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+11	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(3)(c)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(3)(e)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+11	(8)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.requiresPurposeTestOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
 11	(3)(a)	RoFiscal.OtherActs.TreatyCrossBorder.addCriteriaLists	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 11	(3)(a)	RoFiscal.OtherActs.TreatyCrossBorder.aggregateCriteriaInState	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 11	(6)	RoFiscal.OtherActs.TreatyCrossBorder.applyEffectiveDttCore	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		doc	lead
@@ -313,13 +313,13 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 12	(2)-(3)	RoFiscal.Calculations.Payslip.evalLawfulMealVouchersForDays	RoFiscal.Calculations.Payslip	calculation	dependency	1	no		doc	lead
 12	(1), (3)	RoFiscal.Corpus.BatchDProvenance.cashExcessFineMinLei	RoFiscal.Corpus.BatchDProvenance	foundation		1	no		doc	lead
 12	(1), (3)	RoFiscal.Corpus.BatchDProvenance.cashExcessFinePct	RoFiscal.Corpus.BatchDProvenance	foundation		1	no		doc	lead
-12	(1)	RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberState.toIso2	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+12	(1)	RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberCountry.toIso2	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
 12	(1)	RoFiscal.OtherActs.TreatyCrossBorder.Eu883Scenario.primaryActivityKind	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+12	(2)(b)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
 12	(1)	RoFiscal.OtherActs.TreatyCrossBorder.addCriteriaLists	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 12	(1)	RoFiscal.OtherActs.TreatyCrossBorder.aggregateCriteriaInState	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 12		RoFiscal.OtherActs.TreatyCrossBorder.applyArt87bPreservation	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	2	no		doc	lead
@@ -352,7 +352,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 14		RoFiscal.Corpus.BatchBProvenance.mealVoucherCapLegea201Bani	RoFiscal.Corpus.BatchBProvenance	foundation		0	no		doc	lead
 14	(1)	RoFiscal.Corpus.BatchDProvenance.og2CommLimitationMonths	RoFiscal.Corpus.BatchDProvenance	foundation		1	no		doc	lead
 14		RoFiscal.OtherActs.Compliance.ETransportExemption.exemptsOperation	RoFiscal.OtherActs.Compliance	other_act	dependency	0	no		doc	lead
-14	(3)	RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberState.toIso2	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+14	(3)	RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberCountry.toIso2	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
 14	(3)	RoFiscal.OtherActs.TreatyCrossBorder.Eu883Scenario.primaryActivityKind	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
 14	(3)	RoFiscal.OtherActs.TreatyCrossBorder.addCriteriaLists	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 14	(3)	RoFiscal.OtherActs.TreatyCrossBorder.aggregateCriteriaInState	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
@@ -419,7 +419,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 16	(2)	RoFiscal.Corpus.BatchDProvenance.eTvaHistCashVatStartDay	RoFiscal.Corpus.BatchDProvenance	foundation		0	no		doc	lead
 16	(1)	RoFiscal.Corpus.BatchDProvenance.eTvaHistSanctionStartDay	RoFiscal.Corpus.BatchDProvenance	foundation		0	no		doc	lead
 16		RoFiscal.OtherActs.Compliance.ETransportExemption.exemptsOperation	RoFiscal.OtherActs.Compliance	other_act	dependency	0	no		doc	lead
-16	(1)	RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberState.toIso2	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+16	(1)	RoFiscal.OtherActs.TreatyCrossBorder.CoordMemberCountry.toIso2	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
 16	(1)	RoFiscal.OtherActs.TreatyCrossBorder.Eu883Scenario.primaryActivityKind	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
 16	(3)	RoFiscal.OtherActs.TreatyCrossBorder.InstitutionalDetermination.validOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
 16	(4)	RoFiscal.OtherActs.TreatyCrossBorder.InstitutionalDetermination.validOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		doc	lead
@@ -705,16 +705,16 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 27		RoFiscal.Examples.MethodologicalNormsBridge.allPinnedNormRefs	RoFiscal.Examples.MethodologicalNormsBridge	foundation		0	no		doc	lead
 27		RoFiscal.Examples.MethodologicalNormsBridge.anchoredArt27NormRef	RoFiscal.Examples.MethodologicalNormsBridge	foundation		1	no		name	checked
 27		RoFiscal.Examples.MethodologicalNormsBridge.staleRepealedArticleNormRefs	RoFiscal.Examples.MethodologicalNormsBridge	foundation		1	no		doc	lead
-27		RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-27		RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-27		RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-27		RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-27		RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+27		RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+27		RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+27		RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+27		RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+27		RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
 27		RoFiscal.OtherActs.TreatyCrossBorder.businessProfitsExemption	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 27	(1)	RoFiscal.OtherActs.TreatyCrossBorder.businessProfitsExemption	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 27		RoFiscal.OtherActs.TreatyCrossBorder.dttRegistry	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
@@ -764,11 +764,11 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 28	(14)	RoFiscal.Articles.ProfitDeep.vehicleApplicableBase	RoFiscal.Articles.ProfitDeep	topic	dependency	1	no		section	lead
 28	(2)	RoFiscal.Corpus.BatchDProvenance.accountingInterimThresholdEur	RoFiscal.Corpus.BatchDProvenance	foundation		0	no		doc	lead
 28	(1)	RoFiscal.Corpus.BatchDProvenance.og2HalfMinPayDays	RoFiscal.Corpus.BatchDProvenance	foundation		1	no		doc	lead
-28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
-28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
-28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.DttEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasCommissionsCap	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.hasPredecessorOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isActive	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
+28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isEffectiveOn	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
+28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.TreatyEntry.isSuspended	RoFiscal.OtherActs.TreatyCrossBorder	other_act	internal	0	no		section	lead
 28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.businessProfitsExemption	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	1	no		section	lead
 28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.dttRegistry	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	0	no		section	lead
 28	(1)	RoFiscal.OtherActs.TreatyCrossBorder.findDtt	RoFiscal.OtherActs.TreatyCrossBorder	other_act	dependency	2	no		section	lead
@@ -825,7 +825,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 31		RoFiscal.Articles.CitResidual.evalArt31LossRecoveryInPeriod	RoFiscal.Articles.CitResidual	topic	dependency	1	no		name	checked
 31		RoFiscal.Articles.CitResidual.evalForeignPeLoss	RoFiscal.Articles.CitResidual	topic	catalog	0	no		card	checked
 31		RoFiscal.Articles.CitResidual.evalTransferredLossShare	RoFiscal.Articles.CitResidual	topic	catalog	0	no		card	checked
-31	(2)	RoFiscal.Articles.ProfitDeep.ReorgAssetDeal.qualifies	RoFiscal.Articles.ProfitDeep	topic	dependency	0	no		section	lead
+31	(2)	RoFiscal.Articles.ProfitDeep.ReorganizationAssetDeal.qualifies	RoFiscal.Articles.ProfitDeep	topic	dependency	0	no		section	lead
 31	(2)	RoFiscal.Articles.ProfitDeep.computeReorgAssetResult	RoFiscal.Articles.ProfitDeep	topic	dependency	1	no		section	lead
 31	(2)	RoFiscal.Articles.ProfitDeep.reorgScopeEligible	RoFiscal.Articles.ProfitDeep	topic	dependency	2	no		section	lead
 31	(2)	RoFiscal.Articles.ProfitDeep.withinCashBootLimit	RoFiscal.Articles.ProfitDeep	topic	dependency	2	no		section	lead
@@ -855,7 +855,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 32	(6)	RoFiscal.Articles.CitIntlPillar2.evalSbieExclusion	RoFiscal.Articles.CitIntlPillar2	topic	catalog	0	no		doc	lead
 32	(4)-(5)	RoFiscal.Articles.CitIntlPillar2.sbieRates	RoFiscal.Articles.CitIntlPillar2	topic		0	no		doc	lead
 32	(4)-(5)	RoFiscal.Articles.CitIntlPillar2.sbieTransitionalRatesBps	RoFiscal.Articles.CitIntlPillar2	topic	dependency	1	no		doc	lead
-32		RoFiscal.Articles.ProfitDeep.ReorgAssetDeal.qualifies	RoFiscal.Articles.ProfitDeep	topic	dependency	0	no		section	lead
+32		RoFiscal.Articles.ProfitDeep.ReorganizationAssetDeal.qualifies	RoFiscal.Articles.ProfitDeep	topic	dependency	0	no		section	lead
 32		RoFiscal.Articles.ProfitDeep.computeReorgAssetResult	RoFiscal.Articles.ProfitDeep	topic	dependency	1	no		section	lead
 32		RoFiscal.Articles.ProfitDeep.evalAssetReorganization	RoFiscal.Articles.ProfitDeep	topic	catalog	0	no		card	checked
 32		RoFiscal.Articles.ProfitDeep.evalShareExchange	RoFiscal.Articles.ProfitDeep	topic	catalog	0	no		card	checked
@@ -897,7 +897,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 33		RoFiscal.Articles.Art33_40.evalArt33SeSceOfficeTransfer	RoFiscal.Articles.Art33_40	article	catalog	0	yes		name	checked
 33		RoFiscal.Articles.Art8.mkPremisesResult	RoFiscal.Articles.Art8	article		1	no		section	lead
 33		RoFiscal.Articles.CitIntlPillar2.evalPillar2ChargeOrder	RoFiscal.Articles.CitIntlPillar2	topic	dependency	1	no		doc	lead
-33		RoFiscal.Articles.ProfitDeep.ReorgAssetDeal.qualifies	RoFiscal.Articles.ProfitDeep	topic	dependency	0	no		section	lead
+33		RoFiscal.Articles.ProfitDeep.ReorganizationAssetDeal.qualifies	RoFiscal.Articles.ProfitDeep	topic	dependency	0	no		section	lead
 33		RoFiscal.Articles.ProfitDeep.computeReorgAssetResult	RoFiscal.Articles.ProfitDeep	topic	dependency	1	no		section	lead
 33		RoFiscal.Articles.ProfitDeep.evalAssetReorganization	RoFiscal.Articles.ProfitDeep	topic	catalog	0	no		card	checked
 33	(11)	RoFiscal.Articles.ProfitDeep.evalRegisteredOfficeMove	RoFiscal.Articles.ProfitDeep	topic	catalog	0	no		card	checked
@@ -1567,26 +1567,26 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 47	(1)(g)	RoFiscal.Articles.Art48.art52s2StoredWordingLastDay	RoFiscal.Articles.Art48	article	dependency	1	no		doc	lead
 47		RoFiscal.Articles.TitleII_III.Art47ExitTurnover.forMidYearCap	RoFiscal.Articles.TitleII_III	topic	catalog	0	no		card	checked
 47	(1^1)	RoFiscal.Articles.TitleII_III.EntityId	RoFiscal.Articles.TitleII_III	topic	dependency	20	no		section	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.candidateHolders	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-47	(1)(c)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.cumulatedTurnoverOneHop	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.cumulatedTurnoverOneHop	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47		RoFiscal.Articles.TitleII_III.LinkedGraphGold.directShareByKind	RoFiscal.Articles.TitleII_III	topic	catalog	0	no		card	checked
-47	(1^1) lit. a)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.directlyLinked	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.effectiveShareByKind	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47		RoFiscal.Articles.TitleII_III.LinkedGraphGold.effectiveShareRat	RoFiscal.Articles.TitleII_III	topic	catalog	0	no		card	checked
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.hasControl	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.hasNode	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.hasOver100PctIncomingShares	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.hasOver25Share	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.hasUniqueEntityIds	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.inLinkedGroup	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.isPfa	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.isRoLegal	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-47	(1^1) lit. a)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.linkedLitA	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47	(1^1) lit. b)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.linkedLitB	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47	(1^1) lit. c)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.linkedLitC	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47	(1^1) lit. d)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.linkedLitD	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraphGold.totalDirectIncomingByKind	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.candidateHolders	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1)(c)	RoFiscal.Articles.TitleII_III.LinkedGraph.cumulatedTurnoverOneHop	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.cumulatedTurnoverOneHop	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47		RoFiscal.Articles.TitleII_III.LinkedGraph.directShareByKind	RoFiscal.Articles.TitleII_III	topic	catalog	0	no		card	checked
+47	(1^1) lit. a)	RoFiscal.Articles.TitleII_III.LinkedGraph.directlyLinked	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.effectiveShareByKind	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47		RoFiscal.Articles.TitleII_III.LinkedGraph.effectiveShareRat	RoFiscal.Articles.TitleII_III	topic	catalog	0	no		card	checked
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.hasControl	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.hasNode	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.hasOver100PctIncomingShares	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.hasOver25Share	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.hasUniqueEntityIds	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.inLinkedGroup	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.isPfa	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.isRoLegal	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+47	(1^1) lit. a)	RoFiscal.Articles.TitleII_III.LinkedGraph.linkedLitA	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47	(1^1) lit. b)	RoFiscal.Articles.TitleII_III.LinkedGraph.linkedLitB	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47	(1^1) lit. c)	RoFiscal.Articles.TitleII_III.LinkedGraph.linkedLitC	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47	(1^1) lit. d)	RoFiscal.Articles.TitleII_III.LinkedGraph.linkedLitD	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+47	(1^1)	RoFiscal.Articles.TitleII_III.LinkedGraph.totalDirectIncomingByKind	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
 47	(1)(i)	RoFiscal.Articles.TitleII_III.annualFilingSatisfied	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		doc	lead
 47	(1^1)	RoFiscal.Articles.TitleII_III.dedupEntityNodes	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		section	lead
 47	(1^1)	RoFiscal.Articles.TitleII_III.dedupEntityNodesAux	RoFiscal.Articles.TitleII_III	topic	dependency	1	no		section	lead
@@ -1719,10 +1719,10 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 53	(1)-(4)	RoFiscal.Articles.CitIntlPillar2.evalInitialPhaseExclusion	RoFiscal.Articles.CitIntlPillar2	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
 53	(2)	RoFiscal.Articles.CitIntlPillar2.evalInitialPhaseExclusion	RoFiscal.Articles.CitIntlPillar2	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
 53	(5)	RoFiscal.Articles.CitIntlPillar2.evalInitialPhaseNotificationDeadline	RoFiscal.Articles.CitIntlPillar2	topic	catalog	0	yes	no article module implements Art. 53; the owner's rows are leads only	doc	lead
-53		RoFiscal.Articles.TitleII_III.Art53BaseGold.additionsTotal	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-53		RoFiscal.Articles.TitleII_III.Art53BaseGold.deductionsTotal	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
-53		RoFiscal.Articles.TitleII_III.Art53BaseGold.rawBaseBani	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
-53		RoFiscal.Articles.TitleII_III.Art53BaseGold.taxableBaseBani	RoFiscal.Articles.TitleII_III	topic	dependency	14	no		doc	lead
+53		RoFiscal.Articles.TitleII_III.Art53Base.additionsTotal	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+53		RoFiscal.Articles.TitleII_III.Art53Base.deductionsTotal	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		section	lead
+53		RoFiscal.Articles.TitleII_III.Art53Base.rawBaseBani	RoFiscal.Articles.TitleII_III	topic	dependency	0	no		doc	lead
+53		RoFiscal.Articles.TitleII_III.Art53Base.taxableBaseBani	RoFiscal.Articles.TitleII_III	topic	dependency	14	no		doc	lead
 53		RoFiscal.Articles.TitleII_III.EmployeeGrace.satisfies	RoFiscal.Articles.TitleII_III	topic	internal	0	no		section	lead
 53		RoFiscal.Articles.TitleII_III.MicroQuarter.next	RoFiscal.Articles.TitleII_III	topic	internal	1	no		section	lead
 53		RoFiscal.Articles.TitleII_III.MicroQuarter.toNat	RoFiscal.Articles.TitleII_III	topic	dependency	2	no		section	lead
@@ -1850,9 +1850,9 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 64	(1)	RoFiscal.Articles.PitSscResidual.art64StandardPit	RoFiscal.Articles.PitSscResidual	topic	dependency	1	no		doc	lead
 64		RoFiscal.Calculations.AnnualReturn.goldIncomeTaxRate	RoFiscal.Calculations.AnnualReturn	calculation	catalog	0	no		card	checked
 64	(1)	RoFiscal.Calculations.Payslip.pitSalaryRate	RoFiscal.Calculations.Payslip	calculation	dependency	0	no		doc	lead
-64	(1)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toOpusInput	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
-64	(1)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toSpecAGroupCH	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
-64	(1)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toSpecAPfa	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+64	(1)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toOpusInput	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+64	(1)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toSpecAGroupCH	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+64	(1)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toSpecAPfa	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
 64	(1)	RoFiscal.CrossCheck.D212_SpecA.pfaIncomeTaxRate	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
 64	(1) lit. a)	RoFiscal.CrossCheck.D212_SpecB.PermittedPfaTaxableBase	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 65		RoFiscal.Articles.Art58_72s1.clauseIdArt65DeathOutsideYear	RoFiscal.Articles.Art58_72s1	article	dependency	1	yes		name	checked
@@ -1943,7 +1943,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 68	(4)(j)	RoFiscal.CrossCheck.D212_SpecA.evalD212	RoFiscal.CrossCheck.D212_SpecA	spec		0	no		doc	lead
 68	(5)(n)	RoFiscal.CrossCheck.D212_SpecA.evalD212	RoFiscal.CrossCheck.D212_SpecA	spec		0	no		doc	lead
 68		RoFiscal.CrossCheck.D212_SpecA.refIdArt68_5_n_Art27_7_b	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		name	checked
-68	(1)	RoFiscal.CrossCheck.D212_SpecB.D212Input.pfaNet	RoFiscal.CrossCheck.D212_SpecB	spec		5	no		doc	lead
+68	(1)	RoFiscal.CrossCheck.D212_SpecB.D212Facts.pfaNet	RoFiscal.CrossCheck.D212_SpecB	spec		5	no		doc	lead
 68		RoFiscal.CrossCheck.D212_SpecB.mutantNoDeduction	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 68^1	(1)-(6)	RoFiscal.Articles.Art68s1_73.evalArt68s1SportsContract	RoFiscal.Articles.Art68s1_73	article	catalog	0	yes		card	checked
 68^1		RoFiscal.Articles.Art68s1_73.evalArt68s1SportsContractAtJanuaryWage	RoFiscal.Articles.Art68s1_73	article	dependency	1	yes		name	checked
@@ -3109,12 +3109,12 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 118	(4)	RoFiscal.Calculations.AnnualReturn.goldLossCapRate	RoFiscal.Calculations.AnnualReturn	calculation	dependency	0	no		doc	lead
 118	(2)(a), (4)	RoFiscal.Calculations.AnnualReturn.hasInvalidMultiActivityPriorLoss	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 118	(2)	RoFiscal.Calculations.AnnualReturn.sumPositiveBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
-118	(2)(b)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toOpusInput	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
-118	(4)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toOpusInput	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
-118	(2)(b)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toSpecAGroupCH	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
-118	(4)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toSpecAGroupCH	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
-118	(2)(b)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toSpecAPfa	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
-118	(4)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainInput.toSpecAPfa	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+118	(2)(b)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toOpusInput	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+118	(4)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toOpusInput	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+118	(2)(b)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toSpecAGroupCH	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+118	(4)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toSpecAGroupCH	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+118	(2)(b)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toSpecAPfa	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
+118	(4)	RoFiscal.CrossCheck.D212_Equiv.SharedDomainFacts.toSpecAPfa	RoFiscal.CrossCheck.D212_Equiv	spec		0	no		section	lead
 118	(2)(a)	RoFiscal.CrossCheck.D212_SpecA.computePfaNetRecalculated	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
 118	(4)	RoFiscal.CrossCheck.D212_SpecA.lossCarryforwardCapRate	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
 118	(2) lit. a)	RoFiscal.CrossCheck.D212_SpecB.PermittedPfaTaxableBase	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
@@ -3395,7 +3395,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 135^1	(3)	RoFiscal.Calculations.AnnualReturn.januaryMinWageBani	RoFiscal.Articles.Art153_183_Cass	article	dependency	12	no		doc	lead
 135^1	(3)	RoFiscal.Articles.Art174.jan1MinWageBaniForYear	RoFiscal.Articles.Art174	article	dependency	4	no		doc	lead
 135^1	(2)	RoFiscal.Calculations.Payslip.lowestActiveMinWageBani	RoFiscal.Articles.Art76	article	dependency	4	no		doc	lead
-135^1	(3)	RoFiscal.Calculations.AnnualReturn.GoldTaxYear.toNat	RoFiscal.Calculations.AnnualReturn	calculation	internal	0	no		section	lead
+135^1	(3)	RoFiscal.Calculations.AnnualReturn.TaxYear.toNat	RoFiscal.Calculations.AnnualReturn	calculation	internal	0	no		section	lead
 135^1	(3)	RoFiscal.Calculations.AnnualReturn.d212MinWageBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 135^1	(3)	RoFiscal.Calculations.AnnualReturn.evalD212Gold	RoFiscal.Calculations.AnnualReturn	calculation	adapter reference	0	no		doc	lead
 135^1	(3)	RoFiscal.Calculations.AnnualReturn.goldMw4050	RoFiscal.Calculations.AnnualReturn	calculation	internal	0	no		section	lead
@@ -3764,7 +3764,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 170		RoFiscal.Articles.Art94_97.netDividendBani	RoFiscal.Articles.Art94_97	article	internal	2	no		doc	lead
 170		RoFiscal.Articles.PitSscResidual.evalArt84_sup1_CompanyEur	RoFiscal.Articles.PitSscResidual	topic	catalog	0	no		card	checked
 170	(4)(d)	RoFiscal.Calculations.AnnualReturn.DividendDistribution.netForCassExactBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	2	no		doc	lead
-170	(1)	RoFiscal.Calculations.AnnualReturn.GoldTaxYear.pfaCassCapMultiplier	RoFiscal.Calculations.AnnualReturn	calculation	dependency	0	no		doc	lead
+170	(1)	RoFiscal.Calculations.AnnualReturn.TaxYear.pfaCassCapMultiplier	RoFiscal.Calculations.AnnualReturn	calculation	dependency	0	no		doc	lead
 170		RoFiscal.Calculations.AnnualReturn.computeGoldCassABaseArt170_1	RoFiscal.Calculations.AnnualReturn	calculation	dependency	2	no		name	checked
 170	(1)	RoFiscal.Calculations.AnnualReturn.computeGoldCassABaseEffective	RoFiscal.Calculations.AnnualReturn	calculation	dependency	3	no		doc	lead
 170	(1)	RoFiscal.Calculations.AnnualReturn.effectivePfaNetBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
@@ -6848,7 +6848,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 472		RoFiscal.Articles.TitleIX_X.evalTitleIXInstalments	RoFiscal.Articles.Art461_462	article	adapter reference	0	no		doc	lead
 472		RoFiscal.Articles.TitleIX_X.titleIXInstalmentSchedule	RoFiscal.Articles.Art461_462	article	dependency	1	no		doc	lead
 472		RoFiscal.Articles.TitleIX_X.evalMotorVehicleTax	RoFiscal.Articles.TitleIX_X	topic	adapter reference	0	no		section	lead
-473		RoFiscal.Articles.Art453_476.Art453BoolOutcome.ofKnown	RoFiscal.Articles.Art453_476	article		2	yes		section	lead
+473		RoFiscal.Articles.Art453_476.Art453BoolStatus.ofKnown	RoFiscal.Articles.Art453_476	article		2	yes		section	lead
 473		RoFiscal.Articles.Art453_476.buildingPermitCheck	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
 473		RoFiscal.Articles.Art453_476.evalArt473_476PermitsDrillingHorecaAndGovernance	RoFiscal.Articles.Art453_476	article	catalog	0	yes		card	checked
 473		RoFiscal.Articles.Art453_476.inOrder	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
@@ -6861,7 +6861,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 473		RoFiscal.Articles.TitleIX_Rem.evalUrbanismOver1000Urban	RoFiscal.Articles.TitleIX_Rem	topic		2	no		section	lead
 473		RoFiscal.Articles.TitleIX_Rem.uniqueKeys	RoFiscal.Articles.TitleIX_Rem	topic		0	no		section	lead
 473		RoFiscal.Articles.TitleIX_Rem.urbanismBudgetAllocation	RoFiscal.Articles.TitleIX_Rem	topic	catalog	0	no		section	lead
-474		RoFiscal.Articles.Art453_476.Art453BoolOutcome.ofKnown	RoFiscal.Articles.Art453_476	article		2	yes		section	lead
+474		RoFiscal.Articles.Art453_476.Art453BoolStatus.ofKnown	RoFiscal.Articles.Art453_476	article		2	yes		section	lead
 474	(7)	RoFiscal.Articles.Art453_476.art474_7Deadline	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
 474	(6)-(7)	RoFiscal.Articles.Art453_476.buildingPermitCheck	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
 474	(10)-(11)	RoFiscal.Articles.Art453_476.drillingCheck	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
@@ -6908,7 +6908,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 474	(15)	RoFiscal.Articles.TitleIX_Rem.evalUtilityConnectionsAuthFeeExact	RoFiscal.Articles.TitleIX_Rem	topic	catalog	0	no		card	checked
 474	(1)	RoFiscal.Articles.TitleIX_Rem.urbanismBaseBandLe1000	RoFiscal.Articles.TitleIX_Rem	topic	dependency	2	no		doc	lead
 474	(1)–(16)	RoFiscal.Articles.TitleIX_Rem.urbanismBudgetAllocation	RoFiscal.Articles.TitleIX_Rem	topic	catalog	0	no		section	lead
-475		RoFiscal.Articles.Art453_476.Art453BoolOutcome.ofKnown	RoFiscal.Articles.Art453_476	article		2	yes		section	lead
+475		RoFiscal.Articles.Art453_476.Art453BoolStatus.ofKnown	RoFiscal.Articles.Art453_476	article		2	yes		section	lead
 475	(4)	RoFiscal.Articles.Art453_476.councilOrCgmbCompetent	RoFiscal.Articles.Art453_476	article		2	yes		doc	lead
 475		RoFiscal.Articles.Art453_476.evalArt473_476PermitsDrillingHorecaAndGovernance	RoFiscal.Articles.Art453_476	article	catalog	0	yes		card	checked
 475	(3)-(5)	RoFiscal.Articles.Art453_476.horecaCheck	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
@@ -6927,7 +6927,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 475	(2)	RoFiscal.Articles.TitleIX_Rem.evalAgriculturalProducerCertFeeExact	RoFiscal.Articles.TitleIX_Rem	topic	catalog	0	no		card	checked
 475	(1)	RoFiscal.Articles.TitleIX_Rem.evalSanitaryPermitFee	RoFiscal.Articles.TitleIX_Rem	topic	catalog	0	no		card	checked
 475	(1)	RoFiscal.Articles.TitleIX_Rem.evalSanitaryPermitFeeExact	RoFiscal.Articles.TitleIX_Rem	topic	catalog	0	no		card	checked
-476		RoFiscal.Articles.Art453_476.Art453BoolOutcome.ofKnown	RoFiscal.Articles.Art453_476	article		2	yes		section	lead
+476		RoFiscal.Articles.Art453_476.Art453BoolStatus.ofKnown	RoFiscal.Articles.Art453_476	article		2	yes		section	lead
 476		RoFiscal.Articles.Art453_476.evalArt473_476PermitsDrillingHorecaAndGovernance	RoFiscal.Articles.Art453_476	article	catalog	0	yes		card	checked
 476		RoFiscal.Articles.Art453_476.inOrder	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
 476		RoFiscal.Articles.Art453_476.permitAnswer	RoFiscal.Articles.Art453_476	article		4	yes		section	lead

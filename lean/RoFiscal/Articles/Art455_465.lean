@@ -350,26 +350,26 @@ theorem art455_465_cites_catch_mutation :
 ## 2. Shared Typed Outcomes & Calendar Helpers
 -/
 
-inductive Art455BoolOutcome where
+inductive Art455BoolStatus where
   | yes
   | no
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art455AmountOutcome where
+inductive Art455AmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art455RatioOutcome where
+inductive Art455RatioStatus where
   | determined (ratio : Rat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art455YearOutcome where
+inductive Art455YearStatus where
   | determined (year : Nat)
   | notApplicable
   | pendingEvidence
@@ -403,8 +403,8 @@ inductive Art455LocationKind where
 deriving DecidableEq, Repr
 
 inductive Art455ObligationKind where
-  | annualPropertyTaxImpozit
-  | propertyFeeTaxa
+  | annualPropertyTax
+  | propertyFee
   | noTaxOrFeePublicUseOnly
   | exemptPublicDomainFinalUse
   | outsideRomanianSitus
@@ -448,10 +448,10 @@ structure Art455_463GeneralResult where
   obligationKind : Art455ObligationKind
   debtorBasis : Art455DebtorBasis
   budgetDestination : Art455BudgetDestination
-  impozitExcludedDuringFeePeriod : Art455BoolOutcome
-  ownerTaxShareLei : Art455AmountOutcome
-  intraYearSwitchCompensationOrRefundLei : Art455AmountOutcome
-  compensationOrRefundYear : Art455YearOutcome
+  impozitExcludedDuringFeePeriod : Art455BoolStatus
+  ownerTaxShareLei : Art455AmountStatus
+  intraYearSwitchCompensationOrRefundLei : Art455AmountStatus
+  compensationOrRefundYear : Art455YearStatus
 deriving DecidableEq, Repr
 
 /-- Art. 464(1)(a) lacks the public-law counterparty exception in Art. 456(1)(a).
@@ -536,7 +536,7 @@ def evalArt455_463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verdi
           , intraYearSwitchCompensationOrRefundLei := .notApplicable
           , compensationOrRefundYear := .notApplicable }
       else if f.ownershipRegime == .stateOrUatDomainConcededOrLeasedToNonPublicEntity then
-          let (compLei, compYr) : Art455AmountOutcome × Art455YearOutcome :=
+          let (compLei, compYr) : Art455AmountStatus × Art455YearStatus :=
             match f.intraYearSwitchFromTaxToFeeOccurred with
             | some false => (.notApplicable, .notApplicable)
             | none => (.pendingEvidence, .pendingEvidence)
@@ -544,7 +544,7 @@ def evalArt455_463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verdi
                 match f.annualTaxBaseLei, f.feePeriodFractionOfYear with
                 | some base, some frac => (.determined (base * frac), .determined (f.taxYear + 1))
                 | _, _ => (.pendingEvidence, .determined (f.taxYear + 1))
-          { obligationKind := .propertyFeeTaxa
+          { obligationKind := .propertyFee
           , debtorBasis := if f.subsequentSubTransferToThirdParty == some false then
                 .concessionaireLesseeAdministratorOrUser else .directContractCounterpartyOfPublicEntity
           , budgetDestination := budget
@@ -553,7 +553,7 @@ def evalArt455_463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verdi
           , intraYearSwitchCompensationOrRefundLei := compLei
           , compensationOrRefundYear := compYr }
       else
-          let shareOut : Art455AmountOutcome :=
+          let shareOut : Art455AmountStatus :=
             match f.annualTaxBaseLei with
             | none => .pendingEvidence
             | some base =>
@@ -568,7 +568,7 @@ def evalArt455_463PropertyTaxVsFeeAndBudget (f : Art455_463GeneralFacts) : Verdi
                         | none => .pendingEvidence
                     | some false => .determined (base / (n : Rat))
                     | none => .pendingEvidence
-          { obligationKind := .annualPropertyTaxImpozit
+          { obligationKind := .annualPropertyTax
           , debtorBasis := .propertyOwner
           , budgetDestination := budget
           , impozitExcludedDuringFeePeriod := .notApplicable
@@ -615,8 +615,8 @@ deriving DecidableEq, Repr
 structure Art455_463FeeProrationResult where
   status : Art455ProrationStatus
   basis : Art455FeeBasis
-  proratedFeeLei : Art455AmountOutcome
-  prorationFractionOfYear : Art455RatioOutcome
+  proratedFeeLei : Art455AmountStatus
+  prorationFractionOfYear : Art455RatioStatus
 deriving DecidableEq, Repr
 
 /-- Exact fee before final rounding. Arts. 455/463(4) use the actual month for a partial
@@ -690,7 +690,7 @@ inductive Art456OptionalGround where
   | protectedZoneRenovated2Yr_sComma
 deriving DecidableEq, Repr
 
-inductive Art456ExemptionOutcome where
+inductive Art456ExemptionStatus where
   | fullExemptionOnQualifyingShare
   | reductionAppliedOnQualifyingShare
   | reliefNotApplicableOrDenied
@@ -722,9 +722,9 @@ structure Art456BuildingExemptionFacts where
 deriving DecidableEq, Repr
 
 structure Art456BuildingExemptionResult where
-  status : Art456ExemptionOutcome
-  taxableMultiplier : Art455RatioOutcome
-  effectiveFromYear : Art455YearOutcome
+  status : Art456ExemptionStatus
+  taxableMultiplier : Art455RatioStatus
+  effectiveFromYear : Art455YearStatus
 deriving DecidableEq, Repr
 
 private def groundNeedsStateAid456 : Art456OptionalGround → Bool
@@ -919,7 +919,7 @@ inductive Art458NoticeChannel where
   | notNotified
 deriving DecidableEq, Repr
 
-inductive Art458_459Outcome where
+inductive Art458_459Status where
   | taxComputedCurrentYear
   | outsideHolidayCalendar
   | appraisalLateEffectiveNextYearArt458_1_a
@@ -957,11 +957,11 @@ structure Art458_459IndividualBuildingFacts where
 deriving DecidableEq, Repr
 
 structure Art458_459IndividualBuildingResult where
-  status : Art458_459Outcome
-  appliedRatePct : Art455RatioOutcome
-  taxDueLei : Art455AmountOutcome
-  appraisalEffectiveYear : Art455YearOutcome
-  noticeChannelAndDeadlineValidArt458_4 : Art455BoolOutcome
+  status : Art458_459Status
+  appliedRatePct : Art455RatioStatus
+  taxDueLei : Art455AmountStatus
+  appraisalEffectiveYear : Art455YearStatus
+  noticeChannelAndDeadlineValidArt458_4 : Art455BoolStatus
 deriving DecidableEq, Repr
 
 private def invalid458 : Art458_459IndividualBuildingResult :=
@@ -1021,7 +1021,7 @@ private def assess458_459 (f : Art458_459IndividualBuildingFacts) (supplement : 
     Art458_459IndividualBuildingResult :=
   let rate := f.councilNonResRatePct
   let missing := missing458 f.valuationMode
-  let assessed := fun (base : Rat) (effective : Art455YearOutcome) =>
+  let assessed := fun (base : Rat) (effective : Art455YearStatus) =>
     checkRateFloors458 f ⟨.taxComputedCurrentYear, .determined rate,
       .determined (RoFiscal.Articles.TitleIX_X.roundHalfUpLei (base * rate / 100)), effective, .notApplicable⟩
   if f.taxableValueBaseLei < 0 || rate < 2 / 10 || 13 / 10 < rate then invalid458
@@ -1130,10 +1130,10 @@ structure Art464LandOptionalExemptionFacts where
 deriving DecidableEq, Repr
 
 structure Art464LandOptionalExemptionResult where
-  status : Art456ExemptionOutcome
-  taxableMultiplier : Art455RatioOutcome
-  effectiveFromYear : Art455YearOutcome
-  art464_2_mStatutoryCrossRefAnomalyNoted : Art455BoolOutcome
+  status : Art456ExemptionStatus
+  taxableMultiplier : Art455RatioStatus
+  effectiveFromYear : Art455YearStatus
+  art464_2_mStatutoryCrossRefAnomalyNoted : Art455BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 464(2)` and `Art. 464(3)` across the optional land exemption
@@ -1158,7 +1158,7 @@ def evalArt464LandOptionalExemptionsAndProcedure
     match f.councilReductionRatePct with
     | some r => decide (r ≤ 0) || decide (100 < r)
     | none => false
-  let anomM : Art455BoolOutcome :=
+  let anomM : Art455BoolStatus :=
     if f.optionalGround == .historicMonumentBuiltLand_m && !monumentFacade then .yes else .notApplicable
   if badQual || badRed then
     { status := .invalidInput
@@ -1220,7 +1220,7 @@ def evalArt464LandOptionalExemptionsAndProcedure
 -/
 
 inductive Art465CheckKind where
-  | intravilanConstructiiTariffBandArt465_2
+  | builtUpAreaConstructiiTariffBandArt465_2
   | corporateAgriculturalExceptionArt465_6
   | recognizedReligiousCultLandArt465_7_1
   | agriculturalRegisterEntryArt465_8
@@ -1243,10 +1243,10 @@ inductive Art465Zone where
   | zoneD
 deriving DecidableEq, Repr
 
-inductive Art465GovernanceOutcome where
+inductive Art465GovernanceStatus where
   | compliantOrDetermined
-  | extravilanArt465_7AppliesUnderArt465_6
-  | intravilanArt465_3To5Applies
+  | outsideBuiltUpAreaArt465_7AppliesUnderArt465_6
+  | builtUpAreaArt465_3To5Applies
   | ordinaryLandRulesApplyArt465_7_1
   | assimilatedUnproductiveZeroTaxArt465_7_1
   | nonCompliantOrInvalidAuthority
@@ -1280,11 +1280,11 @@ structure Art465GovernanceFacts where
 deriving DecidableEq, Repr
 
 structure Art465GovernanceResult where
-  status : Art465GovernanceOutcome
-  statutoryMinLeiPerHa : Art455AmountOutcome
-  statutoryMaxLeiPerHa : Art455AmountOutcome
-  computedLandTaxLei : Art455AmountOutcome
-  competentAuthorityVerifiedArt465_9 : Art455BoolOutcome
+  status : Art465GovernanceStatus
+  statutoryMinLeiPerHa : Art455AmountStatus
+  statutoryMaxLeiPerHa : Art455AmountStatus
+  computedLandTaxLei : Art455AmountStatus
+  competentAuthorityVerifiedArt465_9 : Art455BoolStatus
 deriving DecidableEq, Repr
 
 private def art465_2StatutoryBand : Art465LocalityRank → Art465Zone → Rat × Rat
@@ -1331,7 +1331,7 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
     , computedLandTaxLei := .notApplicable
     , competentAuthorityVerifiedArt465_9 := .notApplicable }
   else match f.checkKind with
-  | .intravilanConstructiiTariffBandArt465_2 =>
+  | .builtUpAreaConstructiiTariffBandArt465_2 =>
       match f.localityRank, f.zone with
       | some rk, some zn =>
           let (lo, hi) := art465_2StatutoryBand rk zn
@@ -1364,7 +1364,7 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
   | .corporateAgriculturalExceptionArt465_6 =>
       match f.isLegalPersonTaxpayer with
       | some false =>
-          { status := .intravilanArt465_3To5Applies
+          { status := .builtUpAreaArt465_3To5Applies
           , statutoryMinLeiPerHa := .notApplicable
           , statutoryMaxLeiPerHa := .notApplicable
           , computedLandTaxLei := .notApplicable
@@ -1378,13 +1378,13 @@ def evalArt465LandGovernanceCorporateExceptionAndRegister
       | some true =>
           match f.charterIncludesAgricultureArt465_6_a, f.accountingHasAgriRevenuesAndExpensesArt465_6_b, f.revenuesAreOnlyLeaseOrUseTransferHg83 with
           | some false, _, _ | _, some false, _ | _, _, some true =>
-              { status := .intravilanArt465_3To5Applies
+              { status := .builtUpAreaArt465_3To5Applies
               , statutoryMinLeiPerHa := .notApplicable
               , statutoryMaxLeiPerHa := .notApplicable
               , computedLandTaxLei := .notApplicable
               , competentAuthorityVerifiedArt465_9 := .notApplicable }
           | some true, some true, some false =>
-              { status := .extravilanArt465_7AppliesUnderArt465_6
+              { status := .outsideBuiltUpAreaArt465_7AppliesUnderArt465_6
               , statutoryMinLeiPerHa := .notApplicable
               , statutoryMaxLeiPerHa := .notApplicable
               , computedLandTaxLei := .notApplicable
@@ -1512,7 +1512,7 @@ theorem art465_6_natural_person_stays_intravilan
     (hNat : f.isLegalPersonTaxpayer = some false)
     (hArea : f.areaHectares = none)
     (hTariff : f.adoptedTariffLeiPerHa = none) :
-    (evalArt465LandGovernanceCorporateExceptionAndRegister f).status = .intravilanArt465_3To5Applies := by
+    (evalArt465LandGovernanceCorporateExceptionAndRegister f).status = .builtUpAreaArt465_3To5Applies := by
   simp [evalArt465LandGovernanceCorporateExceptionAndRegister, hKind, hNat, hArea, hTariff]
 
 /-- Concrete kernel-checked regressions across all 6 evaluators. -/
@@ -1626,7 +1626,7 @@ theorem art455_465_concrete_regressions :
       locationKindArt465_9 := some .bucharestSector
       adoptingAuthorityArt465_9 := some .bucharestSectorCouncil
     }
-    bFee.map (·.obligationKind) = .value (.propertyFeeTaxa) ∧
+    bFee.map (·.obligationKind) = .value (.propertyFee) ∧
     bFee.map (·.debtorBasis) = .value (.directContractCounterpartyOfPublicEntity) ∧
     bFee.map (·.budgetDestination) = .value (.localBudgetBucharestSector) ∧
     bFee.map (·.intraYearSwitchCompensationOrRefundLei) = .value (.determined 3000) ∧

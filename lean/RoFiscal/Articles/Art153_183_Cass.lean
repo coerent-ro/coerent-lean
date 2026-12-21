@@ -68,7 +68,7 @@ theorem art153_183_cites_mutation_detected :
 -/
 
 /-- Typed boolean outcome separating `yes`, `no`, `notApplicable`, and `unresolved`. -/
-inductive Art153CassTriOutcome where
+inductive Art153CassTriStatus where
   | yes
   | no
   | notApplicable
@@ -167,9 +167,9 @@ deriving DecidableEq, Repr
 structure Art153TaxpayerResult where
   status : Art153TaxpayerStatus
   cassRole : Art153CassRole
-  isCassTaxpayerOrPayer : Art153CassTriOutcome
-  digitalNomadExclusionApplied : Art153CassTriOutcome
-  art153_2ForeignInsuranceExclusionApplied : Art153CassTriOutcome
+  isCassTaxpayerOrPayer : Art153CassTriStatus
+  digitalNomadExclusionApplied : Art153CassTriStatus
+  art153_2ForeignInsuranceExclusionApplied : Art153CassTriStatus
 deriving DecidableEq, Repr
 
 /-- Shared statutory commencement window check for Art. 153(1) institutional/employer payer categories,
@@ -192,7 +192,7 @@ private def payerCategoryInEffectiveWindow (cat : Art153EntityCategory) (y m : N
     categories (including ANOFM medical leave Jan 2024+ vs unemployment Aug 2025+), and Art. 153(2). -/
 def evalArt153CassTaxpayerAndPayerStatusForCoveredYear (f : Art153TaxpayerFacts) : Art153TaxpayerResult :=
   let mkRes (st : Art153TaxpayerStatus) (role : Art153CassRole)
-      (qual digNom fIns : Art153CassTriOutcome) : Art153TaxpayerResult := {
+      (qual digNom fIns : Art153CassTriStatus) : Art153TaxpayerResult := {
     status := st
     cassRole := role
     isCassTaxpayerOrPayer := qual
@@ -231,7 +231,7 @@ def evalArt153CassTaxpayerAndPayerStatusForCoveredYear (f : Art153TaxpayerFacts)
             mkRes .qualifiesAsCassIncomePayer .employerOrInstitutionalPayer .yes .notApplicable .notApplicable
           else
             -- Individual categories a)-d): check category-specific gates first, then Art. 153(1)(c)/HG V pct. 9(2) & Art. 153(2)!
-            let checkArt153_2 (digNom : Art153CassTriOutcome) : Art153TaxpayerResult :=
+            let checkArt153_2 (digNom : Art153CassTriStatus) : Art153TaxpayerResult :=
               -- Finding 2 (`EU10-all`): Reject contradictory member-state vs qualifying-state / no-claim inputs,
               -- infer the broader qualifying-state fact from `foreignInsuranceIsEuEeaChMemberState = some true`,
               -- and evaluate Art. 153(1)(c) & HG V pct. 9(2) INDEPENDENTLY before any false-proof shortcut!
@@ -414,11 +414,11 @@ deriving DecidableEq, Repr
 /-- Result for `evalArt154And155CassExemptionAndScopeForCoveredYear`. -/
 structure Art154And155ScopeResult where
   status : Art154And155ScopeStatus
-  incomeInArt155_1Catalog : Art153CassTriOutcome
-  exemptUnderArt154ForThisIncome : Art153CassTriOutcome
-  art154_2OverrideApplies : Art153CassTriOutcome
-  art155_2RetainsCassDespiteArt60PitExemption : Art153CassTriOutcome
-  cassOwedOnThisIncome : Art153CassTriOutcome
+  incomeInArt155_1Catalog : Art153CassTriStatus
+  exemptUnderArt154ForThisIncome : Art153CassTriStatus
+  art154_2OverrideApplies : Art153CassTriStatus
+  art155_2RetainsCassDespiteArt60PitExemption : Art153CassTriStatus
+  cassOwedOnThisIncome : Art153CassTriStatus
   cnasAnafRegistryProtocolArt154_3 : Art154RegistryProtocolNote
 deriving DecidableEq, Repr
 
@@ -449,7 +449,7 @@ private def Art155IncomeCategory.isAnnualThresholdAssessed : Art155IncomeCategor
     OUG 158/2005 non-01/07/10 medical leave (taxable Jan-Mar 2024, OUG 34/2024 transition Apr 2024, exempt May 2024+),
     guarding Art. 154(2) override when status is false/unknown, and enforcing Art. 155(2) Art. 60 interaction. -/
 def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFacts) : Art154And155ScopeResult :=
-  let mk (st : Art154And155ScopeStatus) (inCat ex154 ov154_2 art60Keep owed : Art153CassTriOutcome) :
+  let mk (st : Art154And155ScopeStatus) (inCat ex154 ov154_2 art60Keep owed : Art153CassTriStatus) :
       Art154And155ScopeResult := {
     status := st
     incomeInArt155_1Catalog := inCat
@@ -461,7 +461,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
   }
   -- Scope vs payable helper (Finding 3): monthly/direct categories (`a, a^2, i-m`) yield `cassDueOnThisIncome` / `.yes`,
   -- whereas annual threshold-assessed categories (`b-h`) yield `inArt155ScopeSubjectToAnnualArt170And174Assessment` / `.unresolved`!
-  let mkTaxable (ov154_2 art60Keep : Art153CassTriOutcome) : Art154And155ScopeResult :=
+  let mkTaxable (ov154_2 art60Keep : Art153CassTriStatus) : Art154And155ScopeResult :=
     if f.incomeCategory.isAnnualThresholdAssessed then
       mk .inArt155ScopeSubjectToAnnualArt170And174Assessment .yes .no ov154_2 art60Keep .unresolved
     else
@@ -473,7 +473,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
   else
     let ym : Nat := f.incomeYear * 12 + f.incomeMonth
     let inCat : Bool := f.incomeCategory.isArt155_1Taxable
-    let inCatTri : Art153CassTriOutcome := if inCat then .yes else .no
+    let inCatTri : Art153CassTriStatus := if inCat then .yes else .no
     match f.isArt153TaxpayerConfirmed, f.roReportingAndCoordinationConfirmed with
     | some false, _ | _, some false =>
         mk .outsideArt155ScopeNoTaxableIncomeOrNotTaxpayer inCatTri .notApplicable .notApplicable .notApplicable .no
@@ -550,7 +550,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
             else
               mk .incompatibleArt60Pct6IncomeCategory .yes .unresolved .unresolved .unresolved .unresolved
           else
-            let art60Keep : Art153CassTriOutcome :=
+            let art60Keep : Art153CassTriStatus :=
               if f.art60PitStatus == .art60OtherPointNotPct6 then .yes else .notApplicable
             -- Evaluate Art. 154(1)(a)-(b) first (students/child-protection are exempt on IP/pensions/rent/etc.,
             -- taxed ONLY on a), b), f)), then apply decisive h^1) (IP) & h^2) (pension <= 3,000) INDEPENDENTLY
@@ -576,7 +576,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
                   if gross ≤ art168PensionDeductionBani then
                     mk .exemptUnderArt154_1ForThisIncome .yes .yes .no art60Keep .no
                   else
-                    let ov : Art153CassTriOutcome :=
+                    let ov : Art153CassTriStatus :=
                       match f.exemptionCategory with
                       | .noneClaimed | .pensionerUpTo3000LeiMonthlyLitH2 => .no
                       | .salariedOrPensionerForIpLitH1 =>
@@ -605,7 +605,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
                 | none => mk .needsCategorySpecificConditionCheck .yes .unresolved .unresolved art60Keep .unresolved
                 | some true => mk .exemptUnderArt154_1ForThisIncome .yes .yes .no art60Keep .no
                 | some false =>
-                    let ov : Art153CassTriOutcome :=
+                    let ov : Art153CassTriStatus :=
                       match f.exemptionCategory with
                       | .noneClaimed | .salariedOrPensionerForIpLitH1 | .pensionerUpTo3000LeiMonthlyLitH2 => .no
                       | .roCitizenTraffickingVictim12MonthsLitP | .stemCellDonor10YearsLitSComma =>
@@ -616,7 +616,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
             else
               -- Remaining Art. 155(1) categories: guard `art154_2OverrideApplies` so it NEVER certifies `.yes`
               -- when the claimed qualifying status (h^1, h^2, p, s-comma) is false or unknown (`over-6-5-False`, `over-7-5-None`)!
-              let ov : Art153CassTriOutcome :=
+              let ov : Art153CassTriStatus :=
                 match f.exemptionCategory with
                 | .noneClaimed => .no
                 | .salariedOrPensionerForIpLitH1 =>
@@ -731,7 +731,7 @@ structure Art169FilingResult where
   liableD112Filer : Art168LiableParty
   declarationMode : Art169DeclarationMode
   distinctAffectedMonthsCount : Option Nat
-  art147_4_To_22AppliesMutatisMutandis : Art153CassTriOutcome
+  art147_4_To_22AppliesMutatisMutandis : Art153CassTriStatus
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
 deriving DecidableEq, Repr
@@ -1057,7 +1057,7 @@ deriving DecidableEq, Repr
 inductive Art170BaseStatus where
   | calculated
   | needsIpSalaryOrPensionExemptionCheck
-  | invalidZeroMinWage
+  | invalidZeroMinimumWage
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt170AnnualCassBaseComposition` (`Art. 170(1), (4), (5)` — keeping protected `(2),(3)` intact). -/
@@ -1084,7 +1084,7 @@ structure Art170BaseCompositionResult where
   bucketAPositiveSourcesSumBani : Option Nat
   bucketAExcludedLossesArt118Bani : Option Nat
   bucketACappedBaseBani : Option Nat
-  bucketAReachedCap : Art153CassTriOutcome
+  bucketAReachedCap : Art153CassTriStatus
   bucketBQualifyingCumulatedBani : Option Nat
   bucketBExcludedArt93And105Bani : Option Nat
   bucketBExcludedPre2018DividendsBani : Option Nat
@@ -1117,7 +1117,7 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinWageBani ceilingInM
     bucketBAnnualCassExactBani := none
   }
   if jan1MinWageBani == 0 then
-    noRes .invalidZeroMinWage
+    noRes .invalidZeroMinimumWage
   else if f.litA_ipNetAfterForfaitOrRealBani > 0 && f.hasSalaryOrPensionArt154_1_h1.isNone then
     noRes .needsIpSalaryOrPensionExemptionCheck
   else
@@ -1214,7 +1214,7 @@ inductive Art180To183Status where
   | needsDeathStatusCheck
   | needsInsuredMonthsPrecedingDeath
   | invalidInsuredMonthsCount
-  | invalidZeroMinWage
+  | invalidZeroMinimumWage
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt180To183OptionalCassAndDeathCessation` (`Arts. 180(1)-(5), 182, 183(1)-(2)`). -/
@@ -1235,11 +1235,11 @@ deriving DecidableEq, Repr
 /-- Result for `evalArt180To183OptionalCassAndDeathCessation`. -/
 structure Art180To183Result where
   status : Art180To183Status
-  eligibleToOptArt180_1 : Art153CassTriOutcome
-  mustDeclareInD212AnytimeInYearArt180_3 : Art153CassTriOutcome
-  art174Or174_1AnnualRulesApplyArt180_4 : Art153CassTriOutcome
-  recalculatedForLaterArt154ExemptionArt180_5 : Art153CassTriOutcome
-  exOfficioDeathRecalculationArt183_2 : Art153CassTriOutcome
+  eligibleToOptArt180_1 : Art153CassTriStatus
+  mustDeclareInD212AnytimeInYearArt180_3 : Art153CassTriStatus
+  art174Or174_1AnnualRulesApplyArt180_4 : Art153CassTriStatus
+  recalculatedForLaterArt154ExemptionArt180_5 : Art153CassTriStatus
+  exOfficioDeathRecalculationArt183_2 : Art153CassTriStatus
   fullAnnualCassBase6MwBani : Option Nat
   effectiveCassDueExactBani : Option Rat
   tranche1DueAtFiling25PctExactBani : Option Rat
@@ -1273,7 +1273,7 @@ private def art220_8_3PaymentDay : Day := ymd 2026 5 25
     payments are supplied! -/
 def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani : Nat)
     (f : Art180To183Facts) : Art180To183Result :=
-  let noRes (st : Art180To183Status) (elig : Art153CassTriOutcome := .unresolved)
+  let noRes (st : Art180To183Status) (elig : Art153CassTriStatus := .unresolved)
       (notApp : Bool := false) : Art180To183Result := {
     status := st
     eligibleToOptArt180_1 := elig
@@ -1295,7 +1295,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
     art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
   }
   if jan1MinWageBani == 0 then
-    noRes .invalidZeroMinWage
+    noRes .invalidZeroMinimumWage
   else
     let jan1 : Day := ymd (f.optionYear : Int) 1 1
     let dec31 : Day := ymd (f.optionYear : Int) 12 31
@@ -1303,7 +1303,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
       noRes .optionFilingOutsideElectionYear
     else
       -- Step 1: Check Art. 180(1) category eligibility
-      let eligGate : Option (Art180To183Status × Art153CassTriOutcome × Bool) :=
+      let eligGate : Option (Art180To183Status × Art153CassTriStatus × Bool) :=
         match f.category with
         | .startsIndependentOrPriorLossOrZeroLitA =>
             match f.isSportsContractLaw69 with
@@ -1326,15 +1326,15 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
           else
             -- B1: Distinguish Art. 182^1 dependant filing from Art. 180(1)-(5) self-option!
             let isDependant : Bool := f.category == .dependantInsuredArt182_1
-            let elig180 : Art153CassTriOutcome := if isDependant then .notApplicable else .yes
-            let decl180_3 : Art153CassTriOutcome := if isDependant then .notApplicable else .yes
+            let elig180 : Art153CassTriStatus := if isDependant then .notApplicable else .yes
+            let decl180_3 : Art153CassTriStatus := if isDependant then .notApplicable else .yes
             let base6Mw : Nat := 6 * jan1MinWageBani
             let fullCass : Rat := art168StandardCassRate.exactBani (base6Mw : Bani)
             let t1Full : Rat := fullCass * ((25 : Rat) / (100 : Rat))
             let t2Full : Rat := fullCass * ((75 : Rat) / (100 : Rat))
             -- Finding 8 (`b-omitted`): For `earnsArt155CtoHLitB`, Art. 155(1)(c)-(h) income implies Art. 155(1)(b)-(h),
             -- so `art174Or174_1AnnualRulesApplyArt180_4 = .yes` even when `realizesArt155BtoHInYear` is omitted!
-            let art174Flag : Art153CassTriOutcome :=
+            let art174Flag : Art153CassTriStatus :=
               if isDependant then .notApplicable
               else if f.category == .earnsArt155CtoHLitB then .yes
               else
@@ -1342,7 +1342,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinWageBani :
                 | some true => .yes
                 | some false => .no
                 | none => .unresolved
-            let recalc180_5 : Art153CassTriOutcome :=
+            let recalc180_5 : Art153CassTriStatus :=
               if isDependant then .notApplicable
               else
                 match f.laterExemptUnderArt154InSameYear with
@@ -2153,7 +2153,7 @@ theorem net_drops_at_six_exact :
   decide +kernel
 
 /-- D212 multi-bucket isolation model: PFA income (Art. 155(1)(b)) is never summed into the c)-h) bucket. -/
-structure D212Input where
+structure D212Facts where
   januaryMW : Bani
   pfaNetBani : Bani
   ipNetBani : Bani
@@ -2161,17 +2161,17 @@ structure D212Input where
   otherCHBani : Bani
   cassAlreadyWithheldLei : Rat
 
-def groupCHAggregate (inp : D212Input) : Bani :=
+def groupCHAggregate (inp : D212Facts) : Bani :=
   inp.ipNetBani + inp.dividendsNetPaidBani + inp.otherCHBani
 
-def groupCHSettlementLei (inp : D212Input) : Rat :=
+def groupCHSettlementLei (inp : D212Facts) : Rat :=
   annualChargeLei inp.januaryMW (groupCHAggregate inp) - inp.cassAlreadyWithheldLei
 
 /-- Official ANAF AJFP Ilfov D212 Worked Example 3 (2025 income, filed in 2026; MW = 4,050 lei per Art. 135^1(3)):
     IP 50,000 lei + paid net dividends 48,000 lei = 98,000 lei in c)-h); PFA 68,000 lei sits in its separate bucket;
     base 24 * 4,050 = 97,200 lei -> annual CASS 9,720 lei -> withheld 4,860 lei -> balance due 4,860 lei. -/
 theorem anaf_ex3_group_b :
-    let ex3 : D212Input :=
+    let ex3 : D212Facts :=
       { januaryMW := 405000
         pfaNetBani := 6800000
         ipNetBani := 5000000

@@ -297,8 +297,8 @@ inductive EFacturaRegistry where
 deriving DecidableEq, Repr
 
 /-- Nonprofit categories enumerated in `OUG 120/2021` Art. 10^6(1). -/
-inductive EFacturaNonprofitType where
-  | associationOrFoundationOG26
+inductive EFacturaNonprofitKind where
+  | associationOrFoundationOg26
   | otherNonprofitAssociation
   | politicalParty
   | religiousDenomination
@@ -320,7 +320,7 @@ deriving DecidableEq, Repr
 structure EFacturaParty where
   diplomaticOrInternationalArt294 : Bool  -- Art. 10^5(1),(5) (CF Art. 294(1)(j)-(n), permanent eff. 2024-07-01)
   foreignCulturalInstitute : Bool         -- Art. 10^5(2),(6) (permanent eff. 2026-06-01 per Legea 88/2026)
-  nonprofit : Option EFacturaNonprofitType
+  nonprofit : Option EFacturaNonprofitKind
   vatRegisteredArt316 : Bool
   naturalPersonFarmerArt315_1 : Bool      -- Art. 10^7 (permanent eff. 2026-06-01 per Legea 88/2026)
   registry : EFacturaRegistry
@@ -331,7 +331,7 @@ def EFacturaParty.isNonprofitArt10_6 (p : EFacturaParty) : Bool :=
   p.nonprofit.isSome && !p.vatRegisteredArt316
 
 /-- Explicit input facts for RO e-Factura scope evaluation (zero defaults). -/
-structure EFacturaInvoiceInput where
+structure EFacturaInvoiceFacts where
   issued : Day
   relationship : EFacturaRelationship
   issuerRole : EFacturaIssuerRole
@@ -380,14 +380,14 @@ def nonprofitRegistrationDuty (p : EFacturaParty) (economicStart : Option Day) :
 private def partyElection (p : EFacturaParty) : EFacturaScope :=
   if p.registry == .optional then .elected else .elective
 
-private def assignMandatoryRole (i : EFacturaInvoiceInput) : EFacturaScope :=
+private def assignMandatoryRole (i : EFacturaInvoiceFacts) : EFacturaScope :=
   -- Art. 10^2(1) covers arts. 5, 9^1, 10(1), 10^1(2) — NOT art. 10(1^1) (Div 7)
   if i.issuerRole == .enforcementOrganForSupplier && i.relationship != .b2bNonEstablishedRoVat then
     .mandatoryByEnforcementOrgan
   else
     .mandatoryBySupplier
 
-private def baseRelationshipScope (i : EFacturaInvoiceInput) : EFacturaScope :=
+private def baseRelationshipScope (i : EFacturaInvoiceFacts) : EFacturaScope :=
   match i.relationship with
   | .b2g =>
       -- Art. 5 & Legea 139/2022 Art. II: no placeOfSupplyRo filter (Div 4)
@@ -420,7 +420,7 @@ private def baseRelationshipScope (i : EFacturaInvoiceInput) : EFacturaScope :=
 
 /-- Authoritative RO e-Factura scope evaluator resolving Divs 2, 3, 4, 5, and 7 strictly against
     verbatim consolidated `OUG 120/2021` + `OUG 138/2024` + `OUG 89/2025` + `OG 6/2026` Art. IX + `Legea 88/2026`. -/
-def evalEFacturaScope (i : EFacturaInvoiceInput) : EFacturaScope :=
+def evalEFacturaScope (i : EFacturaInvoiceFacts) : EFacturaScope :=
   let base := baseRelationshipScope i
   if !base.isMandatory then base
   else if i.document == .outsideVatOrBaseWithoutArt319IssueDuty then .outside
@@ -532,7 +532,7 @@ def eFacturaTransmissionPeriod (anchorYear : Nat) : Verdict Nat :=
 
 /-- Mandatory RO e-Factura transmission deadline for a full invoice input (`none` for exempt/elective/B2G).
     An invoice issued before `2025-01-01` answers `beforeCoverage 2025-01-01` before its scope is read. -/
-def evalEFacturaMandatoryDeadline (i : EFacturaInvoiceInput) (latestLegalIssue : Day) :
+def evalEFacturaMandatoryDeadline (i : EFacturaInvoiceFacts) (latestLegalIssue : Day) :
     Verdict (Option Day) :=
   if i.issued < coveredFrom then .blocked (.beforeCoverage coveredFrom) else
   match evalEFacturaScope i with
@@ -566,8 +566,8 @@ inductive EFacturaOffSystemConduct where
 deriving DecidableEq, Repr
 
 /-- Explicit input for `OUG 120/2021` Art. 13^2(1)(a),(b) & (2) 15% proportional fine (zero defaults). -/
-structure EFacturaOffSystemFineInput where
-  invoice : EFacturaInvoiceInput
+structure EFacturaOffSystemFineFacts where
+  invoice : EFacturaInvoiceFacts
   conduct : EFacturaOffSystemConduct
   invoiceTotalBani : Nat
   constitutesCrime : Bool
@@ -579,7 +579,7 @@ deriving DecidableEq, Repr
     - Supplier relieved under `Art. 10^2(2)` when issued by an enforcement organ.
     - Zero if `constitutesCrime = true`.
     An invoice issued before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
-def evalEFacturaOffSystemFineBani (inp : EFacturaOffSystemFineInput) : Verdict Rat :=
+def evalEFacturaOffSystemFineBani (inp : EFacturaOffSystemFineFacts) : Verdict Rat :=
   if inp.invoice.issued < coveredFrom then .blocked (.beforeCoverage coveredFrom)
   else if inp.constitutesCrime ||
      inp.invoice.relationship != .b2bEstablished ||
@@ -603,7 +603,7 @@ deriving DecidableEq, Repr
 
 /-- One invoice transmission record for monthly due-date grouping (`Art. 13^2(1)(c),(d)`). -/
 structure EFacturaTransmissionRecord where
-  invoice : EFacturaInvoiceInput
+  invoice : EFacturaInvoiceFacts
   latestLegalIssue : Day
   sentDay : Option Day
 deriving DecidableEq, Repr
@@ -725,7 +725,7 @@ def eTransportGpsSanctionsActiveDay : Day := ymd 2026 1 1   -- Full GPS sanction
 
 /-- Road transport operation taxonomy under `OUG 41/2022` Art. 1(2) & Art. 2 pct. 9. -/
 inductive ETransportOperation where
-  | intraEuAcquisition          -- Art. 2 pct. 9 lit. a) (international, 15-day UIT)
+  | ica          -- Art. 2 pct. 9 lit. a) (international, 15-day UIT)
   | intraEuSupply               -- Art. 2 pct. 9 lit. b) (international, 5-day UIT)
   | importOp                    -- Art. 2 pct. 9 lit. c) (international, 5-day UIT)
   | exportOp                    -- Art. 2 pct. 9 lit. d) (international, 5-day UIT)
@@ -766,7 +766,7 @@ def ETransportExemption.exemptsOperation (ex : ETransportExemption) (op : ETrans
   | .agriculturalProducerExempt | .cashAndCarrySelfTransport => op.isDomesticHighRisk
 
 /-- Explicit consignment facts for RO e-Transport threshold & UIT check (grams + bani, zero defaults, resolving Divs 8 & 9). -/
-structure ETransportConsignmentInput where
+structure ETransportConsignmentFacts where
   operation : ETransportOperation
   onRomanianPublicRoads : Bool
   exemption : ETransportExemption
@@ -782,20 +782,20 @@ def eTransportMeetsThreshold (vehicleMmtaKg grossGrams valueExclVatBani : Nat) :
    decide (eTransportValueExclVatGtBani < valueExclVatBani))
 
 /-- Whether a single consignment requires a UIT declaration in RO e-Transport. -/
-def evalETransportRequiresUit (vehicleMmtaKg : Nat) (c : ETransportConsignmentInput) : Bool :=
+def evalETransportRequiresUit (vehicleMmtaKg : Nat) (c : ETransportConsignmentFacts) : Bool :=
   c.onRomanianPublicRoads &&
   c.operation.isMonitored &&
   !c.exemption.exemptsOperation c.operation &&
   eTransportMeetsThreshold vehicleMmtaKg c.grossGrams c.valueExclVatBani
 
 /-- Groupage UIT count (`OPANAF 1337/2024` Procedura Art. 3(7)): one UIT per qualifying consignment on the vehicle. -/
-def evalETransportUitCount (vehicleMmtaKg : Nat) (consignments : List ETransportConsignmentInput) : Nat :=
+def evalETransportUitCount (vehicleMmtaKg : Nat) (consignments : List ETransportConsignmentFacts) : Nat :=
   (consignments.filter (evalETransportRequiresUit vehicleMmtaKg)).length
 
 /-- UIT validity duration in calendar days (`OUG 41/2022` Art. 11(2)): 15 days for lit. a), g), j); 5 days otherwise. -/
 def eTransportUitValidityDays (op : ETransportOperation) : Nat :=
   match op with
-  | .intraEuAcquisition | .intraEuTransitDepositEntry | .nontransferOrCallOffStock =>
+  | .ica | .intraEuTransitDepositEntry | .nontransferOrCallOffStock =>
       eTransportUitExtendedDays
   | _ => eTransportUitStandardDays
 
@@ -934,14 +934,14 @@ deriving DecidableEq, Repr
     ordered chronological list of prior qualifying offence records (`committedOn ≤ sanctionedOn ≤ offenseDay`). -/
 abbrev ETransportPriorSanctions := List ETransportPriorOffense
 
-private inductive ETransportStreakState where
+private inductive ETransportStreakStatus where
   | empty
   | firstOnly (anchorSanctionedOn : CivilDate)
   | repeated (count : Nat)
 deriving DecidableEq, Repr
 
-private def eTransportAdvanceStreak (st : ETransportStreakState) (rec : ETransportPriorOffense) :
-    ETransportStreakState :=
+private def eTransportAdvanceStreak (st : ETransportStreakStatus) (rec : ETransportPriorOffense) :
+    ETransportStreakStatus :=
   match st with
   | .empty => .firstOnly rec.sanctionedOn
   | .firstOnly anchor =>
@@ -952,7 +952,7 @@ private def eTransportAdvanceStreak (st : ETransportStreakState) (rec : ETranspo
   | .repeated count => .repeated (count + 1)
 
 private def eTransportValidateAndFoldGo (offenseDay : Day) :
-    Option Day → ETransportStreakState → List ETransportPriorOffense → Option ETransportStreakState
+    Option Day → ETransportStreakStatus → List ETransportPriorOffense → Option ETransportStreakStatus
   | _, st, [] => some st
   | prevSanc, st, rec :: rest =>
       let comm := rec.committedOn.toDay
@@ -994,7 +994,7 @@ def eTransportAccountingExceptionApplies (offense : ETransportOffense)
   ev.accountsInPeriodWhereApplicable
 
 /-- Explicit input for RO e-Transport sanction evaluation (zero defaults). -/
-structure ETransportSanctionInput where
+structure ETransportSanctionFacts where
   offense : ETransportOffense
   offender : ETransportOffender
   offenseDay : Day
@@ -1021,7 +1021,7 @@ deriving DecidableEq, Repr
     - Qualifying `(a)`/`(b)` offenses → operator fine + progressive `0/15/50/100%` exact-`Rat` confiscation
       (`alin. (5)`/`(8)` 12-month window for the 2nd offence only; `alin. (6)`/`(7)` unlimited for 3rd/4th+;
       blocking `.outOfScope 131` on unsorted or future register chronology). -/
-def evalETransportSanction (inp : ETransportSanctionInput) : Verdict ETransportSanctionResult :=
+def evalETransportSanction (inp : ETransportSanctionFacts) : Verdict ETransportSanctionResult :=
   if inp.offenseDay < ymd 2025 1 1 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if !eTransportRoleCompatible inp.offense inp.offender then
@@ -1055,7 +1055,7 @@ def evalETransportSanction (inp : ETransportSanctionInput) : Verdict ETransportS
     `beforeCoverage 2025-01-01` before any other fact; a movement that needs no UIT, or has no offence, carries no
     sanction; otherwise `evalETransportSanction` decides. -/
 def evalETransportDeclaration (declaredStartDay : Day) (requiresUit : Bool)
-    (offence : Option ETransportSanctionInput) : Verdict ETransportSanctionResult :=
+    (offence : Option ETransportSanctionFacts) : Verdict ETransportSanctionResult :=
   let noSanction : ETransportSanctionResult :=
     { sanctionSuspended := false, fineRangeLei := { minLei := 0, maxLei := 0 },
       confiscationPct := 0, confiscationExactBani := 0 }
@@ -1174,7 +1174,7 @@ def SaftSuspension.appliesOn (s : SaftSuspension) (d : Day) : Bool :=
   s.isValid && decide (s.effectiveStart ≤ d && d < s.effectiveEndExcl)
 
 /-- Explicit SAF-T taxpayer profile (zero defaults, resolving Divs 12 & 13). -/
-structure SaftTaxpayerInput where
+structure SaftTaxpayerFacts where
   form : SaftFilerForm
   cohort : SaftCohort
   registrationDay : Day
@@ -1185,14 +1185,14 @@ deriving DecidableEq, Repr
 /-- Effective SAF-T liability start date (`Anexa nr. 5` pct. 1.1(g) & pct. 2):
     new registrations enter on `registrationDay` when later than cohort reference date;
     reclassification never suspends an earlier accrued obligation (`min prior cohortStart`). -/
-def saftStartDay (t : SaftTaxpayerInput) : Day :=
+def saftStartDay (t : SaftTaxpayerFacts) : Day :=
   let cohortStart := saftRolloutDate t.cohort
   max t.registrationDay (match t.alreadyObligedSince with
     | some prior => min prior cohortStart
     | none => cohortStart)
 
 /-- Whether taxpayer `t` is required to file SAF-T D406 on `onDay`. -/
-def evalSaftRequiredOn (t : SaftTaxpayerInput) (onDay : Day) : Bool :=
+def evalSaftRequiredOn (t : SaftTaxpayerFacts) (onDay : Day) : Bool :=
   t.form.isCovered &&
   decide (saftStartDay t ≤ onDay) &&
   !(t.suspension.any fun s => s.appliesOn onDay)
@@ -1299,19 +1299,19 @@ def SaftCoveredPeriod.isValid (p : SaftCoveredPeriod) : Bool :=
 inductive SaftFilingKind where
   | regular (firstLiableMonth : CivilMonth) (period : SaftReportingPeriod)
   | active (coveredPeriod : SaftCoveredPeriod) (annualFinancialStatementsDeadline : Day)
-  | stocuri (coveredPeriod : SaftCoveredPeriod) (requestAndDeadline : Option (Day × Day))
+  | inventory (coveredPeriod : SaftCoveredPeriod) (requestAndDeadline : Option (Day × Day))
 deriving DecidableEq, Repr
 
 /-- Inclusive covered activity interval `(startDay, endDay)` for any `SaftFilingKind`. -/
 def SaftFilingKind.coveredInterval : SaftFilingKind → Day × Day
   | .regular _ period => (period.startDay, period.endMonth.lastDay)
   | .active covered _ => (covered.startDay.toDay, covered.endDay.toDay)
-  | .stocuri covered _ => (covered.startDay.toDay, covered.endDay.toDay)
+  | .inventory covered _ => (covered.startDay.toDay, covered.endDay.toDay)
 
 /-- Whether the covered activity period carried by a `SaftFilingKind` is well-formed. -/
 def SaftFilingKind.coveredPeriodValid : SaftFilingKind → Bool
   | .regular _ _ => true
-  | .active covered _ | .stocuri covered _ => covered.isValid
+  | .active covered _ | .inventory covered _ => covered.isValid
 
 /-- Ordinary and optional grace effective (working-day rolled) deadline pair for a D406 filing. -/
 structure SaftFilingDates where
@@ -1363,8 +1363,8 @@ def evalSaftFilingSchedule : SaftFilingKind → Verdict SaftFilingSchedule
       else
         .value .noFilingDue
   | .active _ dl => evalSaftSectionDeadline (.assets dl)
-  | .stocuri _ none => evalSaftSectionDeadline .inventoryNotRequested
-  | .stocuri _ (some (requested, due)) =>
+  | .inventory _ none => evalSaftSectionDeadline .inventoryNotRequested
+  | .inventory _ (some (requested, due)) =>
       evalSaftSectionDeadline (.inventoryRequested requested due)
 
 /-- `CPF Art. 59^1(3)` 5-working-day validation-error resubmission cure deadline (resolving Div 14 & B2):
@@ -1375,7 +1375,7 @@ def evalSaftValidationCureDeadline (ordinaryDeadline : Day) : Verdict Day :=
     addWorkingDaysVerdict effDeadline 5)
 
 /-- Anti-reset liability-start check (`Anexa nr. 5` pct. 2): `firstLiableMonth` must contain `saftStartDay t`. -/
-def saftMatchesLiabilityStart (t : SaftTaxpayerInput) : SaftFilingKind → Bool
+def saftMatchesLiabilityStart (t : SaftTaxpayerFacts) : SaftFilingKind → Bool
   | .regular first _ =>
       decide (ymd first.year first.number 1 ≤ saftStartDay t && saftStartDay t ≤ first.lastDay)
   | _ => true
@@ -1394,8 +1394,8 @@ def saftFineBand : SaftViolation → FineRangeLei
   | .incorrectOrIncomplete => { minLei := 500, maxLei := 1500 }
 
 /-- Explicit input for authoritative SAF-T D406 sanction evaluation (zero defaults, resolving Div 14). -/
-structure SaftSanctionInput where
-  taxpayer : SaftTaxpayerInput
+structure SaftSanctionFacts where
+  taxpayer : SaftTaxpayerFacts
   liabilityDay : Day
   filing : SaftFilingKind
   violation : SaftViolation
@@ -1409,10 +1409,10 @@ deriving DecidableEq, Repr
 /-- K2 (`CPF Art. 101(4^1)-(4^4)`, `OPANAF 1783/2021` Anexa 4 pct. 1, 7, 9-10, Anexa 5 pct. 4(o)-(p)):
     Checks whether taxpayer `t` is required to file a given `SaftFilingKind` strictly against the
     filing's **covered activity period** `(pStart, pEnd)` across ALL filing kinds (`.regular`, `.active`,
-    and `.stocuri`) — NEVER against a later filing-deadline `liabilityDay`! Thus a subsequent-month
+    and `.inventory`) — NEVER against a later filing-deadline `liabilityDay`! Thus a subsequent-month
     suspension (e.g. registered May 1, effective June 1) NEVER erases accrued liability for prior
     regular periods, prior-FY `Active`, or prior-period `Stocuri` even when `liabilityDay = 2026-06-02`. -/
-def evalSaftRequiredForFiling (t : SaftTaxpayerInput) (_liabilityDay : Day) (filing : SaftFilingKind) : Bool :=
+def evalSaftRequiredForFiling (t : SaftTaxpayerFacts) (_liabilityDay : Day) (filing : SaftFilingKind) : Bool :=
   let (pStart, pEnd) := filing.coveredInterval
   let liableStart := max pStart (saftStartDay t)
   filing.coveredPeriodValid &&
@@ -1426,7 +1426,7 @@ def evalSaftRequiredForFiling (t : SaftTaxpayerInput) (_liabilityDay : Day) (fil
     - Invalid suspension interval (`endDay < inscribedOn` or `> 3 years`) or inverted covered period
       (`startDay > endDay`) → `.blocked (.conflict 101 406)`.
     - Evaluates suspension strictly against the **covered activity period** for `.regular`, `.active`,
-      AND `.stocuri` filings (`CPF Art. 101(4^4)`), so a May 1 suspension (effective June 1) NEVER
+      AND `.inventory` filings (`CPF Art. 101(4^4)`), so a May 1 suspension (effective June 1) NEVER
       erases April D406, FY2025 `Active`, or April 2026 `Stocuri` liability regardless of `liabilityDay`!
     - Exempt / pre-rollout / fully suspended over the covered activity period → zero fine.
     - Mismatched `firstLiableMonth` (grace-reset attempt) or `Stocuri < 30 days` → `.blocked (.outOfScope 406)`.
@@ -1435,7 +1435,7 @@ def evalSaftRequiredForFiling (t : SaftTaxpayerInput) (_liabilityDay : Day) (fil
       resubmitted valid within 5 working days → zero fine (blocking if `ordinaryDeadline` exits 2025-2032).
     - `CPF Art. 337^1(3)(a)-(b)` correction relief → zero fine STRICTLY for `.incorrectOrIncomplete`
       (*"persoanele care corectează fișierul standard de control fiscal"*). -/
-def evalSaftSanction (inp : SaftSanctionInput) : Verdict FineRangeLei :=
+def evalSaftSanction (inp : SaftSanctionFacts) : Verdict FineRangeLei :=
   let zero : FineRangeLei := { minLei := 0, maxLei := 0 }
   if inp.filing.coveredInterval.2 < coveredFrom || inp.assessedDay < coveredFrom then
     .blocked (.beforeCoverage coveredFrom)
@@ -1578,7 +1578,7 @@ theorem eFactura_pre2026_deadline_blocked (issued cap : Day)
   simp [hpre]
 
 /-- Universal RO e-Factura guard: `Art. 6` classified contracts are ALWAYS `.outside`. -/
-theorem eFactura_classified_always_outside (i : EFacturaInvoiceInput)
+theorem eFactura_classified_always_outside (i : EFacturaInvoiceFacts)
     (h : i.classifiedOrSpecialSecurityContract = true) :
     evalEFacturaScope i = .outside := by
   unfold evalEFacturaScope baseRelationshipScope
@@ -1608,7 +1608,7 @@ theorem eFactura_enforcement_b2b_linear (d : Day) (k : Nat) (h : ymd 2025 1 1 �
   simp [hcov, hb2b]
 
 /-- Universal RO e-Factura 15% exact-`Rat` non-negativity and `Art. 13^2(1)(b)` unrecorded-buyer immunity. -/
-theorem eFactura_offSystem_unrecorded_buyer_zero (i : EFacturaInvoiceInput) (total : Nat) (crime : Bool)
+theorem eFactura_offSystem_unrecorded_buyer_zero (i : EFacturaInvoiceFacts) (total : Nat) (crime : Bool)
     (h : ymd 2025 1 1 ≤ i.issued) :
     evalEFacturaOffSystemFineBani
       { invoice := i, conduct := .buyerReceivedOutsideSystem false,
@@ -1644,7 +1644,7 @@ theorem eTransport_threshold_monotone (m1 m2 g1 g2 v1 v2 : Nat)
   omega
 
 /-- Universal RO e-Transport Art. 16 exemptions ALWAYS disable UIT regardless of operation. -/
-theorem eTransport_art16_exempt_never_requires_uit (mmta : Nat) (c : ETransportConsignmentInput)
+theorem eTransport_art16_exempt_never_requires_uit (mmta : Nat) (c : ETransportConsignmentFacts)
     (h : c.exemption = .diplomaticNatoClassified ∨ c.exemption = .exciseEmcs ∨ c.exemption = .postalParcels) :
     evalETransportRequiresUit mmta c = false := by
   unfold evalETransportRequiresUit ETransportExemption.exemptsOperation
@@ -1672,7 +1672,7 @@ theorem eTransport_confiscation_monotone (p1 p2 : Nat) (h : p1 ≤ p2) :
 
 private theorem eTransportValidateAndFoldGo_repeated :
     ∀ (rest : List ETransportPriorOffense) (offenseDay : Day) (prev : Option Day) (k : Nat)
-      (st : ETransportStreakState),
+      (st : ETransportStreakStatus),
       eTransportValidateAndFoldGo offenseDay prev (.repeated k) rest = some st →
       st = .repeated (k + rest.length)
   | [], _, _, k, st, h => by
@@ -1765,7 +1765,7 @@ theorem eTransport_pj_double_pf :
   decide +kernel
 
 /-- Universal SAF-T exempt-form invariant (`OPANAF 1783/2021` Anexa 5 pct. 4): exempt legal forms are never required. -/
-theorem saft_exempt_form_never_required (f : SaftExemptForm) (t : SaftTaxpayerInput) (d : Day) :
+theorem saft_exempt_form_never_required (f : SaftExemptForm) (t : SaftTaxpayerFacts) (d : Day) :
     evalSaftRequiredOn { t with form := .exemptForm f } d = false := by
   simp [evalSaftRequiredOn, SaftFilerForm.isCovered]
 
@@ -1858,7 +1858,7 @@ theorem saft_monthly_grace_all_five_align (first : CivilMonth) :
 /-- Universal SAF-T grace zero-fine invariant (`OPANAF 1783/2021` Anexa 4 pct. 5(3) + `CPF Art. 75`):
     while the rolled grace period is open (`assessedDay ≤ grace`) OR when a valid D406 is filed by `grace`,
     CPF `Art. 337^1` fine is ALWAYS zero. -/
-theorem saft_grace_zero_fine_invariant (inp : SaftSanctionInput) (ord grace : Day)
+theorem saft_grace_zero_fine_invariant (inp : SaftSanctionFacts) (ord grace : Day)
     (hsusp : inp.taxpayer.suspension.any (fun s => !s.isValid) = false)
     (hsched : evalSaftFilingSchedule inp.filing = .value (.dates ⟨ord, some grace⟩))
     (hstart : saftMatchesLiabilityStart inp.taxpayer inp.filing = true)
@@ -1876,7 +1876,7 @@ theorem saft_grace_zero_fine_invariant (inp : SaftSanctionInput) (ord grace : Da
         split at hsched
         · simp at hsched
         cases hnv : nextWorkingDayVerdict dl <;> simp [hnv, Core.Verdict.bind] at hsched
-    | stocuri _ reqOpt =>
+    | inventory _ reqOpt =>
         rw [hf] at hsched
         cases reqOpt with
         | none => simp [evalSaftFilingSchedule, evalSaftSectionDeadline] at hsched
@@ -1910,16 +1910,16 @@ theorem saft_grace_zero_fine_invariant (inp : SaftSanctionInput) (ord grace : Da
 
 /-- Universal K2 invariant (`CPF Art. 101(4^4)`, `OPANAF 1783/2021` Anexa 4 pct. 1, 7, 9-10):
     `evalSaftSanction` is strictly independent of `liabilityDay` across ALL filing kinds
-    (`.regular`, `.active`, `.stocuri`) because liability & suspension are always checked against
+    (`.regular`, `.active`, `.inventory`) because liability & suspension are always checked against
     the filing's covered activity period! -/
-theorem saft_sanction_independent_of_liabilityDay (inp : SaftSanctionInput) (d1 d2 : Day) :
+theorem saft_sanction_independent_of_liabilityDay (inp : SaftSanctionFacts) (d1 d2 : Day) :
     evalSaftSanction { inp with liabilityDay := d1 } =
       evalSaftSanction { inp with liabilityDay := d2 } := by
   rfl
 
 /-- Universal SAF-T `Stocuri` 30-day statutory floor (`Anexa nr. 4` pct. 10) with `CPF Art. 75` working-day roll. -/
 theorem saft_stocuri_30_day_floor_iff (covered : SaftCoveredPeriod) (req due : Day) (hreq : ymd 2025 1 1 ≤ req) :
-    evalSaftFilingSchedule (.stocuri covered (some (req, due))) = .value .inventoryRequestUnderThirtyDays ↔
+    evalSaftFilingSchedule (.inventory covered (some (req, due))) = .value .inventoryRequestUnderThirtyDays ↔
       due < req + 30 := by
   have hn : ¬ req < coveredFrom := Int.not_lt.mpr hreq
   simp only [evalSaftFilingSchedule, evalSaftSectionDeadline, saftStocuriMinNoticeDays, hn, ↓reduceIte]
@@ -1948,7 +1948,7 @@ private def ordinaryParty : EFacturaParty :=
     naturalPersonFarmerArt315_1 := false
     registry := .neither }
 
-private def baseInvoice (rel : EFacturaRelationship) (d : Day) : EFacturaInvoiceInput :=
+private def baseInvoice (rel : EFacturaRelationship) (d : Day) : EFacturaInvoiceFacts :=
   { issued := d
     relationship := rel
     issuerRole := .supplier
@@ -1989,7 +1989,7 @@ theorem gold_regressions_div01_div02 :
 theorem gold_regressions_div03_div04_div05 :
     let farmer := { ordinaryParty with naturalPersonFarmerArt315_1 := true }
     let cultural := { ordinaryParty with foreignCulturalInstitute := true }
-    let ngo := { ordinaryParty with nonprofit := some .associationOrFoundationOG26, vatRegisteredArt316 := false }
+    let ngo := { ordinaryParty with nonprofit := some .associationOrFoundationOg26, vatRegisteredArt316 := false }
     -- Div 3: farmers, cultural institutes, asymmetric buyer registry
     evalEFacturaScope { baseInvoice .b2bEstablished (ymd 2025 10 1) with seller := farmer } =
       .historicalTextNeeded ∧
@@ -2051,14 +2051,14 @@ theorem gold_regressions_div06_div07 :
     `2025-01-01` coverage block, 12-month progressive confiscation `0/15/50/100%` + reset + leap-day anniversary, and
     `2025-12-31` → `2026-01-01` GPS reactivation. -/
 theorem gold_regressions_div08_to_div11 :
-    let cExact : ETransportConsignmentInput :=
-      { operation := .intraEuAcquisition, onRomanianPublicRoads := true, exemption := .none,
+    let cExact : ETransportConsignmentFacts :=
+      { operation := .ica, onRomanianPublicRoads := true, exemption := .none,
         grossGrams := 500000, valueExclVatBani := 1000000 }
     let cGramOver := { cExact with grossGrams := 500001 }
-    let cDomCash : ETransportConsignmentInput :=
+    let cDomCash : ETransportConsignmentFacts :=
       { operation := .domesticHighRiskBetweenOps, onRomanianPublicRoads := true,
         exemption := .cashAndCarrySelfTransport, grossGrams := 600000, valueExclVatBani := 1500000 }
-    let cIntlCash := { cDomCash with operation := .intraEuAcquisition }
+    let cIntlCash := { cDomCash with operation := .ica }
     let d := ymd 2026 5 10
     let finMay : CivilDate := ⟨⟨2026, 5, by decide⟩, 12, by decide⟩
     let first : CivilDate := ⟨⟨2025, 3, by decide⟩, 1, by decide⟩
@@ -2104,10 +2104,10 @@ theorem gold_regressions_div08_to_div11 :
 theorem gold_regressions_div12_div13_div14 :
     let jan2025 : CivilMonth := ⟨2025, 1, by decide⟩
     let mar2026 : CivilMonth := ⟨2026, 3, by decide⟩
-    let tSmall : SaftTaxpayerInput :=
+    let tSmall : SaftTaxpayerFacts :=
       { form := .listedPt3, cohort := .smallContinuing, registrationDay := ymd 2022 1 1,
         alreadyObligedSince := none, suspension := none }
-    let tSusp : SaftTaxpayerInput :=
+    let tSusp : SaftTaxpayerFacts :=
       { form := .listedPt3, cohort := .smallContinuing, registrationDay := ymd 2025 3 12,
         alreadyObligedSince := none,
         suspension := some (.tradeRegister ⟨⟨2025, 4, by decide⟩, 15, by decide⟩ (some (ymd 2025 6 1))) }
@@ -2158,7 +2158,7 @@ theorem gold_audit_opus_B1_B2_M1_M2_closed :
     let jan2025 : CivilMonth := ⟨2025, 1, by decide⟩
     let may2025 : CivilMonth := ⟨2025, 5, by decide⟩
     let apr2026 : CivilMonth := ⟨2026, 4, by decide⟩
-    let smallT : SaftTaxpayerInput := ⟨.listedPt3, .smallContinuing, ymd 2020 1 1, none, none⟩
+    let smallT : SaftTaxpayerFacts := ⟨.listedPt3, .smallContinuing, ymd 2020 1 1, none, none⟩
     -- B1 (OUG 41/2022 Art. 13^1(5)-(8)): 3rd offence after 1st anniversary -> 50% (NOT 0%)
     evalETransportSanction
       ⟨.wrongDeclaredQuantities, .legalPerson, ymd 2026 4 1,
@@ -2266,17 +2266,17 @@ theorem gold_audit_tier2_fgik_K1_to_K4_closed :
     -- K2 (`OPANAF 1783/2021` Annex 4 pt. 1, Annex 5 pt. 4(o)-(p), `CPF Arts. 101(4^1)-(4^4), 337^1`):
     let apr15 : CivilDate := ⟨⟨2026, 4, by decide⟩, 15, by decide⟩
     let may01 : CivilDate := ⟨⟨2026, 5, by decide⟩, 1, by decide⟩
-    let smallT : SaftTaxpayerInput := ⟨.listedPt3, .smallContinuing, ymd 2020 1 1, none, none⟩
-    let suspApr15 : SaftTaxpayerInput := { smallT with suspension := some (.tradeRegister apr15 none) }
-    let suspMay01 : SaftTaxpayerInput := { smallT with suspension := some (.tradeRegister may01 none) }
-    let suspBadOrder : SaftTaxpayerInput := { smallT with suspension := some (.tradeRegister may01 (some (ymd 2026 4 1))) }
-    let suspOver3Yr : SaftTaxpayerInput := { smallT with suspension := some (.tradeRegister may01 (some (ymd 2029 5 2))) }
+    let smallT : SaftTaxpayerFacts := ⟨.listedPt3, .smallContinuing, ymd 2020 1 1, none, none⟩
+    let suspApr15 : SaftTaxpayerFacts := { smallT with suspension := some (.tradeRegister apr15 none) }
+    let suspMay01 : SaftTaxpayerFacts := { smallT with suspension := some (.tradeRegister may01 none) }
+    let suspBadOrder : SaftTaxpayerFacts := { smallT with suspension := some (.tradeRegister may01 (some (ymd 2026 4 1))) }
+    let suspOver3Yr : SaftTaxpayerFacts := { smallT with suspension := some (.tradeRegister may01 (some (ymd 2029 5 2))) }
     let jan2025 : CivilMonth := ⟨2025, 1, by decide⟩
     let apr2026 : SaftReportingPeriod := .month ⟨2026, 4, by decide⟩
     let jun2026 : SaftReportingPeriod := .month ⟨2026, 6, by decide⟩
-    let aprFiling : SaftSanctionInput :=
+    let aprFiling : SaftSanctionFacts :=
       ⟨suspMay01, ymd 2026 6 2, .regular jan2025 apr2026, .nonFiling, ymd 2026 7 15, none, none, false, false⟩
-    let junFiling : SaftSanctionInput :=
+    let junFiling : SaftSanctionFacts :=
       ⟨suspMay01, ymd 2026 6 30, .regular jan2025 jun2026, .nonFiling, ymd 2026 9 15, none, none, false, false⟩
     -- K2 V2 recheck controls: non-regular D406 Assets (FY2025) & Stocks (April 2026), due 2026-06-02, unfiled 2026-07-15!
     let fy2025Covered : SaftCoveredPeriod :=
@@ -2287,15 +2287,15 @@ theorem gold_audit_tier2_fgik_K1_to_K4_closed :
       ⟨⟨⟨2026, 6, by decide⟩, 1, by decide⟩, ⟨⟨2026, 6, by decide⟩, 30, by decide⟩⟩
     let invertedCovered : SaftCoveredPeriod :=
       ⟨⟨⟨2026, 4, by decide⟩, 30, by decide⟩, ⟨⟨2026, 4, by decide⟩, 1, by decide⟩⟩
-    let suspDec24 : SaftTaxpayerInput :=
+    let suspDec24 : SaftTaxpayerFacts :=
       { smallT with suspension := some (.tradeRegister ⟨⟨2024, 12, by decide⟩, 15, by decide⟩ none) }
-    let suspMay25 : SaftTaxpayerInput :=
+    let suspMay25 : SaftTaxpayerFacts :=
       { smallT with suspension := some (.tradeRegister ⟨⟨2025, 5, by decide⟩, 1, by decide⟩ none) }
     let assets25Kind : SaftFilingKind := .active fy2025Covered (ymd 2026 6 2)
-    let stocksAprKind : SaftFilingKind := .stocuri apr2026Covered (some (ymd 2026 5 1, ymd 2026 6 2))
-    let stocksJunKind : SaftFilingKind := .stocuri jun2026Covered (some (ymd 2026 7 1, ymd 2026 8 5))
+    let stocksAprKind : SaftFilingKind := .inventory apr2026Covered (some (ymd 2026 5 1, ymd 2026 6 2))
+    let stocksJunKind : SaftFilingKind := .inventory jun2026Covered (some (ymd 2026 7 1, ymd 2026 8 5))
     -- K3 (`OUG 41/2022` Art. 13^1(1)(a),(d),(2),(4)):
-    let tr (off : ETransportOffense) (p : ETransportOffender) : ETransportSanctionInput :=
+    let tr (off : ETransportOffense) (p : ETransportOffender) : ETransportSanctionFacts :=
       ⟨off, p, ymd 2026 6 1, [], ⟨false, false, false⟩, 2000000, false⟩
     -- K4 (`OUG 41/2022` Art. 13^1(5)-(8), `OUG 129/2024`, `Legea 102/2025`):
     let d25_03_10 : CivilDate := ⟨⟨2025, 3, by decide⟩, 10, by decide⟩
@@ -2353,13 +2353,13 @@ theorem gold_audit_tier2_fgik_K1_to_K4_closed :
     of an off-calendar FY `2024-07-01..2025-06-30` (`2025-01-01..2025-06-30`) has zero liable days and zero fine,
     while the unsuspended control remains liable for the `1,000-5,000 lei` fine. -/
 theorem saft_off_year_pre_rollout_suspension_exempt_witness :
-    let smallT : SaftTaxpayerInput := ⟨.listedPt3, .smallContinuing, ymd 2020 1 1, none, none⟩
-    let suspWinter : SaftTaxpayerInput :=
+    let smallT : SaftTaxpayerFacts := ⟨.listedPt3, .smallContinuing, ymd 2020 1 1, none, none⟩
+    let suspWinter : SaftTaxpayerFacts :=
       { smallT with suspension := some (.tradeRegister ⟨⟨2024, 12, by decide⟩, 16, by decide⟩ (some (ymd 2025 7 1))) }
     let offYearCovered : SaftCoveredPeriod :=
       ⟨⟨⟨2024, 7, by decide⟩, 1, by decide⟩, ⟨⟨2025, 6, by decide⟩, 30, by decide⟩⟩
     let offYearAssets : SaftFilingKind := .active offYearCovered (ymd 2025 11 27)
-    let baseCase (t : SaftTaxpayerInput) : SaftSanctionInput :=
+    let baseCase (t : SaftTaxpayerFacts) : SaftSanctionFacts :=
       ⟨t, ymd 2025 11 27, offYearAssets, .nonFiling, ymd 2025 12 15, none, none, false, false⟩
     evalSaftRequiredForFiling suspWinter (ymd 2025 11 27) offYearAssets = false ∧
     evalSaftSanction (baseCase suspWinter) = .value ⟨0, 0⟩ ∧

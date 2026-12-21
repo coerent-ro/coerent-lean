@@ -84,20 +84,20 @@ theorem art20_31_cites_catch_mutation :
 ## 2. Shared Outcome Types & Calendar/Rational Helpers
 -/
 
-inductive Art20_31BoolOutcome where
+inductive Art20_31BoolStatus where
   | yes
   | no
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art20_31AmountOutcome where
+inductive Art20_31AmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art20_31DateOutcome where
+inductive Art20_31DateStatus where
   | determined (day : Day)
   | notApplicable
   | pendingEvidence
@@ -138,7 +138,7 @@ inductive Art20s1OffsetTargetKind where
   | directRefundCpf168
 deriving DecidableEq, Repr
 
-inductive Art20RdOutcome where
+inductive Art20RdStatus where
   | deductionApplied
   | creditAppliedWithOffsetOrRefundWindow
   | offsetTargetExcludedArt20s1_5
@@ -179,21 +179,21 @@ structure Art20_20s1Facts where
 deriving DecidableEq, Repr
 
 structure Art20_20s1Result where
-  status : Art20RdOutcome
-  rdDeductionOrGrossCreditLei : Art20_31AmountOutcome
-  creditUtilizedAgainstTaxLei : Art20_31AmountOutcome
-  excessCreditForOffsetOrRefundLei : Art20_31AmountOutcome
-  acceleratedDepreciationAllowedForRdEquipment : Art20_31BoolOutcome
-  noRecalculationOnUnmetObjectives : Art20_31BoolOutcome
-  offsetTargetPermittedArt20s1_5 : Art20_31BoolOutcome
-  prescriptionStartDayArt20s1_7 : Art20_31DateOutcome
-  prescriptionEndDayArt20s1_6_7 : Art20_31DateOutcome
+  status : Art20RdStatus
+  rdDeductionOrGrossCreditLei : Art20_31AmountStatus
+  creditUtilizedAgainstTaxLei : Art20_31AmountStatus
+  excessCreditForOffsetOrRefundLei : Art20_31AmountStatus
+  acceleratedDepreciationAllowedForRdEquipment : Art20_31BoolStatus
+  noRecalculationOnUnmetObjectives : Art20_31BoolStatus
+  offsetTargetPermittedArt20s1_5 : Art20_31BoolStatus
+  prescriptionStartDayArt20s1_7 : Art20_31DateStatus
+  prescriptionEndDayArt20s1_6_7 : Art20_31DateStatus
 deriving DecidableEq, Repr
 
-private def mkArt20Err (st : Art20RdOutcome) : Art20_20s1Result :=
-  let a : Art20_31AmountOutcome := if st == .invalidInput then .notApplicable else .pendingEvidence
-  let b : Art20_31BoolOutcome := if st == .invalidInput then .notApplicable else .pendingEvidence
-  let d : Art20_31DateOutcome := if st == .invalidInput then .notApplicable else .pendingEvidence
+private def mkArt20Err (st : Art20RdStatus) : Art20_20s1Result :=
+  let a : Art20_31AmountStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
+  let b : Art20_31BoolStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
+  let d : Art20_31DateStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   { status := st
   , rdDeductionOrGrossCreditLei := a
   , creditUtilizedAgainstTaxLei := .notApplicable
@@ -253,7 +253,7 @@ def evalArt20_20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1Res
     | some .appliedResearchOrExperimentalDevelopment, some true, some true, some true =>
         -- Art. 20(6) / Art. 20^1(9): when project objectives are unmet (or uncertain), recalculation is barred;
         -- when objectives are met (`some true`), the unmet-objectives non-recalculation safeguard is not triggered.
-        let noRecalcOut : Art20_31BoolOutcome :=
+        let noRecalcOut : Art20_31BoolStatus :=
           match f.projectObjectivesAchieved with
           | some true => .notApplicable
           | some false => .yes
@@ -262,7 +262,7 @@ def evalArt20_20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1Res
         | .deduction50PctArt20 =>
             match f.eligibleRdExpensesLei, f.equipmentDedicatedToRdActivityArt20_1_b with
             | some exp, some eqDed =>
-                let accelOut : Art20_31BoolOutcome := if eqDed then .yes else .no
+                let accelOut : Art20_31BoolStatus := if eqDed then .yes else .no
                 let ded := exp * (50 : Rat) / 100
                 { status := .deductionApplied
                 , rdDeductionOrGrossCreditLei := .determined ded
@@ -294,7 +294,7 @@ def evalArt20_20s1RdIncentivesAndTaxCredit (f : Art20_20s1Facts) : Art20_20s1Res
               , prescriptionEndDayArt20s1_6_7 := .notApplicable }
             else match f.equipmentDedicatedToRdActivityArt20_1_b, f.isFiscalGroupArt20s1_10 with
             | some eqDed, some isGrp =>
-                let accelOut : Art20_31BoolOutcome := if eqDed then .yes else .no
+                let accelOut : Art20_31BoolStatus := if eqDed then .yes else .no
                 -- Art. 20^1(10): the responsible entity deducts the sum of the credits its members reported; a member that
                 -- reported nothing adds nothing. A standalone taxpayer computes 10% of eligible R&D expenses.
                 if isGrp && f.allOptingMembersCommunicatedCreditArt20s1_10 == none then
@@ -449,9 +449,9 @@ deriving DecidableEq, Repr
 
 structure Art21_30Result where
   treatment : Art21_30Treatment
-  trusteeCarryoverTaxValueLeiArt30_1_c : Art20_31AmountOutcome
-  art28DepreciationContinuityAppliesArt30_1_d : Art20_31BoolOutcome
-  separateAccountingAndQuarterlyStatementCompliantArt30_1_b : Art20_31BoolOutcome
+  trusteeCarryoverTaxValueLeiArt30_1_c : Art20_31AmountStatus
+  art28DepreciationContinuityAppliesArt30_1_d : Art20_31BoolStatus
+  separateAccountingAndQuarterlyStatementCompliantArt30_1_b : Art20_31BoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 21` (IFRS inflation reserve in distinct analytic sub-account, inflation-adjusted
@@ -460,8 +460,8 @@ deriving DecidableEq, Repr
     restatements) and `Art. 30(1)` (fiducie settlor=beneficiary neutrality, separate accounting & quarterly
     statement, carryover tax value, Art. 28 depreciation continuity). -/
 def evalArt21IfrsAndArt30Fiducie (f : Art21_30Facts) : Art21_30Result :=
-  let mkRes (t : Art21_30Treatment) (v : Art20_31AmountOutcome := .notApplicable)
-      (dep : Art20_31BoolOutcome := .notApplicable) (acc : Art20_31BoolOutcome := .notApplicable) : Art21_30Result :=
+  let mkRes (t : Art21_30Treatment) (v : Art20_31AmountStatus := .notApplicable)
+      (dep : Art20_31BoolStatus := .notApplicable) (acc : Art20_31BoolStatus := .notApplicable) : Art21_30Result :=
     { treatment := t, trusteeCarryoverTaxValueLeiArt30_1_c := v
     , art28DepreciationContinuityAppliesArt30_1_d := dep
     , separateAccountingAndQuarterlyStatementCompliantArt30_1_b := acc }
@@ -526,8 +526,8 @@ def evalArt21IfrsAndArt30Fiducie (f : Art21_30Facts) : Art21_30Result :=
               mkRes .fiducieNeutralCarryoverWithQuarterlyStatementAndArt28ContinuityArt30_1
                 (.determined v) .yes (if accOk then .yes else .no)
           | vOpt, accOpt =>
-              let vOut : Art20_31AmountOutcome := match vOpt with | some v => .determined v | none => .pendingEvidence
-              let accOut : Art20_31BoolOutcome := match accOpt with | some true => .yes | some false => .no | none => .pendingEvidence
+              let vOut : Art20_31AmountStatus := match vOpt with | some v => .determined v | none => .pendingEvidence
+              let accOut : Art20_31BoolStatus := match accOpt with | some true => .yes | some false => .no | none => .pendingEvidence
               mkRes .needsEvidence vOut .yes accOut
 
 /-!
@@ -573,7 +573,7 @@ inductive Art22RetentionException where
   | statutoryObligationRemoval_d
 deriving DecidableEq, Repr
 
-inductive Art22Outcome where
+inductive Art22Status where
   | reliefOrComplianceApproved
   | ineligibleAssetUsedNonNewOrDepreciationBarred
   | commissioningBeforeMicroSwitchQuarterExcludedArt22_4
@@ -628,17 +628,17 @@ structure Art22_22s1Facts where
 deriving DecidableEq, Repr
 
 structure Art22_22s1Result where
-  status : Art22Outcome
-  exemptProfitOrReserveLei : Art20_31AmountOutcome
-  exemptOrRecapturedCitLei : Art20_31AmountOutcome
+  status : Art22Status
+  exemptProfitOrReserveLei : Art20_31AmountStatus
+  exemptOrRecapturedCitLei : Art20_31AmountStatus
   requiredMinimumRetentionMonthsArt22_8 : Option Rat
-  accessoriesFromOriginalReliefDateAndRectifyingRequired : Art20_31BoolOutcome
-  acceleratedDep2026ExceptionAppliesArt22_9 : Art20_31BoolOutcome
+  accessoriesFromOriginalReliefDateAndRectifyingRequired : Art20_31BoolStatus
+  acceleratedDep2026ExceptionAppliesArt22_9 : Art20_31BoolStatus
 deriving DecidableEq, Repr
 
-private def mkArt22Err (st : Art22Outcome) : Art22_22s1Result :=
-  let a : Art20_31AmountOutcome := if st == .invalidInput then .notApplicable else .pendingEvidence
-  let b : Art20_31BoolOutcome := if st == .invalidInput then .notApplicable else .pendingEvidence
+private def mkArt22Err (st : Art22Status) : Art22_22s1Result :=
+  let a : Art20_31AmountStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
+  let b : Art20_31BoolStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   { status := st, exemptProfitOrReserveLei := a, exemptOrRecapturedCitLei := a
   , requiredMinimumRetentionMonthsArt22_8 := none
   , accessoriesFromOriginalReliefDateAndRectifyingRequired := .notApplicable
@@ -754,7 +754,7 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                   , accessoriesFromOriginalReliefDateAndRectifyingRequired := .notApplicable
                   , acceleratedDep2026ExceptionAppliesArt22_9 := .no }
               | some true =>
-                  let accelUsed : Art20_31BoolOutcome :=
+                  let accelUsed : Art20_31BoolStatus :=
                     if depChoice == .acceleratedArt28_5_b then .yes else .no
                   -- Art. 22(6): multi-year consecutive investments qualify ONLY for partially commissioned portions
                   -- backed by partial work statements (`situatii partiale de lucrari`).
@@ -778,7 +778,7 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                       match f.switchedFromMicroArt52InYearArt22_4 with
                       | none => mkArt22Err .needsEvidence
                       | some switched =>
-                          let effCqRes : Except Art22Outcome (Option Nat) :=
+                          let effCqRes : Except Art22Status (Option Nat) :=
                             if f.fiscalWindowKindArt22_9_10 == some .modifiedFiscalYearStartingInYearArt22_9_a then
                               -- The stated quarter may follow calendar or fiscal numbering, but must match the date in one of them.
                               match f.commissioningDay, f.commissioningQuarter, f.modifiedFyStartDay with
@@ -792,7 +792,7 @@ def evalArt22ReinvestedProfitAndArt22s1Innovation (f : Art22_22s1Facts) : Art22_
                                 if suppliedCq != dCq then .error .invalidInput else .ok (some dCq)
                             | some cd, none => .ok (some (calendarQuarterOf cd))
                             | none, cqOpt => .ok cqOpt
-                          let microCheck : Except Art22Outcome Bool :=
+                          let microCheck : Except Art22Status Bool :=
                             match effCqRes with
                             | .error errSt => .error errSt
                             | .ok effCqOpt =>
@@ -1017,19 +1017,19 @@ inductive Art23LetterCategory where
   | litK_wasteManagementCollectedSums
   | litL_ccsdRestitutionPaymentTitles
   | litM_echrDamages
-  | litN_foreignPeDttExemptionMethod
+  | litN_foreignPermanentEstablishmentTreatyExemptionMethod
   | litO_shareCapitalReductionReturn
   | litP_devBankLaw207ReceivableReversal
   | litR_art20s1RdCreditRefundOrOffsetIncome
-  | litS_fiscalAuthorityBonusBonificatie
+  | litS_fiscalAuthorityBonus
 deriving DecidableEq, Repr
 
 inductive Art24RecipientRoute where
   | romanianParentArt24_1_a
-  | romanianPeOfEuParentArt24_1_b
+  | romanianPermanentEstablishmentOfEuParentArt24_1_b
 deriving DecidableEq, Repr
 
-inductive Art23_24Outcome where
+inductive Art23_24Status where
   | nonTaxableImmediately
   | partiallyNonTaxableUpToCostArt23_o_Hg12_6
   | initiallyTaxableRetroactiveExemptOn1YrCompletionArt24_2
@@ -1073,16 +1073,16 @@ structure Art23_24Facts where
 deriving DecidableEq, Repr
 
 structure Art23_24Result where
-  status : Art23_24Outcome
-  isNonTaxable : Art20_31BoolOutcome
-  oneYearHoldingCompletionDay : Art20_31DateOutcome
-  retroactiveRectifyingReturnAndRefundLeiArt24_2 : Art20_31AmountOutcome
-  subsidiaryQualifiesArt24_5 : Art20_31BoolOutcome
-  exemptAmountLeiArt23_o : Art20_31AmountOutcome := .notApplicable
+  status : Art23_24Status
+  isNonTaxable : Art20_31BoolStatus
+  oneYearHoldingCompletionDay : Art20_31DateStatus
+  retroactiveRectifyingReturnAndRefundLeiArt24_2 : Art20_31AmountStatus
+  subsidiaryQualifiesArt24_5 : Art20_31BoolStatus
+  exemptAmountLeiArt23_o : Art20_31AmountStatus := .notApplicable
 deriving DecidableEq, Repr
 
-private def mkArt23Err (st : Art23_24Outcome) : Art23_24Result :=
-  let b : Art20_31BoolOutcome := if st == .invalidInput then .notApplicable else .pendingEvidence
+private def mkArt23Err (st : Art23_24Status) : Art23_24Result :=
+  let b : Art20_31BoolStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   { status := st, isNonTaxable := b
   , oneYearHoldingCompletionDay := .notApplicable
   , retroactiveRectifyingReturnAndRefundLeiArt24_2 := .notApplicable
@@ -1110,9 +1110,9 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
     match f.holdingAcquisitionDay, f.incomeRecognitionOrEventDay with
     | some acq, some ev => decide (ev < acq)
     | _, _ => false
-  let mkTaxable (oneYr : Art20_31DateOutcome := .notApplicable)
-      (refAmt : Art20_31AmountOutcome := .notApplicable)
-      (subQual : Art20_31BoolOutcome := .notApplicable) : Art23_24Result :=
+  let mkTaxable (oneYr : Art20_31DateStatus := .notApplicable)
+      (refAmt : Art20_31AmountStatus := .notApplicable)
+      (subQual : Art20_31BoolStatus := .notApplicable) : Art23_24Result :=
     { status := .taxableExcludedFromExemption, isNonTaxable := .no
     , oneYearHoldingCompletionDay := oneYr
     , retroactiveRectifyingReturnAndRefundLeiArt24_2 := refAmt
@@ -1134,10 +1134,10 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
       | some .litK_wasteManagementCollectedSums
       | some .litL_ccsdRestitutionPaymentTitles
       | some .litM_echrDamages
-      | some .litN_foreignPeDttExemptionMethod
+      | some .litN_foreignPermanentEstablishmentTreatyExemptionMethod
       | some .litP_devBankLaw207ReceivableReversal
       | some .litR_art20s1RdCreditRefundOrOffsetIncome
-      | some .litS_fiscalAuthorityBonusBonificatie =>
+      | some .litS_fiscalAuthorityBonus =>
           { status := .nonTaxableImmediately, isNonTaxable := .yes
           , oneYearHoldingCompletionDay := .notApplicable
           , retroactiveRectifyingReturnAndRefundLeiArt24_2 := .notApplicable
@@ -1267,10 +1267,10 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
             | some true, some true, some true => some true
             | _, _, _ => none
         | _, _, _, none => none
-      let subQualOut : Art20_31BoolOutcome :=
+      let subQualOut : Art20_31BoolStatus :=
         match subQualOpt with | some true => .yes | some false => .no | none => .pendingEvidence
       let peAttributionFailed : Bool :=
-        f.art24RecipientRoute == some .romanianPeOfEuParentArt24_1_b &&
+        f.art24RecipientRoute == some .romanianPermanentEstablishmentOfEuParentArt24_1_b &&
         f.dividendAttributableToRomanianPeArt24_1_b == some false
       -- Art. 24(3): liquidation exclusion is scoped strictly to Art. 24 (qualifying liquidation income may still meet Art. 23(j))
       if f.isLiquidationDistributionArt24_3 == some true then
@@ -1283,11 +1283,11 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
       else if f.dividendDeductibleAtSubsidiaryArt24_4 == some true then
         mkTaxable .notApplicable (.determined 0) subQualOut
       else if subQualOpt == some false then
-        let oneYrOut : Art20_31DateOutcome :=
+        let oneYrOut : Art20_31DateStatus :=
           match f.holdingAcquisitionDay with | some acq => .determined (addCalendarYears acq 1) | none => .notApplicable
         mkTaxable oneYrOut (.determined 0) .no
       else if f.recipientMeetsArt24_1LegalFormResidenceAndCitWithoutOption == some false || peAttributionFailed || holdingBelow10 then
-        let oneYrOut : Art20_31DateOutcome :=
+        let oneYrOut : Art20_31DateStatus :=
           match f.holdingAcquisitionDay with | some acq => .determined (addCalendarYears acq 1) | none => .notApplicable
         mkTaxable oneYrOut (.determined 0) subQualOut
       else
@@ -1297,7 +1297,7 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
           match f.art24RecipientRoute with
           | none => none
           | some .romanianParentArt24_1_a => some true
-          | some .romanianPeOfEuParentArt24_1_b => f.dividendAttributableToRomanianPeArt24_1_b
+          | some .romanianPermanentEstablishmentOfEuParentArt24_1_b => f.dividendAttributableToRomanianPeArt24_1_b
         match f.isLiquidationDistributionArt24_3, f.dividendDeductibleAtSubsidiaryArt24_4,
               peOk, subQualOpt, f.recipientMeetsArt24_1LegalFormResidenceAndCitWithoutOption,
               f.holdingPct, f.holdingAcquisitionDay, f.holdingUninterruptedAtLeast10PctSinceStartDay,
@@ -1315,7 +1315,7 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
             else
               -- Art. 24(2): < 1 continuous >=10% year at recognition -> initially taxable;
               -- retroactive adjustment based on ACTUAL CIT paid once continuous 1-year >=10% completes
-              let oneYrDisp : Art20_31DateOutcome := if cont10 then .determined oneYrDay else .notApplicable
+              let oneYrDisp : Art20_31DateStatus := if cont10 then .determined oneYrDay else .notApplicable
               match f.oneYearHoldingLaterCompletedArt24_2 with
               | some false =>
                   mkTaxable oneYrDisp (.determined 0) .yes
@@ -1339,23 +1339,23 @@ def evalArt23NonTaxableAndArt24EuDividends (f : Art23_24Facts) : Art23_24Result 
 inductive Art31CheckKind where
   | combinedLossRecoveryAndCapArt31_1_7_8
   | reorganizationAndMicroHistoryTransferArt31_2_3
-  | foreignPeLossScopeArt31_4
+  | foreignPermanentEstablishmentLossScopeArt31_4
   | returningMicroLossRecoveryArt31_5
   | liquidationCollapsedRecoveryYearArt31_6
 deriving DecidableEq, Repr
 
-inductive Art31ReorgKind where
+inductive Art31ReorganizationKind where
   | mergerOrTotalDivisionArt31_2
-  | partialSpinOffDesprindereArt31_2
+  | partialSpinOffArt31_2
   | microHistoryBeneficiaryArt31_3_a
   | microToMicroFormerCitArt31_3_b
   | microInheritedFromCitArt31_3_c
 deriving DecidableEq, Repr
 
-inductive Art31Outcome where
+inductive Art31Status where
   | lossEligibleAndRecoveredOrAllocated
   | lossExpiredOutsideHorizon
-  | excludedNotDeclaredOrNonPeAttributable
+  | excludedNotDeclaredOrNonPermanentEstablishmentAttributable
   | needsEvidence
   | invalidInput
 deriving DecidableEq, Repr
@@ -1371,7 +1371,7 @@ structure Art31LossFacts where
   pre2024RemainingLossLeiArt31_7 : Option Rat
   post2024RemainingLossLeiArt31_1 : Option Rat
   -- Art. 31(2)-(3) reorganization & micro history (incl. HG II pct. 33(4) independent branch & total transferred across beneficiaries)
-  reorgKindArt31_2_3 : Option Art31ReorgKind
+  reorgKindArt31_2_3 : Option Art31ReorganizationKind
   isPartialSpinOffDesprindere : Option Bool := none
   spinOffTransfersIndependentBranchHg33_4 : Option Bool := none
   transferorUnrecoveredLossLei : Option Rat
@@ -1389,16 +1389,16 @@ structure Art31LossFacts where
 deriving DecidableEq, Repr
 
 structure Art31LossResult where
-  status : Art31Outcome
+  status : Art31Status
   statutoryHorizonYears : Option Nat
   effectiveElapsedRecoveryYears : Option Nat
-  maxRecoverableAt70PctCapLei : Art20_31AmountOutcome
-  recoveredOrBeneficiaryLossLei : Art20_31AmountOutcome
-  survivingTransferorRetainedLossLeiArt31_2 : Art20_31AmountOutcome
+  maxRecoverableAt70PctCapLei : Art20_31AmountStatus
+  recoveredOrBeneficiaryLossLei : Art20_31AmountStatus
+  survivingTransferorRetainedLossLeiArt31_2 : Art20_31AmountStatus
 deriving DecidableEq, Repr
 
-private def mkArt31Err (st : Art31Outcome) : Art31LossResult :=
-  let a : Art20_31AmountOutcome := if st == .invalidInput then .notApplicable else .pendingEvidence
+private def mkArt31Err (st : Art31Status) : Art31LossResult :=
+  let a : Art20_31AmountStatus := if st == .invalidInput then .notApplicable else .pendingEvidence
   { status := st, statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
   , maxRecoverableAt70PctCapLei := a, recoveredOrBeneficiaryLossLei := a
   , survivingTransferorRetainedLossLeiArt31_2 := .notApplicable }
@@ -1416,7 +1416,7 @@ private def evalArt31RecoveryCommon
     (liqBounds : Option (Nat × Nat)) : Art31LossResult :=
   match f.establishedByCitReturnD101Art31_1_7 with
   | some false =>
-      { status := .excludedNotDeclaredOrNonPeAttributable
+      { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
       , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
       , maxRecoverableAt70PctCapLei := .determined 0
       , recoveredOrBeneficiaryLossLei := .determined 0
@@ -1518,7 +1518,7 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
   else match f.checkKind with
   | .combinedLossRecoveryAndCapArt31_1_7_8 =>
       if f.establishedByCitReturnD101Art31_1_7 == some false then
-        { status := .excludedNotDeclaredOrNonPeAttributable
+        { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
         , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
         , maxRecoverableAt70PctCapLei := .determined 0
         , recoveredOrBeneficiaryLossLei := .determined 0
@@ -1536,12 +1536,12 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
           if decide (totA < trA) || badTotalTr then mkArt31Err .invalidInput
           else
             -- Check partial spin-off (`desprindere`) for both Art. 31(2) and Art. 31(3)(a)-(c)
-            let spinOffCheck : Except Art31Outcome Bool :=
+            let spinOffCheck : Except Art31Status Bool :=
               match rk, f.isPartialSpinOffDesprindere with
               | .mergerOrTotalDivisionArt31_2, some true => .error .invalidInput
               | .mergerOrTotalDivisionArt31_2, _ => .ok false
-              | .partialSpinOffDesprindereArt31_2, some false => .error .invalidInput
-              | .partialSpinOffDesprindereArt31_2, _ => .ok true
+              | .partialSpinOffArt31_2, some false => .error .invalidInput
+              | .partialSpinOffArt31_2, _ => .ok true
               | .microHistoryBeneficiaryArt31_3_a, some b
               | .microToMicroFormerCitArt31_3_b, some b
               | .microInheritedFromCitArt31_3_c, some b => .ok b
@@ -1572,17 +1572,17 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
                     let benefLoss : Rat := loss * share
                     let totTrUsed : Rat := f.totalTransferredAssetsAllBeneficiariesLeiArt31_2.getD trA
                     let allBenefLoss : Rat := loss * (totTrUsed / totA)
-                    let retLoss : Art20_31AmountOutcome := .determined (RatUtil.clampNonneg (loss - allBenefLoss))
+                    let retLoss : Art20_31AmountStatus := .determined (RatUtil.clampNonneg (loss - allBenefLoss))
                     { status := .lossEligibleAndRecoveredOrAllocated
                     , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
                     , maxRecoverableAt70PctCapLei := .notApplicable
                     , recoveredOrBeneficiaryLossLei := .determined benefLoss
                     , survivingTransferorRetainedLossLeiArt31_2 := retLoss }
       | _, _, _, _ => mkArt31Err .needsEvidence
-  | .foreignPeLossScopeArt31_4 =>
+  | .foreignPermanentEstablishmentLossScopeArt31_4 =>
       match f.incomeAndExpensesAttributableToRoPeOrDesignatedPeArt31_4 with
       | some false =>
-          { status := .excludedNotDeclaredOrNonPeAttributable
+          { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
           , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
           , maxRecoverableAt70PctCapLei := .determined 0
           , recoveredOrBeneficiaryLossLei := .determined 0
@@ -1590,7 +1590,7 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
       | none => mkArt31Err .needsEvidence
       | some true =>
           if f.establishedByCitReturnD101Art31_1_7 == some false then
-            { status := .excludedNotDeclaredOrNonPeAttributable
+            { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
             , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
             , maxRecoverableAt70PctCapLei := .determined 0
             , recoveredOrBeneficiaryLossLei := .determined 0
@@ -1601,7 +1601,7 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
   | .returningMicroLossRecoveryArt31_5 =>
       match f.returnedToCitFromMicroArt31_5 with
       | some false =>
-          { status := .excludedNotDeclaredOrNonPeAttributable
+          { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
           , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
           , maxRecoverableAt70PctCapLei := .determined 0
           , recoveredOrBeneficiaryLossLei := .determined 0
@@ -1609,7 +1609,7 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
       | none => mkArt31Err .needsEvidence
       | some true =>
           if f.establishedByCitReturnD101Art31_1_7 == some false then
-            { status := .excludedNotDeclaredOrNonPeAttributable
+            { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
             , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
             , maxRecoverableAt70PctCapLei := .determined 0
             , recoveredOrBeneficiaryLossLei := .determined 0
@@ -1621,7 +1621,7 @@ private def art31LossOutcome (f : Art31LossFacts) : Art31LossResult :=
           | _, _ => mkArt31Err .needsEvidence
   | .liquidationCollapsedRecoveryYearArt31_6 =>
       if f.establishedByCitReturnD101Art31_1_7 == some false then
-        { status := .excludedNotDeclaredOrNonPeAttributable
+        { status := .excludedNotDeclaredOrNonPermanentEstablishmentAttributable
         , statutoryHorizonYears := none, effectiveElapsedRecoveryYears := none
         , maxRecoverableAt70PctCapLei := .determined 0
         , recoveredOrBeneficiaryLossLei := .determined 0
@@ -2048,7 +2048,7 @@ theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
       checkKind := .reorganizationAndMicroHistoryTransferArt31_2_3
       establishedByCitReturnD101Art31_1_7 := none, recoveryYear := none
       positiveTaxableProfitLei := none, pre2024RemainingLossLeiArt31_7 := none, post2024RemainingLossLeiArt31_1 := none
-      reorgKindArt31_2_3 := some .partialSpinOffDesprindereArt31_2
+      reorgKindArt31_2_3 := some .partialSpinOffArt31_2
       spinOffTransfersIndependentBranchHg33_4 := some false
       transferorUnrecoveredLossLei := some 100000, transferredAssetsLei := some 300000, totalTransferorAssetsLei := some 1000000
       incomeAndExpensesAttributableToRoPeOrDesignatedPeArt31_4 := none
@@ -2073,7 +2073,7 @@ theorem reg_art20_31_crossval_f1_to_f5_and_m2 :
     p1NonBranch.survivingTransferorRetainedLossLeiArt31_2 = .determined 100000 := by
   decide +kernel
 
-private def capitalReturn (laterBuyer : Bool) (limit : Option Rat) : Art23_24Outcome × Art20_31AmountOutcome :=
+private def capitalReturn (laterBuyer : Bool) (limit : Option Rat) : Art23_24Status × Art20_31AmountStatus :=
   let r := evalArt23NonTaxableAndArt24EuDividends
     { checkKind := .art23NonTaxableIncome, art23Category := some .litO_shareCapitalReductionReturn
       issuerIsRoOrDttState := none, issuerPaysCitOrSimilarArt23_b := none
@@ -2101,7 +2101,7 @@ theorem reg_art23_o_return_capped_for_every_shareholder :
   decide +kernel
 
 private def oldAndNewLoss (originYear recoveryYear : Nat) (oldLoss newLoss : Rat) :
-    Verdict (Art31Outcome × Art20_31AmountOutcome) :=
+    Verdict (Art31Status × Art20_31AmountStatus) :=
   Core.Verdict.bind (evalArt31FiscalLossRecoveryAndSpecialRegimes
     { checkKind := .combinedLossRecoveryAndCapArt31_1_7_8, establishedByCitReturnD101Art31_1_7 := some true
       pre2024LossOriginYearArt31_7 := some originYear
@@ -2126,7 +2126,7 @@ theorem reg_art31_7_loss_before_2016_runs_out_under_its_own_horizon :
      .blocked (.beforeCoverage (ymd 2025 1 1))] := by
   decide +kernel
 
-private def yearEndReserve (legalReserve : Rat) (capital opening : Option Rat) : Art22Outcome × Art20_31AmountOutcome :=
+private def yearEndReserve (legalReserve : Rat) (capital opening : Option Rat) : Art22Status × Art20_31AmountStatus :=
   let r := evalArt22ReinvestedProfitAndArt22s1Innovation
     { checkKind := .yearEndReserveAllocationArt22_5
       assetCategoryArt22_1 := none, producedOrAcquiredInclFinLeasingAndCommissionedInEconUse := none
@@ -2162,7 +2162,7 @@ theorem reg_art22_4_fiscal_quarter_numbering :
       (fiscalQuarterOf (ymd 2026 4 1)) = [0, 1, 1, 2, 3, 4, 4] := by
   decide +kernel
 
-private def creditForFiscalYear (fyStart fyEnd : Day) : Art20RdOutcome × Art20_31DateOutcome :=
+private def creditForFiscalYear (fyStart fyEnd : Day) : Art20RdStatus × Art20_31DateStatus :=
   let r := evalArt20_20s1RdIncentivesAndTaxCredit
     { mode := .taxCredit10PctArt20s1, researchCategoryArt20_3 := some .appliedResearchOrExperimentalDevelopment
       relevantToTaxpayerActivityArt20_3 := some true, conductedInRoEuOrEeaAndUsableArt20_2 := some true
@@ -2188,7 +2188,7 @@ theorem reg_art20s1_fiscal_year_start_and_length :
      (.invalidInput, .notApplicable)] := by
   decide +kernel
 
-private def modifiedYearMicroSwitch (switchQuarter statedQuarter : Nat) : Art22Outcome :=
+private def modifiedYearMicroSwitch (switchQuarter statedQuarter : Nat) : Art22Status :=
   (evalArt22ReinvestedProfitAndArt22s1Innovation
     { checkKind := .investmentReliefAnd2026DepExceptionArt22_1_4_6_7_9_10
       assetCategoryArt22_1 := some .computersAndPeripheralsClass2_2_9

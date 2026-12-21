@@ -230,19 +230,19 @@ deriving DecidableEq, Repr
 /-- Payer nexus for Romanian-source determination (`Art. 223(1)`). -/
 inductive PayerSource where
   | romanianResident
-  | chargedToRomanianPE  -- Non-resident's Romanian PE bearing the expense (`Art. 223(1)(c),(e),(g),(i)`)
-  | foreignNoRomanianPE
+  | chargedToRomanianPermanentEstablishment  -- Non-resident's Romanian PE bearing the expense (`Art. 223(1)(c),(e),(g),(i)`)
+  | foreignNoRomanianPermanentEstablishment
 deriving DecidableEq, Repr
 
 /-- Statutory Title VI Cap. I income categories (`Art. 223(1)(a)-(p)`, excluding repealed `lit. n)`). -/
 inductive IncomeKind where
   | dividends                        -- Art. 223(1)(a)
   | interestResident                 -- Art. 223(1)(b)
-  | interestForeignPE                -- Art. 223(1)(c)
+  | interestForeignPermanentEstablishment                -- Art. 223(1)(c)
   | royaltiesResident                -- Art. 223(1)(d)
-  | royaltiesForeignPE               -- Art. 223(1)(e)
+  | royaltiesForeignPermanentEstablishment               -- Art. 223(1)(e)
   | commissionsResident              -- Art. 223(1)(f)
-  | commissionsForeignPE             -- Art. 223(1)(g)
+  | commissionsForeignPermanentEstablishment             -- Art. 223(1)(g)
   | sportsEntertainment              -- Art. 223(1)(h)
   | managementConsultancy            -- Art. 223(1)(i)
   | foreignLegalPersonDirector       -- Art. 223(1)(j)
@@ -298,37 +298,37 @@ def classifySource (s : SourceFacts) : SourceRoute :=
         if s.payer == .romanianResident then .titleVICapI s.kind else .outsideRomanianSource
     | .interestResident =>
         if s.payer == .romanianResident then .titleVICapI .interestResident
-        else if s.payer == .chargedToRomanianPE then .titleVICapI .interestForeignPE
+        else if s.payer == .chargedToRomanianPermanentEstablishment then .titleVICapI .interestForeignPermanentEstablishment
         else .outsideRomanianSource
-    | .interestForeignPE =>
-        if s.payer == .chargedToRomanianPE then .titleVICapI .interestForeignPE
+    | .interestForeignPermanentEstablishment =>
+        if s.payer == .chargedToRomanianPermanentEstablishment then .titleVICapI .interestForeignPermanentEstablishment
         else if s.payer == .romanianResident then .titleVICapI .interestResident
         else .outsideRomanianSource
     | .royaltiesResident =>
         if s.payer == .romanianResident then .titleVICapI .royaltiesResident
-        else if s.payer == .chargedToRomanianPE then .titleVICapI .royaltiesForeignPE
+        else if s.payer == .chargedToRomanianPermanentEstablishment then .titleVICapI .royaltiesForeignPermanentEstablishment
         else .outsideRomanianSource
-    | .royaltiesForeignPE =>
-        if s.payer == .chargedToRomanianPE then .titleVICapI .royaltiesForeignPE
+    | .royaltiesForeignPermanentEstablishment =>
+        if s.payer == .chargedToRomanianPermanentEstablishment then .titleVICapI .royaltiesForeignPermanentEstablishment
         else if s.payer == .romanianResident then .titleVICapI .royaltiesResident
         else .outsideRomanianSource
     | .commissionsResident =>
         if s.payer == .romanianResident then .titleVICapI .commissionsResident
-        else if s.payer == .chargedToRomanianPE then .titleVICapI .commissionsForeignPE
+        else if s.payer == .chargedToRomanianPermanentEstablishment then .titleVICapI .commissionsForeignPermanentEstablishment
         else .outsideRomanianSource
-    | .commissionsForeignPE =>
-        if s.payer == .chargedToRomanianPE then .titleVICapI .commissionsForeignPE
+    | .commissionsForeignPermanentEstablishment =>
+        if s.payer == .chargedToRomanianPermanentEstablishment then .titleVICapI .commissionsForeignPermanentEstablishment
         else if s.payer == .romanianResident then .titleVICapI .commissionsResident
         else .outsideRomanianSource
     | .managementConsultancy =>
-        if s.payer != .foreignNoRomanianPE then .titleVICapI .managementConsultancy else .outsideRomanianSource
+        if s.payer != .foreignNoRomanianPermanentEstablishment then .titleVICapI .managementConsultancy else .outsideRomanianSource
     | .foreignLegalPersonDirector =>
         if s.payer != .romanianResident then .outsideRomanianSource
         else if s.beneficiary == .naturalPerson then .routedToTitleIV -- Art. 223(2)(e)
         else .titleVICapI .foreignLegalPersonDirector                 -- Art. 223(1)(j)
     | .sportsEntertainment =>
         if !s.performedInRomania then .outsideRomanianSource
-        else if s.payer == .foreignNoRomanianPE || s.payerIsInForeignState then netTitle -- Art. 223(4)
+        else if s.payer == .foreignNoRomanianPermanentEstablishment || s.payerIsInForeignState then netTitle -- Art. 223(4)
         else .titleVICapI .sportsEntertainment                                           -- Art. 223(1)(h)
     | .servicesInRomania =>
         if s.performedInRomania && !s.isInternationalTransportOrAccessory then
@@ -349,11 +349,11 @@ def classifySource (s : SourceFacts) : SourceRoute :=
     ONLY `Art. 223(1) lit. b)-g), i), k), l), o)`. Excludes `a), h), j), m), p)`. -/
 def IncomeKind.eligibleFor50PctAntiHaven : IncomeKind → Bool
   | .interestResident
-  | .interestForeignPE
+  | .interestForeignPermanentEstablishment
   | .royaltiesResident
-  | .royaltiesForeignPE
+  | .royaltiesForeignPermanentEstablishment
   | .commissionsResident
-  | .commissionsForeignPE
+  | .commissionsForeignPermanentEstablishment
   | .managementConsultancy
   | .servicesInRomania
   | .independentProfessionsInRomania
@@ -367,11 +367,11 @@ def IncomeKind.eligibleFor10PctIndividualEUOrDTT : IncomeKind → Bool
   | _ => true
 
 def IncomeKind.isInterest : IncomeKind → Bool
-  | .interestResident | .interestForeignPE => true
+  | .interestResident | .interestForeignPermanentEstablishment => true
   | _ => false
 
 def IncomeKind.isRoyalty : IncomeKind → Bool
-  | .royaltiesResident | .royaltiesForeignPE => true
+  | .royaltiesResident | .royaltiesForeignPermanentEstablishment => true
   | _ => false
 
 def IncomeKind.isInterestOrRoyalty (k : IncomeKind) : Bool :=
@@ -810,7 +810,7 @@ def interestRoyaltyRefundDeadline (completeRequest : Core.Date) : Verdict Day :=
 
 /-- Legal basis that determined the final effective withholding rate. -/
 inductive AppliedRegime where
-  | negativeInterestNoIncomeHG_Pct8
+  | negativeInterestNoIncomeHg_Pct8
   | nonTaxableArt228
   | outsideRomanianSourceArt223
   | antiHaven50PctArt224_4_c
@@ -819,7 +819,7 @@ inductive AppliedRegime where
   | exemptParentSubEEAArt229_1_c1
   | exemptInterestRoyaltiesCapV
   | partialInterestRoyaltiesArmsLengthCap
-  | dttMostFavorableArt230
+  | treatyMostFavorableArt230
   | domesticDividendArt224_4_b
   | domesticIndividual10PctArt224_4_c1
   | domesticStandard16PctArt224_4_d
@@ -831,7 +831,7 @@ deriving DecidableEq, Repr
     on exposed income kinds blocks cleanly instead of assuming EOI / non-artificiality.
     No silent payment-for-distribution substitution (`G07`): omitting `dividendTiming := none` on
     `.dividends` blocks `.missing [fkDividendTransitionalRule]`! -/
-structure TitleVIGoldFacts where
+structure TitleVIFacts where
   txnId : Nat := 1
   incomeKind : IncomeKind
   beneficiaryKind : BeneficiaryKind
@@ -854,10 +854,10 @@ structure TitleVIGoldFacts where
   specificExemption : SpecificArt229Exemption := .none
 deriving Repr
 
-/-- Strict-audit constructor for `TitleVIGoldFacts` leaving EOI, artificiality, residency certificate,
+/-- Strict-audit constructor for `TitleVIFacts` leaving EOI, artificiality, residency certificate,
     and treaty terms explicitly unknown so unverified inputs block or emit `Verdict.ask` (`T6-05`). -/
-def TitleVIGoldFacts.mkStrict (kind : IncomeKind) (bKind : BeneficiaryKind) (zone : ResidencyZone)
-    (paymentDate : Core.Date) (agreedAmountMinor : Nat) : TitleVIGoldFacts := {
+def TitleVIFacts.mkStrict (kind : IncomeKind) (bKind : BeneficiaryKind) (zone : ResidencyZone)
+    (paymentDate : Core.Date) (agreedAmountMinor : Nat) : TitleVIFacts := {
   incomeKind := kind
   beneficiaryKind := bKind
   residencyZone := zone
@@ -877,7 +877,7 @@ def TitleVIGoldFacts.mkStrict (kind : IncomeKind) (bKind : BeneficiaryKind) (zon
     Note (`T6-10`): `taxRonExactBani` is the exact statutory Title VI rational figure; `taxRonWholeLeuBani`
     applies ANAF D100 whole-leu declaration rounding convention (outside `fiscal_code_official.json`;
     OPANAF 727/2019 covers only accessories and non-declaration penalties). -/
-structure TitleVIGoldResult where
+structure TitleVIResult where
   appliedRegime : AppliedRegime
   effectiveRate : Rat                         -- Rate applied to taxable slice (`0 ≤ r < 1`)
   exemptBaseFcyMinor : Rat                    -- Exempt slice in payment currency minor units
@@ -907,13 +907,13 @@ def canOptForNetRegularization (kind : IncomeKind) (bKind : BeneficiaryKind)
   else
     false
 
-/-- Build monetary `TitleVIGoldResult` from `(regime, rate, exemptPortionMinor, isCapVInterest, isCapIScope)`.
+/-- Build monetary `TitleVIResult` from `(regime, rate, exemptPortionMinor, isCapVInterest, isCapIScope)`.
     - Enforces exact `Rat` gross-up (`payerBearsTax = true`).
     - Short-circuits `taxFcy == 0` to `0` RON without blocking on missing BNR fixing (D12).
     - Validates multi-unit BNR fixing `currencyIso` & `effectiveDay == paymentDate.serial` when `taxFcy ≠ 0` (D12). -/
-def buildResult (f : TitleVIGoldFacts) (regime : AppliedRegime) (rate : Rat)
+def buildResult (f : TitleVIFacts) (regime : AppliedRegime) (rate : Rat)
     (exemptPortionMinor : Nat := 0) (isCapVInterest : Bool := false)
-    (isCapIScope : Bool := true) : Verdict TitleVIGoldResult :=
+    (isCapIScope : Bool := true) : Verdict TitleVIResult :=
   if !(0 ≤ rate && rate < 1) then
     .blocked (.outOfScope 22404)
   else
@@ -1013,7 +1013,7 @@ def buildResult (f : TitleVIGoldFacts) (regime : AppliedRegime) (rate : Rat)
     Enforces `G07` & `B3` (`Art. 224(4)(b), (5)`, `Legea 141/2025 VII(1)(h),(2)`): omitting `dividendTiming = none` on
     `.dividends` blocks `.missing [fkDividendTransitionalRule]`, and inconsistent `payerFY`/`firstDayOfModifiedFYStarting2026`,
     future `interimFYStartYear`, or payment before distribution blocks `.conflict 2245 2245`! -/
-def evalDomesticRate (f : TitleVIGoldFacts) (certValid : Option Bool) : Verdict (AppliedRegime × Rat) :=
+def evalDomesticRate (f : TitleVIFacts) (certValid : Option Bool) : Verdict (AppliedRegime × Rat) :=
   if f.incomeKind == .dividends then
     match f.dividendTiming with
     | none => .blocked (.missing [fkDividendTransitionalRule])
@@ -1033,7 +1033,7 @@ def evalDomesticRate (f : TitleVIGoldFacts) (certValid : Option Bool) : Verdict 
 /-- Statutory Title VI direct treaty-rate import (`Art. 225(1)` EU/EEA legal-person non-Cap.V interest
     and `Art. 226(1)` EU/EEA natural-person independent professions), which import the treaty rate
     directly by Title VI statute rather than solely via `Art. 230(1)` / `HG 1/2016 pct. 18(5)` (`T6-03`). -/
-def hasStatutoryTreatyRateArt225Or226 (f : TitleVIGoldFacts) : Bool :=
+def hasStatutoryTreatyRateArt225Or226 (f : TitleVIFacts) : Bool :=
   let isEUorEEA := f.residencyZone == .euMemberState || f.residencyZone == .eeaNonEU
   isEUorEEA && (
     (f.incomeKind.isInterest && !f.chapterVInterest && f.beneficiaryKind == .legalPerson) ||
@@ -1045,7 +1045,7 @@ def hasStatutoryTreatyRateArt225Or226 (f : TitleVIGoldFacts) : Bool :=
       EXCEPT for `Art. 225(1)` (EU/EEA legal-person interest) and `Art. 226(1)` (EU/EEA individual independent professions),
       which are Title VI provisions directly importing the treaty rate by statute!
     - **D10 FIX**: If `f.treatyClaim = .termsUnknown` with valid cert, blocks `.missing [fkTreatyTerms]`! -/
-def applyDTT (f : TitleVIGoldFacts) (certValid : Option Bool)
+def applyDTT (f : TitleVIFacts) (certValid : Option Bool)
     (domRegime : AppliedRegime) (domRate : Rat) : Verdict (AppliedRegime × Rat) :=
   if !f.hasDTTWithRomania || f.isArtificialTxn == some true || (f.payerBearsTax && !hasStatutoryTreatyRateArt225Or226 f) then
     .value (domRegime, domRate)
@@ -1066,14 +1066,14 @@ def applyDTT (f : TitleVIGoldFacts) (certValid : Option Bool)
           | some false => .value (domRegime, domRate)
           | some true =>
               let eff := RatUtil.minRat domRate tr
-              if tr < domRate then .value (.dttMostFavorableArt230, eff)
+              if tr < domRate then .value (.treatyMostFavorableArt230, eff)
               else .value (domRegime, eff)
 
 /-- Evaluate the non-anti-haven path (specific `Art. 229(1)` -> `Art. 230(1)` EU equivalent agreement guard -> EU/EEA Directives -> DTT -> Domestic). -/
-def evalNormalTitleVI (f : TitleVIGoldFacts) (asOf : Day) : Verdict TitleVIGoldResult :=
+def evalNormalTitleVI (f : TitleVIFacts) (asOf : Day) : Verdict TitleVIResult :=
   let certValid := f.taxResidencyCert.validFor f.paymentDate asOf
   if f.isNegativeInterest && f.incomeKind.isInterest then
-    buildResult f .negativeInterestNoIncomeHG_Pct8 rate0Pct f.agreedAmountMinor false false
+    buildResult f .negativeInterestNoIncomeHg_Pct8 rate0Pct f.agreedAmountMinor false false
   else if f.specificExemption.applies f.incomeKind f.beneficiaryKind f.residencyZone then
     buildResult f .exemptSpecificArt229_1 rate0Pct f.agreedAmountMinor false true
   else if f.residencyZone == .equivalentEuAgreementState then
@@ -1089,7 +1089,7 @@ def evalNormalTitleVI (f : TitleVIGoldFacts) (asOf : Day) : Verdict TitleVIGoldR
       else
         .value ()
     Core.Verdict.bind dividendTimingGate fun _ =>
-      let fallbackRateAndBuild : Verdict TitleVIGoldResult :=
+      let fallbackRateAndBuild : Verdict TitleVIResult :=
         Core.Verdict.bind (evalDomesticRate f certValid) fun (domReg, domRate) =>
           Core.Verdict.bind (applyDTT f certValid domReg domRate) fun (finalReg, finalRate) =>
             buildResult f finalReg finalRate 0 false true
@@ -1106,7 +1106,7 @@ def evalNormalTitleVI (f : TitleVIGoldFacts) (asOf : Day) : Verdict TitleVIGoldR
             if exempt then buildResult f .exemptParentSubEEAArt229_1_c1 rate0Pct f.agreedAmountMinor false true
             else fallbackRateAndBuild).collapse
       | .interestRoyaltiesEU ir =>
-          let buildIRResult : Verdict TitleVIGoldResult :=
+          let buildIRResult : Verdict TitleVIResult :=
             match ir.armsLength with
             | .whollyArmsLength =>
                 buildResult f .exemptInterestRoyaltiesCapV rate0Pct f.agreedAmountMinor f.incomeKind.isInterest true
@@ -1134,7 +1134,7 @@ def evalNormalTitleVI (f : TitleVIGoldFacts) (asOf : Day) : Verdict TitleVIGoldR
        - Emits `Verdict.ask (.artificialTransaction txnId)` when `accountEOI = some false ∧ artificial = none`.
        - Short-circuits when `artificial = some false` or `accountEOI = some true`.
     4. Normal Title VI path (`Art. 229(1)` -> `Art. 230(1)` EU equivalent agreement guard -> EU/EEA Directives -> DTT -> Domestic). -/
-def evalTitleVI (f : TitleVIGoldFacts) (phase : AssessmentPhase := .atSource) : Verdict TitleVIGoldResult :=
+def evalTitleVI (f : TitleVIFacts) (phase : AssessmentPhase := .atSource) : Verdict TitleVIResult :=
   let asOf := match phase with | .atSource => f.paymentDate.serial | .reassess d _ => d
   if f.paymentDate.serial < ymd 2025 1 1 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
@@ -1149,7 +1149,7 @@ def evalTitleVI (f : TitleVIGoldFacts) (phase : AssessmentPhase := .atSource) : 
       | .reassess _ (some true) => .value ()
     Core.Verdict.bind prescriptionGate fun _ =>
       if f.isNegativeInterest && f.incomeKind.isInterest then
-        buildResult f .negativeInterestNoIncomeHG_Pct8 rate0Pct f.agreedAmountMinor false false
+        buildResult f .negativeInterestNoIncomeHg_Pct8 rate0Pct f.agreedAmountMinor false false
       else if !f.incomeKind.eligibleFor50PctAntiHaven ||
          f.isArtificialTxn == some false ||
          f.paymentAccountHasEOI == some true then
@@ -1177,7 +1177,7 @@ def initialWithholdingDate (payment : Core.Date) (timing : Option DividendTiming
       else payment
   | none => payment
 
-def evalTitleVIInitial (f : TitleVIGoldFacts) : Verdict TitleVIGoldResult :=
+def evalTitleVIInitial (f : TitleVIFacts) : Verdict TitleVIResult :=
   let event := initialWithholdingDate f.paymentDate f.dividendTiming
   let claim := if f.isArtificialTxn == some true then DirectiveClaim.none else f.directiveClaim
   Core.Verdict.bind (evalTitleVI { f with paymentDate := event, directiveClaim := claim } .atSource) fun r =>
@@ -1190,8 +1190,8 @@ def evalTitleVIInitial (f : TitleVIGoldFacts) : Verdict TitleVIGoldResult :=
 /-- Source-routed master entry point (`Arts. 223, 228, 233` -> `evalTitleVI`). A payment before `2025-01-01`
     answers `beforeCoverage 2025-01-01` before any routing, conflict or zero-tax answer: art. 224(5) fixes the tax
     "în momentul plății venitului", and no dated text before then is stored. -/
-def evalTitleVIRouted (s : SourceFacts) (f : TitleVIGoldFacts)
-    (phase : AssessmentPhase := .atSource) : Verdict TitleVIGoldResult :=
+def evalTitleVIRouted (s : SourceFacts) (f : TitleVIFacts)
+    (phase : AssessmentPhase := .atSource) : Verdict TitleVIResult :=
   if f.paymentDate.serial < ymd 2025 1 1 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if s.beneficiary != f.beneficiaryKind then
@@ -1214,7 +1214,7 @@ def evalTitleVIRouted (s : SourceFacts) (f : TitleVIGoldFacts)
 
 /-- Late-certificate & post-payment holding-period reassessment refund (`Art. 230(2),(4)` & `HG 1/2016 pct. 15(2), 17(2)` — fixes D7 & T6-01):
     returns exact signed difference `reassessedTaxRon - withheldRonExactBani` (negative = refund due!). -/
-def evalTreatyRegularization (f : TitleVIGoldFacts) (asOf : Day) (withinPrescription : Option Bool)
+def evalTreatyRegularization (f : TitleVIFacts) (asOf : Day) (withinPrescription : Option Bool)
     (withheldRonExactBani : Rat) : Verdict Rat :=
   Core.Verdict.bind (evalTitleVI f (.reassess asOf withinPrescription)) fun res =>
     .value (res.taxRonExactBani - withheldRonExactBani)
@@ -1268,7 +1268,7 @@ def evalNetRegularization (e : NetRegularizationFacts) (finalTitle : NetTitle)
     - Otherwise computes year-end WHT as of `fyEndDate` (keeping any later post-holding-completion refund
       under `HG 1/2016 pct. 15(2)` separate!) and returns `.value (some (taxRonExactBani, due))` with CPF/CPC roll applied.
     - A fiscal year that ends, or a distribution made, before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
-def evalUnpaidDividendYearEnd (f : TitleVIGoldFacts) (nextFYStart : Core.Date) : Verdict (Option (Rat × Day)) :=
+def evalUnpaidDividendYearEnd (f : TitleVIFacts) (nextFYStart : Core.Date) : Verdict (Option (Rat × Day)) :=
   if nextFYStart.serial ≤ ymd 2025 1 1 || f.dividendTiming.any (·.distributionDay < ymd 2025 1 1) then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if f.incomeKind != .dividends || nextFYStart.day != 1 then
@@ -1287,7 +1287,7 @@ def evalUnpaidDividendYearEnd (f : TitleVIGoldFacts) (nextFYStart : Core.Date) :
           | none => .blocked (.outOfScope 2245)
           | some fyEndDate =>
               let due := d100DeadlineForFYEndExcl nextFYStart.serial
-              let fAtFyEnd : TitleVIGoldFacts := { f with paymentDate := fyEndDate }
+              let fAtFyEnd : TitleVIFacts := { f with paymentDate := fyEndDate }
               let certValid := f.taxResidencyCert.validFor fyEndDate fyEndDate.serial
               let computeTaxDue : Verdict (Option (Rat × Day)) :=
                 Core.Verdict.bind (evalTitleVI fAtFyEnd .atSource) fun res => .value (some (res.taxRonExactBani, due))
@@ -1390,8 +1390,8 @@ theorem grossUp_nonneg (net r : Rat) (hnet : 0 ≤ net) (hr0 : 0 ≤ r) (hr1 : r
 
 /-- Universal safety invariants on `buildResult`: for ANY inputs yielding `.value res`,
     `0 ≤ effectiveRate < 1`, `0 ≤ taxFcyMinor`, `0 ≤ taxRonExactBani`, AND `netFcyMinor + taxFcyMinor = grossFcyMinor`! -/
-theorem buildResult_safety_and_conservation (f : TitleVIGoldFacts) (regime : AppliedRegime) (rate : Rat)
-    (ex : Nat) (isCapV isCapI : Bool) (res : TitleVIGoldResult)
+theorem buildResult_safety_and_conservation (f : TitleVIFacts) (regime : AppliedRegime) (rate : Rat)
+    (ex : Nat) (isCapV isCapI : Bool) (res : TitleVIResult)
     (h : buildResult f regime rate ex isCapV isCapI = .value res) :
     0 ≤ res.effectiveRate ∧ res.effectiveRate < 1 ∧
     0 ≤ res.taxFcyMinor ∧ 0 ≤ res.taxRonExactBani ∧
@@ -1471,8 +1471,8 @@ theorem buildResult_safety_and_conservation (f : TitleVIGoldFacts) (regime : App
 /-- Universal end-to-end gross-up ratio theorem on `buildResult`:
     for ANY currency (`RON` or `FCY`), ANY `agreedAmountMinor > 0`, and `payerBearsTax = true` (`ex = 0`),
     `res.taxFcyMinor / (res.netFcyMinor + res.taxFcyMinor) = res.effectiveRate` EXACTLY! -/
-theorem buildResult_grossUp_ratio_eq_rate (f : TitleVIGoldFacts) (regime : AppliedRegime) (rate : Rat)
-    (isCapV isCapI : Bool) (res : TitleVIGoldResult)
+theorem buildResult_grossUp_ratio_eq_rate (f : TitleVIFacts) (regime : AppliedRegime) (rate : Rat)
+    (isCapV isCapI : Bool) (res : TitleVIResult)
     (hBear : f.payerBearsTax = true) (hPos : 0 < f.agreedAmountMinor)
     (h : buildResult f regime rate 0 isCapV isCapI = .value res) :
     res.taxFcyMinor / (res.netFcyMinor + res.taxFcyMinor) = res.effectiveRate := by
@@ -1511,7 +1511,7 @@ theorem buildResult_grossUp_ratio_eq_rate (f : TitleVIGoldFacts) (regime : Appli
 
 /-- Universal DTT most-favorable-rate theorem (`Art. 230(1)`):
     DTT NEVER raises the effective rate above `domRate` (nor above `tr` when applied)! -/
-theorem dtt_never_raises_rate_above_domestic (f : TitleVIGoldFacts) (certValid : Option Bool)
+theorem dtt_never_raises_rate_above_domestic (f : TitleVIFacts) (certValid : Option Bool)
     (domReg : AppliedRegime) (domRate : Rat) (reg : AppliedRegime) (eff : Rat)
     (hres : applyDTT f certValid domReg domRate = .value (reg, eff)) :
     eff ≤ domRate := by
@@ -1549,7 +1549,7 @@ theorem dtt_never_raises_rate_above_domestic (f : TitleVIGoldFacts) (certValid :
     outside the statutory Title VI treaty-import scopes (`Art. 225(1)` & `Art. 226(1)`),
     when the Romanian payer bears the WHT (`payerBearsTax = true`), `applyDTT` ALWAYS preserves
     the domestic Title VI rate regardless of any treaty cap or Tax Residency Certificate! -/
-theorem dtt_disallowed_when_payer_bears_tax_universal (f : TitleVIGoldFacts) (certValid : Option Bool)
+theorem dtt_disallowed_when_payer_bears_tax_universal (f : TitleVIFacts) (certValid : Option Bool)
     (domReg : AppliedRegime) (domRate : Rat) (hBear : f.payerBearsTax = true)
     (hNot225_226 : hasStatutoryTreatyRateArt225Or226 f = false) :
     applyDTT f certValid domReg domRate = .value (domReg, domRate) := by
@@ -1559,14 +1559,14 @@ theorem dtt_disallowed_when_payer_bears_tax_universal (f : TitleVIGoldFacts) (ce
 /-- Universal `Art. 225(1)` / `Art. 226(1)` statutory treaty-rate theorem (`T6-03`):
     for EU/EEA legal-person interest (`Art. 225(1)`) or EU/EEA individual independent professions (`Art. 226(1)`)
     with a DTT, valid certificate, and verified cap `0 ≤ tr < domRate`, `applyDTT` applies `tr` even when `payerBearsTax = true`! -/
-theorem art225_226_statutory_treaty_rate_applies_under_grossUp (f : TitleVIGoldFacts)
+theorem art225_226_statutory_treaty_rate_applies_under_grossUp (f : TitleVIFacts)
     (domReg : AppliedRegime) (domRate tr : Rat)
     (hDTT : f.hasDTTWithRomania = true)
     (hReal : f.isArtificialTxn ≠ some true)
     (hStat : hasStatutoryTreatyRateArt225Or226 f = true)
     (hCap : f.treatyClaim = .verifiedCap tr)
     (h0 : 0 ≤ tr) (h1 : tr < 1) (hlt : tr < domRate) :
-    applyDTT f (some true) domReg domRate = .value (.dttMostFavorableArt230, tr) := by
+    applyDTT f (some true) domReg domRate = .value (.treatyMostFavorableArt230, tr) := by
   unfold applyDTT
   have hv : (0 ≤ tr && tr < 1) = true := by simp [h0, h1]
   have hmin : RatUtil.minRat domRate tr = tr := by
@@ -1578,11 +1578,11 @@ theorem art225_226_statutory_treaty_rate_applies_under_grossUp (f : TitleVIGoldF
 /-- Universal `HG 1/2016 Titlul VI pct. 8` negative-interest theorem (`T6-06`):
     negative interest is NEVER a payment of income for Cap. I purposes, so `evalTitleVI` ALWAYS returns `0` tax
     for ANY `f` (even with `paymentAccountHasEOI = some false`, `isArtificialTxn = some true`, any currency, no BNR fixing)! -/
-theorem negative_interest_always_zero_even_antiHaven (f : TitleVIGoldFacts)
+theorem negative_interest_always_zero_even_antiHaven (f : TitleVIFacts)
     (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial)
     (hNeg : f.isNegativeInterest = true) (hInt : f.incomeKind.isInterest = true) :
     ∃ res, evalTitleVI f .atSource = .value res ∧
-      res.appliedRegime = .negativeInterestNoIncomeHG_Pct8 ∧
+      res.appliedRegime = .negativeInterestNoIncomeHg_Pct8 ∧
       res.effectiveRate = 0 ∧
       res.taxRonExactBani = 0 := by
   have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
@@ -1597,7 +1597,7 @@ theorem negative_interest_always_zero_even_antiHaven (f : TitleVIGoldFacts)
 /-- Universal `Art. 224(4)(c)` & `HG 1/2016 pct. 9(1)` theorem (D2 & T6-06):
     a non-negative-interest artificial transaction paid to a non-EOI bank account on an exposed income kind
     ALWAYS triggers the 50% punitive rate, overriding ANY DTT or EU Directive claim! -/
-theorem antiHaven_50pct_overrides_dtt_universal (f : TitleVIGoldFacts)
+theorem antiHaven_50pct_overrides_dtt_universal (f : TitleVIFacts)
     (hNotNeg : !(f.isNegativeInterest && f.incomeKind.isInterest) = true)
     (hExp : f.incomeKind.eligibleFor50PctAntiHaven = true)
     (hNoEOI : f.paymentAccountHasEOI = some false)
@@ -1614,7 +1614,7 @@ theorem antiHaven_50pct_overrides_dtt_universal (f : TitleVIGoldFacts)
 
 /-- Universal `Art. 224(4)(c)` dividend immunity theorem:
     dividends (`Art. 223(1)(a)`) are NEVER subject to the 50% anti-haven rate! -/
-theorem antiHaven_never_applies_to_dividends (f : TitleVIGoldFacts)
+theorem antiHaven_never_applies_to_dividends (f : TitleVIFacts)
     (hDiv : f.incomeKind = .dividends) (hcov : ymd 2025 1 1 ≤ f.paymentDate.serial) :
     evalTitleVI f .atSource = evalNormalTitleVI f f.paymentDate.serial := by
   have hcov' : ¬ f.paymentDate.serial < ymd 2025 1 1 := Int.not_lt.mpr hcov
@@ -1627,7 +1627,7 @@ theorem antiHaven_never_applies_to_dividends (f : TitleVIGoldFacts)
 /-- Universal missing-evidence blocking theorem (`Art. 224(4)(c)` — D3 & T6-06):
     unknown bank-account EOI status (`none`) on a non-negative-interest exposed income kind when artificiality is NOT `some false`
     ALWAYS blocks `.missing [fkPaymentAccountEOI]` rather than silently defaulting to EOI! -/
-theorem unknown_account_eoi_blocks_universal (f : TitleVIGoldFacts)
+theorem unknown_account_eoi_blocks_universal (f : TitleVIFacts)
     (hNotNeg : !(f.isNegativeInterest && f.incomeKind.isInterest) = true)
     (hExp : f.incomeKind.eligibleFor50PctAntiHaven = true)
     (hNoEOI : f.paymentAccountHasEOI = none)
@@ -1645,7 +1645,7 @@ theorem unknown_account_eoi_blocks_universal (f : TitleVIGoldFacts)
 /-- Universal missing-evidence blocking theorem (`Art. 230(1)` — D10):
     when `hasDTT = true`, `!payerBearsTax`, cert is valid, and `treatyClaim = .termsUnknown`,
     `applyDTT` ALWAYS blocks `.missing [fkTreatyTerms]` instead of guessing! -/
-theorem unknown_treaty_terms_blocks_universal (f : TitleVIGoldFacts) (domReg : AppliedRegime) (domRate : Rat)
+theorem unknown_treaty_terms_blocks_universal (f : TitleVIFacts) (domReg : AppliedRegime) (domRate : Rat)
     (hReal : f.isArtificialTxn ≠ some true)
     (hDTT : f.hasDTTWithRomania = true) (hGross : f.payerBearsTax = false)
     (hUnk : f.treatyClaim = .termsUnknown) :
@@ -1656,7 +1656,7 @@ theorem unknown_treaty_terms_blocks_universal (f : TitleVIGoldFacts) (domReg : A
 /-- Universal missing-evidence blocking theorem (`Art. 230(2)`):
     unknown Tax Residency Certificate (`none`) when claiming a valid verified DTT cap
     ALWAYS blocks `.missing [fkTaxResidencyCert]`! -/
-theorem unknown_cert_blocks_dtt_universal (f : TitleVIGoldFacts) (domReg : AppliedRegime) (domRate tr : Rat)
+theorem unknown_cert_blocks_dtt_universal (f : TitleVIFacts) (domReg : AppliedRegime) (domRate tr : Rat)
     (hReal : f.isArtificialTxn ≠ some true)
     (hDTT : f.hasDTTWithRomania = true) (hGross : f.payerBearsTax = false)
     (hCap : f.treatyClaim = .verifiedCap tr) (h0 : 0 ≤ tr) (h1 : tr < 1) :
@@ -1683,7 +1683,7 @@ theorem parentSub_below_10pct_short_circuits_missing (bKind : BeneficiaryKind) (
 /-- Universal EU exemption theorem: whenever `evalParentSubEU` returns `.value true` at `asOf`
     (with valid dividend timing, no specific exemption, and non-negative interest), `evalNormalTitleVI` yields `0` RON tax
     for ANY `agreedAmountMinor : Nat` and ANY currency (even without a BNR fixing — D12 & T6-01)! -/
-theorem parentSubEU_exempt_yields_zero_universal (f : TitleVIGoldFacts) (ps : ParentSubEUInfo) (asOf : Day)
+theorem parentSubEU_exempt_yields_zero_universal (f : TitleVIFacts) (ps : ParentSubEUInfo) (asOf : Day)
     (hDir : f.directiveClaim = .parentSubEU ps)
     (hNoSpec : f.specificExemption.applies f.incomeKind f.beneficiaryKind f.residencyZone = false)
     (hNotNeg : !(f.isNegativeInterest && f.incomeKind.isInterest) = true)
@@ -1713,7 +1713,7 @@ theorem parentSubEU_exempt_yields_zero_universal (f : TitleVIGoldFacts) (ps : Pa
 
 /-- Universal EU Interest & Royalties exemption theorem: whenever `evalInterestRoyaltiesEU` returns `.value true` at `asOf`
     and `armsLength = .whollyArmsLength`, `evalNormalTitleVI` yields `0` RON tax for ANY amount and ANY currency! -/
-theorem interestRoyaltiesEU_exempt_yields_zero_universal (f : TitleVIGoldFacts) (ir : InterestRoyaltiesInfo) (asOf : Day)
+theorem interestRoyaltiesEU_exempt_yields_zero_universal (f : TitleVIFacts) (ir : InterestRoyaltiesInfo) (asOf : Day)
     (hDir : f.directiveClaim = .interestRoyaltiesEU ir)
     (hArm : ir.armsLength = .whollyArmsLength)
     (hNoSpec : f.specificExemption.applies f.incomeKind f.beneficiaryKind f.residencyZone = false)
@@ -1752,14 +1752,14 @@ theorem gambling_exemption_requires_prize_kind (k : IncomeKind) (b : Beneficiary
   simp [hbeq]
 
 /-- Universal `Art. 223(4)` foreign-paid artist/sportsperson routing theorem (`T6-08`):
-    a Romanian performance paid by `.foreignNoRomanianPE` routes directly to Title IV (natural person)
+    a Romanian performance paid by `.foreignNoRomanianPermanentEstablishment` routes directly to Title IV (natural person)
     or Title II (legal person) without requiring redundant `payerIsInForeignState := true`! -/
 theorem art223_4_foreign_payer_artist_routes_out_of_titleVI (s : SourceFacts)
     (hNoPE : s.attributableToRecipientROPE = false)
     (hNoTransp : s.isTransparentPartnerAllocation = false)
     (hKind : s.kind = .sportsEntertainment)
     (hPerf : s.performedInRomania = true)
-    (hPayer : s.payer = .foreignNoRomanianPE) :
+    (hPayer : s.payer = .foreignNoRomanianPermanentEstablishment) :
     classifySource s = (if s.beneficiary == .naturalPerson then .routedToTitleIV else .routedToTitleII) := by
   unfold classifySource
   simp [hNoPE, hNoTransp, hKind, hPerf, hPayer]
@@ -1767,7 +1767,7 @@ theorem art223_4_foreign_payer_artist_routes_out_of_titleVI (s : SourceFacts)
 /-- Universal `Art. 230(1)` last-sentence equivalent-measures blocker (`T6-09`):
     residents of an EU equivalent-measures agreement state (e.g., Switzerland) ALWAYS block `.missing [fkEuEquivalentAgreementTerms]`
     in `evalNormalTitleVI` (outside negative interest & specific Art. 229(1) exemptions) instead of silently getting 16%! -/
-theorem equivalent_eu_agreement_state_blocks_universal (f : TitleVIGoldFacts) (asOf : Day)
+theorem equivalent_eu_agreement_state_blocks_universal (f : TitleVIFacts) (asOf : Day)
     (hEq : f.residencyZone = .equivalentEuAgreementState)
     (hNotNeg : !(f.isNegativeInterest && f.incomeKind.isInterest) = true)
     (hNoSpec : f.specificExemption.applies f.incomeKind f.beneficiaryKind f.residencyZone = false) :
@@ -1781,7 +1781,7 @@ theorem equivalent_eu_agreement_state_blocks_universal (f : TitleVIGoldFacts) (a
 /-- Universal `G07` omitted-`dividendTiming` blocking theorem (`Art. 224(4)(b)`, `Legea 141/2025 VII(1)(h),(2)`):
     for ANY dividend with `dividendTiming = none`, `evalDomesticRate` ALWAYS blocks `.missing [fkDividendTransitionalRule]`
     instead of silently substituting `paymentDate` for `distributionDay`! -/
-theorem dividend_omitted_timing_blocks_universal (f : TitleVIGoldFacts) (certValid : Option Bool)
+theorem dividend_omitted_timing_blocks_universal (f : TitleVIFacts) (certValid : Option Bool)
     (hDiv : f.incomeKind = .dividends)
     (hNone : f.dividendTiming = none) :
     evalDomesticRate f certValid = .blocked (.missing [fkDividendTransitionalRule]) := by
@@ -1814,7 +1814,7 @@ private def validCert2026 : ResidentCertDoc :=
 /-- Regression D1 (`HG 1/2016 Titlul VI pct. 18(5)`): payer-borne tax disallows 5% DTT and uses 16% domestic gross-up
     (`8,400 * 16/84 = 1,600` bani, `gross = 10,000`, `tax / (net + tax) = 16%`). -/
 theorem reg_D1_payer_borne_tax_uses_domestic_rate :
-    let f : TitleVIGoldFacts := {
+    let f : TitleVIFacts := {
       incomeKind := .commissionsResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       agreedAmountMinor := 8400, payerBearsTax := true
@@ -1837,7 +1837,7 @@ theorem reg_D1_payer_borne_tax_uses_domestic_rate :
     - Unknown artificiality on non-EOI account -> emits `Verdict.ask (.artificialTransaction 77)`!
     - Non-artificial (`some false`) short-circuits unknown bank-account EOI to 5% DTT! -/
 theorem reg_D2_D3_antiHaven_override_and_missing_eoi_gate :
-    let base : TitleVIGoldFacts := {
+    let base : TitleVIFacts := {
       txnId := 77, incomeKind := .managementConsultancy, beneficiaryKind := .legalPerson
       residencyZone := .euMemberState, hasDTTWithRomania := true
       paymentAccountHasEOI := some false, isArtificialTxn := some true
@@ -1850,14 +1850,14 @@ theorem reg_D2_D3_antiHaven_override_and_missing_eoi_gate :
     evalTitleVI { base with paymentAccountHasEOI := none } = .blocked (.missing [fkPaymentAccountEOI]) ∧
     (evalTitleVI { base with isArtificialTxn := none }).questions = [.artificialTransaction 77] ∧
     (match evalTitleVI { base with paymentAccountHasEOI := none, isArtificialTxn := some false } with
-     | .value r => r.appliedRegime == .dttMostFavorableArt230 && r.effectiveRate == (5 : Rat) / 100
+     | .value r => r.appliedRegime == .treatyMostFavorableArt230 && r.effectiveRate == (5 : Rat) / 100
      | _ => false) = true := by
   decide +kernel
 
 /-- Regression D4 (`Art. 224(4)(c^1)`, `HG 1/2016 pct. 10`):
     EU individual gets 10% WITH valid cert, falls back to 16% WITHOUT cert, and blocks `.missing` if cert unknown. -/
 theorem reg_D4_individual_10pct_cert_gate :
-    let base : TitleVIGoldFacts := {
+    let base : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .naturalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       agreedAmountMinor := 10000
@@ -1881,7 +1881,7 @@ theorem reg_D5_dividend_multiyear_interim_and_modFY :
     let d25 : Core.Date := ⟨2025, 6, 15⟩
     let d26jun : Core.Date := ⟨2026, 6, 30⟩
     let d26jul : Core.Date := ⟨2026, 7, 1⟩
-    let mkDiv (dt : DividendTiming) (pDate : Core.Date) : TitleVIGoldFacts := {
+    let mkDiv (dt : DividendTiming) (pDate : Core.Date) : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentDate := pDate, agreedAmountMinor := 10000, dividendTiming := some dt
     }
@@ -1910,7 +1910,7 @@ theorem reg_D6_calendar_anniversary_and_two_leg_sister_companies :
     let exactAnniv : Core.Date := ⟨2026, 2, 1⟩
     let goodLeg : HoldingLeg := ⟨25, 100, by omega, acq⟩
     let shortLeg : HoldingLeg := ⟨2499, 10000, by omega, acq⟩
-    let mkIR (pay : Core.Date) (assoc : AssociationLegs) : TitleVIGoldFacts := {
+    let mkIR (pay : Core.Date) (assoc : AssociationLegs) : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := pay, agreedAmountMinor := 10000
@@ -1940,7 +1940,7 @@ theorem reg_D6_calendar_anniversary_and_two_leg_sister_companies :
 theorem reg_D7_late_cert_reassessment_and_60day_carryover :
     let aug2026 : Core.Date := ⟨2026, 8, 1⟩
     let lateCert : ResidentCertDoc := { validCert2026 with presented := aug2026 }
-    let f : TitleVIGoldFacts := {
+    let f : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 10000
@@ -1980,14 +1980,14 @@ theorem reg_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
       excludedHybridOrOver50Yr := false, noFraudOrAbuse := some true
       armsLength := .cappedAt 8000000
     }
-    let fIR : TitleVIGoldFacts := {
+    let fIR : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 10000000
       taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap ((5 : Rat) / 100)
       directiveClaim := .interestRoyaltiesEU goodIR
     }
-    let fShortStake : TitleVIGoldFacts := {
+    let fShortStake : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := false, paymentDate := jul2026, agreedAmountMinor := 10000
       dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
@@ -1999,13 +1999,13 @@ theorem reg_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
         beneficiarySelfDeclaration := some true, isGenuineArrangement := some true
       }
     }
-    let fTermsUnk : TitleVIGoldFacts := {
+    let fTermsUnk : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 10000
       taxResidencyCert := .document validCert2026, treatyClaim := .termsUnknown
     }
-    let fGaarAsk : TitleVIGoldFacts := {
+    let fGaarAsk : TitleVIFacts := {
       txnId := 55, incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := false, paymentDate := jul2026, agreedAmountMinor := 10000
       dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
@@ -2048,13 +2048,13 @@ theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
     let eNoHomeEOI : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .eeaNonEU, false, false, some true, false, true⟩
     let eGoodEEA : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .eeaNonEU, false, true, some true, false, true⟩
     let jpyFix : BnrFixing := ⟨392, jul2026.serial, 100, by omega, ⟨31200, by decide⟩⟩
-    let fJpy : TitleVIGoldFacts := {
+    let fJpy : TitleVIFacts := {
       incomeKind := .managementConsultancy, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, paymentCurrency := .FCY 392, agreedAmountMinor := 100000 -- 1,000.00 JPY
       bnrFixing := some jpyFix
     }
-    let fExemptEurDiv : TitleVIGoldFacts := {
+    let fExemptEurDiv : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       paymentDate := jul2026, paymentCurrency := .FCY 978, agreedAmountMinor := 1000000, bnrFixing := none
       dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
@@ -2087,29 +2087,29 @@ theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
 /-- Regression on `Art. 223` source routing, `Art. 228` non-taxables, `Art. 229(1)(b),(h),(i)` exemptions,
     and `HG 1/2016 pct. 8` negative interest exclusion! -/
 theorem reg_source_routing_art228_art229_and_negative_interest :
-    let sPE : SourceFacts := { kind := .royaltiesResident, payer := .chargedToRomanianPE, beneficiary := .legalPerson }
+    let sPE : SourceFacts := { kind := .royaltiesResident, payer := .chargedToRomanianPermanentEstablishment, beneficiary := .legalPerson }
     let sForeignArtist : SourceFacts := { kind := .sportsEntertainment, beneficiary := .naturalPerson, payerIsInForeignState := true }
     let sIndivDir : SourceFacts := { kind := .foreignLegalPersonDirector, beneficiary := .naturalPerson }
     let sIntTransp : SourceFacts := { kind := .servicesInRomania, isInternationalTransportOrAccessory := true }
-    let fNegInt : TitleVIGoldFacts := {
+    let fNegInt : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       isNegativeInterest := true, agreedAmountMinor := 100000
     }
-    let fBondAff : TitleVIGoldFacts := {
+    let fBondAff : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some true, isArtificialTxn := some false
       agreedAmountMinor := 100000, specificExemption := .prospectusRoCorporateBondInterest true
     }
-    let fBondNonAff : TitleVIGoldFacts := { fBondAff with specificExemption := .prospectusRoCorporateBondInterest false }
-    let fGamblePool : TitleVIGoldFacts := {
+    let fBondNonAff : TitleVIFacts := { fBondAff with specificExemption := .prospectusRoCorporateBondInterest false }
+    let fGamblePool : TitleVIFacts := {
       incomeKind := .gambling, beneficiaryKind := .naturalPerson, residencyZone := .thirdCountry
       agreedAmountMinor := 100000, specificExemption := .foreignGamblingWithRoPrizePool
     }
-    classifySource sPE = .titleVICapI .royaltiesForeignPE ∧
+    classifySource sPE = .titleVICapI .royaltiesForeignPermanentEstablishment ∧
     classifySource sForeignArtist = .routedToTitleIV ∧
     classifySource sIndivDir = .routedToTitleIV ∧
     classifySource sIntTransp = .outsideRomanianSource ∧
-    (match evalTitleVI fNegInt with | .value r => r.appliedRegime == .negativeInterestNoIncomeHG_Pct8 && r.taxRonExactBani == 0 | _ => false) = true ∧
+    (match evalTitleVI fNegInt with | .value r => r.appliedRegime == .negativeInterestNoIncomeHg_Pct8 && r.taxRonExactBani == 0 | _ => false) = true ∧
     (match evalTitleVI fBondNonAff with | .value r => r.appliedRegime == .exemptSpecificArt229_1 && r.taxRonExactBani == 0 | _ => false) = true ∧
     (match evalTitleVI fBondAff with | .value r => r.appliedRegime == .domesticStandard16PctArt224_4_d && r.taxRonExactBani == 16000 | _ => false) = true ∧
     (match evalTitleVI fGamblePool with | .value r => r.appliedRegime == .exemptSpecificArt229_1 && r.taxRonExactBani == 0 | _ => false) = true := by
@@ -2129,7 +2129,7 @@ theorem reg_source_routing_art228_art229_and_negative_interest :
 theorem reg_T6_01_post_payment_holding_completion_refund :
     let held1YrShort : Core.Date := ⟨2025, 7, 2⟩
     let held2YrShort : Core.Date := ⟨2024, 7, 2⟩
-    let fDivEU : TitleVIGoldFacts := {
+    let fDivEU : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentDate := jul2026, agreedAmountMinor := 100000
       dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
@@ -2142,7 +2142,7 @@ theorem reg_T6_01_post_payment_holding_completion_refund :
         isGenuineArrangement := some true
       }
     }
-    let fRoyEU : TitleVIGoldFacts := {
+    let fRoyEU : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 100000
@@ -2179,7 +2179,7 @@ theorem reg_T6_02_cpf_deadlines_dec21_and_working_day_roll :
     let nov2026 : Core.Date := ⟨2026, 11, 10⟩
     let nov2025 : Core.Date := ⟨2025, 11, 10⟩
     let sep2026 : Core.Date := ⟨2026, 9, 15⟩
-    let fNov26 : TitleVIGoldFacts := {
+    let fNov26 : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := nov2026, agreedAmountMinor := 100000
@@ -2204,30 +2204,30 @@ theorem reg_T6_02_cpf_deadlines_dec21_and_working_day_roll :
       applies `5%` under `Art. 226(1)` (`tax = 5,000`, `gross = 100,000`)!
     - Non-`225/226` income (e.g. commissions) with `payerBearsTax = true`: still uses `16%` domestic gross-up per `HG pct. 18(5)`! -/
 theorem reg_T6_03_art225_art226_statutory_treaty_rate_with_grossUp :
-    let fArt225 : TitleVIGoldFacts := {
+    let fArt225 : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 90000, payerBearsTax := true
       taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap rate10Pct
     }
-    let fArt226 : TitleVIGoldFacts := {
+    let fArt226 : TitleVIFacts := {
       incomeKind := .independentProfessionsInRomania, beneficiaryKind := .naturalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 95000, payerBearsTax := true
       taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap ((5 : Rat) / 100)
     }
-    let fComm : TitleVIGoldFacts := {
+    let fComm : TitleVIFacts := {
       incomeKind := .commissionsResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 8400, payerBearsTax := true
       taxResidencyCert := .document validCert2026, treatyClaim := .verifiedCap ((5 : Rat) / 100)
     }
     (match evalTitleVI fArt225 with
-     | .value r => r.appliedRegime == .dttMostFavorableArt230 && r.effectiveRate == rate10Pct &&
+     | .value r => r.appliedRegime == .treatyMostFavorableArt230 && r.effectiveRate == rate10Pct &&
                    r.taxRonExactBani == 10000 && r.grossFcyMinor == 100000
      | _ => false) = true ∧
     (match evalTitleVI fArt226 with
-     | .value r => r.appliedRegime == .dttMostFavorableArt230 && r.effectiveRate == (5 : Rat) / 100 &&
+     | .value r => r.appliedRegime == .treatyMostFavorableArt230 && r.effectiveRate == (5 : Rat) / 100 &&
                    r.taxRonExactBani == 5000 && r.grossFcyMinor == 100000
      | _ => false) = true ∧
     (match evalTitleVI fComm with
@@ -2244,11 +2244,11 @@ theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
     let d2024 : Core.Date := ⟨2024, 5, 15⟩
     let d2025 : Core.Date := ⟨2025, 5, 15⟩
     let d2026 : Core.Date := ⟨2026, 5, 15⟩
-    let mkDivOmitted (p : Core.Date) : TitleVIGoldFacts := {
+    let mkDivOmitted (p : Core.Date) : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentDate := p, agreedAmountMinor := 100000
     }
-    let mkDivExplicit (p : Core.Date) (fy : FiscalYear) : TitleVIGoldFacts := {
+    let mkDivExplicit (p : Core.Date) (fy : FiscalYear) : TitleVIFacts := {
       mkDivOmitted p with dividendTiming := some { distributionDay := p.serial, payerFY := fy }
     }
     evalTitleVI (mkDivOmitted d2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2266,11 +2266,11 @@ theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
     a title II/IV route or a zero-tax answer for income outside Romanian source. -/
 theorem routed_payment_before_coverage_first :
     let d2024 : Core.Date := ⟨2024, 12, 31⟩
-    let f : TitleVIGoldFacts := {
+    let f : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentDate := d2024, agreedAmountMinor := 100000
     }
-    evalTitleVIRouted { kind := .dividends, payer := .foreignNoRomanianPE } f =
+    evalTitleVIRouted { kind := .dividends, payer := .foreignNoRomanianPermanentEstablishment } f =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalTitleVIRouted { kind := .dividends, beneficiary := .naturalPerson } f =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2279,14 +2279,14 @@ theorem routed_payment_before_coverage_first :
   decide +kernel
 
 /-- Regression `T6-05` (strict-audit constructors block/ask instead of asserting baseline EOI/GAAR/arm's-length facts):
-    - `TitleVIGoldFacts.mkStrict` on royalties blocks `.missing [fkPaymentAccountEOI]`.
+    - `TitleVIFacts.mkStrict` on royalties blocks `.missing [fkPaymentAccountEOI]`.
     - `ParentSubEUInfo.mkStrict` with valid stake/forms/cert/decl emits `.ask (.artificialTransaction 1)` for GAAR.
     - `InterestRoyaltiesInfo.mkStrict` with valid assoc/forms/cert/att/noFraud blocks `.missing [fkArmsLengthSplit]`. -/
 theorem reg_T6_05_strict_constructors_block_and_ask :
     let oneYrAgo : Core.Date := ⟨2025, 7, 1⟩
     let twoYrsAgo : Core.Date := ⟨2024, 7, 1⟩
-    let fStrictRoy := TitleVIGoldFacts.mkStrict .royaltiesResident .legalPerson .thirdCountry jul2026 100000
-    let fStrictDiv : TitleVIGoldFacts := {
+    let fStrictRoy := TitleVIFacts.mkStrict .royaltiesResident .legalPerson .thirdCountry jul2026 100000
+    let fStrictDiv : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       paymentDate := jul2026, agreedAmountMinor := 100000, taxResidencyCert := .document validCert2026
       dividendTiming := some { distributionDay := jul2026.serial, payerFY := calendarFY 2026 }
@@ -2298,7 +2298,7 @@ theorem reg_T6_05_strict_constructors_block_and_ask :
         payerQualifyingFormAndProfitTax := true, beneficiarySelfDeclaration := some true
       }
     }
-    let fStrictIR : TitleVIGoldFacts := {
+    let fStrictIR : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 100000, taxResidencyCert := .document validCert2026
@@ -2317,15 +2317,15 @@ theorem reg_T6_05_strict_constructors_block_and_ask :
 
 /-- Regression `T6-06` (`HG 1/2016 pct. 8` negative interest short-circuits BEFORE 50% anti-haven):
     negative interest paid to a non-EOI account on an artificial transaction STILL returns `0` tax
-    (`negativeInterestNoIncomeHG_Pct8`), NEVER `50%`! -/
+    (`negativeInterestNoIncomeHg_Pct8`), NEVER `50%`! -/
 theorem reg_T6_06_negative_interest_short_circuits_antiHaven_50pct :
-    let f : TitleVIGoldFacts := {
+    let f : TitleVIFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some false, isArtificialTxn := some true
       isNegativeInterest := true, paymentDate := jul2026, agreedAmountMinor := 100000
     }
     (match evalTitleVI f with
-     | .value r => r.appliedRegime == .negativeInterestNoIncomeHG_Pct8 && r.effectiveRate == 0 && r.taxRonExactBani == 0
+     | .value r => r.appliedRegime == .negativeInterestNoIncomeHg_Pct8 && r.effectiveRate == 0 && r.taxRonExactBani == 0
      | _ => false) = true := by
   decide +kernel
 
@@ -2333,14 +2333,14 @@ theorem reg_T6_06_negative_interest_short_circuits_antiHaven_50pct :
     `.foreignGamblingWithRoPrizePool` NEVER exempts `.royaltiesResident` or `.independentProfessionsInRomania`
     (falls through to `16%`), while exempting qualifying foreign gambling for a natural person. -/
 theorem reg_T6_07_gambling_exemption_kind_guard :
-    let fRoy : TitleVIGoldFacts := {
+    let fRoy : TitleVIFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .naturalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 100000
       specificExemption := .foreignGamblingWithRoPrizePool
     }
-    let fIndep : TitleVIGoldFacts := { fRoy with incomeKind := .independentProfessionsInRomania }
-    let fPrize : TitleVIGoldFacts := { fRoy with incomeKind := .gambling }
+    let fIndep : TitleVIFacts := { fRoy with incomeKind := .independentProfessionsInRomania }
+    let fPrize : TitleVIFacts := { fRoy with incomeKind := .gambling }
     evalTitleVI { fPrize with specificExemption := .none } = .blocked (.outOfScope 2232) ∧
     (match evalTitleVI fRoy with
      | .value r => r.appliedRegime == .domesticStandard16PctArt224_4_d && r.effectiveRate == rate16Pct && r.taxRonExactBani == 16000
@@ -2354,12 +2354,12 @@ theorem reg_T6_07_gambling_exemption_kind_guard :
   decide +kernel
 
 /-- Regression `T6-08` (`Art. 223(4)` foreign-paid Romanian artist/sportsperson routing):
-    `payer := .foreignNoRomanianPE` routes directly to `.routedToTitleIV` (natural person) or `.routedToTitleII` (legal person)
+    `payer := .foreignNoRomanianPermanentEstablishment` routes directly to `.routedToTitleIV` (natural person) or `.routedToTitleII` (legal person)
     without needing `payerIsInForeignState := true`! -/
 theorem reg_T6_08_art223_4_foreign_paid_artist_routing :
-    classifySource { kind := .sportsEntertainment, payer := .foreignNoRomanianPE, beneficiary := .naturalPerson } =
+    classifySource { kind := .sportsEntertainment, payer := .foreignNoRomanianPermanentEstablishment, beneficiary := .naturalPerson } =
       .routedToTitleIV ∧
-    classifySource { kind := .sportsEntertainment, payer := .foreignNoRomanianPE, beneficiary := .legalPerson } =
+    classifySource { kind := .sportsEntertainment, payer := .foreignNoRomanianPermanentEstablishment, beneficiary := .legalPerson } =
       .routedToTitleII ∧
     classifySource { kind := .sportsEntertainment, payer := .romanianResident, beneficiary := .naturalPerson } =
       .titleVICapI .sportsEntertainment := by
@@ -2369,14 +2369,14 @@ theorem reg_T6_08_art223_4_foreign_paid_artist_routing :
     dividends, interest, and royalties paid to `.equivalentEuAgreementState` block `.missing [fkEuEquivalentAgreementTerms]`
     instead of silently falling through to `16%` domestic WHT! -/
 theorem reg_T6_09_equivalent_eu_agreement_state_blocks :
-    let fSwissDiv : TitleVIGoldFacts := {
+    let fSwissDiv : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .equivalentEuAgreementState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := jul2026, agreedAmountMinor := 100000
       taxResidencyCert := .document validCert2026
     }
-    let fSwissInt : TitleVIGoldFacts := { fSwissDiv with incomeKind := .interestResident }
-    let fSwissRoy : TitleVIGoldFacts := { fSwissDiv with incomeKind := .royaltiesResident }
+    let fSwissInt : TitleVIFacts := { fSwissDiv with incomeKind := .interestResident }
+    let fSwissRoy : TitleVIFacts := { fSwissDiv with incomeKind := .royaltiesResident }
     evalTitleVI fSwissDiv = .blocked (.missing [fkEuEquivalentAgreementTerms]) ∧
     evalTitleVI fSwissInt = .blocked (.missing [fkEuEquivalentAgreementTerms]) ∧
     evalTitleVI fSwissRoy = .blocked (.missing [fkEuEquivalentAgreementTerms]) := by
@@ -2395,7 +2395,7 @@ theorem reg_T6_09_equivalent_eu_agreement_state_blocks :
        at year-end (`100,000` bani due `2026-01-26`); separate post-holding-completion reassessment on `2026-02-10`
        (`HG 1/2016 pct. 15(2)`) refunds `-100,000` bani; a stake acquired `2024-12-31` IS exempt at year-end (`.value none`). -/
 theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
-    let nr : TitleVIGoldFacts := {
+    let nr : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10⟩
       dividendTiming := some { distributionDay := ymd 2025 12 20, payerFY := calendarFY 2025 }
@@ -2406,7 +2406,7 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
       presented := ⟨2025, 12, 20⟩
       residencyUnchangedNextYear := true
     }
-    let parentNotHeldAtFyEnd : TitleVIGoldFacts := {
+    let parentNotHeldAtFyEnd : TitleVIFacts := {
       nr with
       residencyZone := .euMemberState, paymentDate := ⟨2026, 2, 10⟩
       taxResidencyCert := .document cert2025Carry
@@ -2418,7 +2418,7 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
         isGenuineArrangement := some true
       }
     }
-    let parentHeldAtFyEnd : TitleVIGoldFacts := {
+    let parentHeldAtFyEnd : TitleVIFacts := {
       parentNotHeldAtFyEnd with
       directiveClaim := .parentSubEU {
         stake := some ⟨10, 100, by omega, ⟨2024, 12, 31⟩⟩
@@ -2432,12 +2432,12 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
       distributionDay := ymd 2026 6 30
       firstDayOfModifiedFYStarting2026 := some (ymd 2026 7 1)
     }
-    let julPayBad : TitleVIGoldFacts := { nr with paymentDate := ⟨2026, 7, 10⟩, dividendTiming := some junTiming }
-    let julPayGood : TitleVIGoldFacts := {
+    let julPayBad : TitleVIFacts := { nr with paymentDate := ⟨2026, 7, 10⟩, dividendTiming := some junTiming }
+    let julPayGood : TitleVIFacts := {
       nr with paymentDate := ⟨2026, 7, 10⟩
               dividendTiming := some { junTiming with payerFY := modifiedFY 2025 7 1 2026 7 1 }
     }
-    let euBadYear : TitleVIGoldFacts := {
+    let euBadYear : TitleVIFacts := {
       parentNotHeldAtFyEnd with dividendTiming := some { distributionDay := ymd 2025 12 20 }
     }
     let calendarBad : FiscalYear := { calendarFY 2025 with endDayExcl := ymd 2026 7 1 }
@@ -2501,17 +2501,17 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
 /-- **Tier 0/1 BUG G07 & G08 (`Arts. 224(4)(b),(c), 11(3)`, `Legea 141/2025 VII(1)(h),(2)`)**:
     - G07: omitting `dividendTiming` on `.dividends` blocks `.missing [fkDividendTransitionalRule]` instead of
       silently substituting `2026-01-10` (`16%`) for `2025-12-20` (`10%`).
-    - G08: public `TitleVIGoldFacts` and directive/certificate structs have NO fact-asserting positive defaults:
+    - G08: public `TitleVIFacts` and directive/certificate structs have NO fact-asserting positive defaults:
       omitting EOI/artificiality on `.royaltiesResident` blocks `.missing [fkPaymentAccountEOI]`, explicit adverse
       facts give `50%` (`500,000` bani), explicit clean EOI gives `16%` (`160,000` bani), omitted cert
       `formalitiesMet` defaults `false`, omitted `ParentSubEUInfo.isGenuineArrangement` defaults `none`, and
       omitted `InterestRoyaltiesInfo.armsLength` defaults `.splitUnknown`! -/
 theorem reg_audit_G07_G08_no_silent_dividend_substitution_and_no_positive_defaults :
-    let nrOmittedTiming : TitleVIGoldFacts := {
+    let nrOmittedTiming : TitleVIFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10⟩
     }
-    let royaltyDefault : TitleVIGoldFacts := {
+    let royaltyDefault : TitleVIFacts := {
       nrOmittedTiming with incomeKind := .royaltiesResident
     }
     let certOmittedFormalities : ResidentCertDoc := {

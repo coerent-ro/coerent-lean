@@ -42,7 +42,7 @@ def cpfLatestAmendmentDay : Day :=
 /-- Provenance record pinning a Legea nr. 207/2015 (CPF) article to its SHA-256 text digest
     from `data/processed/cpf_207_2015.json`. External comparison against the JSON snapshot is performed
     by the ingestion pipeline; the Lean kernel checks internal format invariants below. -/
-structure CPFCite where
+structure CpfCite where
   art : Nat
   domId : String
   heading : String
@@ -50,7 +50,7 @@ structure CPFCite where
 deriving DecidableEq, Repr
 
 /-- Pinned CPF articles formalized in this bridge module (`cpf_207_2015.json`). -/
-def cpfCites : List CPFCite := [
+def cpfCites : List CpfCite := [
   { art := 75
     domId := "id_artA769"
     heading := "Calcularea termenelor"
@@ -2110,7 +2110,7 @@ def unionLength (ivs : List (Day × Day)) : Int :=
     - `baseTermExpiry`: unextended expiry of the current clock before active Art. 111(2) suspensions.
     - `termExpiry`: raw unrolled expiry including the union of active Art. 111(2) suspensions.
     - `suspensions`: normalized disjoint half-open suspension intervals accrued on the current clock. -/
-structure PrescriptionState where
+structure PrescriptionWindow where
   termStart : Day
   baseTermExpiry : Day
   termExpiry : Day
@@ -2133,9 +2133,9 @@ deriving DecidableEq, Repr
       **6-month minimum post-suspension floor** (`art2534Floor := max maxEnd (addMonthsToDay maxEnd 6)`), because
       CPF Art. 110's 5-year prescription exceeds 6 months and CPF Art. 111 regulates only suspension grounds,
       not effects (pass `applyArt2534Tail := false` for pure day-addition comparison without the Civil Code tail). -/
-def applyPrescriptionEvent (state : PrescriptionState) (ev : PrescriptionEvent)
+def applyPrescriptionEvent (state : PrescriptionWindow) (ev : PrescriptionEvent)
     (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
-    (criminal : Bool := false) : PrescriptionState :=
+    (criminal : Bool := false) : PrescriptionWindow :=
   let legalFinalDay := nextWorkingDay state.termExpiry holidays
   match ev with
   | .art111_1_interruption y m d =>
@@ -2170,7 +2170,7 @@ def applyPrescriptionEvent (state : PrescriptionState) (ev : PrescriptionEvent)
         state
 
 /-- Universal monotonicity (C-20 / C-21 / C-23 / C-24 / Astra #1-#2 / BUG-11): no CPF Art. 111 event ever shortens an active prescription expiry. -/
-theorem applyPrescriptionEvent_never_shortens (state : PrescriptionState) (ev : PrescriptionEvent)
+theorem applyPrescriptionEvent_never_shortens (state : PrescriptionWindow) (ev : PrescriptionEvent)
     (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) :
     state.termExpiry ≤ (applyPrescriptionEvent state ev holidays applyArt2534Tail).termExpiry := by
   unfold applyPrescriptionEvent
@@ -2189,7 +2189,7 @@ theorem applyPrescriptionEvent_never_shortens (state : PrescriptionState) (ev : 
 /-- Universal C-24 / Astra #2 invariant: any accepted Art. 111(2) suspension `[s, e)`
     (starting on or before the CPC Art. 181(2)-rolled final working day with `max s state.termStart < e`)
     pushes `termExpiry` to at least `e`, so the claim can NEVER prescribe while the suspension is running. -/
-theorem accepted_suspension_expiry_ge_end (state : PrescriptionState) (s e : Day)
+theorem accepted_suspension_expiry_ge_end (state : PrescriptionWindow) (s e : Day)
     (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
     (hs : s ≤ nextWorkingDay state.termExpiry holidays)
     (hpos : max s state.termStart < e) :
@@ -2213,7 +2213,7 @@ theorem accepted_suspension_expiry_ge_end (state : PrescriptionState) (s e : Day
 /-- Universal `BUG-11` (`CPF Art. 3(2)` + `Codul civil Art. 2534(2)`) invariant: under the default Civil Code
     tail (`applyArt2534Tail = true`), any accepted Art. 111(2) suspension `[s, e)` pushes `termExpiry` to at
     least `addMonthsToDay (intervalsMaxEnd merged) 6` (6 full calendar months after the latest suspension ends)! -/
-theorem accepted_suspension_expiry_ge_art2534_six_months (state : PrescriptionState) (s e : Day)
+theorem accepted_suspension_expiry_ge_art2534_six_months (state : PrescriptionWindow) (s e : Day)
     (holidays : List Day := roHolidays2025_2032)
     (hs : s ≤ nextWorkingDay state.termExpiry holidays)
     (hpos : max s state.termStart < e) :
@@ -2230,7 +2230,7 @@ theorem accepted_suspension_expiry_ge_art2534_six_months (state : PrescriptionSt
 
 /-- Universal C-24 corollary: every day `d < e` during an accepted Art. 111(2) suspension `[s, e)`
     lies strictly before the resulting CPC Art. 181(2)-rolled final working day (never `.prescribed`). -/
-theorem accepted_suspension_active_before_end (state : PrescriptionState) (s e d : Day)
+theorem accepted_suspension_active_before_end (state : PrescriptionWindow) (s e d : Day)
     (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
     (hs : s ≤ nextWorkingDay state.termExpiry holidays)
     (hpos : max s state.termStart < e)
@@ -2252,14 +2252,14 @@ private def insertEvent (ev : PrescriptionEvent) : List PrescriptionEvent → Li
 private def chronologicalEvents (events : List PrescriptionEvent) : List PrescriptionEvent :=
   events.foldr insertEvent []
 
-/-- Replays CPF Art. 111 events against an initial `PrescriptionState`. -/
-def applyPrescriptionEvents (state : PrescriptionState) (events : List PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : PrescriptionState :=
+/-- Replays CPF Art. 111 events against an initial `PrescriptionWindow`. -/
+def applyPrescriptionEvents (state : PrescriptionWindow) (events : List PrescriptionEvent)
+    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : PrescriptionWindow :=
   (chronologicalEvents events).foldl (fun st ev => applyPrescriptionEvent st ev holidays applyArt2534Tail) state
 
 /-- Applies a chronological list of CPF Art. 111 events to the baseline standard 5-year prescription state. -/
 def effectiveStandardPrescriptionState (taxYear : Int) (events : List PrescriptionEvent)
-    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : PrescriptionState :=
+    (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : PrescriptionWindow :=
   let anniv := baselineStandardPrescriptionAnniversary taxYear
   applyPrescriptionEvents
     { termStart := baselineStandardPrescriptionStart taxYear
@@ -2298,9 +2298,9 @@ def checkStandardPrescriptionWithEvents (taxYear : Int) (events : List Prescript
     rejects impossible calendar dates on `.art111_1_interruption y m d` with `.blocked (.conflict 1111 1111)`,
     and blocks with `.missing [.historicalText 139 1]` if computing `legalFinalDay` requires rolling
     outside `[2025-01-01, 2032-12-31]`. -/
-def applyPrescriptionEventVerdict (state : PrescriptionState) (ev : PrescriptionEvent)
+def applyPrescriptionEventVerdict (state : PrescriptionWindow) (ev : PrescriptionEvent)
     (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
-    (criminal : Bool := false) : Verdict PrescriptionState :=
+    (criminal : Bool := false) : Verdict PrescriptionWindow :=
   match ev with
   | .art111_1_interruption y m d =>
       if !validDate y m d then
@@ -2314,9 +2314,9 @@ def applyPrescriptionEventVerdict (state : PrescriptionState) (ev : Prescription
         .value (applyPrescriptionEvent state ev holidays applyArt2534Tail criminal))
 
 /-- Range-guarded chronological replay of CPF Art. 111 events (Opus C-7r & BUG-11). -/
-def applyPrescriptionEventsVerdict (state : PrescriptionState) (events : List PrescriptionEvent)
+def applyPrescriptionEventsVerdict (state : PrescriptionWindow) (events : List PrescriptionEvent)
     (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true)
-    (criminal : Bool := false) : Verdict PrescriptionState :=
+    (criminal : Bool := false) : Verdict PrescriptionWindow :=
   (chronologicalEvents events).foldl
     (fun acc ev => Core.Verdict.bind acc (fun st => applyPrescriptionEventVerdict st ev holidays applyArt2534Tail criminal))
     (.value state)
@@ -2329,7 +2329,7 @@ def effectiveCriminalPrescriptionFinalDayVerdict (y : Int) (m d : Nat)
   else if !judgment then .blocked (.disputed 11004)
   else
     let anniversary := addYears y m d 10
-    let init : PrescriptionState :=
+    let init : PrescriptionWindow :=
       { termStart := baselineCriminalPrescriptionStart y m d
         baseTermExpiry := anniversary, termExpiry := anniversary }
     Core.Verdict.bind (applyPrescriptionEventsVerdict init events (criminal := true))
@@ -2347,7 +2347,7 @@ def checkCriminalPrescriptionWithEventsVerdict (y : Int) (m d : Nat)
 def effectiveStandardPrescriptionFinalDayVerdict (taxYear : Int) (events : List PrescriptionEvent)
     (holidays : List Day := roHolidays2025_2032) (applyArt2534Tail : Bool := true) : Verdict Day :=
   let anniv := baselineStandardPrescriptionAnniversary taxYear
-  let initState : PrescriptionState :=
+  let initState : PrescriptionWindow :=
     { termStart := baselineStandardPrescriptionStart taxYear
       baseTermExpiry := anniv
       termExpiry := anniv

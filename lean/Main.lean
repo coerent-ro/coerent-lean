@@ -9,7 +9,7 @@ open RoFiscal.Corpus
 open RoFiscal.Generated.CF
 open RoFiscal.Resolve
 open RoFiscal.Findings.StructuralFindings
-open RoFiscal.Articles.Art153_183_Cass (D212Input bandBase groupCHAggregate annualChargeLei groupCHSettlementLei)
+open RoFiscal.Articles.Art153_183_Cass (D212Facts bandBase groupCHAggregate annualChargeLei groupCHSettlementLei)
 open RoFiscal.Articles.Art58_72s1 (evalTitleIVTaxRounded)
 
 private def hexDigit (n : Nat) : Char :=
@@ -31,7 +31,7 @@ private def paraLegalStatus (p : ParaRec) : String :=
   else if p.eliminated then "eliminated"
   else "active"
 
-private def outcomeTag : ResolveOutcome → String
+private def outcomeTag : ResolveStatus → String
   | .ok => "ok"
   | .okAnchoredHistorical _ => "okAnchoredHistorical"
   | .okViaRedirect _ _ _ => "okViaRedirect"
@@ -70,7 +70,7 @@ def main (args : List String) : IO Unit := do
   let wf := corpus.wellFormed
   let fresh := RoFiscal.Checks.allRuleCitations.all (citeFresh corpus)
   let b2027 := breaksOn corpus reviewedSavingClauses unreviewedTransitionalRepeals art18_1_incomingRefs ctx2026Cal ctx2027Cal
-  let ex3 : D212Input :=
+  let ex3 : D212Facts :=
     { januaryMW := 405000
       pfaNetBani := 6800000
       ipNetBani := 5000000

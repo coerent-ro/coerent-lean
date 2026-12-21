@@ -375,7 +375,7 @@ deriving DecidableEq, Repr
     para. (5) applies to para. (4) export cases but literally cites the document in para. (1)
     (fallback receipt report) rather than the fallback export/non-exit report of para. (4). -/
 inductive Art407_5ConsignorCopyStatus where
-  | transmitCopyWithDraftingDefectAlin1VsAlin4
+  | transmitCopyWithDraftingDefectPara1VsPara4
   | notTriggered
   | needsEvidence
 deriving DecidableEq, Repr
@@ -474,7 +474,7 @@ def evalArt407ExportFallback (f : ExportFallbackFacts) : ExportFallbackResult :=
                 ⟨.needsEvidence, .needsEvidence, .unresolvedNeedsEvidence⟩
             | ev =>
                 let duty := evalExportFallbackContent ev f.paperDataMatch f.paperAttestation
-                ⟨duty, .transmitCopyWithDraftingDefectAlin1VsAlin4, .annex36FallbackExportReport⟩
+                ⟨duty, .transmitCopyWithDraftingDefectPara1VsPara4, .annex36FallbackExportReport⟩
 
 /-! ## 4. Art. 407(6) — Post-Recovery Electronic Export / External-Transit / Non-Exit Notification -/
 
@@ -657,7 +657,7 @@ theorem art407_5_always_surfaces_drafting_defect_when_export_fallback_applies (f
          (evalArt407ExportFallback f).exportAuthorityDuty = .sendFallbackExportExitContentUnverified ∨
          (evalArt407ExportFallback f).exportAuthorityDuty = .sendFallbackExternalTransitContentUnverified ∨
          (evalArt407ExportFallback f).exportAuthorityDuty = .sendFallbackNonExitContentUnverified) :
-    (evalArt407ExportFallback f).art407_5ConsignorCopy = .transmitCopyWithDraftingDefectAlin1VsAlin4 ∧
+    (evalArt407ExportFallback f).art407_5ConsignorCopy = .transmitCopyWithDraftingDefectPara1VsPara4 ∧
     (evalArt407ExportFallback f).templateModel = .annex36FallbackExportReport := by
   unfold evalArt407ExportFallback at h ⊢
   cases hr : isArt407ExportRoute f.exportRoute with
@@ -771,7 +771,7 @@ theorem art407_examples :
       ⟨.euExitPlaceArt401_2_a_3, .physicalExitFromEuArt401_2_a_3, some true,
        .causedByPendingArt406_1To3DispatchProcedures, some false, some false,
        .matchesExportReportDataArt405, .attestsPhysicalEuExitArt405_1⟩ =
-      ⟨.sendFallbackExportExitReportCompliant, .transmitCopyWithDraftingDefectAlin1VsAlin4,
+      ⟨.sendFallbackExportExitReportCompliant, .transmitCopyWithDraftingDefectPara1VsPara4,
        .annex36FallbackExportReport⟩ ∧
     -- 8. Art. 407(6): post-recovery non-exit with incomplete data -> message-specific Art. 402^1(5) non-exit status
     evalArt407ExportRecovery

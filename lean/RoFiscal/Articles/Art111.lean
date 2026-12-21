@@ -158,7 +158,7 @@ private def nominal25NextQuarter (eventDay : Day) : Day :=
 -/
 
 /-- Statutory capacity of the individual transferring personal real estate under `Art. 111(2^1)`. -/
-inductive Art111DareInPlataRole where
+inductive Art111DationInPaymentRole where
   | debtor
   | coDebtor
   | coPayer
@@ -168,7 +168,7 @@ inductive Art111DareInPlataRole where
 deriving DecidableEq, Repr
 
 /-- Channel through which the Law 77/2016 *dare in plata* transfer takes place (`Art. 111(2^4)-(2^9)`). -/
-inductive Art111DareInPlataChannel where
+inductive Art111DationInPaymentChannel where
   | notarial
       (authenticationDay : Day)
       (certificateCoveredThroughDay : Option Day)
@@ -189,8 +189,8 @@ inductive Art111DareInPlataChannel where
 deriving DecidableEq, Repr
 
 /-- Decision outcome for the Law 77/2016 *dare in plata* tax exemption under `Art. 111(2)(e), (2^1)-(2^9)`. -/
-inductive Art111DareInPlataStatus where
-  | exemptFirstDareInPlata
+inductive Art111DationInPaymentStatus where
+  | exemptFirstDationInPayment
   | ineligibleRoleOrNotPersonalPatrimony
   | notExemptPriorOperationUsed
   | notExemptMissingNotarialCertificate
@@ -209,16 +209,16 @@ inductive Art111RnneadpTransmissionStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt111DareInPlata`. -/
-structure Art111DareInPlataInput where
-  role : Art111DareInPlataRole
+structure Art111DationInPaymentFacts where
+  role : Art111DationInPaymentRole
   fromPersonalPatrimony : Option Bool
   priorRnneadpOperationsCount : Option Nat
-  channel : Art111DareInPlataChannel
+  channel : Art111DationInPaymentChannel
 deriving DecidableEq, Repr
 
 /-- Result of `evalArt111DareInPlata` (`taxExempt = none` when `exemptionStatus = needsEvidence`). -/
-structure Art111DareInPlataResult where
-  exemptionStatus : Art111DareInPlataStatus
+structure Art111DationInPaymentResult where
+  exemptionStatus : Art111DationInPaymentStatus
   taxExempt : Option Bool
   rnneadpTransmissionDeadlineDay : Option Day
   rnneadpTransmissionStatus : Art111RnneadpTransmissionStatus
@@ -226,7 +226,7 @@ structure Art111DareInPlataResult where
   judicialApplicationCompleteArt111_2s9 : Option Bool
 deriving DecidableEq, Repr
 
-private def isQualifyingRole : Art111DareInPlataRole → Bool
+private def isQualifyingRole : Art111DationInPaymentRole → Bool
   | .otherNonQualifyingParty => false
   | _ => true
 
@@ -244,7 +244,7 @@ private def evalAppChecklist (a b c d : Option Bool) : Option Bool :=
     deadline with filing-time certificate attachment and chronological consistency (`(2^8)`), and the
     4-element mandatory application checklist (`(2^9)`). An authentication or communication day before
     `art111CoveredFrom` blocks with `.beforeCoverage` before any other fact. -/
-def evalArt111DareInPlata (f : Art111DareInPlataInput) : Verdict Art111DareInPlataResult :=
+def evalArt111DareInPlata (f : Art111DationInPaymentFacts) : Verdict Art111DationInPaymentResult :=
   let eventDay := match f.channel with
     | .notarial authDay _ _ _ _ => authDay
     | .judicial commDay _ _ _ _ _ _ _ _ _ => commDay
@@ -306,10 +306,10 @@ def evalArt111DareInPlata (f : Art111DareInPlataInput) : Verdict Art111DareInPla
       | .notarial _ _ _ _ _ => none
       | .judicial _ _ _ _ _ _ idOpt capOpt judOpt addrOpt =>
           evalAppChecklist idOpt capOpt judOpt addrOpt
-    let mkRes (st : Art111DareInPlataStatus) : Verdict Art111DareInPlataResult :=
+    let mkRes (st : Art111DationInPaymentStatus) : Verdict Art111DationInPaymentResult :=
       let exemptOpt : Option Bool :=
         match st with
-        | .exemptFirstDareInPlata => some true
+        | .exemptFirstDationInPayment => some true
         | .needsEvidence => none
         | _ => some false
       .value {
@@ -352,7 +352,7 @@ def evalArt111DareInPlata (f : Art111DareInPlataInput) : Verdict Art111DareInPla
                         | some covDay => some (decide (authDay ≤ covDay))
                       match covStatus, noPriorOpt with
                       | some false, _ | _, some false => mkRes .notExemptMissingNotarialCertificate
-                      | some true, some true => mkRes .exemptFirstDareInPlata
+                      | some true, some true => mkRes .exemptFirstDationInPayment
                       | _, _ => mkRes .needsEvidence
                   | .judicial _ _ filedOpt attachedOpt certRegOpt certNoPriorOpt _ _ _ _ =>
                       let certOk : Option Bool :=
@@ -369,7 +369,7 @@ def evalArt111DareInPlata (f : Art111DareInPlataInput) : Verdict Art111DareInPla
                             | some false => mkRes .notExemptMissingJudicialCertificate
                             | some true =>
                                 match appComplete with
-                                | some true => mkRes .exemptFirstDareInPlata
+                                | some true => mkRes .exemptFirstDationInPayment
                                 | some false => mkRes .incompleteJudicialApplicationArt111_2s9
                                 | none => mkRes .needsEvidence
                             | none => mkRes .needsEvidence
@@ -394,7 +394,7 @@ deriving DecidableEq, Repr
 /-- Exact statutory ground explaining why the succession is exempt or taxed at 1%. -/
 inductive Art111SuccessionStatus where
   | exemptWithinTwoYearsArt111_3
-  | exemptTransitionalLegea170_2026ArtIII
+  | exemptTransitionalLaw170_2026ArtIII
   | exemptDisabilityArt60_1e
   | exemptVacantOrPartitionPct33_3f
   | taxable1PctAfterTwoYears
@@ -404,7 +404,7 @@ deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt111SuccessionTax` (integrating weekend/leap-day rollover, market-study floor,
     supplement debt allocation, `Legea 170/2026 Art. III`, and `Art. 60 pct. 1(e)`). -/
-structure Art111SuccessionInput where
+structure Art111SuccessionFacts where
   deathDate : Core.Date
   finalizationDate : Core.Date
   kind : Art111SuccessionKind
@@ -463,7 +463,7 @@ private def netRealEstateEstateRat (reGross otherGross liab : Nat) : Rat :=
       when `deathDate < dClass ≤ finalizationDate` (focused open question on `fiscal_code:111(3)`!).
     - Integrates the `Art. 111(4)-(4^1)` market-study floor before proportional liability allocation and prevents
       re-deducting already-absorbed initial-succession liabilities on late supplements. -/
-def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111SuccessionResult :=
+def evalArt111SuccessionTax (f : Art111SuccessionFacts) : Verdict Art111SuccessionResult :=
   if RoFiscal.Articles.CapitalGains.validCalDate f.finalizationDate && RoFiscal.Articles.CapitalGains.calDateToDay f.finalizationDate < RoFiscal.Articles.CapitalGains.art111CoveredFrom then
     .blocked (.beforeCoverage RoFiscal.Articles.CapitalGains.art111CoveredFrom)
   else if !RoFiscal.Articles.CapitalGains.validCalDate f.deathDate || !RoFiscal.Articles.CapitalGains.validCalDate f.finalizationDate ||
@@ -544,7 +544,7 @@ def evalArt111SuccessionTax (f : Art111SuccessionInput) : Verdict Art111Successi
               if isTimely then
                 mkExempt .exemptWithinTwoYearsArt111_3
               else if RoFiscal.Articles.CapitalGains.isLegea170_2026ArtIIIExempt f.deathDate f.finalizationDate then
-                mkExempt .exemptTransitionalLegea170_2026ArtIII
+                mkExempt .exemptTransitionalLaw170_2026ArtIII
               else if f.heirHasSevereOrPronouncedDisability then
                 if f.hasDisabilityProofDocuments == some false then
                   mkTaxable
@@ -594,7 +594,7 @@ inductive Art111BudgetDestination where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt111MarketFloorAndBudget`. -/
-structure Art111MarketFloorBudgetInput where
+structure Art111MarketFloorBudgetFacts where
   operation : Art111PropertyOperation
   declaredValueBani : Nat
   marketStudyMinBani : Nat
@@ -651,7 +651,7 @@ private def isPermissibleArt111Rate (isSusp : Bool) (r : Rate) : Bool :=
     compatibility of suspensive transfers with dismemberments only, and rejects unauthorized/non-compliant `Art. 111(5)`
     market studies on ordinary transfers. Computes both exact `50%/50%` tax shares and exact `50%/50%` allocations of
     the `Art. 66` whole-leu payable tax, retaining the property-location UAT identifier. -/
-def evalArt111MarketFloorAndBudget (f : Art111MarketFloorBudgetInput) : Verdict Art111MarketFloorBudgetResult :=
+def evalArt111MarketFloorAndBudget (f : Art111MarketFloorBudgetFacts) : Verdict Art111MarketFloorBudgetResult :=
   if f.isSuspensiveArt111_6s1To6s5 && f.operation != .dismembermentConstitutionOrTransfer then
     .blocked (.conflict scopeIdArt111IncompatibleSuspensiveOp 111061)
   else if f.coOwnerShare.num == 0 || f.coOwnerShare.den < f.coOwnerShare.num then
@@ -835,7 +835,7 @@ inductive Art111SuspensiveStatus where
 deriving DecidableEq, Repr
 
 /-- Input facts for `evalArt111SuspensiveTransfer`. -/
-structure Art111SuspensiveInput where
+structure Art111SuspensiveFacts where
   pathway : Art111SuspensivePathway
   receiptOrPaymentDay : Day
   incomeDeterminedAfterAct : Option Bool
@@ -891,7 +891,7 @@ private def suspensiveReceiptRate (pathway : Art111SuspensivePathway) (receiptDa
       RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate.eval receiptDay
 
 /-- The duties of a suspensive receipt on or after `2024-12-05`, at the rate `suspensiveReceiptRate` gives. -/
-private def suspensiveTransferAtRate (f : Art111SuspensiveInput) (pathwayRate : Rate) :
+private def suspensiveTransferAtRate (f : Art111SuspensiveFacts) (pathwayRate : Rate) :
     Verdict Art111SuspensiveResult :=
     let checkSubsequent (actDay : Day) (requireDet : Bool) : Except Art111SuspensiveStatus Unit :=
       if f.receiptOrPaymentDay < actDay then
@@ -1032,7 +1032,7 @@ private def suspensiveTransferAtRate (f : Art111SuspensiveInput) (pathwayRate : 
       confirmed same-day later-in-the-day receipts via `sameDayReceiptAfterAct`) for `(6^1)-(6^2)`.
     - From `2025-01-01`: distinguishes statutory withholding duty from actual withholding compliance and date,
       and applies `CPF Art. 155(2)` December 21 / preceding working day for November withholdings. -/
-def evalArt111SuspensiveTransfer (f : Art111SuspensiveInput) : Verdict Art111SuspensiveResult :=
+def evalArt111SuspensiveTransfer (f : Art111SuspensiveFacts) : Verdict Art111SuspensiveResult :=
   let coveredFrom := RoFiscal.Parameters.Investment.propertyTransferShortHoldingTaxRate.earliest.first
   if f.receiptOrPaymentDay < coveredFrom then
     .blocked (.beforeCoverage coveredFrom)
@@ -1256,7 +1256,7 @@ private theorem rat_half_add_half (t : Rat) : t / 2 + t / 2 = t := by
 
 /-- Universal budget-split conservation for `evalArt111MarketFloorAndBudget`:
     both exact shares AND payable-tax shares always conserve their respective totals. -/
-theorem art111_budget_split_universal_conservation (f : Art111MarketFloorBudgetInput)
+theorem art111_budget_split_universal_conservation (f : Art111MarketFloorBudgetFacts)
     (r : Art111MarketFloorBudgetResult) (h : evalArt111MarketFloorAndBudget f = .value r) :
     r.stateBudgetShareExactBani + r.propertyLocationUatBudgetShareExactBani = r.taxExactBani ∧
     r.stateShareOfPayableTaxBani + r.uatShareOfPayableTaxBani = (r.taxArt66RoundedBani : Rat) := by

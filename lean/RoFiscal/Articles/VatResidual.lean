@@ -509,7 +509,7 @@ inductive TaxTreatment where
   | taxed
   | exemptCredit
   | exemptNoCredit
-  | exemptImportOrICA
+  | exemptImportOrIca
   | farmer
 deriving DecidableEq, Repr
 
@@ -520,14 +520,14 @@ def domesticScope268 (paidOrDeemed inRomania taxableActing economic researchWith
 def classifyTreatment268 (inScope smallExemption farmScheme exempt293 exemptCredit exempt292 : Bool) :
     TaxTreatment :=
   if !inScope then .outside
-  else if exempt293 then .exemptImportOrICA
+  else if exempt293 then .exemptImportOrIca
   else if smallExemption then .exemptNoCredit
   else if farmScheme then .farmer
   else if exemptCredit then .exemptCredit
   else if exempt292 then .exemptNoCredit
   else .taxed
 
-inductive SupplyOutcome where
+inductive SupplyStatus where
   | excluded
   | ordinary
   | receivedAndSupplied
@@ -547,7 +547,7 @@ inductive GoodsEvent where
 deriving DecidableEq, Repr
 
 /-- Goods supply classification (`Art. 270(1)-(8)`). -/
-def classifyGoods270 : GoodsEvent → SupplyOutcome
+def classifyGoods270 : GoodsEvent → SupplyStatus
   | .ownership excl | .compulsorySale excl | .instalmentHandover excl =>
       if excl then .excluded else .ordinary
   | .ownNameAgent => .receivedAndSupplied
@@ -604,7 +604,7 @@ inductive ServiceEvent where
 deriving DecidableEq, Repr
 
 /-- Service supply classification (`Art. 271(1)-(6)`), excluding `Art. 298` 50%-capped vehicles from deemed services. -/
-def classifyService271 (event : ServiceEvent) (qualifiedSponsorPromotionOrWarranty : Bool) : SupplyOutcome :=
+def classifyService271 (event : ServiceEvent) (qualifiedSponsorPromotionOrWarranty : Bool) : SupplyStatus :=
   match event with
   | .consideration ownName => if ownName then .receivedAndSupplied else .ordinary
   | .useOfAsset personal capital deducted limited298 =>
@@ -637,7 +637,7 @@ inductive CallOffEvent where
   | loss (actualDay : Option Day)
 deriving DecidableEq, Repr
 
-inductive CallOffOutcome where
+inductive CallOffStatus where
   | ordinaryMovement
   | pending (cutoff : Day)
   | returned
@@ -650,9 +650,9 @@ deriving DecidableEq, Repr
     both `recorded && stillQualified` on customer replacement (`(6)`), and `immediatelyBefore = true`
     on third-party sale / rerouting (`(8)-(9)`). -/
 def evalCallOffStock270_1 (arrival : Core.Date) (inbound : Bool) (conditions : CallOffConditions)
-    (asOf : Day) (event : Option (Day × CallOffEvent)) : Verdict CallOffOutcome :=
+    (asOf : Day) (event : Option (Day × CallOffEvent)) : Verdict CallOffStatus :=
   let cutoff := (dateShift arrival 12).serial
-  let waiting : CallOffOutcome :=
+  let waiting : CallOffStatus :=
     if asOf > cutoff then .deemedTransfer (cutoff + 1) false inbound else .pending cutoff
   if !arrival.isValid || asOf < arrival.serial then .blocked invalidDateBlocker
   else if !conditions.qualifies then .value .ordinaryMovement
@@ -693,7 +693,7 @@ def voucherChargeDay274_1 (v : VoucherKind) (receiptDay : Day) (redeemedDay : Op
   | .singlePurpose => some receiptDay
   | .multiPurpose => redeemedDay
 
-inductive VoucherTransferOutcome where
+inductive VoucherTransferStatus where
   | outsideRule
   | byTransferor
   | byPrincipal
@@ -704,7 +704,7 @@ deriving DecidableEq, Repr
 /-- **Div 16 Resolution (`Art. 274^1(2),(4)-(6)`)**: MPV distribution service is taxed ONLY when
     transferred by a taxable person *other* than the redeemer (`otherDistributor = true`). -/
 def transferVoucher274_1 (v : VoucherKind) (ownName otherDistributor identifiableService : Bool) :
-    VoucherTransferOutcome :=
+    VoucherTransferStatus :=
   match v with
   | .notVoucher => .outsideRule
   | .singlePurpose => if ownName then .byTransferor else .byPrincipal
@@ -1022,13 +1022,13 @@ inductive FxSourceChoice where
   | commercialSettlementBankRate
 deriving DecidableEq, Repr
 
-structure FxPolicyOutcome where
+structure FxPolicyResult where
   effectiveSource : FxSourceChoice
   referenceRateDay : Day
 deriving DecidableEq, Repr
 
 def resolveFxPolicy290 (isImport : Bool) (chosen : FxSourceChoice)
-    (bankRateAgreedInContract : Bool) (generalChargeDay : Day) : FxPolicyOutcome :=
+    (bankRateAgreedInContract : Bool) (generalChargeDay : Day) : FxPolicyResult :=
   if isImport then
     { effectiveSource := .customsValuationRate, referenceRateDay := generalChargeDay }
   else
@@ -1293,7 +1293,7 @@ inductive PrivilegedExport294 where
   | internationalBody (recognized agreement : Bool)
   | forces (qualifyingAction otherThanDestination : Bool)
   | ukForcesCyprus
-  | goldToBNR
+  | goldToBnr
   | humanitarianExport (recognized : Bool)
 deriving DecidableEq, Repr
 
@@ -1552,7 +1552,7 @@ def meetsHgRefundThresholds302 (refundYear : Int) (claimFiledDay : Day)
 /-- Statutory D300 refund floor (`Art. 303(7)`): `5,000 lei = 500,000 bani` inclusive. -/
 def refundFloorBani303 : Nat := 500000
 
-structure D300SettlementInput where
+structure D300SettlementFacts where
   output : Nat
   deductible : Nat
   priorCredit : Nat
@@ -1564,7 +1564,7 @@ structure D300SettlementInput where
   nonOverdueOrCreditorTable : Nat
 deriving DecidableEq, Repr
 
-structure D300SettlementOutcome where
+structure D300SettlementResult where
   due : Nat
   carry : Nat
   refund : Nat
@@ -1574,7 +1574,7 @@ deriving DecidableEq, Repr
 /-- **Div 2 Resolution (`Art. 303(1)-(7)`)**: separates pre-insolvency opening balance (`amendPriorRefund`,
     which must be claimed via amending the prior return) from current post-insolvency period netting
     (which remains subject to the `> 500,000 bani` refund floor)! -/
-def settleD300Art303 (s : D300SettlementInput) (requested : Bool) : D300SettlementOutcome :=
+def settleD300Art303 (s : D300SettlementFacts) (requested : Bool) : D300SettlementResult :=
   let prior := if s.priorRequested then 0 else s.priorCredit
   let credit := s.deductible + (if s.openingInsolvency then 0 else prior) +
     (if s.stayed then 0 else s.inspectionCreditCommunicated)
@@ -1646,7 +1646,7 @@ def payerForImport309 (taxableImport : Bool) : VatPayerRole :=
 /-- Domestic SME ceiling (`Art. 310(1)`): `395,000 lei = 39,500,000 bani`. -/
 def roSmeCeilingBani : Nat := 39500000
 
-inductive SmeTurnoverItem where
+inductive SmallEnterpriseTurnoverItem where
   | taxableIfNormal
   | exemptWithRight
   | propertyFinanceInsurance (incidental : Bool)
@@ -1654,7 +1654,7 @@ inductive SmeTurnoverItem where
   | fixedAssetTransfer
 deriving DecidableEq, Repr
 
-def smeTurnover310 (domesticLines : List (SmeTurnoverItem × Nat)) : Nat :=
+def smeTurnover310 (domesticLines : List (SmallEnterpriseTurnoverItem × Nat)) : Nat :=
   domesticLines.foldl (fun sum (item, net) =>
     match item with
     | .taxableIfNormal | .exemptWithRight | .propertyFinanceInsurance false => sum + net
@@ -1987,7 +1987,7 @@ def icaMonthlySwitch322 (charge : Core.Date) (workingDays : List Day) : Verdict 
 inductive RecapKind325 where
   | exemptSupplyAorD
   | triangleT
-  | taxableICA
+  | taxableIca
   | farmerIC
   | stockDispatchOrChange
   | serviceOut (exemptHere destinationConfirmedExemption : Bool)
@@ -2136,7 +2136,7 @@ theorem sgr_retail_excludes_deposit (net deposit : Nat) :
 /-- **U3 (`Art. 303(7)` no double refund & insolvency separation)**: a taxpayer NEVER receives both
     a carry-forward and a current-period refund; and when `openingInsolvency = true`, pre-insolvency
     credit is routed solely to `amendPriorRefund` while current-period `≤ 500,000 bani` carries forward! -/
-theorem art303_no_double_refund (s : D300SettlementInput) (requested : Bool) :
+theorem art303_no_double_refund (s : D300SettlementFacts) (requested : Bool) :
     (settleD300Art303 s requested).carry = 0 ∨ (settleD300Art303 s requested).refund = 0 := by
   dsimp only [settleD300Art303]
   by_cases h : (requested && decide (refundFloorBani303 <
@@ -2204,7 +2204,7 @@ theorem art310_2_inbound_ceilings_by_supply_day :
 /-- **U11 (`Art. 325(2)` OPANAF delegation block)**: when reportable lines exist and no OPANAF day
     is supplied, `d390FilingDeadline325` blocks with `.outOfScope 32502`. -/
 theorem art325_2_blocks_without_opanaf_day (d : Core.Date) (hd : d.isValid = true) :
-    d390FilingDeadline325 true d [⟨.taxableICA, false, false, d, 1, 1000⟩] none =
+    d390FilingDeadline325 true d [⟨.taxableIca, false, false, d, 1, 1000⟩] none =
       .blocked (.outOfScope 32502) := by
   simp [d390FilingDeadline325, recapLinesForMonth325, isReportable325, hd]
 
@@ -2412,7 +2412,7 @@ theorem gold_audit_opus_bug1_and_minors_closed :
       matching `Core.Money.roundHalfUpRat` on negative ties (including SGR year-end `-1050` bani -> `-11` lei). -/
 theorem gold_audit_merged_bug4_bug5_bug6_closed :
     let febEnd (y : Int) : Core.Date := ⟨y, 2, 29⟩
-    let recapEvent (y : Int) : RecapLine325 := ⟨.taxableICA, false, false, febEnd y, 1, 10000⟩
+    let recapEvent (y : Int) : RecapLine325 := ⟨.taxableIca, false, false, febEnd y, 1, 10000⟩
     let adjusted := evalSgrAdminYearEnd315_5 2026 (ymd 2027 5 31) 12100 18150 21
     -- BUG 4: domestic B2B party predicate
     isDomesticEstablishedB2BParties319_1_1 true true true = true ∧

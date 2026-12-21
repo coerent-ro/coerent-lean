@@ -77,27 +77,27 @@ theorem art42s1_42s11_cites_catch_mutation :
 ## 2. Shared Outcomes & CPF Art. 75 Holiday-Guarded Deadlines
 -/
 
-inductive Art42GroupBoolOutcome where
+inductive Art42GroupBoolStatus where
   | yes
   | no
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art42GroupAmountOutcome where
+inductive Art42GroupAmountStatus where
   | determined (amountLei : Rat)
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art42GroupDateOutcome where
+inductive Art42GroupDateStatus where
   | determined (day : Day)
   | outside2025_2032HolidayTable
   | notApplicable
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art42GroupYearOutcome where
+inductive Art42GroupYearStatus where
   | determined (year : Nat)
   | notApplicable
   | pendingEvidence
@@ -119,7 +119,7 @@ private def addMonthsYM (y : Int) (m : Nat) (k : Int) : Int × Nat :=
   let m0 : Int := Int.fmod total 12
   (y + dy, (m0 + 1).toNat)
 
-private def cpfAdjustedDate (nominalDay : Day) : Art42GroupDateOutcome :=
+private def cpfAdjustedDate (nominalDay : Day) : Art42GroupDateStatus :=
   if decide (holidayTableMinDay ≤ nominalDay) && decide (nominalDay ≤ holidayTableMaxDay) then
     let adj := nextWorkingDay nominalDay roHolidays2025_2032
     if decide (adj ≤ holidayTableMaxDay) then .determined adj
@@ -128,7 +128,7 @@ private def cpfAdjustedDate (nominalDay : Day) : Art42GroupDateOutcome :=
     .outside2025_2032HolidayTable
 
 /-- CPF Art. 155(2) December 21 pullback to the previous working day for central filing/payment deadlines falling on 25 December. -/
-private def cpfDec21PullbackDate (y : Int) : Art42GroupDateOutcome :=
+private def cpfDec21PullbackDate (y : Int) : Art42GroupDateStatus :=
   let nom := ymd y 12 21
   if decide (holidayTableMinDay ≤ nom) && decide (nom ≤ holidayTableMaxDay) then
     let adj := prevWorkingDay nom roHolidays2025_2032
@@ -139,7 +139,7 @@ private def cpfDec21PullbackDate (y : Int) : Art42GroupDateOutcome :=
 
 /-- Central ANAF filing/payment deadline: applies CPF Art. 155(2) pullback to 21 Dec (or prior working day)
     whenever the statutory nominal date is 25 December, and CPF Art. 75 rollover otherwise. -/
-private def cpfCentralDeadline (y : Int) (m d : Nat) : Art42GroupDateOutcome :=
+private def cpfCentralDeadline (y : Int) (m d : Nat) : Art42GroupDateStatus :=
   if m == 12 && d == 25 then
     cpfDec21PullbackDate y
   else
@@ -152,8 +152,8 @@ private def cpfCentralDeadline (y : Int) (m d : Nat) : Art42GroupDateOutcome :=
 inductive Art42s2GroupTopology where
   | roOrSeParentWithSubsidiaries_i
   | roCompaniesHeldByRoIndividual_ii
-  | roCompaniesHeldByDttOrEoiResident_iii
-  | roCompanyAndForeignDttOrEoiPe_iv
+  | roCompaniesHeldByTreatyOrEoiResident_iii
+  | roCompanyAndForeignTreatyOrEoiPermanentEstablishment_iv
   | otherNonQualifyingTopology
 deriving DecidableEq, Repr
 
@@ -163,7 +163,7 @@ inductive Art42s3LifecycleMode where
   | fiveYearRenewalArt42s3_5
 deriving DecidableEq, Repr
 
-inductive Art42s3EligibilityOutcome where
+inductive Art42s3EligibilityStatus where
   | eligibleAndCompliant
   | ineligibleOrBreachDetected
   | needsEvidence
@@ -192,12 +192,12 @@ structure Art42s2_42s3EligibilityFacts where
 deriving DecidableEq, Repr
 
 structure Art42s2_42s3EligibilityResult where
-  status : Art42s3EligibilityOutcome
-  holdingThreshold75PctMet : Art42GroupBoolOutcome
-  sixtyDayPriorFilingMet : Art42GroupBoolOutcome
-  fiveYearLockInEndYear : Art42GroupYearOutcome
-  renewalContinuationEndYearArt42s3_5 : Art42GroupYearOutcome
-  continuousConditionsIntactArt42s3_3 : Art42GroupBoolOutcome
+  status : Art42s3EligibilityStatus
+  holdingThreshold75PctMet : Art42GroupBoolStatus
+  sixtyDayPriorFilingMet : Art42GroupBoolStatus
+  fiveYearLockInEndYear : Art42GroupYearStatus
+  renewalContinuationEndYearArt42s3_5 : Art42GroupYearStatus
+  continuousConditionsIntactArt42s3_3 : Art42GroupBoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 42^2` pct. 1–2 (supplied topology + responsible Romanian/SE entity
@@ -223,7 +223,7 @@ private def art42s2_42s3Outcome
     , renewalContinuationEndYearArt42s3_5 := .notApplicable
     , continuousConditionsIntactArt42s3_3 := .notApplicable }
   else
-    let holdMet : Art42GroupBoolOutcome :=
+    let holdMet : Art42GroupBoolStatus :=
       match f.directOrIndirectHoldingOrVotingPct with
       | some p => if decide (75 ≤ p) then .yes else .no
       | none => .pendingEvidence
@@ -245,7 +245,7 @@ private def art42s2_42s3Outcome
     let anyBgMissing : Bool := bgList.any (· == none) || holdMet == .pendingEvidence
     -- Next-FY chronology: application MUST be filed in the fiscal year immediately preceding targetStartDay
     -- (`addCalendarYears stD (-1) ≤ appD`) AND at least 60 days prior (`appD + 60 ≤ stD`).
-    let checkNextFy60 : Art42GroupBoolOutcome :=
+    let checkNextFy60 : Art42GroupBoolStatus :=
       match f.applicationFiledDay, f.targetConsolidationStartDay with
       | some appD, some stD =>
           let prevFyStart := addCalendarYears stD (-1)
@@ -372,7 +372,7 @@ inductive Art42s4EffectiveTiming where
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art42s4Outcome where
+inductive Art42s4Status where
   | changeValidAndTimelyNotified
   | changeIneligibleOrLateNotification
   | needsEvidence
@@ -389,10 +389,10 @@ structure Art42s4MemberChangeFacts where
 deriving DecidableEq, Repr
 
 structure Art42s4MemberChangeResult where
-  status : Art42s4Outcome
+  status : Art42s4Status
   effectiveTiming : Art42s4EffectiveTiming
-  notificationDeadline : Art42GroupDateOutcome
-  notificationTimely : Art42GroupBoolOutcome
+  notificationDeadline : Art42GroupDateStatus
+  notificationTimely : Art42GroupBoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 42^4(1)-(4)`:
@@ -414,7 +414,7 @@ private def art42s4Outcome (f : Art42s4MemberChangeFacts) : Art42s4MemberChangeR
       | some true, some true, some startD =>
           let dlDay : Day := startD - 60
           let prevFyStart : Day := addCalendarYears startD (-1)
-          let dlOut : Art42GroupDateOutcome := .determined dlDay
+          let dlOut : Art42GroupDateStatus := .determined dlDay
           if civilYearFromDay startD < 2023 then
             { status := .changeIneligibleOrLateNotification
             , effectiveTiming := .notApplicable
@@ -456,7 +456,7 @@ private def art42s4Outcome (f : Art42s4MemberChangeFacts) : Art42s4MemberChangeR
       | some evD =>
           -- Art. 42^4(4)(b) + CPF Art. 75 + CPC Art. 181(1) pct. 2: 15-day procedural deadline
           -- excludes BOTH start day and expiry day -> evD + 16, then rolled to next working day!
-          let dlOut : Art42GroupDateOutcome := cpfAdjustedDate (evD + 16)
+          let dlOut : Art42GroupDateStatus := cpfAdjustedDate (evD + 16)
           match f.notificationFiledDay with
           | none =>
               { status := .needsEvidence
@@ -505,7 +505,7 @@ inductive Art42s5YtdPeriod where
   | annualYtd
 deriving DecidableEq, Repr
 
-inductive Art42s5_42s7Outcome where
+inductive Art42s5_42s7Status where
   | computed
   | nonCompliantRegisterOrExpiredLoss
   | needsEvidence
@@ -558,12 +558,12 @@ structure Art42s5_42s7ConsolidationFacts where
 deriving DecidableEq, Repr
 
 structure Art42s5_42s7ConsolidationResult where
-  status : Art42s5_42s7Outcome
-  computedAmountLei : Art42GroupAmountOutcome
-  remainingUnrecoveredEligibleLossLei : Art42GroupAmountOutcome
-  memberOwesNotionalTaxArt42s5_4_1 : Art42GroupBoolOutcome
-  notionalTaxTransmittedToResponsibleArt42s5_4_1 : Art42GroupBoolOutcome
-  art22MemberReserveRequiredLei : Art42GroupAmountOutcome
+  status : Art42s5_42s7Status
+  computedAmountLei : Art42GroupAmountStatus
+  remainingUnrecoveredEligibleLossLei : Art42GroupAmountStatus
+  memberOwesNotionalTaxArt42s5_4_1 : Art42GroupBoolStatus
+  notionalTaxTransmittedToResponsibleArt42s5_4_1 : Art42GroupBoolStatus
+  art22MemberReserveRequiredLei : Art42GroupAmountStatus
   remainingStatutoryRecoveryYearsArt42s7_3 : Option Nat
 deriving DecidableEq, Repr
 
@@ -577,7 +577,7 @@ deriving DecidableEq, Repr
       in a covered recovery year. -/
 private def art42s5_42s7Outcome
     (f : Art42s5_42s7ConsolidationFacts) : Art42s5_42s7ConsolidationResult :=
-  let mkLossRes (st : Art42s5_42s7Outcome) (recOut remOut : Art42GroupAmountOutcome) (remYrs : Option Nat) :
+  let mkLossRes (st : Art42s5_42s7Status) (recOut remOut : Art42GroupAmountStatus) (remYrs : Option Nat) :
       Art42s5_42s7ConsolidationResult :=
     { status := st
     , computedAmountLei := recOut
@@ -685,7 +685,7 @@ private def art42s5_42s7Outcome
           , art22MemberReserveRequiredLei := .notApplicable
           , remainingStatutoryRecoveryYearsArt42s7_3 := none }
       | some (some share) =>
-          let st : Art42s5_42s7Outcome :=
+          let st : Art42s5_42s7Status :=
             match f.fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 with
             | some true => .computed
             | some false => .nonCompliantRegisterOrExpiredLoss
@@ -698,7 +698,7 @@ private def art42s5_42s7Outcome
           , art22MemberReserveRequiredLei := .determined share
           , remainingStatutoryRecoveryYearsArt42s7_3 := none }
       | none =>
-          let st : Art42s5_42s7Outcome :=
+          let st : Art42s5_42s7Status :=
             match f.fiscalRegisterRecordsAllMembersAndOwnAmountsArt42s5_5 with
             | some false => .nonCompliantRegisterOrExpiredLoss
             | _ => .needsEvidence
@@ -755,7 +755,7 @@ inductive Art42s8RecalcScope where
   | pendingEvidence
 deriving DecidableEq, Repr
 
-inductive Art42s8Outcome where
+inductive Art42s8Status where
   | recalculationAndAccessoriesRequired
   | exemptFromRecalculationInspectionAndNoticeRequired
   | noExitHolding75PctStillMaintained
@@ -775,14 +775,14 @@ structure Art42s8ExitFacts where
 deriving DecidableEq, Repr
 
 structure Art42s8ExitResult where
-  status : Art42s8Outcome
+  status : Art42s8Status
   recalculationScope : Art42s8RecalcScope
-  rectifyingReturnMandatoryArt42s8 : Art42GroupBoolOutcome
-  cpfAccessoriesContingentOnAdditionalTaxArt42s8 : Art42GroupBoolOutcome
-  departingMemberIndividualFilingArt41_42Required : Art42GroupBoolOutcome
-  responsibleEntityChangeNoticeRequiredArt42s8_4 : Art42GroupBoolOutcome
-  mandatoryFiscalInspectionRequiredArt42s8_4 : Art42GroupBoolOutcome
-  voluntaryDissolutionEffectiveNextFyArt42s8_5 : Art42GroupBoolOutcome
+  rectifyingReturnMandatoryArt42s8 : Art42GroupBoolStatus
+  cpfAccessoriesContingentOnAdditionalTaxArt42s8 : Art42GroupBoolStatus
+  departingMemberIndividualFilingArt41_42Required : Art42GroupBoolStatus
+  responsibleEntityChangeNoticeRequiredArt42s8_4 : Art42GroupBoolStatus
+  mandatoryFiscalInspectionRequiredArt42s8_4 : Art42GroupBoolStatus
+  voluntaryDissolutionEffectiveNextFyArt42s8_5 : Art42GroupBoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 42^8(1)-(5)`:
@@ -1018,7 +1018,7 @@ inductive Art42s9ZeroPriorCitBasis where
   | art41_11_expiredExemptionBase
 deriving DecidableEq, Repr
 
-inductive Art42s6_9_10Outcome where
+inductive Art42s6_9_10Status where
   | compliantOrDetermined
   | nonCompliantObligationBreached
   | memberOutsidePeriodNoJointLiability
@@ -1048,14 +1048,14 @@ structure Art42s6_9_10ComplianceFacts where
 deriving DecidableEq, Repr
 
 structure Art42s6_9_10ComplianceResult where
-  status : Art42s6_9_10Outcome
-  applicableDeadline : Art42GroupDateOutcome
-  memberCommunicationDeadlineArt42s9_1 : Art42GroupDateOutcome
-  quarterlyAdvanceAmountLei : Art42GroupAmountOutcome
-  sponsorshipInformativeReturnRequiredArt42s9_5 : Art42GroupBoolOutcome
-  memberJointlyAndSeverallyLiableArt42s10 : Art42GroupBoolOutcome
-  memberFiscalControlCompliantArt42s10 : Art42GroupBoolOutcome
-  responsibleEntityPresentationValidArt42s6 : Art42GroupBoolOutcome
+  status : Art42s6_9_10Status
+  applicableDeadline : Art42GroupDateStatus
+  memberCommunicationDeadlineArt42s9_1 : Art42GroupDateStatus
+  quarterlyAdvanceAmountLei : Art42GroupAmountStatus
+  sponsorshipInformativeReturnRequiredArt42s9_5 : Art42GroupBoolStatus
+  memberJointlyAndSeverallyLiableArt42s10 : Art42GroupBoolStatus
+  memberFiscalControlCompliantArt42s10 : Art42GroupBoolStatus
+  responsibleEntityPresentationValidArt42s6 : Art42GroupBoolStatus
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 42^9(1)-(5)`, `Art. 42`, `Art. 45(8),(21^4)`, `Art. 41(7),(8),(10),(10^1)`,
@@ -1072,11 +1072,11 @@ deriving DecidableEq, Repr
     - `Art. 42^10` reports `memberJointlyAndSeverallyLiableArt42s10` independently of `memberFiscalControlCompliantArt42s10`. -/
 private def art42s6_9_10Outcome
     (f : Art42s6_9_10ComplianceFacts) : Art42s6_9_10ComplianceResult :=
-  let mkR (st : Art42s6_9_10Outcome) (dl : Art42GroupDateOutcome := .notApplicable)
-      (adv : Art42GroupAmountOutcome := .notApplicable) (spon : Art42GroupBoolOutcome := .notApplicable)
-      (liab : Art42GroupBoolOutcome := .notApplicable) (ctrl : Art42GroupBoolOutcome := .notApplicable)
-      (tp : Art42GroupBoolOutcome := .notApplicable)
-      (commDl : Art42GroupDateOutcome := .notApplicable) : Art42s6_9_10ComplianceResult :=
+  let mkR (st : Art42s6_9_10Status) (dl : Art42GroupDateStatus := .notApplicable)
+      (adv : Art42GroupAmountStatus := .notApplicable) (spon : Art42GroupBoolStatus := .notApplicable)
+      (liab : Art42GroupBoolStatus := .notApplicable) (ctrl : Art42GroupBoolStatus := .notApplicable)
+      (tp : Art42GroupBoolStatus := .notApplicable)
+      (commDl : Art42GroupDateStatus := .notApplicable) : Art42s6_9_10ComplianceResult :=
     { status := st, applicableDeadline := dl, memberCommunicationDeadlineArt42s9_1 := commDl
     , quarterlyAdvanceAmountLei := adv
     , sponsorshipInformativeReturnRequiredArt42s9_5 := spon
@@ -1092,7 +1092,7 @@ private def art42s6_9_10Outcome
     -- F1: Enforce ONE unambiguous start year (`taxYear`) and NEVER silently ignore a supplied `modifiedFiscalYearEndDay`:
     -- - explicit `ordinaryCalendarYear` + supplied `modifiedFiscalYearEndDay` -> `.invalidInput`
     -- - omitted `fiscalYearPeriodKind` + supplied `modifiedFiscalYearEndDay` -> `.needsEvidence` (clarify period kind!)
-    let resolvePeriodKind : Except (Option Art42s6_9_10Outcome) Art42s9FiscalPeriodKind :=
+    let resolvePeriodKind : Except (Option Art42s6_9_10Status) Art42s9FiscalPeriodKind :=
       match f.fiscalYearPeriodKind, f.modifiedFiscalYearEndDay with
       | some .ordinaryCalendarYear, some _ => .error (some .invalidInput)
       | none, some _ => .error none
@@ -1104,9 +1104,9 @@ private def art42s6_9_10Outcome
       let (ey, em, ed) := Core.dayToYmd endD
       decide (1 ≤ em && em ≤ 11) && decide (ed == daysInMonth ey em) && decide (ey == y + 1)
     -- Resolve nominal (year, month) for quarterly central/communication deadlines and annual D101 deadline
-    -- Returns: `Except (Option Art42s6_9_10Outcome) (Art42GroupDateOutcome × Art42GroupDateOutcome)`
+    -- Returns: `Except (Option Art42s6_9_10Status) (Art42GroupDateStatus × Art42GroupDateStatus)`
     -- where `.error (some err)` = invalidInput/referSpecialPeriod, `.error none` = needsEvidence.
-    let resolveAnnualDeadline : Except (Option Art42s6_9_10Outcome) Art42GroupDateOutcome := do
+    let resolveAnnualDeadline : Except (Option Art42s6_9_10Status) Art42GroupDateStatus := do
       let periodKind ← resolvePeriodKind
       match periodKind with
       | .specialPeriodDissolutionOrLiquidationArt41_16_17 => .error (some .referSpecialPeriodArt41_16_17)
@@ -1136,7 +1136,7 @@ private def art42s6_9_10Outcome
                     .ok (cpfCentralDeadline ty tm 25)
                 | none => .error none
     let resolveQuarterDeadlines (q : Art42s9Quarter) (isAdvance : Bool) :
-        Except (Option Art42s6_9_10Outcome) (Art42GroupDateOutcome × Art42GroupDateOutcome) := do
+        Except (Option Art42s6_9_10Status) (Art42GroupDateStatus × Art42GroupDateStatus) := do
       let periodKind ← resolvePeriodKind
       match periodKind with
       | .specialPeriodDissolutionOrLiquidationArt41_16_17 => .error (some .referSpecialPeriodArt41_16_17)
@@ -1250,7 +1250,7 @@ private def art42s6_9_10Outcome
                       match f.art41ZeroPriorCitBasis with
                       | none =>
                           -- On Q4, the deadline itself depends on the missing basis (D101 annual date vs Q4 advance date).
-                          let pendingDl : Art42GroupDateOutcome :=
+                          let pendingDl : Art42GroupDateStatus :=
                             if q == .q4AdvanceDec25Art41_8 then .pendingEvidence else dl
                           mkR .needsEvidence pendingDl .pendingEvidence
                       | some .art41_7_or_10_accountingProfitAdvances =>
@@ -1292,7 +1292,7 @@ private def art42s6_9_10Outcome
                             let baseQ : Rat := (priorCit + expCit) * (1 + cpiPct / 100) / 4
                             mkR .compliantOrDetermined dl (.determined baseQ)
                     | _, _ =>
-                        let pendingDl : Art42GroupDateOutcome :=
+                        let pendingDl : Art42GroupDateStatus :=
                           if q == .q4AdvanceDec25Art41_8 &&
                              f.priorYearAggregatedMembersCitLei == none &&
                              f.art41ZeroPriorCitBasis != some .art41_11_expiredExemptionBase then
@@ -1307,8 +1307,8 @@ private def art42s6_9_10Outcome
         | .ok dl =>
             match f.allMemberIndividualD101AttachedArt42s9_4, f.hasMemberSponsorshipsPatronageOrScholarshipsArt42s9_5 with
             | some attOk, some hasSpon =>
-                let sponOut : Art42GroupBoolOutcome := if hasSpon then .yes else .no
-                let st : Art42s6_9_10Outcome := if attOk then .compliantOrDetermined else .nonCompliantObligationBreached
+                let sponOut : Art42GroupBoolStatus := if hasSpon then .yes else .no
+                let st : Art42s6_9_10Status := if attOk then .compliantOrDetermined else .nonCompliantObligationBreached
                 mkR st dl .notApplicable sponOut
             | _, _ => mkR .needsEvidence dl .notApplicable .pendingEvidence
     | .transferPricingFilePresentationArt42s6 =>
@@ -1318,12 +1318,12 @@ private def art42s6_9_10Outcome
         | _, _ => mkR .needsEvidence .notApplicable .notApplicable .notApplicable .notApplicable .notApplicable .pendingEvidence
     | .jointLiabilityAndFiscalControlArt42s10 =>
         -- Finding 6: evaluate joint liability and fiscal-control compliance INDEPENDENTLY!
-        let liabOut : Art42GroupBoolOutcome :=
+        let liabOut : Art42GroupBoolStatus :=
           match f.taxDebtRelatesToMembershipPeriodArt42s10 with
           | some true => .yes
           | some false => .no
           | none => .pendingEvidence
-        let ctrlOut : Art42GroupBoolOutcome :=
+        let ctrlOut : Art42GroupBoolStatus :=
           match f.memberSubmitsToCompetentFiscalControlArt42s10 with
           | some true => .yes
           | some false => .no

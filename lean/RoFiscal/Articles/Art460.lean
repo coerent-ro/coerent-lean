@@ -254,12 +254,12 @@ inductive Art460ValuationBasis where
   | letterB_appraisalReport
   | letterC_newConstructionPriorYear
   | letterD_transferActDistinctBuildingValue
-  | letterD_transferActTotalValueNorme53
+  | letterD_transferActTotalValueMethodologicalNorms53
   | letterD_fiscalDatabaseFallback
   | letterE_financialLeasingAppraisal
   | letterF_ownerAccountingBooksForCharge
   | para11_permitAnnexOrProject
-  | norme38_timelyAppraisalPriority
+  | methodologicalNorms38_timelyAppraisalPriority
 deriving DecidableEq, Repr
 
 /-- Certified corporate building taxable value as of 31 December 2025 for FY 2026. -/
@@ -329,7 +329,7 @@ def evalArt460TaxableValue
           | none, some tot =>
               -- Norme pct. 53: when building value is not separated in the transfer act, use total act value.
               Core.Verdict.bind (checkPositiveVal 46005 tot) fun val =>
-                .value ⟨refDay, .letterD_transferActTotalValueNorme53, val⟩
+                .value ⟨refDay, .letterD_transferActTotalValueMethodologicalNorms53, val⟩
           | none, none =>
               -- Art. 460(5)(d) sent. 2: when no value is specified in transfer documents, use last DB value.
               match dbFallbackOpt with
@@ -377,13 +377,13 @@ def evalArt460TaxableValue
                   | .ownershipTransferArt460_5_d none none none =>
                       -- HG 1/2016 Titlul IX pct. 38: valid timely attached appraisal takes priority even when
                       -- transfer deed specifies no price and DB fallback is omitted.
-                      .value ⟨refDay, .norme38_timelyAppraisalPriority, ovVal⟩
+                      .value ⟨refDay, .methodologicalNorms38_timelyAppraisalPriority, ovVal⟩
                   | .fiscalRecordsArt460_5_a _
                   | .newBuildingPriorYearArt460_5_c _ _
                   | .ownershipTransferArt460_5_d _ _ _ =>
                       -- Validate supplied deed/construction consistency first (retaining inconsistent deed guard!).
                       Core.Verdict.bind primaryV fun _ =>
-                        .value ⟨refDay, .norme38_timelyAppraisalPriority, ovVal⟩
+                        .value ⟨refDay, .methodologicalNorms38_timelyAppraisalPriority, ovVal⟩
                   | .appraisalReportArt460_5_b v _ _ _ =>
                       Core.Verdict.bind primaryV fun prim =>
                         if v == ovVal then .value prim else .blocked (.conflict 46005 46005)
@@ -421,7 +421,7 @@ inductive Art460PriorValuationHistory where
 deriving DecidableEq, Repr
 
 /-- Appraisal report submitted during `refYear = 2026` (`Art. 460(6)` & `HG 1/2016 Titlul IX pct. 39(1)–(2)`). -/
-inductive Art460SubmittedReport where
+inductive Art460ValuationSubmission where
   | noReportSubmitted
   | reportSubmitted
       (valuationAsOfDay : Day)
@@ -458,7 +458,7 @@ structure Art460RevaluationResult where
   submittedReportEffectiveFromDay : Option Day
 deriving DecidableEq, Repr
 
-private def reportWaivedValidity : Art460SubmittedReport → Art460ReportValidity
+private def reportWaivedValidity : Art460ValuationSubmission → Art460ReportValidity
   | .noReportSubmitted => .noReport
   | .reportSubmitted _ _ _ _ _ => .waivedNotAssessed
 
@@ -476,7 +476,7 @@ def evalArt460RevaluationObligation
     (bankruptcy : Art460BankruptcyStatus)
     (exemption : Art460BuildingExemptionKind)
     (priorValuation : Art460PriorValuationHistory)
-    (submittedReport : Art460SubmittedReport)
+    (submittedReport : Art460ValuationSubmission)
     (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := {}) : Verdict Art460RevaluationResult :=
   if refYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
@@ -702,8 +702,8 @@ deriving DecidableEq, Repr
 
 /-- `HG 1/2016 Titlul IX pct. 41–42` agricultural activity qualification for `Art. 460(3)`:
     CAEN groups `011–016` used exclusively for agricultural activities. -/
-inductive Art460AgriEligibility where
-  | notApplicableNoAgriUse
+inductive Art460AgriculturalEligibility where
+  | notApplicableNoAgriculturalUse
   | caenQualified (caenGroup3Digit : Nat) (usedExclusivelyForAgriculture : Option Bool)
 deriving DecidableEq, Repr
 
@@ -712,7 +712,7 @@ inductive Art460AppliedRegime where
   | ordinaryRates
   | penalty5PctNotified
   | staleUnnotifiedOrdinaryRates
-  | staleUnnotifiedDisputedAgriOmission
+  | staleUnnotifiedDisputedAgriculturalOmission
 deriving DecidableEq, Repr
 
 /-- Tax outcome under `Art. 460(1)–(4), (6)–(8)`: preserves exact unrounded component and aggregate audit
@@ -721,11 +721,11 @@ deriving DecidableEq, Repr
     addition and final whole-leu rounding; single aggregate levy for timely notified `5%`).
     When stale + unnotified + positive agricultural base, BOTH readings (`Art. 460(3)` `0.4%` AND
     `Art. 460(2)` validated `businessRate`) are ALWAYS computed. -/
-inductive Art460TaxOutcome where
+inductive Art460TaxStatus where
   | determined
       (homeTaxExactLei nonresTaxExactLei agriTaxExactLei totalExactLei : Rat)
       (totalPayableLei : Int)
-  | disputedArt460_8AgriOmission
+  | disputedArt460_8AgriculturalOmission
       (homeTaxExactLei nonresTaxExactLei teleologicalAlin3AgriTaxExactLei : Rat)
       (teleologicalTotalPayableLei : Int)
       (literalAlin2AgriTaxExactLei : Rat)
@@ -738,7 +738,7 @@ structure Art460CorporateTaxResult where
   allocatedAgriculturalBaseLei : Rat
   noticeValidAndTimely : Option Bool
   appliedRegime : Art460AppliedRegime
-  outcome : Art460TaxOutcome
+  outcome : Art460TaxStatus
 deriving DecidableEq, Repr
 
 private def allocateCorporateBase (spec : Art460BaseAllocationSpec) : Verdict RoFiscal.Articles.TitleIX_X.CorporateBasePJ :=
@@ -753,12 +753,12 @@ private def allocateCorporateBase (spec : Art460BaseAllocationSpec) : Verdict Ro
       else
         .value ⟨totalVal * (rArea / totalArea), totalVal * (nArea / totalArea), totalVal * (aArea / totalArea)⟩
 
-private def resolveAgriBase (b : RoFiscal.Articles.TitleIX_X.CorporateBasePJ) (elig : Art460AgriEligibility) : Verdict RoFiscal.Articles.TitleIX_X.CorporateBasePJ :=
+private def resolveAgriBase (b : RoFiscal.Articles.TitleIX_X.CorporateBasePJ) (elig : Art460AgriculturalEligibility) : Verdict RoFiscal.Articles.TitleIX_X.CorporateBasePJ :=
   if b.agricultural == 0 then
     .value b
   else
     match elig with
-    | .notApplicableNoAgriUse => .blocked (.conflict 46003 46003)
+    | .notApplicableNoAgriculturalUse => .blocked (.conflict 46003 46003)
     | .caenQualified caen exclOpt =>
         match exclOpt with
         | none => .blocked (.disputed 46003)
@@ -782,12 +782,12 @@ private def resolveAgriBase (b : RoFiscal.Articles.TitleIX_X.CorporateBasePJ) (e
       truncation per ordinary component before `Art. 460(4)` addition and final `roundHalfUpLei`), while
       preserving exact audit values separately and keeping timely notified `5%` as a single aggregate levy.
     - Validates assessment-scoped `Art. 460(8)` SPV/post notice.
-    - Surfaces `disputedArt460_8AgriOmission` with BOTH concrete figures (`0.4%` vs validated `businessRate`),
+    - Surfaces `disputedArt460_8AgriculturalOmission` with BOTH concrete figures (`0.4%` vs validated `businessRate`),
       blocking explicitly if `businessRate` is missing or out of `[0.2%, 1.3%]`. -/
 def evalArt460CorporateTax
     (refYear : Nat)
     (baseSpec : Art460BaseAllocationSpec)
-    (agriculturalEligibility : Art460AgriEligibility)
+    (agriculturalEligibility : Art460AgriculturalEligibility)
     (status : RoFiscal.Articles.TitleIX_X.UpdateStatusPJ)
     (notice : Art460NoticeFacts)
     (homeRate businessRate : RoFiscal.Articles.TitleIX_X.CouncilRate)
@@ -862,8 +862,8 @@ def evalArt460CorporateTax
                               let teleoCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax teleoAgri
                               let litAgri := b.agricultural * rNonRes
                               let litCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax litAgri
-                              .value ⟨b.home, b.nonres, b.agricultural, some false, .staleUnnotifiedDisputedAgriOmission,
-                                .disputedArt460_8AgriOmission hTax nTax teleoAgri (RoFiscal.Articles.TitleIX_X.roundHalfUpLei teleoCalc)
+                              .value ⟨b.home, b.nonres, b.agricultural, some false, .staleUnnotifiedDisputedAgriculturalOmission,
+                                .disputedArt460_8AgriculturalOmission hTax nTax teleoAgri (RoFiscal.Articles.TitleIX_X.roundHalfUpLei teleoCalc)
                                   litAgri (RoFiscal.Articles.TitleIX_X.roundHalfUpLei litCalc)⟩
                           else
                             let totExact := hTax + nTax
@@ -875,8 +875,8 @@ def evalArt460CorporateTax
     (`taxa pe clădiri`, `Art. 455(2)` public OR private domain of the state or UAT under concession,
     lease, administration or use contract) for `Art. 460(9)`. -/
 inductive Art460ChargeOrTaxKind where
-  | buildingTaxImpozit
-  | buildingChargeTaxaStateOrUatDomain
+  | buildingTax
+  | buildingChargeFeeStateOrUatDomain
 deriving DecidableEq, Repr
 
 /-- Reason why the holder's ordinary charge or private impozit could not be resolved even though the
@@ -889,14 +889,14 @@ deriving DecidableEq, Repr
 /-- Holder's annual ordinary building charge outcome under `Art. 460(9)`.
     Preserves both computed figures for stale unnotified agricultural buildings (both `taxa` and `impozit`)
     and distinguishes missing or out-of-band holder rates without blocking the undisputed zero owner increment. -/
-inductive Art460HolderChargeOutcome where
-  | notApplicableImpozit
-  | notApplicableImpozitDisputedArt460_8
+inductive Art460HolderChargeStatus where
+  | notApplicableTax
+  | notApplicableTaxDisputedArt460_8
       (teleologicalAlin3ExactLei : Rat) (teleologicalAlin3Lei : Int)
       (literalAlin2ExactLei : Rat) (literalAlin2Lei : Int)
-  | notApplicableImpozitUnresolvedRate (rateIssue : Art460HolderRateIssue)
+  | notApplicableTaxUnresolvedRate (rateIssue : Art460HolderRateIssue)
   | determined (exactLei : Rat) (roundedLei : Int)
-  | disputedArt460_8AgriOmission
+  | disputedArt460_8AgriculturalOmission
       (teleologicalAlin3ExactLei : Rat) (teleologicalAlin3Lei : Int)
       (literalAlin2ExactLei : Rat) (literalAlin2Lei : Int)
   | unresolvedHolderRate (rateIssue : Art460HolderRateIssue)
@@ -907,7 +907,7 @@ deriving DecidableEq, Repr
     Scoped to annual full-year tax/charge bases (partial-year `Art. 455(4)–(4^1)` proration is outside this rule). -/
 structure Art460OwnerDifferenceResult where
   ownerDifferenceApplies : Bool
-  holderOrdinaryCharge : Art460HolderChargeOutcome
+  holderOrdinaryCharge : Art460HolderChargeStatus
   totalApplicableExactLei : Option Rat
   totalApplicableLei : Option Int
   ownerTaxDifferenceExactLei : Rat
@@ -930,10 +930,10 @@ private def checkRateForOwnerDiff (residential : Bool) (c : RoFiscal.Articles.Ti
         | some old => if old < 0 || r < old then .error .invalidOutOfBandCouncilRate else .ok r
 
 private def unresolvedForKind (k : Art460ChargeOrTaxKind) (issue : Art460HolderRateIssue) :
-    Art460HolderChargeOutcome :=
+    Art460HolderChargeStatus :=
   match k with
-  | .buildingTaxImpozit => .notApplicableImpozitUnresolvedRate issue
-  | .buildingChargeTaxaStateOrUatDomain => .unresolvedHolderRate issue
+  | .buildingTax => .notApplicableTaxUnresolvedRate issue
+  | .buildingChargeFeeStateOrUatDomain => .unresolvedHolderRate issue
 
 /-- `Art. 460(9)` & `Art. 460(8)`: for an annual building charge (`taxa pe clădiri`, `Art. 455(2)` state or UAT
     public/private domain) with stale 5-year valuation:
@@ -974,20 +974,20 @@ def evalArt460OwnerTaxDifference
       match agriMultOpt, status with
       | none, _ =>
           match obligationKind with
-          | .buildingTaxImpozit => .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩
-          | .buildingChargeTaxaStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
+          | .buildingTax => .value ⟨false, .notApplicableTax, some 0, some 0, 0, 0⟩
+          | .buildingChargeFeeStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
       | _, .exemptArt456_1 =>
           Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.withExemptionDocuments refYear documents (.value 0)) fun _ =>
             match obligationKind with
-            | .buildingTaxImpozit => .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩
-            | .buildingChargeTaxaStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
+            | .buildingTax => .value ⟨false, .notApplicableTax, some 0, some 0, 0, 0⟩
+            | .buildingChargeFeeStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
       | some agriMult, _ =>
           let effAgri := b.agricultural * agriMult
           if RoFiscal.Articles.TitleIX_X.residentialCompanyRateLastYear < refYear && 0 < b.home then .blocked (.unresolvedRef 4601)
           else if b.home == 0 && b.nonres == 0 && effAgri == 0 then
             match obligationKind with
-            | .buildingTaxImpozit => .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩
-            | .buildingChargeTaxaStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
+            | .buildingTax => .value ⟨false, .notApplicableTax, some 0, some 0, 0, 0⟩
+            | .buildingChargeFeeStateOrUatDomain => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
           else match status with
           | .exemptArt456_1 => .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩
           | .unknown => .blocked (.disputed 4606)
@@ -1006,9 +1006,9 @@ def evalArt460OwnerTaxDifference
                   let ordCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * RoFiscal.Articles.TitleIX_X.rateAgriPJ)
                   let ordLei := RoFiscal.Articles.TitleIX_X.roundHalfUpLei ordCalc
                   match obligationKind with
-                  | .buildingTaxImpozit =>
-                      .value ⟨false, .notApplicableImpozit, some ordExact, some ordLei, 0, 0⟩
-                  | .buildingChargeTaxaStateOrUatDomain =>
+                  | .buildingTax =>
+                      .value ⟨false, .notApplicableTax, some ordExact, some ordLei, 0, 0⟩
+                  | .buildingChargeFeeStateOrUatDomain =>
                       .value ⟨false, .determined ordExact ordLei, some ordExact, some ordLei, 0, 0⟩
           | .stale =>
               Core.Verdict.bind (evalArt460NoticeValidTimely refYear notice) fun notified =>
@@ -1016,9 +1016,9 @@ def evalArt460OwnerTaxDifference
                   let penExact := (b.home + b.nonres + effAgri) * RoFiscal.Articles.TitleIX_X.ratePenaltyPJ5Pct
                   let penLei := RoFiscal.Articles.TitleIX_X.roundHalfUpLei penExact
                   match obligationKind with
-                  | .buildingTaxImpozit =>
-                      .value ⟨false, .notApplicableImpozit, some penExact, some penLei, 0, 0⟩
-                  | .buildingChargeTaxaStateOrUatDomain =>
+                  | .buildingTax =>
+                      .value ⟨false, .notApplicableTax, some penExact, some penLei, 0, 0⟩
+                  | .buildingChargeFeeStateOrUatDomain =>
                       let hV :=
                         if b.home == 0 then .value (0 : Rat)
                         else Core.Verdict.bind (RoFiscal.Articles.TitleIX_X.validateBuildingRate true false homeRate refYear) fun r => .value (b.home * r)
@@ -1055,13 +1055,13 @@ def evalArt460OwnerTaxDifference
                             let teleoCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * RoFiscal.Articles.TitleIX_X.rateAgriPJ)
                             let litExact := hTax + nTax + effAgri * rNonRes
                             let litCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax (effAgri * rNonRes)
-                            let holderOut : Art460HolderChargeOutcome :=
+                            let holderOut : Art460HolderChargeStatus :=
                               match obligationKind with
-                              | .buildingTaxImpozit =>
-                                  .notApplicableImpozitDisputedArt460_8 teleoExact (RoFiscal.Articles.TitleIX_X.roundHalfUpLei teleoCalc)
+                              | .buildingTax =>
+                                  .notApplicableTaxDisputedArt460_8 teleoExact (RoFiscal.Articles.TitleIX_X.roundHalfUpLei teleoCalc)
                                     litExact (RoFiscal.Articles.TitleIX_X.roundHalfUpLei litCalc)
-                              | .buildingChargeTaxaStateOrUatDomain =>
-                                  .disputedArt460_8AgriOmission teleoExact (RoFiscal.Articles.TitleIX_X.roundHalfUpLei teleoCalc)
+                              | .buildingChargeFeeStateOrUatDomain =>
+                                  .disputedArt460_8AgriculturalOmission teleoExact (RoFiscal.Articles.TitleIX_X.roundHalfUpLei teleoCalc)
                                     litExact (RoFiscal.Articles.TitleIX_X.roundHalfUpLei litCalc)
                             .value ⟨false, holderOut, none, none, 0, 0⟩
                       else
@@ -1069,9 +1069,9 @@ def evalArt460OwnerTaxDifference
                         let ordCalc := RoFiscal.Articles.TitleIX_X.sumOrdinaryComponentsArt460 hTax nTax 0
                         let ordLei := RoFiscal.Articles.TitleIX_X.roundHalfUpLei ordCalc
                         match obligationKind with
-                        | .buildingTaxImpozit =>
-                            .value ⟨false, .notApplicableImpozit, some ordExact, some ordLei, 0, 0⟩
-                        | .buildingChargeTaxaStateOrUatDomain =>
+                        | .buildingTax =>
+                            .value ⟨false, .notApplicableTax, some ordExact, some ordLei, 0, 0⟩
+                        | .buildingChargeFeeStateOrUatDomain =>
                             .value ⟨false, .determined ordExact ordLei, some ordExact, some ordLei, 0, 0⟩
 
 /-!
@@ -1094,10 +1094,10 @@ theorem art460_5_and_11_valuation_sources :
     -- HG pct. 38 priority: timely attached 250k appraisal overrides 300k deed AND transfer with no price/fallback!
     evalArt460TaxableValue 2026 (.ownershipTransferArt460_5_d none (some 300000) none)
       (some ⟨250000, ymd 2025 12 31, some true, some true, some true⟩) =
-      .value ⟨ymd 2025 12 31, .norme38_timelyAppraisalPriority, 250000⟩ ∧
+      .value ⟨ymd 2025 12 31, .methodologicalNorms38_timelyAppraisalPriority, 250000⟩ ∧
     evalArt460TaxableValue 2026 (.ownershipTransferArt460_5_d none none none)
       (some ⟨250000, ymd 2025 12 31, some true, some true, some true⟩) =
-      .value ⟨ymd 2025 12 31, .norme38_timelyAppraisalPriority, 250000⟩ ∧
+      .value ⟨ymd 2025 12 31, .methodologicalNorms38_timelyAppraisalPriority, 250000⟩ ∧
     evalArt460TaxableValue 2026 (.ownershipTransferArt460_5_d (some 310000) (some 300000) none)
       (some ⟨250000, ymd 2025 12 31, some true, some true, some true⟩) =
       .blocked (.conflict 46005 46005) ∧
@@ -1184,19 +1184,19 @@ theorem art460_notice_rounding_exemptions_and_agri_dispute :
     --    100,489*0.1% (100.48) + 10,001.10*1% (100.01) = 200.49 -> 200;
     --    5% * (100,499.19 + 10,010.90) = 5,525.5045 -> 5,526 (single aggregate levy)!
     evalArt460CorporateTax 2026 (.directAllocatedValues 100499 (1000010 / 100) 0)
-      .notApplicableNoAgriUse .current valid2026Notice resR nrR =
+      .notApplicableNoAgriculturalUse .current valid2026Notice resR nrR =
       .value ⟨100499, 1000010 / 100, 0, none, .ordinaryRates,
         .determined (100499 / 1000) (100001 / 1000) 0 (2005 / 10) 200⟩ ∧
     evalArt460CorporateTax 2026 (.directAllocatedValues 100499 10001 0)
-      .notApplicableNoAgriUse .current valid2026Notice resR ⟨some (20 / 10000), none⟩ =
+      .notApplicableNoAgriculturalUse .current valid2026Notice resR ⟨some (20 / 10000), none⟩ =
       .value ⟨100499, 10001, 0, none, .ordinaryRates,
         .determined (100499 / 1000) (20002 / 1000) 0 (120501 / 1000) 120⟩ ∧
     evalArt460CorporateTax 2026 (.directAllocatedValues 100489 (1000110 / 100) 0)
-      .notApplicableNoAgriUse .current valid2026Notice resR nrR =
+      .notApplicableNoAgriculturalUse .current valid2026Notice resR nrR =
       .value ⟨100489, 1000110 / 100, 0, none, .ordinaryRates,
         .determined (100489 / 1000) (100011 / 1000) 0 (2005 / 10) 200⟩ ∧
     evalArt460CorporateTax 2026 (.directAllocatedValues (10049919 / 100) (1001090 / 100) 0)
-      .notApplicableNoAgriUse .stale valid2026Notice resR nrR =
+      .notApplicableNoAgriculturalUse .stale valid2026Notice resR nrR =
       .value ⟨10049919 / 100, 1001090 / 100, 0, some true, .penalty5PctNotified,
         .determined (10049919 / 2000) (1001090 / 2000) 0 (11051009 / 2000) 5526⟩ ∧
     -- 3. Missing or invalid businessRate (1.31%) blocks cleanly on stale unnotified agri (NEVER silent none)!
@@ -1224,16 +1224,16 @@ theorem art460_9_per_claim_rounding_and_unnotified_agri :
     let nrR : RoFiscal.Articles.TitleIX_X.CouncilRate := ⟨some (100 / 10000), none⟩
     let valid2026Notice : Art460NoticeFacts := ⟨some true, .spvPublication, some (ymd 2025 10 31), some true, some true, some true⟩
     let late2026Notice  : Art460NoticeFacts := ⟨some true, .spvPublication, some (ymd 2025 11 1), some true, some true, some true⟩
-    evalArt460OwnerTaxDifference 2026 .buildingChargeTaxaStateOrUatDomain ⟨0, 100010, 0⟩ .stale valid2026Notice ⟨none, none⟩ nrR =
+    evalArt460OwnerTaxDifference 2026 .buildingChargeFeeStateOrUatDomain ⟨0, 100010, 0⟩ .stale valid2026Notice ⟨none, none⟩ nrR =
       .value ⟨true, .determined (100010 / 100) 1000, some (500050 / 100), some 5001, 400040 / 100, 4000⟩ ∧
-    evalArt460OwnerTaxDifference 2026 .buildingChargeTaxaStateOrUatDomain ⟨0, 0, 1000000⟩ .stale late2026Notice ⟨none, none⟩ nrR =
-      .value ⟨false, .disputedArt460_8AgriOmission 4000 4000 10000 10000, none, none, 0, 0⟩ ∧
-    evalArt460OwnerTaxDifference 2026 .buildingTaxImpozit ⟨0, 0, 1000000⟩ .stale late2026Notice ⟨none, none⟩ nrR =
-      .value ⟨false, .notApplicableImpozitDisputedArt460_8 4000 4000 10000 10000, none, none, 0, 0⟩ ∧
-    evalArt460OwnerTaxDifference 2026 .buildingChargeTaxaStateOrUatDomain ⟨0, 0, 1000000⟩ .stale late2026Notice ⟨none, none⟩ ⟨none, none⟩ =
+    evalArt460OwnerTaxDifference 2026 .buildingChargeFeeStateOrUatDomain ⟨0, 0, 1000000⟩ .stale late2026Notice ⟨none, none⟩ nrR =
+      .value ⟨false, .disputedArt460_8AgriculturalOmission 4000 4000 10000 10000, none, none, 0, 0⟩ ∧
+    evalArt460OwnerTaxDifference 2026 .buildingTax ⟨0, 0, 1000000⟩ .stale late2026Notice ⟨none, none⟩ nrR =
+      .value ⟨false, .notApplicableTaxDisputedArt460_8 4000 4000 10000 10000, none, none, 0, 0⟩ ∧
+    evalArt460OwnerTaxDifference 2026 .buildingChargeFeeStateOrUatDomain ⟨0, 0, 1000000⟩ .stale late2026Notice ⟨none, none⟩ ⟨none, none⟩ =
       .value ⟨false, .unresolvedHolderRate .missingCouncilRate, none, none, 0, 0⟩ ∧
-    evalArt460OwnerTaxDifference 2026 .buildingTaxImpozit ⟨0, 0, 1000000⟩ .stale late2026Notice ⟨none, none⟩ ⟨some (131 / 10000), none⟩ =
-      .value ⟨false, .notApplicableImpozitUnresolvedRate .invalidOutOfBandCouncilRate, none, none, 0, 0⟩ := by
+    evalArt460OwnerTaxDifference 2026 .buildingTax ⟨0, 0, 1000000⟩ .stale late2026Notice ⟨none, none⟩ ⟨some (131 / 10000), none⟩ =
+      .value ⟨false, .notApplicableTaxUnresolvedRate .invalidOutOfBandCouncilRate, none, none, 0, 0⟩ := by
   decide +kernel
 
 /-- **T5 (`Art. 460(10)` Universal)**: Every Bucharest sector routes rate-setting competence to CGMB
@@ -1248,7 +1248,7 @@ theorem art460_10_every_bucharest_sector_requires_cgmb (s : Art460BucharestSecto
 /-- **T6 (`Art. 460(7)` & `(7^1)` Universal)**: Owner final bankruptcy and `Art. 456(1)` exemption waive
     the 5-year update for FY 2026 while preserving whether a report was submitted (`noReport` vs `waivedNotAssessed`). -/
 theorem art460_7_and_7_1_waive_update_obligation
-    (prior : Art460PriorValuationHistory) (rep : Art460SubmittedReport) :
+    (prior : Art460PriorValuationHistory) (rep : Art460ValuationSubmission) :
     evalArt460RevaluationObligation 2026 .finalBankruptcyJudgmentOfOwner .none prior rep =
       .value ⟨false, .finalBankruptcy, .finalBankruptcyArt460_7, ymd 2026 3 31, reportWaivedValidity rep, none⟩ ∧
     evalArt460RevaluationObligation 2026 .none .exemptArt456_1 prior rep =
@@ -1269,39 +1269,39 @@ theorem art460_exemption_documents_from_2027 :
     let lateIssued2027 : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2027 1 5), some (ymd 2027 3 31)⟩
     let lateLodged2027 : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 4 1)⟩
     -- evalArt460CorporateTax: relief = .exemptArt456_1
-    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .current noNotice nrR nrR .exemptArt456_1 =
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .current noNotice nrR nrR .exemptArt456_1 =
       .blocked (.disputed 45611) ∧
-    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .current noNotice nrR nrR .exemptArt456_1 timely2027 =
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .current noNotice nrR nrR .exemptArt456_1 timely2027 =
       .value ⟨0, 500000, 0, none, .exemptZero, .determined 0 0 0 0 0⟩ ∧
-    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .current noNotice nrR nrR .exemptArt456_1 lateIssued2027 =
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .current noNotice nrR nrR .exemptArt456_1 lateIssued2027 =
       .blocked (.outOfScope 45611) ∧
     -- evalArt460CorporateTax: status = .exemptArt456_1
-    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .exemptArt456_1 noNotice nrR nrR .none =
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .exemptArt456_1 noNotice nrR nrR .none =
       .blocked (.disputed 45611) ∧
-    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .exemptArt456_1 noNotice nrR nrR .none timely2027 =
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .exemptArt456_1 noNotice nrR nrR .none timely2027 =
       .value ⟨0, 500000, 0, none, .exemptZero, .determined 0 0 0 0 0⟩ ∧
-    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .exemptArt456_1 noNotice nrR nrR .none lateLodged2027 =
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .exemptArt456_1 noNotice nrR nrR .none lateLodged2027 =
       .blocked (.outOfScope 45611) ∧
     -- evalArt460CorporateTax: 2026 needs no documents
-    evalArt460CorporateTax 2026 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriUse .exemptArt456_1 noNotice nrR nrR .none =
+    evalArt460CorporateTax 2026 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .exemptArt456_1 noNotice nrR nrR .none =
       .value ⟨0, 500000, 0, none, .exemptZero, .determined 0 0 0 0 0⟩ ∧
     -- evalArt460OwnerTaxDifference: relief = .exemptArt456_1
-    evalArt460OwnerTaxDifference 2027 .buildingChargeTaxaStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 =
+    evalArt460OwnerTaxDifference 2027 .buildingChargeFeeStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 =
       .blocked (.disputed 45611) ∧
-    evalArt460OwnerTaxDifference 2027 .buildingChargeTaxaStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 timely2027 =
+    evalArt460OwnerTaxDifference 2027 .buildingChargeFeeStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 timely2027 =
       .value ⟨false, .determined 0 0, some 0, some 0, 0, 0⟩ ∧
-    evalArt460OwnerTaxDifference 2027 .buildingChargeTaxaStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 lateIssued2027 =
+    evalArt460OwnerTaxDifference 2027 .buildingChargeFeeStateOrUatDomain ⟨0, 500000, 0⟩ .current noNotice nrR nrR .exemptArt456_1 lateIssued2027 =
       .blocked (.outOfScope 45611) ∧
     -- evalArt460OwnerTaxDifference: status = .exemptArt456_1
-    evalArt460OwnerTaxDifference 2027 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none =
+    evalArt460OwnerTaxDifference 2027 .buildingTax ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none =
       .blocked (.disputed 45611) ∧
-    evalArt460OwnerTaxDifference 2027 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none timely2027 =
-      .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩ ∧
-    evalArt460OwnerTaxDifference 2027 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none lateLodged2027 =
+    evalArt460OwnerTaxDifference 2027 .buildingTax ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none timely2027 =
+      .value ⟨false, .notApplicableTax, some 0, some 0, 0, 0⟩ ∧
+    evalArt460OwnerTaxDifference 2027 .buildingTax ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none lateLodged2027 =
       .blocked (.outOfScope 45611) ∧
     -- evalArt460OwnerTaxDifference: 2026 needs no documents
-    evalArt460OwnerTaxDifference 2026 .buildingTaxImpozit ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none =
-      .value ⟨false, .notApplicableImpozit, some 0, some 0, 0, 0⟩ ∧
+    evalArt460OwnerTaxDifference 2026 .buildingTax ⟨0, 500000, 0⟩ .exemptArt456_1 noNotice nrR nrR .none =
+      .value ⟨false, .notApplicableTax, some 0, some 0, 0, 0⟩ ∧
     -- evalArt460RevaluationObligation: Art. 460(7^1) exemption waiver checks documents from 2027,
     -- while preserving the independent Art. 460(7) final-bankruptcy waiver
     evalArt460RevaluationObligation 2027 .none .exemptArt456_1 .noValuationInLastFiveYears .noReportSubmitted =

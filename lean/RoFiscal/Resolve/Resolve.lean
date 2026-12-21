@@ -14,7 +14,7 @@ open RoFiscal.Corpus
 def enactmentDay : Day := ymd 2016 1 1
 
 /-- Legal resolution outcome of a statutory cross-reference occurrence. -/
-inductive ResolveOutcome where
+inductive ResolveStatus where
   | ok
   | okAnchoredHistorical (asOfExcl : Day)
   | okViaRedirect (clauseId : Nat) (resolvedArt : Desig) (resolvedPara : Desig)
@@ -86,7 +86,7 @@ def findSavingClauses (clauses : List SavingClause) (ctx : EvalCtx) (r : RefOcc)
 
 /-- Lookup a literal target (article + optional paragraph) on `ctx.evalDay` within `ctx.fy`.
     Never returns evidence-free `.ok` when a paragraph is requested on a repealed/unnumbered historical article! -/
-def lookupLiteral (t : ATree) (ctx : EvalCtx) (art para : Desig) : ResolveOutcome :=
+def lookupLiteral (t : ATree) (ctx : EvalCtx) (art para : Desig) : ResolveStatus :=
   if ctx.evalDay < enactmentDay then .unverifiableHistorical art para
   else match t.find art with
   | none => .brokenMissingArt art
@@ -111,7 +111,7 @@ def lookupLiteral (t : ATree) (ctx : EvalCtx) (art para : Desig) : ResolveOutcom
     can be reused after repeal only with evidence of a strictly later effective version. -/
 def lookupLiteralVersioned (t : ATree) (ctx : EvalCtx) (art para : Desig)
     (currentFrom : Day) (versionSha : Option Nat)
-    (knownFrom : Day := currentFrom) : ResolveOutcome :=
+    (knownFrom : Day := currentFrom) : ResolveStatus :=
   match lookupLiteral t ctx art para with
   | .ok =>
       if ctx.evalDay < currentFrom then
@@ -139,13 +139,13 @@ def lookupLiteralVersioned (t : ATree) (ctx : EvalCtx) (art para : Desig)
     cannot succeed even when `currentFrom ≤ ctx.evalDay` and `knownFrom ≤ ctx.knowledgeCut`. -/
 def lookupLiteralWithPins (t : ATree) (pins : List (Desig × Desig × Day × Nat))
     (ctx : EvalCtx) (art para : Desig) (currentFrom : Day)
-    (knownFrom : Day := currentFrom) : ResolveOutcome :=
+    (knownFrom : Day := currentFrom) : ResolveStatus :=
   let pinned := (pins.find? (fun p => p.1 == art && p.2.1 == para && p.2.2.1 == currentFrom)).map (·.2.2.2)
   lookupLiteralVersioned t ctx art para currentFrom pinned knownFrom
 
-/-- Resolve a cross-reference returning a `Verdict ResolveOutcome` (surfaces `priorScopeOG3` questions and clause conflicts!). -/
+/-- Resolve a cross-reference returning a `Verdict ResolveStatus` (surfaces `priorScopeOg3` questions and clause conflicts!). -/
 def resolveVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List Desig)
-    (ctx : EvalCtx) (r : RefOcc) : Verdict ResolveOutcome :=
+    (ctx : EvalCtx) (r : RefOcc) : Verdict ResolveStatus :=
   if !r.srcApp.matches ctx.fy ctx.incomeYear then .value .outsideCohort
   else match r.anchor with
   | .asInForceUntil stopExcl =>
@@ -169,7 +169,7 @@ def resolveVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals 
       match findSavingClauses clauses ctx r with
       | c1 :: c2 :: _ => .blocked (.conflict c1.id c2.id)
       | [c] =>
-          let applyClause : ResolveOutcome :=
+          let applyClause : ResolveStatus :=
             match c.action with
             | .redirect toArt pmap =>
                 let mappedPara :=
@@ -196,7 +196,7 @@ def resolveVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals 
                           else .okPreservedHistorical c.id asOfDay
                       | none => .unverifiableHistorical r.dst.art r.dst.para
           if c.requiresPriorScope then
-            Verdict.ask .priorScopeOG3 (.value applyClause) (.value literal)
+            Verdict.ask .priorScopeOg3 (.value applyClause) (.value literal)
           else
             .value applyClause
       | [] =>
@@ -211,20 +211,20 @@ def resolveVerdict (t : ATree) (clauses : List SavingClause) (unreviewedRepeals 
 
 /-- Convenience wrapper for unconditional resolution when callers expect `.value out`. -/
 def resolve (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List Desig)
-    (ctx : EvalCtx) (r : RefOcc) : ResolveOutcome :=
+    (ctx : EvalCtx) (r : RefOcc) : ResolveStatus :=
   match resolveVerdict t clauses unreviewedRepeals ctx r with
   | .value o => o
   | _ => .needsTransitionalCheck r.dst.art
 
 /-- Whether an outcome represents an actively live-resolving reference (direct `.ok` or redirected `.okViaRedirect`). -/
-def ResolveOutcome.isLiveOk : ResolveOutcome → Bool
+def ResolveStatus.isLiveOk : ResolveStatus → Bool
   | .ok => true
   | .okViaRedirect _ _ _ => true
   | _ => false
 
 /-- Whether an outcome in a future evaluation context is non-breaking
     (still live/redirected, preserved/anchored historically, or cleanly retired via `.outsideCohort`). -/
-def ResolveOutcome.isNonBreakingFuture : ResolveOutcome → Bool
+def ResolveStatus.isNonBreakingFuture : ResolveStatus → Bool
   | .ok => true
   | .okViaRedirect _ _ _ => true
   | .okAnchoredHistorical _ => true
@@ -249,7 +249,7 @@ def breaksOn (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List
 
 /-- Closed-world census of verdicts over a reviewed reference slice. -/
 def census (t : ATree) (clauses : List SavingClause) (unreviewedRepeals : List Desig)
-    (ctx : EvalCtx) (refs : List RefOcc) : List (Nat × Verdict ResolveOutcome) :=
+    (ctx : EvalCtx) (refs : List RefOcc) : List (Nat × Verdict ResolveStatus) :=
   refs.map fun r => (r.id, resolveVerdict t clauses unreviewedRepeals ctx r)
 
 /-- Legislative CI: verify a pinned `Cite` still matches the live generated corpus's `normalize_v1` SHA-256 digest! -/

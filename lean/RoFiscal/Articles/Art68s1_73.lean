@@ -184,7 +184,7 @@ inductive Art68s1PayeeKind where
   | legalEntityOwnAccounting
 deriving DecidableEq, Repr
 
-structure Art68s1SportsContractInput where
+structure Art68s1SportsContractFacts where
   paymentDay : Day
   hasValidSportsContractLaw69_2000 : Bool
   grossPaymentBani : Nat
@@ -224,7 +224,7 @@ deriving DecidableEq, Repr
     `Art. 68^1(5)` association/legal-entity payee exclusion with per-associate taxation,
     and `Art. 68^1(6)` fiscal register & accounting exemption. -/
 def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani ceilingInMinimumWages : Nat)
-    (inp : Art68s1SportsContractInput) : Verdict Art68s1SportsContractResult :=
+    (inp : Art68s1SportsContractFacts) : Verdict Art68s1SportsContractResult :=
   if !inp.hasValidSportsContractLaw69_2000 then
     .blocked (.outOfScope scopeIdArt68s1NotSportsContract)
   else
@@ -316,7 +316,7 @@ def evalArt68s1SportsContractAtJanuaryWage (jan1MinWageBani ceilingInMinimumWage
     `Art. 174(5)` for that year, read from `healthContributionCeilingInMinimumWages`. A wage the user
     gives counts only for a year whose wage is not published. A payment in a year before the schedules
     start is blocked with `beforeCoverage`. -/
-def evalArt68s1SportsContract (inp : Art68s1SportsContractInput) : Verdict Art68s1SportsContractResult :=
+def evalArt68s1SportsContract (inp : Art68s1SportsContractFacts) : Verdict Art68s1SportsContractResult :=
   let january := ymd (Core.dayToYmd inp.paymentDay).1 1 1
   Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinWageBani january) fun wage =>
     Core.Verdict.bind (RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval january)
@@ -350,7 +350,7 @@ inductive Art68s3ConcurrentRegime where
   | separateIncomeNormArt69
 deriving DecidableEq, Repr
 
-structure Art68s3AccommodationInput where
+structure Art68s3AccommodationFacts where
   fiscalYear : Nat
   isTourismEconomicOperator : Bool
   providesOvernightSpaceForFixedDays : Bool
@@ -436,7 +436,7 @@ private def evalArt68s3SingleReceipt (fiscalYear : Nat) (r : Art68s3ReceiptKind)
     (`68^3(7)`), `Art. 85(8)` occupancy sheet (`68^3(8)`), D212 self-assessment & May 25
     state-budget payment when taxable receipts exist (`68^3(9)-(10)`), and separation from
     concurrent `Art. 68`/`69` activities (`68^3(11)`). -/
-def evalArt68s3Accommodation (inp : Art68s3AccommodationInput) : Verdict Art68s3AccommodationResult :=
+def evalArt68s3Accommodation (inp : Art68s3AccommodationFacts) : Verdict Art68s3AccommodationResult :=
   let concurrentOut : Art68s3ConcurrentRegime :=
     match inp.concurrentOtherIndependentActivity with
     | .none => .none
@@ -534,7 +534,7 @@ inductive Art69DeterminedRegime where
   | mandatoryRealSystemOver25kEurArt69_9
 deriving DecidableEq, Repr
 
-structure Art69IncomeNormsInput where
+structure Art69IncomeNormsFacts where
   fiscalYear : Nat
   jan1MinWageBani : Option Nat
   inAssociationWithoutLegalPersonality : Bool
@@ -587,7 +587,7 @@ def adjustArt69ActivityNorm (publishedBani activeDays yearDays maxIncPct maxRedP
     The floor uses the minimum wage in force on 1 January of the fiscal year (`Art. 135^1(3)`), read from the
     wage schedule. A wage the user gives counts only for a year whose wage is not published. A fiscal year
     before the schedule starts is blocked with `beforeCoverage`. -/
-def evalArt69IncomeNorms (inp : Art69IncomeNormsInput) : Verdict Art69IncomeNormsResult :=
+def evalArt69IncomeNorms (inp : Art69IncomeNormsFacts) : Verdict Art69IncomeNormsResult :=
   Core.Verdict.bind
     (RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr inp.jan1MinWageBani (ymd (inp.fiscalYear : Int) 1 1))
     fun jan1MinWageBani =>
@@ -695,7 +695,7 @@ inductive Art72TaxRoute where
   | exemptPayerAssociationOrEntityOwnAccountingArt72_6
 deriving DecidableEq, Repr
 
-structure Art72IpWithholdingInput where
+structure Art72IpWithholdingFacts where
   paymentDay : Day
   cashGrossBani : Nat
   inKindMarketValueBani : Nat
@@ -734,7 +734,7 @@ deriving DecidableEq, Repr
     per-associate taxation (`72(6)`), fiscal register & accounting exemption (`72(7)`), and clean
     redirection for `Art. 73` real-system opt-ins or non-bookkeeping payers (`Art. 72^1` with
     income-only fiscal register and D212 May 25 state-budget payment). -/
-def evalArt72IpWithholding (inp : Art72IpWithholdingInput) : Verdict Art72IpWithholdingResult :=
+def evalArt72IpWithholding (inp : Art72IpWithholdingFacts) : Verdict Art72IpWithholdingResult :=
   let (payYear, _, _) := Core.dayToYmd inp.paymentDay
   if payYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
@@ -856,7 +856,7 @@ inductive Art73OptionStatus where
   | optionNotEffectiveLateOrPreStart
 deriving DecidableEq, Repr
 
-structure Art73IpRealSystemInput where
+structure Art73IpRealSystemFacts where
   evalYear : Nat
   optionStartYear : Nat
   optionD212FiledDay : Option Day
@@ -883,7 +883,7 @@ deriving DecidableEq, Repr
 
 /-- Art. 133(30) preserves the election period under the law then in force.
     Its validity and first fiscal year must be supplied for a historical election. -/
-private def checkArt73OptionTimeliness (inp : Art73IpRealSystemInput) : Verdict (Option Day × Bool) :=
+private def checkArt73OptionTimeliness (inp : Art73IpRealSystemFacts) : Verdict (Option Day × Bool) :=
   let start := (inp.optionStartYear : Int)
   if start < 2025 then
     if inp.optionD212FiledDay.any (fun d => decide (d < ymd start 1 1 ∨ d ≥ ymd 2025 1 1)) then
@@ -908,7 +908,7 @@ private def checkArt73OptionTimeliness (inp : Art73IpRealSystemInput) : Verdict 
     against `Art. 122(3)`, and `Art. 73(4)` application of `Art. 68` / `Art. 118` / `Art. 122` /
     `Art. 123(1)` independent-activity filing and annual taxation obligations (indicative 10% PIT
     is pre-`Art. 118(2^1)` carried losses and pre-`Art. 118(2^2)` proportional CAS). -/
-def evalArt73IpRealSystemOption (inp : Art73IpRealSystemInput) : Verdict Art73IpRealSystemResult :=
+def evalArt73IpRealSystemOption (inp : Art73IpRealSystemFacts) : Verdict Art73IpRealSystemResult :=
   if inp.evalYear < 2025 then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if inp.evalYear < inp.optionStartYear then
@@ -1040,7 +1040,7 @@ theorem art72_flat40_and_pit6pct (gross : Rat) :
 /-- Art. 68^1(6) exempts individual sports contractors from both record duties
     regardless of the payer's bookkeeping obligation. -/
 theorem art68s1_6_individual_exempt_from_register_and_accounting
-    (mw ceiling : Nat) (inp : Art68s1SportsContractInput) (out : Art68s1SportsContractResult)
+    (mw ceiling : Nat) (inp : Art68s1SportsContractFacts) (out : Art68s1SportsContractResult)
     (hInd : inp.payeeKind = .individualSportsContractor)
     (h : evalArt68s1SportsContractAtJanuaryWage mw ceiling inp = .value out) :
     out.exemptFromFiscalRegisterArt68_1_6 = true ∧
@@ -1067,7 +1067,7 @@ theorem art68s1_6_individual_exempt_from_register_and_accounting
 /-- Universal `Art. 68^1(4)` soundness invariant: `taxIsFinalArt68_1_1_4 = true` implies
     payer withholding applies and a concrete `finalPitArt66Bani` was computed (never `none`). -/
 theorem art68s1_tax_final_implies_payer_withholding
-    (mw ceiling : Nat) (inp : Art68s1SportsContractInput) (out : Art68s1SportsContractResult)
+    (mw ceiling : Nat) (inp : Art68s1SportsContractFacts) (out : Art68s1SportsContractResult)
     (h : evalArt68s1SportsContractAtJanuaryWage mw ceiling inp = .value out)
     (hFin : out.taxIsFinalArt68_1_1_4 = true) :
     out.payerObligedToComputeWithholdAndPay = true ∧ out.finalPitArt66Bani.isSome = true := by
@@ -1096,7 +1096,7 @@ theorem art68s1_tax_final_implies_payer_withholding
     individual IP taxpayer paid by a bookkeeping payer who has not opted into `Art. 73` real
     system, both register and accounting exemptions hold. -/
 theorem art72_7_individual_non_real_exempt_from_register_and_accounting
-    (inp : Art72IpWithholdingInput) (out : Art72IpWithholdingResult)
+    (inp : Art72IpWithholdingFacts) (out : Art72IpWithholdingResult)
     (hInd : inp.payeeKind = .individualCreatorOrHeir)
     (hBook : inp.payerHasBookkeepingObligation = true)
     (hNoOpt : inp.optedRealSystemArt73Active = false)
@@ -1123,7 +1123,7 @@ theorem art72_7_individual_non_real_exempt_from_register_and_accounting
     value, `independentActivityD212AndTaxRulesApplyArt73_4 = realSystemAppliesInEvalYear` and
     `mustKeepSingleEntryAccountingArt68 = realSystemAppliesInEvalYear`. -/
 theorem art73_4_obligations_iff_real_system_active
-    (inp : Art73IpRealSystemInput) (out : Art73IpRealSystemResult)
+    (inp : Art73IpRealSystemFacts) (out : Art73IpRealSystemResult)
     (h : evalArt73IpRealSystemOption inp = .value out) :
     out.independentActivityD212AndTaxRulesApplyArt73_4 = out.realSystemAppliesInEvalYear ∧
     out.mustKeepSingleEntryAccountingArt68 = out.realSystemAppliesInEvalYear := by

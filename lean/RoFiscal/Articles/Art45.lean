@@ -167,7 +167,7 @@ inductive Art45LegacyScenario where
       (normalUsefulLifeMonths : Nat)
       (heldMonths : Rat)
       (initial20PctDeductedLei : Rat)
-  | para3_pre2013PeLossRecovery
+  | para3_pre2013PermanentEstablishmentLossRecovery
       (lossOriginYear : Nat)
       (recoveryYear : Nat)
       (remainingUnrecoveredLossLei : Rat)
@@ -236,7 +236,7 @@ private def art45LegacyOutcome (c : Art45LegacyScenario) : Art45LegacyResult :=
           ⟨.retentionBreachedRecalculateCitWithAccessories, some ded20, none, some true⟩
         else
           ⟨.eligibleCalculated, none, some ded20, some false⟩
-  | .para3_pre2013PeLossRecovery originY recY remLoss profit earlierApplied =>
+  | .para3_pre2013PermanentEstablishmentLossRecovery originY recY remLoss profit earlierApplied =>
       if !credibleYear45 originY || !credibleYear45 recY || recY < originY ||
          remLoss < 0 || earlierApplied < 0 || RatUtil.clampNonneg profit < earlierApplied then
         ⟨.invalidInput, none, none, none⟩
@@ -291,7 +291,7 @@ def evalArt45LegacyPre2020Transitions (c : Art45LegacyScenario) : Verdict Art45L
           some (addMonthsDay commDay heldMonths)
         else
           none
-    | .para3_pre2013PeLossRecovery _ recY _ _ _ => some (ymd recY 1 1)
+    | .para3_pre2013PermanentEstablishmentLossRecovery _ recY _ _ _ => some (ymd recY 1 1)
     | .para4_reinvestedProfit2014To2016 _ commDay _ _ _ => some commDay
     | .para7_cashRegister2018_2019Addback _ dedY _ _ => some (ymd dedY 1 1)
   art45Gate operativeDay (art45LegacyOutcome c)
@@ -472,8 +472,8 @@ def evalArt45FiscalGroupCommencementAndOug153 (c : Art45GroupAndOug153Scenario) 
 
 inductive Art45YearEndingKind where
   | ordinaryContinuingYear
-  | modifiedFyReversionToCalendarArt16s5s1a
-  | modifiedFyPreMicroEntryArt16s5s2
+  | modifiedFiscalYearReversionToCalendarArt16s5s1a
+  | modifiedFiscalYearPreMicroEntryArt16s5s2
   | liquidationOrDissolutionArt41s16Or17
   | unknown
 deriving DecidableEq, Repr
@@ -631,7 +631,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
         | .unknown => ⟨.needsEvidence, none, none, none, none, none⟩
         | .liquidationOrDissolutionArt41s16Or17 =>
             ⟨.outsideTransitionalWindow, none, none, none, none, none⟩
-        | .modifiedFyReversionToCalendarArt16s5s1a | .modifiedFyPreMicroEntryArt16s5s2 =>
+        | .modifiedFiscalYearReversionToCalendarArt16s5s1a | .modifiedFiscalYearPreMicroEntryArt16s5s2 =>
             if cm != 12 || cd != 31 then
               ⟨.invalidInput, none, none, none, none, none⟩
             else
@@ -664,7 +664,7 @@ private def art45DeadlineDueDay (c : Art45DeadlineScenario) : Day :=
       let (cy, cm, cd) := Core.dayToYmd closeD
       if fyY ≤ cy && cy ≤ fyY + 1 then
         match endKind with
-        | .modifiedFyReversionToCalendarArt16s5s1a | .modifiedFyPreMicroEntryArt16s5s2 =>
+        | .modifiedFiscalYearReversionToCalendarArt16s5s1a | .modifiedFiscalYearPreMicroEntryArt16s5s2 =>
             if cm == 12 && cd == 31 then ymd (cy + 1) 3 25 else dayOf25thAfterMonths closeD 6
         | _ => dayOf25thAfterMonths closeD 6
       else ymd fyY 1 1
@@ -1090,7 +1090,7 @@ theorem art45_worked_examples :
       .value ⟨.eligibleCalculated, none, some 20000, some false⟩ ∧
     -- Pre-2025 assessment periods in Art. 45(3), (4), (7) return beforeCoverage 2025-01-01
     (evalArt45LegacyPre2020Transitions
-      (.para3_pre2013PeLossRecovery 2012 2015 80 100 0)) =
+      (.para3_pre2013PermanentEstablishmentLossRecovery 2012 2015 80 100 0)) =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (evalArt45LegacyPre2020Transitions
       (.para4_reinvestedProfit2014To2016 .multiYearConsecutiveConstruction (ymd 2016 6 15) (ymd 2014 3 1) 75000 25000)) =
@@ -1136,7 +1136,7 @@ theorem art45_worked_examples :
       (.para21s4_sixMonthReturnFrom2026 2026 (ymd 2026 6 30) .ordinaryContinuingYear true)) =
       .value ⟨.deadlineCalculated, some (ymd 2026 12 25), some (ymd 2026 12 21), none, some true, none⟩ ∧
     (evalArt45FilingAndPaymentDeadlines
-      (.para21s4_sixMonthReturnFrom2026 2026 (ymd 2026 12 31) .modifiedFyReversionToCalendarArt16s5s1a false)) =
+      (.para21s4_sixMonthReturnFrom2026 2026 (ymd 2026 12 31) .modifiedFiscalYearReversionToCalendarArt16s5s1a false)) =
       .value ⟨.deadlineCalculated, some (ymd 2027 3 25), some (ymd 2027 3 25), none, some true, none⟩ ∧
     -- 5. Art. 45(16)-(17): calendar 2024 returns beforeCoverage; modified FY 2024-2025 converts once; 2026 non-repeat
     (evalArt45Oug115_2023CutoffsAndCashRegisters
@@ -1201,9 +1201,9 @@ theorem art45_worked_examples :
       (.para21s4_sixMonthReturnFrom2026 2026 (ymd 2026 12 31) .liquidationOrDissolutionArt41s16Or17 false)) =
       .value ⟨.outsideTransitionalWindow, none, none, none, none, none⟩ ∧
     (evalArt45LegacyPre2020Transitions
-      (.para3_pre2013PeLossRecovery 2012 2025 80 100 101)).map (·.status) = .value .invalidInput ∧
+      (.para3_pre2013PermanentEstablishmentLossRecovery 2012 2025 80 100 101)).map (·.status) = .value .invalidInput ∧
     (evalArt45LegacyPre2020Transitions
-      (.para3_pre2013PeLossRecovery 2012 2025 80 (-10) 1)).map (·.status) = .value .invalidInput ∧
+      (.para3_pre2013PermanentEstablishmentLossRecovery 2012 2025 80 (-10) 1)).map (·.status) = .value .invalidInput ∧
     (evalArt45Oug115_2023CutoffsAndCashRegisters
       (.para16_and_17_carryforwardAndCashRegisterConversion true true 2025 2024 30 100 (some false))) =
       .value ⟨.convertedToExpenseEquivalentNoDepreciationDisallowed, some false, some 30, some 0⟩ := by

@@ -27,7 +27,7 @@ inductive DomesticScopeStatus268 where
   | inScopeArt268_1
   | outsideScopeRdNoTransferArt268_10
   | outsideScopeFailedConditionA_NoSupplyOrConsideration
-  | outsideScopeFailedConditionB_OutsideRoHG3_1
+  | outsideScopeFailedConditionB_OutsideRoHg3_1
   | outsideScopeFailedConditionC_NotTaxablePerson
   | outsideScopeFailedConditionD_NotEconomicActivity
   | missingRdTransferEvidenceArt268_10
@@ -95,7 +95,7 @@ def evalArt268DomesticScope (f : DomesticScope268Facts) : Verdict DomesticScope2
     else if f.supplyOrDeemedWithConsideration == some false then
       .value ⟨some false, .outsideScopeFailedConditionA_NoSupplyOrConsideration, none⟩
     else if f.placeInRomaniaArt275Or278 == some false then
-      .value ⟨some false, .outsideScopeFailedConditionB_OutsideRoHG3_1, none⟩
+      .value ⟨some false, .outsideScopeFailedConditionB_OutsideRoHg3_1, none⟩
     else if f.byTaxablePersonActingAsSuch == some false then
       .value ⟨some false, .outsideScopeFailedConditionC_NotTaxablePerson, none⟩
     else if f.fromEconomicActivity == some false then
@@ -120,12 +120,12 @@ inductive IcaThresholdItemKind268 where
   | ordinaryGoodsArt268_5
   | thresholdBreachingTxnArt268_5
   | postImportOtherMsByNonTaxableLegal
-  | excisableGoodsExcludedHG3_7a
-  | newMeansOfTransportExcludedHG3_7b
-  | installedOrAssembledArt275_1bExcludedHG3_7c
-  | intraEuDistanceSaleArt275_2ExcludedHG3_7d
-  | marginSchemeArt312ExcludedHG3_7e
-  | networkEnergyArt275_1efExcludedHG3_7f
+  | excisableGoodsExcludedHg3_7a
+  | newMeansOfTransportExcludedHg3_7b
+  | installedOrAssembledArt275_1bExcludedHg3_7c
+  | intraEuDistanceSaleArt275_2ExcludedHg3_7d
+  | marginSchemeArt312ExcludedHg3_7e
+  | networkEnergyArt275_1efExcludedHg3_7f
   | unclassifiedIcaLineRequiresClassification
 deriving DecidableEq, Repr
 
@@ -148,7 +148,7 @@ inductive IcaThresholdStatus268 where
   | exceededCurrentYearOnly
   | exceededBothYears
   | conflictingPostImportBuyerKind
-  | missingLineClassificationHG3_6_7
+  | missingLineClassificationHg3_6_7
 deriving DecidableEq, Repr
 
 structure IcaThresholdFacts268 where
@@ -189,7 +189,7 @@ def evalArt268IcaThresholdTurnover (f : IcaThresholdFacts268) : IcaThresholdResu
   if !f.buyerIsNonTaxableLegalPerson && hasPostImportLine then
     ⟨.conflictingPostImportBuyerKind, none, none, none, none, none⟩
   else if hasUnclassifiedLine then
-    ⟨.missingLineClassificationHG3_6_7, none, none, none, none, none⟩
+    ⟨.missingLineClassificationHg3_6_7, none, none, none, none, none⟩
   else
     let prior := sumCountedIcaLines f.priorYearLines
     let curr := sumCountedIcaLines f.currentYearLinesInclThisTxn
@@ -239,7 +239,7 @@ inductive IcaOptionStatus268 where
   | thresholdExceededExistingArt317CoversIca
   | thresholdExceededNoRoArt317ApplicantNexus
   | ineligibleNoRoArt317ApplicantNexus
-  | lockedInThresholdBreachHG3_8_9
+  | lockedInThresholdBreachHg3_8_9
   | lockedInVoluntaryOptionArt268_6
   | tacitOptionOrReExerciseArt317_7
   | eligibleToCancelArt317_5_6
@@ -469,7 +469,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                   let effectiveCancel := max firstCancel breachCancel
                   let lockedSt :=
                     if isVoluntary then .lockedInVoluntaryOptionArt268_6
-                    else .lockedInThresholdBreachHG3_8_9
+                    else .lockedInThresholdBreachHg3_8_9
                   .value ⟨lockedSt, some false, some true, some false, some false, some effectiveCancel⟩
               else if f.currentCalendarYear == firstCancel && pEx then
                 -- Art. 317(5),(7) & HG pct. 3(9)-(12): in the first nominal post-lock year, prior-year excess
@@ -479,7 +479,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                   .value (emptyOptionResult268 .conflictingOptionFacts)
                 else
                   let effectiveCancel := max firstCancel breachCancel
-                  .value ⟨.lockedInThresholdBreachHG3_8_9, some false, some true, some false, some false,
+                  .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false,
                           some effectiveCancel⟩
               else match f.madeIcaUsingArt317CodeAfterLockIn with
                 | none =>
@@ -506,7 +506,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                             .value (emptyOptionResult268 .conflictingOptionFacts)
                           else
                             let effectiveCancel := max firstCancel breachCancel
-                            .value ⟨.lockedInThresholdBreachHG3_8_9, some false, some true, some false, some false,
+                            .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false,
                                     some effectiveCancel⟩
                         else
                           -- An established tacit renewal in `ty` binds through `ty + 2` (earliest cancel `ty + 3`);
@@ -520,7 +520,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                               let st :=
                                 if decide (f.currentCalendarYear < tacitEnd) && (!anyEx || breachCancel ≤ tacitEnd) then
                                   .tacitOptionOrReExerciseArt317_7
-                                else .lockedInThresholdBreachHG3_8_9
+                                else .lockedInThresholdBreachHg3_8_9
                               .value ⟨st, some false, some true, some false, some false, some combinedCancel⟩
                           else
                             evalPostLockCancel combinedCancel
@@ -532,7 +532,7 @@ def evalArt268IcaOptionAndLockIn (f : IcaOptionFacts268) : Verdict IcaOptionResu
                         let effectiveCancel := max firstCancel breachCancel
                         let lockedSt :=
                           if isVoluntary then .lockedInVoluntaryOptionArt268_6
-                          else .lockedInThresholdBreachHG3_8_9
+                          else .lockedInThresholdBreachHg3_8_9
                         .value ⟨lockedSt, some false, some true, some false, some false, some effectiveCancel⟩
                     else
                       evalPostLockCancel firstCancel
@@ -567,7 +567,7 @@ inductive IcaScopeStatus268 where
   | outsideScopeNoConsiderationOrOutsideRo
   | excludedGovernedByArt275SupplyRule
   | outsideScopePrivateConsumerNotNewVehicle
-  | outsideScopeSupplierNotTaxableOrSme
+  | outsideScopeSupplierNotTaxableOrSmallEnterprise
   | excludedBelowThresholdArt268_4
   | excludedArt268_8aExempt294hToN
   | excludedArt268_8bTriangulation
@@ -716,7 +716,7 @@ def evalArt268IcaScope (f : IcaScope268Facts) : Verdict IcaScope268Result :=
           else if f.category == .ordinaryGoodsArt268_3a &&
                   (f.supplierTaxableActingAsSuch == some false ||
                    f.supplierSmallEnterpriseInDispatchMs == some true) then
-            .value ⟨some false, .outsideScopeSupplierNotTaxableOrSme, triDet⟩
+            .value ⟨some false, .outsideScopeSupplierNotTaxableOrSmallEnterprise, triDet⟩
           else
             let supplierMissing : Bool :=
               f.category == .ordinaryGoodsArt268_3a &&
@@ -760,13 +760,13 @@ def evalArt268IcaScope (f : IcaScope268Facts) : Verdict IcaScope268Result :=
 inductive OperationKind268_9 where
   | domesticSupplyOrService
   | importOfGoods
-  | intraCommunityAcquisition
+  | ica
 deriving DecidableEq, Repr
 
 inductive SmallEnterpriseRegime268_9e where
   | none
-  | domesticSmeArt310
-  | crossBorderEuSmeArt310_2
+  | domesticSmallEnterpriseArt310
+  | crossBorderEuSmallEnterpriseArt310_2
 deriving DecidableEq, Repr
 
 inductive OperationTreatment268_9 where
@@ -828,7 +828,7 @@ def evalArt268OperationTreatment (f : OperationTreatment268Facts) : Verdict Oper
     else if f.specialFarmerSchemeArt315_1 then
       .value ⟨.specialFarmerSchemeArt268_9f, some false, some false⟩
     else if f.smallEnterpriseRegime != .none then
-      if f.smallEnterpriseRegime == .crossBorderEuSmeArt310_2 &&
+      if f.smallEnterpriseRegime == .crossBorderEuSmallEnterpriseArt310_2 &&
          f.operationDay < art310s2EffectiveDay268 then
         .blocked (.missing [.historicalText 31002 1])
       else
@@ -1015,15 +1015,15 @@ theorem art268_statutory_boundaries_verified :
         buyerIsNonTaxableLegalPerson := true,
         priorYearLines := [
           ⟨.ordinaryGoodsArt268_5, 3400000⟩,
-          ⟨.excisableGoodsExcludedHG3_7a, 5000000⟩,
-          ⟨.newMeansOfTransportExcludedHG3_7b, 9000000⟩,
-          ⟨.installedOrAssembledArt275_1bExcludedHG3_7c, 4000000⟩
+          ⟨.excisableGoodsExcludedHg3_7a, 5000000⟩,
+          ⟨.newMeansOfTransportExcludedHg3_7b, 9000000⟩,
+          ⟨.installedOrAssembledArt275_1bExcludedHg3_7c, 4000000⟩
         ],
         currentYearLinesInclThisTxn := [
           ⟨.postImportOtherMsByNonTaxableLegal, 3400000⟩,
-          ⟨.intraEuDistanceSaleArt275_2ExcludedHG3_7d, 4000000⟩,
-          ⟨.marginSchemeArt312ExcludedHG3_7e, 4000000⟩,
-          ⟨.networkEnergyArt275_1efExcludedHG3_7f, 4000000⟩
+          ⟨.intraEuDistanceSaleArt275_2ExcludedHg3_7d, 4000000⟩,
+          ⟨.marginSchemeArt312ExcludedHg3_7e, 4000000⟩,
+          ⟨.networkEnergyArt275_1efExcludedHg3_7f, 4000000⟩
         ]
       } = ⟨.belowCeilingBothYears, some 3400000, some 3400000, some false, some false, some true⟩) ∧
     (evalArt268IcaThresholdTurnover {
@@ -1035,7 +1035,7 @@ theorem art268_statutory_boundaries_verified :
         buyerIsNonTaxableLegalPerson := false,
         priorYearLines := [⟨.unclassifiedIcaLineRequiresClassification, 3399900⟩],
         currentYearLinesInclThisTxn := [⟨.ordinaryGoodsArt268_5, 101⟩]
-      } = ⟨.missingLineClassificationHG3_6_7, none, none, none, none, none⟩) ∧
+      } = ⟨.missingLineClassificationHg3_6_7, none, none, none, none, none⟩) ∧
     -- 3. Art. 268(6) & Art. 317: voluntary lock (2029), mandatory lock (2028), fixed-year tacit re-exercise (2032 in 2029 & 2030), Art. 317(9), HG 90(3)
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .nonTaxableLegalPerson, registeredOrObligatedArt316 := false,
@@ -1048,7 +1048,7 @@ theorem art268_statutory_boundaries_verified :
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 3500000,
         currentCalendarYear := 2026, registrationBasis := .mandatoryThresholdBreachArt317_1a,
         registrationYear := some 2026
-      } = .value ⟨.lockedInThresholdBreachHG3_8_9, some false, some true, some false, some false, some 2028⟩) ∧
+      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2028⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 3500000,
@@ -1104,14 +1104,14 @@ theorem art268_statutory_boundaries_verified :
         currentCalendarYear := 2029, registrationBasis := .voluntaryOptionArt268_6And317_2,
         registrationYear := some 2026, madeIcaUsingArt317CodeAfterLockIn := some true,
         tacitReExerciseYear := some 2029
-      } = .value ⟨.lockedInThresholdBreachHG3_8_9, some false, some true, some false, some false, some 2030⟩) ∧
+      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2030⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 3400001, currentYearCountedIcaBani := 500000,
         currentCalendarYear := 2028, registrationBasis := .mandatoryThresholdBreachArt317_1a,
         registrationYear := some 2026, madeIcaUsingArt317CodeAfterLockIn := some true,
         tacitReExerciseYear := some 2028
-      } = .value ⟨.lockedInThresholdBreachHG3_8_9, some false, some true, some false, some false, some 2029⟩) ∧
+      } = .value ⟨.lockedInThresholdBreachHg3_8_9, some false, some true, some false, some false, some 2029⟩) ∧
     (evalArt268IcaOptionAndLockIn {
         buyerStatus := .exemptOnlyNoDeductionTaxablePerson, registeredOrObligatedArt316 := false,
         priorYearCountedIcaBani := 0, currentYearCountedIcaBani := 3400100,
@@ -1240,12 +1240,12 @@ theorem art268_statutory_boundaries_verified :
     (evalArt268OperationTreatment {
         operationDay := d2026, inScopeInRomania := true,
         operationKind := .domesticSupplyOrService, exemptNoDeductionArt292 := true,
-        smallEnterpriseRegime := .crossBorderEuSmeArt310_2
+        smallEnterpriseRegime := .crossBorderEuSmallEnterpriseArt310_2
       } = .value ⟨.exemptSmallEnterpriseArt268_9e, some false, some false⟩) ∧
     (evalArt268OperationTreatment {
         operationDay := ymd 2025 8 31, inScopeInRomania := true,
         operationKind := .domesticSupplyOrService,
-        smallEnterpriseRegime := .crossBorderEuSmeArt310_2
+        smallEnterpriseRegime := .crossBorderEuSmallEnterpriseArt310_2
       } = .blocked (.missing [.historicalText 31002 1])) ∧
     (evalArt268OperationTreatment {
         operationDay := d2026, inScopeInRomania := true,

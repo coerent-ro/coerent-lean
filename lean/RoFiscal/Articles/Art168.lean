@@ -784,7 +784,7 @@ inductive Art168FloorStatus where
   | aboveFloorNoTopUpDue
   | exemptFromFloor
   | exemptFromCassUnderArt154
-  | notSubjectNonCim
+  | notSubjectNonEmploymentContract
   | birthdayMonthAgeLimitOpen
   | pendingSupportingDocumentsProof
   | needsSupportingDocsConfirmation
@@ -829,7 +829,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
     employerCassTopUpD112RoundedBani := none
   }
   if !f.isCimContract then
-    .value (noAmounts .notSubjectNonCim false false)
+    .value (noAmounts .notSubjectNonEmploymentContract false false)
   else if f.incomeMonth < 1 || f.incomeMonth > 12 then
     .value (noAmounts .invalidFloorInputs false false)
   else
@@ -904,7 +904,7 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
                 | some true => applied false false
                 | some false => checkDocs false
                 | none => pending .needsSupportingDocsConfirmation true false
-            | .multipleCimContractsLitE =>
+            | .multipleEmploymentContractsLitE =>
                 -- OMF 1855/2022 Art. 2(5),(7): established non-filing (`some false`) triggers the floor fallback!
                 match f.supportingDocsProvided with
                 | some false => applied false true .floorAppliedNonFilingFallbackOmf1855

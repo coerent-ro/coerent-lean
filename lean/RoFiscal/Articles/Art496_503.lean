@@ -114,13 +114,13 @@ private def fyEndDay (startYear startMonth : Nat) : Day :=
 /-- Disjoint taxpayer legal category under `Art. 496(1)`. -/
 inductive Art496TaxpayerCategory where
   | romanianLegalPersonCommercial
-  | foreignLegalPersonWithRoPe
+  | foreignLegalPersonWithRoPermanentEstablishment
   | euLawCompanySeatInRo
   | publicInstitutionExempt
   | nationalResearchInstituteExempt
   | nonProfitAssociationOrFoundationExempt
-  | foreignLegalPersonWithoutRoPe
-  | euLawCompanySeatOutsideRoWithoutRoPe
+  | foreignLegalPersonWithoutRoPermanentEstablishment
+  | euLawCompanySeatOutsideRoWithoutRoPermanentEstablishment
   | naturalPersonNotInScope
   | unknown
 deriving DecidableEq, Repr
@@ -157,7 +157,7 @@ deriving DecidableEq, Repr
 /-- Holding basis of the asset (`Art. 498(1)(a)` vs `(1)(b)` vs `(1^3)`). -/
 inductive Art498HoldingBasis where
   | ownPatrimonyOnBalanceSheetArt498_1_a
-  | ownPatrimonyOffBalanceSheetHG2_1
+  | ownPatrimonyOffBalanceSheetHg2_1
   | publicOrPrivateDomainStateOrUatContractArt498_1_b
   | investmentInContractuallyUsedConstructionArt498_1_3
       (resultingConstructionInStateOrUatDomainCoveredByRight : Option Bool := none)
@@ -207,9 +207,9 @@ def evalArt496_497ConstructionScopeAndAssetEligibility
     Verdict Art496_497ScopeResult :=
   let inScopeOpt : Option Bool :=
     match taxpayerKind with
-    | .romanianLegalPersonCommercial | .foreignLegalPersonWithRoPe | .euLawCompanySeatInRo => some true
+    | .romanianLegalPersonCommercial | .foreignLegalPersonWithRoPermanentEstablishment | .euLawCompanySeatInRo => some true
     | .publicInstitutionExempt | .nationalResearchInstituteExempt | .nonProfitAssociationOrFoundationExempt
-    | .foreignLegalPersonWithoutRoPe | .euLawCompanySeatOutsideRoWithoutRoPe | .naturalPersonNotInScope => some false
+    | .foreignLegalPersonWithoutRoPermanentEstablishment | .euLawCompanySeatOutsideRoWithoutRoPermanentEstablishment | .naturalPersonNotInScope => some false
     | .unknown => none
   match inScopeOpt with
   | none => .blocked (.disputed 49610)
@@ -223,7 +223,7 @@ def evalArt496_497ConstructionScopeAndAssetEligibility
         | .operatingLeasing => .lessorOperatingLeasingArt496_2
       let terrExcl := location != .romanianLandOrInlandWaters
       let t9Excl := titleIXStatus != .notSubjectToTitleIXBuildingTaxOrFee
-      let offBalExcl := holdingBasis == .ownPatrimonyOffBalanceSheetHG2_1
+      let offBalExcl := holdingBasis == .ownPatrimonyOffBalanceSheetHg2_1
       -- HG Titlul X pct. 1(1)-(2): WIP and scrapped (casated) oil/gas/mineral-extraction assets under IFRS sector depreciation policy are NOT Art. 497 constructions.
       let hg1Excl := isWorkInProgressTangibleAssetHG1_2 || isScrappedMineralExtractionAssetUnderIfrsSectorPolicyHG1_1
       let isContractInv :=
@@ -300,7 +300,7 @@ deriving DecidableEq, Repr
     in that starting pool; if reported outside the starting pool (`some false`), they are excluded
     without reducing the on-balance-sheet pool; if positive and inclusion is omitted (`none`), the
     rule blocks and asks explicitly. -/
-structure Art498AssessmentInput where
+structure Art498AssessmentFacts where
   startYear : Nat
   startMonth : Nat
   art16_5EligibilityConfirmedIfModifiedFy : Option Bool
@@ -351,7 +351,7 @@ deriving DecidableEq, Repr
       net decreases exceeding `ownNet + increase`).
     - Applies `Art. 498(2^1)` cessation proration and `Art. 498(2^2)` new-entity 30th-day observation + proration.
     - Certifies Title II CIT expense deductibility under `Art. 498(3)`. -/
-def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498AssessmentInput) :
+def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498AssessmentFacts) :
     Verdict Art498AssessmentResult :=
   if inp.startYear < titleXFirstCoveredYear then
     .blocked titleXBeforeCoverage
@@ -655,7 +655,7 @@ inductive Art502RepealedProvision where
   | law266_2008PharmacyArt17_3_502_1_14
   | law422_2001MonumentsArt41_1_2_502_1_15
   | law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a
-  | law566_2004AgriCoopArt76_1_e_e1_502_1_1_b
+  | law566_2004AgriculturalCoopArt76_1_e_e1_502_1_1_b
   | law350_2006YouthArt17_3_502_1_1_c
 deriving DecidableEq, Repr
 
@@ -692,7 +692,7 @@ deriving DecidableEq, Repr
 /-- Exact repeal date of each enumerated provision under `Art. 502(1)` (`2016-01-01`) and `Art. 502(1^1)` (`2026-01-01`). -/
 def repealDateArt502 : Art502RepealedProvision → Day
   | .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a
-  | .law566_2004AgriCoopArt76_1_e_e1_502_1_1_b
+  | .law566_2004AgriculturalCoopArt76_1_e_e1_502_1_1_b
   | .law350_2006YouthArt17_3_502_1_1_c => ymd 2026 1 1
   | _ => ymd 2016 1 1
 
@@ -730,7 +730,7 @@ theorem art498_public_domain_rate_is_half_own_rate (base : Rat) :
 theorem art502_1_1_repeal_jan1_2026 (d : Day) :
     evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law56_2020CovidMedicalStaffArt4_1_d_502_1_1_a d) =
       .value ⟨some (ymd 2026 1 1), none, some (decide (ymd 2026 1 1 ≤ d)), .notApplicable⟩ ∧
-    evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law566_2004AgriCoopArt76_1_e_e1_502_1_1_b d) =
+    evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law566_2004AgriculturalCoopArt76_1_e_e1_502_1_1_b d) =
       .value ⟨some (ymd 2026 1 1), none, some (decide (ymd 2026 1 1 ≤ d)), .notApplicable⟩ ∧
     evalArt501_502EntryIntoForceAndRepeals (.namedProvisionRepealArt502_1_and_1_1 .law350_2006YouthArt17_3_502_1_1_c d) =
       .value ⟨some (ymd 2026 1 1), none, some (decide (ymd 2026 1 1 ≤ d)), .notApplicable⟩ := by
