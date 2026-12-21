@@ -420,7 +420,7 @@ def evalArt280_281ChargeableEventAndRegime
   Core.Verdict.bind (resolveArt281Event supplyKind earlyInvoiceDay) fun (evOpt, icaChargeOpt, isIca, isIcsArt283, appliesSpecial, crossInvOpt) =>
     -- `Art. 282(1)-(2)`: the chargeable event or an earlier invoice makes the tax chargeable, and the law
     -- of that day governs. An advance governs only under `Art. 282(2)(b)`, which is tested where it applies.
-    if (evOpt.toList ++ earlyInvoiceDay.toList).any (· < firstCoveredDay) then
+    if (evOpt.toList ++ earlyInvoiceDay.toList ++ crossInvOpt.toList).any (· < firstCoveredDay) then
       .blocked (.beforeCoverage firstCoveredDay)
     else if transitionFromSmeExemption && (regimeChangedBeforeSupply == some false || isRateChangeOnly) then
       .blocked (.conflict 280104 280104)
@@ -2776,6 +2776,21 @@ example :
        ics.taxChargeabilityDay == some (ymd 2025 2 15) &&
        receipt.taxChargeabilityDay == some (ymd 2025 1 10) && d == ymd 2025 1 1
      | _, _, _ => false) = true := by
+  decide +kernel
+
+/-- Mixed-year intra-Community supply (`Art. 283`) and acquisition (`Art. 284`): a 2025 delivery
+    with a pre-coverage 2024 invoice (`2024-12-31`) must block as `beforeCoverage`, matching
+    `Examples/HG111Examples.evalIcChargeability`. -/
+example :
+    (match evalArt280_281ChargeableEventAndRegime
+        (.continuousExemptIntraEuGoodsArt281_11 (some false) (some true) (some true) 2025 1 none (some (ymd 2024 12 31)))
+        none none none none none false none false none false none false false .monthly,
+      evalArt280_281ChargeableEventAndRegime
+        (.intraCommunityAcquisitionArt284_1_2 2025 1 1 (some (ymd 2024 12 31)))
+        none none none none none false none false none false none false false .monthly with
+     | .blocked (.beforeCoverage d1), .blocked (.beforeCoverage d2) =>
+       d1 == ymd 2025 1 1 && d2 == ymd 2025 1 1
+     | _, _ => false) = true := by
   decide +kernel
 
 end RoFiscal.L2.Art280_291_Gold
