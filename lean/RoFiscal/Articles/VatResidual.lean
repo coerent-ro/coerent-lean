@@ -6,10 +6,12 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.Model
+import RoFiscal.Corpus.BatchAProvenance
 import RoFiscal.Corpus.CF.T08
 import RoFiscal.Resolve.Resolve
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Parameters.Vat
+import RoFiscal.Parameters.ExchangeRates
 import RoFiscal.Articles.Art269_270s1
 import RoFiscal.Articles.Art297_306
 import RoFiscal.Articles.Art307
@@ -2474,6 +2476,413 @@ theorem art307_legacy_triangulation_c_arranger_rejected :
         recipientType := .nonTaxableLegalPerson, recipientRegisteredArt316Or317 := true,
         recipientDesignatedLiable := some true, invoiceContainsReverseChargeMention := some true
       }) = ⟨.doesNotApply, .doesNotApply, .failedTransportArrangerNotPermitted⟩) := by
+  decide +kernel
+
+/-!
+## 11. Combined Single-Call Calculations (`vat_residual_and_eu_sme`)
+-/
+
+/-- Direction of cross-border EU small-enterprise VAT exemption (`Art. 310^1` outbound vs `Art. 310^2` inbound). -/
+inductive EuSmallEnterpriseDirectionKind where
+  | inboundToRo
+  | outboundFromRo
+deriving DecidableEq, Repr
+
+/-- Host member-state currency class for `Art. 310^1` outbound EU small-enterprise ceilings and turnover. -/
+inductive EuHostCurrency where
+  | eur
+  | nonEur
+deriving DecidableEq, Repr
+
+private def otherEuMemberStateIso2Codes : List String :=
+  ["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR",
+   "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "SE", "SI", "SK"]
+
+private def isOtherEuMemberStateIso2 (code : String) : Bool :=
+  otherEuMemberStateIso2Codes.contains code
+
+/-- Maximum annual national SME threshold under EU VAT Directive 2006/112/EC Art. 284(1)
+    (`data/processed/eu_vat_directive_2006_112.json`: EUR 85,000 in EUR cents). -/
+private def euDirectiveArt284MaxNationalCeilingEurCents : Nat := 8500000
+
+/-- Absolute maximum current-year SME ceiling including any Art. 288a(1) in-year tolerance
+    under EU VAT Directive 2006/112/EC Art. 288a(1) (`data/processed/eu_vat_directive_2006_112.json`:
+    EUR 100,000 in EUR cents). -/
+private def euDirectiveArt288aMaxCurrentCeilingEurCents : Nat := 10000000
+
+/-- Upper bound on the calendar-year opening RON/EUR rate (ten-thousandths of a RON per EUR)
+    for `Art. 310^1(15)` / Directive Art. 284c turnover consistency. Uses an explicit opening
+    ECB rate when supplied, or the published year-end BNR rate from `Parameters.ExchangeRates`
+    with a realistic FX tolerance band (+10% for published years, +25% for pre-table/projected years). -/
+private def openingEurUpperRateRon4 (calYear : Int) (explicitRateRon4 : Option Nat) : Option Nat :=
+  match explicitRateRon4 with
+  | some r => if r == 0 then none else some r
+  | none =>
+      let closingDay := ymd (calYear - 1) 12 31
+      match RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.on closingDay with
+      | .inForce bnrRon4 _ => some (bnrRon4 * 110 / 100)
+      | _ =>
+          let fallbackRon4 := (RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.stepOn closingDay).value
+          some (fallbackRon4 * 125 / 100)
+
+private def roTurnoverExceedsUnion (calYear : Int) (roBani unionEurCents : Nat)
+    (explicitRateRon4 : Option Nat := none) : Bool :=
+  if roBani == 0 then
+    false
+  else if unionEurCents == 0 then
+    true
+  else
+    match openingEurUpperRateRon4 calYear explicitRateRon4 with
+    | none => true
+    | some upperRon4 => decide (roBani * 10000 > (unionEurCents + 1) * upperRon4)
+
+/-- Explicit zero-default input facts for combined `Art. 310^1` / `Art. 310^2` cross-border EU
+    small-enterprise eligibility and EX registration verification. -/
+structure EuSmallEnterpriseCrossBorderFacts where
+  supplyDay : Day
+  direction : EuSmallEnterpriseDirectionKind
+  otherMemberState : Option String
+  establishedInOriginMemberState : Bool
+  unionTurnover : EuTurnoverYears
+  priorRoBani : Nat
+  currentRoBani : Nat
+  hostCurrency : Option EuHostCurrency
+  priorHostTurnoverMinor : Nat
+  currentHostTurnoverMinor : Nat
+  priorHostCeilingMinor : Nat
+  currentHostCeilingMinor : Nat
+  hostOtherConditionsMet : Bool
+  hasExNumber : Bool
+  exValidForHost : Bool
+  hostNotificationEffectiveDay : Option Day
+  exemptionCeased : Option Bool
+  priorOpeningYearEurRateRon4 : Option Nat := none
+  currentOpeningYearEurRateRon4 : Option Nat := none
+deriving DecidableEq, Repr
+
+/-- Combined certified result for `Art. 310^1` / `Art. 310^2` cross-border EU small-enterprise exemption. -/
+structure EuSmallEnterpriseCrossBorderResult where
+  ceilingsEligible : Bool
+  exRegistrationEffective : Bool
+  effectiveExemption : Bool
+  roDomesticCapBani : Option Nat
+  euUnionCapEur : Option Nat
+deriving DecidableEq, Repr
+
+/-- Combined single-call `Art. 310^1` / `Art. 310^2` cross-border EU small-enterprise evaluator
+    unifying inbound/outbound ceiling checks, EX registration effectiveness, and scheduled ceilings.
+    Preserves `OG nr. 22/2025` Art. III(6) inbound transition (`2025-01-01..2025-08-31`), uses
+    FX-independent turnover sign consistency per `Art. 310^1(15)` / Directive Art. 284c, and blocks
+    with `.missing` whenever required host-state, currency, or EX evidence is omitted. -/
+def evalEuSmallEnterpriseCrossBorder (facts : EuSmallEnterpriseCrossBorderFacts) :
+    Verdict EuSmallEnterpriseCrossBorderResult :=
+  let first := RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first
+  if facts.supplyDay < first then
+    .blocked (.beforeCoverage first)
+  else
+    match facts.otherMemberState with
+    | none => .blocked (.missing [.transitionalAct 310015])
+    | some ms =>
+        if !isOtherEuMemberStateIso2 ms then
+          .blocked (.conflict 310015 310015)
+        else if !facts.hasExNumber && facts.exValidForHost then
+          .blocked (.conflict 310022 310022)
+        else if facts.hasExNumber && facts.exValidForHost && facts.hostNotificationEffectiveDay.isNone then
+          .blocked (.missing [.transitionalAct 310024])
+        else if facts.hasExNumber && facts.exValidForHost && facts.exemptionCeased.isNone then
+          .blocked (.missing [.transitionalAct 310023])
+        else
+          let registered := smallEnterpriseRegistrationEffective
+            facts.hasExNumber facts.exValidForHost facts.hostNotificationEffectiveDay
+            facts.supplyDay facts.exemptionCeased
+          match facts.direction with
+          | .inboundToRo =>
+              let supplyYear := yearOfDay facts.supplyDay
+              if og22EuSmallEnterpriseStartDay ≤ facts.supplyDay &&
+                  (roTurnoverExceedsUnion (supplyYear - 1) facts.priorRoBani facts.unionTurnover.priorEurCents
+                      facts.priorOpeningYearEurRateRon4 ||
+                   roTurnoverExceedsUnion supplyYear facts.currentRoBani facts.unionTurnover.currentEurCents
+                      facts.currentOpeningYearEurRateRon4) then
+                .blocked (.conflict 310021 310021)
+              else
+                let euCapOpt : Option Nat :=
+                  match RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval facts.supplyDay with
+                  | .value cap => some cap
+                  | _ => none
+                (isEligibleInboundEuSmallEnterprise310_2 facts.supplyDay
+                  facts.establishedInOriginMemberState facts.unionTurnover
+                  facts.priorRoBani facts.currentRoBani).bind fun elig =>
+                  (RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.eval facts.supplyDay).map fun roCap =>
+                    {
+                      ceilingsEligible := elig
+                      exRegistrationEffective := registered
+                      effectiveExemption := elig && registered
+                      roDomesticCapBani := some roCap
+                      euUnionCapEur := euCapOpt
+                    }
+          | .outboundFromRo =>
+              if facts.supplyDay < og22EuSmallEnterpriseStartDay then
+                .blocked (.missing [.historicalText 310 1, .transitionalAct 222025])
+              else
+                match facts.hostCurrency with
+                | none => .blocked (.missing [.transitionalAct 310014])
+                | some currency =>
+                    if facts.priorHostCeilingMinor == 0 || facts.currentHostCeilingMinor == 0 ||
+                        (currency == .eur &&
+                          (facts.priorHostCeilingMinor > euDirectiveArt284MaxNationalCeilingEurCents ||
+                           facts.currentHostCeilingMinor > euDirectiveArt288aMaxCurrentCeilingEurCents)) then
+                      .blocked (.conflict 310013 310013)
+                    else if (currency == .eur &&
+                        (facts.priorHostTurnoverMinor > facts.unionTurnover.priorEurCents ||
+                         facts.currentHostTurnoverMinor > facts.unionTurnover.currentEurCents)) ||
+                        (currency == .nonEur &&
+                        ((facts.priorHostTurnoverMinor > 0 && facts.unionTurnover.priorEurCents == 0) ||
+                         (facts.currentHostTurnoverMinor > 0 && facts.unionTurnover.currentEurCents == 0))) then
+                      .blocked (.conflict 310012 310012)
+                    else
+                      (isEligibleOutboundEuSmallEnterprise310_1 facts.supplyDay
+                        facts.establishedInOriginMemberState facts.unionTurnover
+                        [(facts.priorHostTurnoverMinor, facts.priorHostCeilingMinor),
+                         (facts.currentHostTurnoverMinor, facts.currentHostCeilingMinor)]).bind fun elig =>
+                        (RoFiscal.Parameters.Vat.euSmallEnterpriseTurnoverCeiling.eval facts.supplyDay).map fun euCap =>
+                          {
+                            ceilingsEligible := elig
+                            exRegistrationEffective := registered
+                            effectiveExemption := elig && facts.hostOtherConditionsMet && registered
+                            roDomesticCapBani := none
+                            euUnionCapEur := some euCap
+                          }
+
+/-- Explicit zero-default input facts for `Art. 291` live VAT rate and optional VAT/gross quote. -/
+structure Art291VatQuoteFacts where
+  supplyDate : Core.Date
+  item : RateItem291
+  netAmountBani : Option Nat
+deriving DecidableEq, Repr
+
+/-- Certified result for `Art. 291` live VAT rate together with exact and rounded VAT and gross bani. -/
+structure Art291VatQuoteResult where
+  vatRatePct : Nat
+  vatExactBani : Option Rat
+  vatRoundedBani : Option Nat
+  grossRoundedBani : Option Nat
+deriving DecidableEq, Repr
+
+/-- Single-call `Art. 291` live VAT rate and tax/gross calculator. -/
+def evalArt291VatQuote (facts : Art291VatQuoteFacts) : Verdict Art291VatQuoteResult :=
+  (liveVatRate291 facts.supplyDate facts.item).map fun ratePct =>
+    match facts.netAmountBani with
+    | none =>
+        {
+          vatRatePct := ratePct
+          vatExactBani := none
+          vatRoundedBani := none
+          grossRoundedBani := none
+        }
+    | some net =>
+        let vatExact : Rat := ((net : Rat) * (ratePct : Rat)) / 100
+        let vatRounded : Nat := (net * ratePct + 50) / 100
+        {
+          vatRatePct := ratePct
+          vatExactBani := some vatExact
+          vatRoundedBani := some vatRounded
+          grossRoundedBani := some (net + vatRounded)
+        }
+
+/-- Explicit zero-default input facts for `Art. 303` D300 VAT return settlement with scope guards. -/
+structure Art303D300SettlementFacts where
+  settlement : D300SettlementFacts
+  refundRequested : Bool
+  registeredAndInTime : Bool
+deriving DecidableEq, Repr
+
+/-- Guarded `Art. 303` D300 VAT settlement evaluator enforcing Art. 316 registration/timeliness scope
+    and preventing excluded prior debits from exceeding unpaid prior and assessed balances. -/
+def evalArt303D300Settlement (facts : Art303D300SettlementFacts) : Verdict D300SettlementResult :=
+  if !facts.registeredAndInTime then
+    .blocked (.outOfScope 30301)
+  else if facts.settlement.nonOverdueOrCreditorTable > facts.settlement.unpaidPriorAndAssessedDue then
+    .blocked (.conflict 30302 30302)
+  else
+    .value (settleD300Art303 facts.settlement facts.refundRequested)
+
+/-- Explicit zero-default input facts for `Art. 282(10)` / `Art. 287` cash-accounting VAT reduction. -/
+structure Art282CashVatReductionFacts where
+  deferredVatExactBani : Rat
+  reductionExactBani : Rat
+  isBadDebt : Bool
+  adjustmentEstablished : Bool
+deriving DecidableEq, Repr
+
+/-- Certified result for `Art. 282(10)` / `Art. 287` cash-accounting VAT reduction. -/
+structure Art282CashVatReductionResult where
+  remainingDeferredExactBani : Rat
+  refundableCollectedExactBani : Rat
+deriving DecidableEq, Repr
+
+/-- Guarded `Art. 282(10)` / `Art. 287` cash-accounting VAT reduction evaluator enforcing established
+    Art. 287 adjustment scope, non-negative amounts, and the Art. 287(d) deferred-VAT ceiling. -/
+def evalArt282CashVatReduction (facts : Art282CashVatReductionFacts) :
+    Verdict Art282CashVatReductionResult :=
+  if !facts.adjustmentEstablished then
+    .blocked (.outOfScope 287011)
+  else if facts.deferredVatExactBani < 0 || facts.reductionExactBani < 0 then
+    .blocked (.conflict 28702 28702)
+  else if facts.isBadDebt && facts.reductionExactBani > facts.deferredVatExactBani then
+    .blocked (.conflict 28704 28704)
+  else
+    let (remDef, refColl) := reduceCashVat282 facts.deferredVatExactBani facts.reductionExactBani facts.isBadDebt
+    .value {
+      remainingDeferredExactBani := remDef
+      refundableCollectedExactBani := refColl
+    }
+
+theorem vat_residual_combined_operations_verified :
+    let baseInbound : EuSmallEnterpriseCrossBorderFacts := {
+      supplyDay := ymd 2026 3 15
+      direction := .inboundToRo
+      otherMemberState := some "DE"
+      establishedInOriginMemberState := true
+      unionTurnover := ⟨8000000, 9000000⟩
+      priorRoBani := 20000000
+      currentRoBani := 30000000
+      hostCurrency := none
+      priorHostTurnoverMinor := 0
+      currentHostTurnoverMinor := 0
+      priorHostCeilingMinor := 0
+      currentHostCeilingMinor := 0
+      hostOtherConditionsMet := true
+      hasExNumber := true
+      exValidForHost := true
+      hostNotificationEffectiveDay := some (ymd 2026 1 10)
+      exemptionCeased := some false
+    }
+    evalEuSmallEnterpriseCrossBorder baseInbound = .value {
+      ceilingsEligible := true
+      exRegistrationEffective := true
+      effectiveExemption := true
+      roDomesticCapBani := some 39500000
+      euUnionCapEur := some 100000
+    } ∧
+    -- OG 22/2025 Art. III(6) transition: inbound SME on 2025-08-31 remains independently eligible
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      supplyDay := ymd 2025 8 31
+      unionTurnover := ⟨0, 0⟩
+      priorRoBani := 25000000
+      currentRoBani := 29999999
+      hostNotificationEffectiveDay := some (ymd 2025 8 1)
+    } = .value {
+      ceilingsEligible := true
+      exRegistrationEffective := true
+      effectiveExemption := true
+      roDomesticCapBani := some 30000000
+      euUnionCapEur := none
+    } ∧
+    -- Art. 310^1(15) / Directive Art. 284c: RON 96,000 vs EUR 20,000 is valid under calendar-year opening FX
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      unionTurnover := ⟨2000000, 2000000⟩
+      priorRoBani := 9600000
+      currentRoBani := 9600000
+    } = .value {
+      ceilingsEligible := true
+      exRegistrationEffective := true
+      effectiveExemption := true
+      roDomesticCapBani := some 39500000
+      euUnionCapEur := some 100000
+    } ∧
+    -- Mathematically impossible positive RO turnover vs EUR 1 Union turnover blocks under opening-rate bound
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      unionTurnover := ⟨100, 100⟩
+      priorRoBani := 30000000
+      currentRoBani := 30000000
+    } = .blocked (.conflict 310021 310021) ∧
+    -- Outbound EUR host ceiling exceeding Directive Art. 284(1) EUR 85,000 max blocks
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      direction := .outboundFromRo
+      otherMemberState := some "AT"
+      hostCurrency := some .eur
+      priorHostTurnoverMinor := 4000000
+      currentHostTurnoverMinor := 4500000
+      priorHostCeilingMinor := 9000000
+      currentHostCeilingMinor := 9000000
+    } = .blocked (.conflict 310013 310013) ∧
+    -- Outbound EUR host current-year ceiling exceeding Directive Art. 288a(1) EUR 100,000 max blocks
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      direction := .outboundFromRo
+      otherMemberState := some "AT"
+      hostCurrency := some .eur
+      priorHostTurnoverMinor := 4000000
+      currentHostTurnoverMinor := 4500000
+      priorHostCeilingMinor := 8500000
+      currentHostCeilingMinor := 10500000
+    } = .blocked (.conflict 310013 310013) ∧
+    -- Mathematically impossible positive RO turnover with zero Union turnover still blocks
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      unionTurnover := ⟨0, 1000000⟩
+      priorRoBani := 5000000
+      currentRoBani := 0
+    } = .blocked (.conflict 310021 310021) ∧
+    -- Incomplete evidence blocks with .missing (never silent pass or false ineligibility)
+    evalEuSmallEnterpriseCrossBorder { baseInbound with exemptionCeased := none } =
+      .blocked (.missing [.transitionalAct 310023]) ∧
+    evalEuSmallEnterpriseCrossBorder { baseInbound with otherMemberState := none } =
+      .blocked (.missing [.transitionalAct 310015]) ∧
+    evalEuSmallEnterpriseCrossBorder { baseInbound with otherMemberState := some "RO" } =
+      .blocked (.conflict 310015 310015) ∧
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      direction := .outboundFromRo
+      otherMemberState := some "AT"
+      hostCurrency := none
+      priorHostTurnoverMinor := 4000000
+      currentHostTurnoverMinor := 4500000
+      priorHostCeilingMinor := 5500000
+      currentHostCeilingMinor := 6050000
+    } = .blocked (.missing [.transitionalAct 310014]) ∧
+    evalEuSmallEnterpriseCrossBorder { baseInbound with
+      direction := .outboundFromRo
+      otherMemberState := some "AT"
+      hostCurrency := some .eur
+      priorHostTurnoverMinor := 4000000
+      currentHostTurnoverMinor := 4500000
+      priorHostCeilingMinor := 5500000
+      currentHostCeilingMinor := 6050000
+    } = .value {
+      ceilingsEligible := true
+      exRegistrationEffective := true
+      effectiveExemption := true
+      roDomesticCapBani := none
+      euUnionCapEur := some 100000
+    } ∧
+    evalArt291VatQuote {
+      supplyDate := ⟨2026, 5, 1⟩
+      item := .standard
+      netAmountBani := some 100000
+    } = .value {
+      vatRatePct := 21
+      vatExactBani := some 21000
+      vatRoundedBani := some 21000
+      grossRoundedBani := some 121000
+    } ∧
+    evalArt303D300Settlement {
+      settlement := ⟨100000, 800000, 0, false, false, 0, false, 10000, 20000⟩
+      refundRequested := true
+      registeredAndInTime := true
+    } = .blocked (.conflict 30302 30302) ∧
+    evalArt282CashVatReduction {
+      deferredVatExactBani := 10000
+      reductionExactBani := 15000
+      isBadDebt := true
+      adjustmentEstablished := true
+    } = .blocked (.conflict 28704 28704) ∧
+    evalArt282CashVatReduction {
+      deferredVatExactBani := 10000
+      reductionExactBani := 15000
+      isBadDebt := false
+      adjustmentEstablished := true
+    } = .value {
+      remainingDeferredExactBani := 0
+      refundableCollectedExactBani := 5000
+    } := by
   decide +kernel
 
 end RoFiscal.Articles.VatResidual

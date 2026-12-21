@@ -6,6 +6,7 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Corpus.BatchAProvenance
 import RoFiscal.Parameters.Vat
+import RoFiscal.Parameters.ExchangeRates
 
 namespace RoFiscal.OtherActs.VatDirectiveBridge
 
@@ -1309,6 +1310,390 @@ theorem housingDeliveryEvidenceWindows :
     rate (ymd 2026 8 7) (some (ymd 2025 7 31)) (some true) (some true) = .value 9 ∧
     rate (ymd 2026 9 30) (some (ymd 2025 7 2)) (some false) none = .value 21 ∧
     rate (ymd 2026 10 1) (some (ymd 2025 7 2)) (some true) none = .value 21 := by
+  decide +kernel
+
+/-!
+## 6. Combined Single-Call Calculations (Housing VAT, Law 161/2026 Refund, EU Small-Enterprise Headroom & Cross-Border)
+-/
+
+/-- Input facts for Directive 2006/112/EC Art. 284(1),(6) vs Art. 310(1) small-enterprise ceiling headroom. -/
+structure EuSmallEnterpriseHeadroomFacts where
+  ecbEurRon4 : Nat
+deriving DecidableEq, Repr
+
+/-- Certified result for Directive Art. 284(1),(6) domestic small-enterprise ceiling headroom. -/
+structure EuSmallEnterpriseHeadroomResult where
+  complies : Bool
+  euDomesticCapEur : Nat
+  euCapRon4 : Nat
+  roThresholdRon4 : Nat
+  headroomRon4 : Int
+  euCapExactBani : Rat
+  roThresholdBani : Bani
+  headroomExactBani : Rat
+  statutoryMinimumFxRon4 : Nat
+deriving DecidableEq, Repr
+
+/-- Evaluates EU Directive Art. 284(1),(6) domestic small-enterprise ceiling compliance and headroom
+    at the statutory 18 January 2018 ECB reference rate (`4.6480 RON/EUR`). -/
+def evalEuSmallEnterpriseHeadroom (facts : EuSmallEnterpriseHeadroomFacts) :
+    Verdict EuSmallEnterpriseHeadroomResult :=
+  if facts.ecbEurRon4 != ecbRate2018_01_18_ron4 then
+    .blocked (.conflict 284061 284061)
+  else
+    let euCapRon4 : Nat := euSmallEnterpriseDomesticCapEur * facts.ecbEurRon4
+    let roThresholdRon4 : Nat := roSmallEnterpriseThresholdRon * 10000
+    let headroomRon4 : Int := (euCapRon4 : Int) - (roThresholdRon4 : Int)
+    .value {
+      complies := decide (roThresholdRon4 ≤ euCapRon4)
+      euDomesticCapEur := euSmallEnterpriseDomesticCapEur
+      euCapRon4 := euCapRon4
+      roThresholdRon4 := roThresholdRon4
+      headroomRon4 := headroomRon4
+      euCapExactBani := (euCapRon4 : Rat) / 100
+      roThresholdBani := roSmallEnterpriseThresholdBani
+      headroomExactBani := (headroomRon4 : Rat) / 100
+      statutoryMinimumFxRon4 := 46471
+    }
+
+/-- Upper bound on the calendar-year opening RON/EUR rate (ten-thousandths of a RON per EUR)
+    for `Art. 310^1(15)` / Directive Art. 284c turnover consistency. Uses an explicit opening
+    ECB rate when supplied, or the published year-end BNR rate from `Parameters.ExchangeRates`
+    with a realistic FX tolerance band (+10% for published years, +25% for pre-table/projected years). -/
+private def openingEurUpperRateRon4 (calYear : Int) (explicitRateRon4 : Option Nat) : Option Nat :=
+  match explicitRateRon4 with
+  | some r => if r == 0 then none else some r
+  | none =>
+      let closingDay := ymd (calYear - 1) 12 31
+      match RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.on closingDay with
+      | .inForce bnrRon4 _ => some (bnrRon4 * 110 / 100)
+      | _ =>
+          let fallbackRon4 := (RoFiscal.Parameters.ExchangeRates.bnrYearEndEurRate.stepOn closingDay).value
+          some (fallbackRon4 * 125 / 100)
+
+private def roTurnoverExceedsUnion (calYear : Int) (roBani unionEurCents : Nat)
+    (explicitRateRon4 : Option Nat := none) : Bool :=
+  if roBani == 0 then
+    false
+  else if unionEurCents == 0 then
+    true
+  else
+    match openingEurUpperRateRon4 calYear explicitRateRon4 with
+    | none => true
+    | some upperRon4 => decide (roBani * 10000 > (unionEurCents + 1) * upperRon4)
+
+/-- Input facts for Art. 310^2 cross-border EU small-enterprise exemption eligibility. -/
+structure CrossBorderSmallEnterpriseFacts where
+  evalDay : Day
+  priorYearUnionEurCents : Nat
+  currentYearUnionEurCents : Nat
+  priorYearRoBani : Nat
+  currentYearRoBani : Nat
+  hasConfirmedExIdentifier : Bool
+  priorOpeningYearEurRateRon4 : Option Nat := none
+  currentOpeningYearEurRateRon4 : Option Nat := none
+deriving DecidableEq, Repr
+
+/-- Certified result for Art. 310^2 cross-border EU small-enterprise exemption eligibility. -/
+structure CrossBorderSmallEnterpriseResult where
+  eligible : Bool
+  unionCapEurCents : Nat
+  roCapBani : Nat
+  roThresholdEffectiveDay : Day
+  hasConfirmedExIdentifier : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates Art. 310^2 cross-border EU small-enterprise exemption eligibility, enforcing coverage,
+    Art. 310^1(15) / Directive Art. 284c turnover sign consistency (actual turnover uses the
+    calendar-year opening ECB rate, not the fixed 2018-01-18 ceiling rate), and OG 22/2025 transition. -/
+def evalCrossBorderSmallEnterprise (facts : CrossBorderSmallEnterpriseFacts) :
+    Verdict CrossBorderSmallEnterpriseResult :=
+  let evalYear := yearOfDay facts.evalDay
+  if facts.evalDay < RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first then
+    .blocked (.beforeCoverage RoFiscal.Parameters.Vat.smallEnterpriseVatExemptionCeiling.earliest.first)
+  else if roSmallEnterprise395kEffectiveDay ≤ facts.evalDay &&
+      (roTurnoverExceedsUnion (evalYear - 1) facts.priorYearRoBani facts.priorYearUnionEurCents
+          facts.priorOpeningYearEurRateRon4 ||
+       roTurnoverExceedsUnion evalYear facts.currentYearRoBani facts.currentYearUnionEurCents
+          facts.currentOpeningYearEurRateRon4) then
+    .blocked (.conflict 310021 310021)
+  else
+    (crossBorderSmallEnterpriseVerdict facts.evalDay
+      facts.priorYearUnionEurCents facts.currentYearUnionEurCents
+      facts.priorYearRoBani facts.currentYearRoBani
+      facts.hasConfirmedExIdentifier).map fun eligible =>
+      {
+        eligible := eligible
+        unionCapEurCents := euSmallEnterpriseUnionCapEurCents
+        roCapBani := roSmallEnterpriseThresholdBani
+        roThresholdEffectiveDay := roSmallEnterprise395kEffectiveDay
+        hasConfirmedExIdentifier := facts.hasConfirmedExIdentifier
+      }
+
+/-- Input facts for residential and municipal social-housing VAT rate and transitional windows. -/
+structure ResidentialHousingVatFacts where
+  deliveryDay : Day
+  meetsCriteria : Bool
+  hasPreTransitionAdvanceContract : Bool
+  isQualifyingMunicipality : Bool
+  noPriorReducedPurchaseArt291 : Option Bool
+  noPriorReducedPurchaseTransitional : Option Bool
+  advanceContractDay : Option Day
+  julyAdvanceProof : Option Bool
+  paidStandardVat : Option Bool
+deriving DecidableEq, Repr
+
+/-- Certified result combining residential housing VAT rate and municipal transitional/gap-refund flags. -/
+structure ResidentialHousingVatResult where
+  vatRatePct : Nat
+  municipalityReducedWindowActive : Bool
+  law161_2026MunicipalityWindowActive : Bool
+  municipalityGapRefundEligible : Bool
+deriving DecidableEq, Repr
+
+private def validateHousingSharedFacts
+    (deliveryDay : Day)
+    (hasPreTransitionAdvanceContract isQualifyingMunicipality : Bool)
+    (noPriorReducedPurchaseArt291 noPriorReducedPurchaseTransitional : Option Bool)
+    (advanceContractDay : Option Day)
+    (paidStandardVat : Option Bool) : Option Blocker :=
+  if deliveryDay < vatRateMinValidDay then
+    some (.beforeCoverage vatRateMinValidDay)
+  else if noPriorReducedPurchaseTransitional == some true && noPriorReducedPurchaseArt291 == some false then
+    some (.conflict 291021 291021)
+  else if advanceContractDay.any (fun d => decide (d < vatTransitionDay) != hasPreTransitionAdvanceContract) then
+    some (.conflict 291022 291022)
+  else if isQualifyingMunicipality &&
+      RoFiscal.Corpus.BatchAProvenance.law161RefundWindowStart ≤ deliveryDay &&
+      deliveryDay < RoFiscal.Corpus.BatchAProvenance.law161EntryIntoForceDay &&
+      paidStandardVat.isNone then
+    some (.disputed 161021)
+  else
+    none
+
+/-- Evaluates residential and municipal housing VAT rate together with all transitional window and
+    Law 161/2026 municipal gap-refund flags in a single call. -/
+def evalResidentialHousingVat (facts : ResidentialHousingVatFacts) : Verdict ResidentialHousingVatResult :=
+  match validateHousingSharedFacts facts.deliveryDay facts.hasPreTransitionAdvanceContract
+      facts.isQualifyingMunicipality facts.noPriorReducedPurchaseArt291
+      facts.noPriorReducedPurchaseTransitional facts.advanceContractDay facts.paidStandardVat with
+  | some blocker => .blocked blocker
+  | none =>
+      if facts.deliveryDay < vatTransitionDay && !facts.isQualifyingMunicipality &&
+          facts.meetsCriteria && facts.noPriorReducedPurchaseArt291.isNone &&
+          facts.noPriorReducedPurchaseTransitional != some true then
+        .blocked (.disputed 291023)
+      else
+        let effNoPriorArt291 : Bool :=
+          match facts.noPriorReducedPurchaseArt291 with
+          | some b => b
+          | none => facts.noPriorReducedPurchaseTransitional.getD false
+        let effNoPriorTransitional : Option Bool :=
+          if facts.noPriorReducedPurchaseArt291 == some false then some false
+          else facts.noPriorReducedPurchaseTransitional
+        let rateVerdict := evalResidentialHousingRateForBuyerWithEvidence
+          facts.deliveryDay facts.meetsCriteria facts.hasPreTransitionAdvanceContract
+          effNoPriorArt291 facts.isQualifyingMunicipality
+          facts.advanceContractDay effNoPriorTransitional facts.julyAdvanceProof
+        let muniWindow := municipality9PctWindowActive
+          facts.deliveryDay facts.isQualifyingMunicipality facts.hasPreTransitionAdvanceContract
+        let law161MuniWindow :=
+          law161Municipality9PctWindow facts.deliveryDay facts.isQualifyingMunicipality &&
+          facts.hasPreTransitionAdvanceContract
+        let muniGapRefund := law161MunicipalityGapRefundEligible
+          facts.deliveryDay (facts.paidStandardVat.getD false)
+          facts.isQualifyingMunicipality facts.hasPreTransitionAdvanceContract
+        rateVerdict.map fun ratePct =>
+          {
+            vatRatePct := ratePct
+            municipalityReducedWindowActive := muniWindow
+            law161_2026MunicipalityWindowActive := law161MuniWindow
+            municipalityGapRefundEligible := muniGapRefund
+          }
+
+/-- Input facts for Law 161/2026 Art. II 12 pp housing VAT gap-window refund eligibility and claim window. -/
+structure Law161_2026HousingRefundFacts where
+  deliveryDay : Day
+  meetsCriteria : Bool
+  hasPreTransitionAdvanceContract : Bool
+  isQualifyingMunicipality : Bool
+  noPriorReducedPurchaseArt291 : Option Bool
+  noPriorReducedPurchaseTransitional : Option Bool
+  advanceContractDay : Option Day
+  julyAdvanceProof : Option Bool
+  paidStandardVat : Option Bool
+  isFirstQualifyingPurchase : Option Bool
+  claimDay : Option Day
+deriving DecidableEq, Repr
+
+/-- Certified result for Law 161/2026 Art. II 12 pp housing VAT refund eligibility and claim window. -/
+structure Law161_2026HousingRefundResult where
+  refundEligible : Bool
+  refundSpreadPct : Nat
+  filingWindowOpenOnClaimDay : Option Bool
+  claimableOnClaimDay : Option Bool
+  municipalityGapRefundEligible : Bool
+deriving DecidableEq, Repr
+
+/-- Evaluates Law 161/2026 Art. II housing VAT refund eligibility, 12 pp spread, and claim-window status
+    for both private buyers (with Art. III/Art. II evidence) and municipalities in one call. -/
+def evalLaw161_2026HousingRefund (facts : Law161_2026HousingRefundFacts) :
+    Verdict Law161_2026HousingRefundResult :=
+  match validateHousingSharedFacts facts.deliveryDay facts.hasPreTransitionAdvanceContract
+      facts.isQualifyingMunicipality facts.noPriorReducedPurchaseArt291
+      facts.noPriorReducedPurchaseTransitional facts.advanceContractDay facts.paidStandardVat with
+  | some blocker => .blocked blocker
+  | none =>
+      let effNoPriorTransitional : Option Bool :=
+        if facts.noPriorReducedPurchaseArt291 == some false then some false
+        else facts.noPriorReducedPurchaseTransitional
+      let muniGapRefund := law161MunicipalityGapRefundEligible
+        facts.deliveryDay (facts.paidStandardVat.getD false)
+        facts.isQualifyingMunicipality facts.hasPreTransitionAdvanceContract
+      let refundVerdict : Verdict Bool :=
+        if facts.isQualifyingMunicipality then
+          .value muniGapRefund
+        else
+          match law161ArtIIRefundEligibleVerdict facts.deliveryDay facts.meetsCriteria
+              facts.hasPreTransitionAdvanceContract facts.paidStandardVat
+              facts.isFirstQualifyingPurchase with
+          | .value true =>
+              privateHousingEvidence (.transitionalAct 1612026)
+                facts.advanceContractDay effNoPriorTransitional facts.julyAdvanceProof
+          | other => other
+      let windowOpen : Option Bool := facts.claimDay.map law161ArtIIRefundClaimableOn
+      refundVerdict.map fun eligible =>
+        {
+          refundEligible := eligible
+          refundSpreadPct := law161ArtIIRefundRatePct
+          filingWindowOpenOnClaimDay := windowOpen
+          claimableOnClaimDay := windowOpen.map (fun openNow => eligible && openNow)
+          municipalityGapRefundEligible := muniGapRefund
+        }
+
+theorem eu_small_enterprise_headroom_verified :
+    evalEuSmallEnterpriseHeadroom { ecbEurRon4 := 46480 } =
+      .value {
+        complies := true
+        euDomesticCapEur := 85000
+        euCapRon4 := 3950800000
+        roThresholdRon4 := 3950000000
+        headroomRon4 := 800000
+        euCapExactBani := 39508000
+        roThresholdBani := 39500000
+        headroomExactBani := 8000
+        statutoryMinimumFxRon4 := 46471
+      } ∧
+    evalEuSmallEnterpriseHeadroom { ecbEurRon4 := 49700 } = .blocked (.conflict 284061 284061) := by
+  decide +kernel
+
+theorem cross_border_small_enterprise_verified :
+    evalCrossBorderSmallEnterprise {
+      evalDay := ymd 2025 9 1
+      priorYearUnionEurCents := 10000000
+      currentYearUnionEurCents := 10000000
+      priorYearRoBani := 39500000
+      currentYearRoBani := 39500000
+      hasConfirmedExIdentifier := true
+    } = .value {
+      eligible := true
+      unionCapEurCents := 10000000
+      roCapBani := 39500000
+      roThresholdEffectiveDay := ymd 2025 9 1
+      hasConfirmedExIdentifier := true
+    } ∧
+    evalCrossBorderSmallEnterprise {
+      evalDay := ymd 2026 3 15
+      priorYearUnionEurCents := 2000000
+      currentYearUnionEurCents := 2000000
+      priorYearRoBani := 9600000
+      currentYearRoBani := 9600000
+      hasConfirmedExIdentifier := true
+    } = .value {
+      eligible := true
+      unionCapEurCents := 10000000
+      roCapBani := 39500000
+      roThresholdEffectiveDay := ymd 2025 9 1
+      hasConfirmedExIdentifier := true
+    } ∧
+    evalCrossBorderSmallEnterprise {
+      evalDay := ymd 2026 3 15
+      priorYearUnionEurCents := 100
+      currentYearUnionEurCents := 100
+      priorYearRoBani := 30000000
+      currentYearRoBani := 30000000
+      hasConfirmedExIdentifier := true
+    } = .blocked (.conflict 310021 310021) ∧
+    evalCrossBorderSmallEnterprise {
+      evalDay := ymd 2025 9 1
+      priorYearUnionEurCents := 0
+      currentYearUnionEurCents := 1000000
+      priorYearRoBani := 5000000
+      currentYearRoBani := 0
+      hasConfirmedExIdentifier := true
+    } = .blocked (.conflict 310021 310021) := by
+  decide +kernel
+
+theorem residential_housing_and_refund_verified :
+    evalResidentialHousingVat {
+      deliveryDay := ymd 2026 8 7
+      meetsCriteria := true
+      hasPreTransitionAdvanceContract := true
+      isQualifyingMunicipality := false
+      noPriorReducedPurchaseArt291 := some true
+      noPriorReducedPurchaseTransitional := some true
+      advanceContractDay := some (ymd 2025 7 31)
+      julyAdvanceProof := some true
+      paidStandardVat := none
+    } = .value {
+      vatRatePct := 9
+      municipalityReducedWindowActive := false
+      law161_2026MunicipalityWindowActive := false
+      municipalityGapRefundEligible := false
+    } ∧
+    evalResidentialHousingVat {
+      deliveryDay := ymd 2025 3 1
+      meetsCriteria := true
+      hasPreTransitionAdvanceContract := false
+      isQualifyingMunicipality := false
+      noPriorReducedPurchaseArt291 := none
+      noPriorReducedPurchaseTransitional := none
+      advanceContractDay := none
+      julyAdvanceProof := none
+      paidStandardVat := none
+    } = .blocked (.disputed 291023) ∧
+    evalLaw161_2026HousingRefund {
+      deliveryDay := ymd 2026 8 3
+      meetsCriteria := true
+      hasPreTransitionAdvanceContract := true
+      isQualifyingMunicipality := false
+      noPriorReducedPurchaseArt291 := some true
+      noPriorReducedPurchaseTransitional := some true
+      advanceContractDay := some (ymd 2025 7 2)
+      julyAdvanceProof := none
+      paidStandardVat := some true
+      isFirstQualifyingPurchase := some true
+      claimDay := some (ymd 2026 10 1)
+    } = .value {
+      refundEligible := true
+      refundSpreadPct := 12
+      filingWindowOpenOnClaimDay := some true
+      claimableOnClaimDay := some true
+      municipalityGapRefundEligible := false
+    } ∧
+    evalLaw161_2026HousingRefund {
+      deliveryDay := ymd 2026 8 3
+      meetsCriteria := false
+      hasPreTransitionAdvanceContract := true
+      isQualifyingMunicipality := true
+      noPriorReducedPurchaseArt291 := none
+      noPriorReducedPurchaseTransitional := none
+      advanceContractDay := none
+      julyAdvanceProof := none
+      paidStandardVat := none
+      isFirstQualifyingPurchase := none
+      claimDay := some (ymd 2026 10 1)
+    } = .blocked (.disputed 161021) := by
   decide +kernel
 
 end RoFiscal.OtherActs.VatDirectiveBridge
