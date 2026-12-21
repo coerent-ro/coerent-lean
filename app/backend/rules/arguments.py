@@ -2,6 +2,7 @@
 # ABOUTME: Only the active constructor's fields enter a proposal, with exact conversions and visible defaults.
 from __future__ import annotations
 
+import copy
 import json
 import re
 from datetime import date
@@ -56,6 +57,9 @@ from .contract import (
 _ALL_DEFAULTS = json.loads((HERE / "defaults.json").read_text())
 DEFAULTS = {k: v for k, v in _ALL_DEFAULTS.items() if k in TERMS}
 RULE_DEFAULTS = {k: v for k, v in _ALL_DEFAULTS.items() if k not in TERMS}
+_CHAT_ASSUMPTIONS: dict[str, list[dict]] = json.loads(
+    (HERE / "chat_assumptions.json").read_text(encoding="utf-8")
+)
 RESERVED_SELECTORS = frozenset({"rule"})
 _INPUT_RULES = json.loads((HERE / "input_rules.json").read_text(encoding="utf-8"))
 REPEATED: dict[str, tuple[str, str]] = {
@@ -89,8 +93,8 @@ _RECORD_CONFLICTS: dict[str, dict] = _INPUT_RULES.get("record_conflicts", {})
 
 def _raw_default(field: Position):
     if field.scoped_ref and field.scoped_ref in RULE_DEFAULTS:
-        return RULE_DEFAULTS[field.scoped_ref]
-    return DEFAULTS.get(field.ref)
+        return copy.deepcopy(RULE_DEFAULTS[field.scoped_ref])
+    return copy.deepcopy(DEFAULTS.get(field.ref))
 COUNTRY = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
 SHA256_OR_EMPTY = Annotated[str, Field(pattern=r"^(?:[0-9a-f]{64})?$")]
 TEXT_STRING = Annotated[str, Field(min_length=1, max_length=256)]
@@ -381,11 +385,111 @@ def _schema_fields(roots):
 
 
 @cache
-def _default(field):
+def _cached_default(field):
     value = _raw_default(field)
     if value is not None and _scalar(field) is not None:
+        if isinstance(value, list):
+            return None
         return TypeAdapter(_scalar(field)).validate_python(value)
     return value
+
+
+def _default(field):
+    return copy.deepcopy(_cached_default(field))
+
+
+def _extract_calendar_year(value) -> int | None:
+    if isinstance(value, date):
+        return value.year
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if len(text) == 4 and text.isdigit():
+            return int(text)
+        try:
+            return date.fromisoformat(text).year
+        except ValueError:
+            return None
+    return None
+
+
+def chat_assumptions_for(
+    rule: str,
+    params: dict,
+    unknown: set[str] | frozenset[str] | None = None,
+    requested_output: str | None = None,
+) -> dict:
+    """Confirmation-only chat proposal assumptions; never overrides supplied or unknown keys."""
+    blocked = set(unknown or ())
+    effective = dict(params)
+    out: dict = {}
+    for spec in _CHAT_ASSUMPTIONS.get(rule, ()):
+        req_out = spec.get("requested_output")
+        if req_out is not None and requested_output != req_out:
+            continue
+        when = spec.get("when")
+        if when is not None:
+            if any(k in blocked for k in when):
+                continue
+            if any(
+                (k in effective) if v is None else (k not in effective or effective[k] != v)
+                for k, v in when.items()
+            ):
+                continue
+        when_present = spec.get("when_present")
+        if when_present is not None and any(
+            k in blocked or effective.get(k) is None for k in when_present
+        ):
+            continue
+        when_present_any = spec.get("when_present_any")
+        if when_present_any is not None and (
+            any(k in blocked for k in when_present_any)
+            or not any(effective.get(k) is not None for k in when_present_any)
+        ):
+            continue
+        unless_any = spec.get("unless_any")
+        if unless_any is not None and any(
+            k in blocked or k in effective for k in unless_any
+        ):
+            continue
+        unless_unknown = spec.get("unless_unknown")
+        if unless_unknown is not None and any(
+            k in blocked or (k in effective and effective[k] is None)
+            for k in unless_unknown
+        ):
+            continue
+        copy_from = spec.get("copy_from")
+        if copy_from is not None and any(src in blocked for src in copy_from.values()):
+            continue
+        yb = spec.get("year_bounds_from")
+        if yb is not None and yb["from_field"] in blocked:
+            continue
+        for dst, val in spec.get("values", {}).items():
+            if dst not in blocked and dst not in effective:
+                out[dst] = copy.deepcopy(val)
+                effective[dst] = copy.deepcopy(val)
+        for dst, src in (copy_from or {}).items():
+            if dst not in blocked and dst not in effective:
+                src_val = effective.get(src)
+                if src_val is not None:
+                    out[dst] = copy.deepcopy(src_val)
+                    effective[dst] = copy.deepcopy(src_val)
+        if yb is not None:
+            cal_year = _extract_calendar_year(effective.get(yb["from_field"]))
+            if cal_year is not None:
+                derived = {
+                    yb.get("first_day"): f"{cal_year:04d}-01-01",
+                    yb.get("last_day"): f"{cal_year:04d}-12-31",
+                    yb.get("next_year_first_day"): f"{cal_year + 1:04d}-01-01",
+                    yb.get("begin_year"): cal_year,
+                    yb.get("end_year"): cal_year,
+                }
+                for dst, val in derived.items():
+                    if dst is not None and dst not in blocked and dst not in effective:
+                        out[dst] = val
+                        effective[dst] = val
+    return out
 
 
 def _literal(field, value):
@@ -442,7 +546,7 @@ class Arguments:
         if pos_trigger is not None and _safe_pos_decimal(self.values.get(pos_trigger)):
             default = None
         if value is None:
-            value = default
+            value = copy.deepcopy(default)
         if default is not None and value == default:
             self.matching_defaults.add(self.prefix + f.key)
         if value is None:

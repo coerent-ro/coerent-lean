@@ -298,6 +298,47 @@ def test_catalog_metadata_catches_orphans_duplicates_missing_labels_and_em_dashe
     assert "summaries.json: orphan key ghost_summary" in joined
 
 
+def test_catalog_metadata_validates_card_routing_fields_and_chat_assumptions(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "app/data/coverage.json",
+        json.dumps({"areas": [{"id": "payroll"}, {"id": "micro"}]}),
+    )
+    _write(
+        tmp_path / "app/backend/rules/cards.json",
+        json.dumps(
+            {
+                "sample": {
+                    "tier": "secondary",
+                    "area": "nonexistent_area",
+                    "route_article": "Art. 147",
+                    "en": {"name": "Sample", "purpose": "Computes sample"},
+                    "ro": {"name": "Exemplu", "purpose": "Calculează exemplu"},
+                }
+            },
+            ensure_ascii=False,
+        ),
+    )
+    _write(
+        tmp_path / "app/backend/rules/chat_assumptions.json",
+        json.dumps(
+            {
+                "ghost_rule": [{"values": {"x": 1}}],
+                "sample": [{"bogus_key": 1}],
+            }
+        ),
+    )
+
+    res = law_lint.check_catalog_metadata(tmp_path)
+    joined = "\n".join(res["findings"])
+    assert "cards.json:sample.tier: invalid value 'secondary'" in joined
+    assert "cards.json:sample.area: unknown coverage area 'nonexistent_area'" in joined
+    assert "cards.json:sample.route_article: invalid article 'Art. 147'" in joined
+    assert "chat_assumptions.json: orphan key ghost_rule" in joined
+    assert "chat_assumptions.json:sample[0]: unknown keys ['bogus_key']" in joined
+    assert "chat_assumptions.json:sample[0]: missing effect" in joined
+
+
 def test_lean_hygiene_catches_missing_aboutme_forbidden_tokens_and_fact_defaults(tmp_path: Path) -> None:
     _make_clean_repo(tmp_path)
     _write(

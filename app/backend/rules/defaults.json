@@ -117,5 +117,20 @@
   "RoFiscal.Articles.Art414s11_414s18.Art414_16ObligationFacts.changeCategory": "unknown",
   "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationFacts.ground": "unknown",
   "RoFiscal.Articles.Art414s11_414s18.Art414_18RevocationFacts.serviceMethod": "unknown",
-  "RoFiscal.Articles.CitResidual.ParentSubsidiaryFacts.txnId": 1
+  "RoFiscal.Articles.CitResidual.ParentSubsidiaryFacts.txnId": 1,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.cashBonusesAndWageSupplementsBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.publicFoodAllowanceBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.holidayVouchersWithinCapBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.culturalAndNurseryVouchersBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.personal.verifiedExtraDependantsCount": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.empArt78Deductions.unionDuesPaidBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.empArt78Deductions.voluntaryPension.paidBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.empArt78Deductions.occupationalPension.paidBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.empArt78Deductions.pepp.paidBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.empArt78Deductions.privateHealth.paidBani": 0,
+  "RoFiscal.Calculations.Payslip.evalPayslip.facts.empArt78Deductions.sports.paidBani": 0,
+  "RoFiscal.Articles.TitleVII.evalVehicleVatDeduction.facts.vehicleId": 1,
+  "RoFiscal.Articles.ProfitDeep.evalVehicleExpenseDeduction.inp.vehicleId": 1,
+  "RoFiscal.Articles.ProfitDeep.evalVehicleExpenseDeduction.inp.leasingFxExpense": 0,
+  "RoFiscal.Articles.ProfitDeep.evalVehicleExpenseDeduction.inp.leasingFxIncome": 0
 }
