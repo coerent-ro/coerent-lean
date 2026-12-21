@@ -37,7 +37,8 @@ def eurCentsToRonBaniRat (eurCents bnrEurRon4 : Nat) : Rat :=
 def day2025Jan1 : Day := ymd 2025 1 1
 def day2027Jan1 : Day := ymd 2027 1 1
 
-private def art76Oug8StartDay : Day := ymd 2026 3 1
+/-- `OUG 8/2026 Art. 10(8),(10),(11)`: 1 March 2026 start date for occupational pension, PEPP, and Art. 96^1 deductions. -/
+def day2026Mar1 : Day := ymd 2026 3 1
 
 def benefits33CapRate : Rate := { num := 33, den := 100, den_pos := by omega }
 
@@ -142,13 +143,13 @@ def evalOug8PensionAllowance
     (bnrEurRon4 : Option Nat)
     (c : Oug8PensionClaim) : Verdict Rat :=
   if c.paidBani == 0 then .value 0
-  else if incomeMonthDay < art76Oug8StartDay then .value 0
+  else if incomeMonthDay < day2026Mar1 then .value 0
   else
     match c.paymentDay with
     | none => .blocked (.missing [factKeyOug8PaymentDay])
     | some payDay =>
         if payDay > endOfCalendarMonth incomeMonthDay then .blocked (.conflict 7802 8010)
-        else if payDay < art76Oug8StartDay then .value 0
+        else if payDay < day2026Mar1 then .value 0
         else
           evalAnnualEurAllowance 400 bnrEurRon4
             { paidBani := c.paidBani

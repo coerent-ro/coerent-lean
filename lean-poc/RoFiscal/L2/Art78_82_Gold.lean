@@ -34,8 +34,6 @@ Kept in `namespace RoFiscal.L2.Payroll_Gold` so public catalog signatures, wire 
 `terms.json` entries keep their stable qualified identifiers while `Art78_82_Gold` owns the rules.
 -/
 
-def day2026Mar1 : Day := ymd 2026 3 1
-
 def unionDuesCapRate : Rate := { num := 1, den := 100, den_pos := by omega }
 
 def scopeIdInvalidSecuritiesClaim : Nat := 78020600

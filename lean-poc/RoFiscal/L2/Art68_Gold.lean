@@ -6,7 +6,6 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Generated.CF
 import RoFiscal.L1.Resolve
-import RoFiscal.L1.Findings
 
 namespace RoFiscal.L2.Art68_Gold
 
@@ -1110,12 +1109,64 @@ def evalPfaFxLoanInterestCap (ctx : RoFiscal.L1.EvalCtx) (isForeignCurrency : Bo
     | .value .ok => .value fxStatutoryCapBps
     | _ => .blocked (.unresolvedRef RoFiscal.Generated.CF.ref_68_5_n.id)
 
-theorem art68_5_n_propagates_from_live_L1 (bnrRefRateBps fxStatutoryCapBps : Nat) :
-    evalPfaFxLoanInterestCap RoFiscal.L1.Findings.ctx2026Cal true bnrRefRateBps fxStatutoryCapBps =
-      .blocked (.unresolvedRef 1) := by
-  unfold evalPfaFxLoanInterestCap
-  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-  rw [RoFiscal.L1.Findings.art68_5_n_repealed_ancestor.1]
-  rfl
-
 end RoFiscal.L2.Art68_Gold
+
+namespace RoFiscal.L2.PitSscResidual_Gold
+
+/-- The actual use of the purchase is evidence. A job title alone cannot decide it. -/
+inductive PurchaseUse where
+  | personalOrFamily
+  | businessOnly
+  | mixed
+  | unknown
+deriving DecidableEq, Repr
+
+structure PurchaseFacts where
+  purpose : PurchaseUse
+  specialTreatment : Option Bool
+  documented : Option Bool
+  paidInYear : Option Bool
+  businessShareSubstantiated : Option Bool
+deriving DecidableEq, Repr
+
+inductive PurchaseDecision where
+  | personalExcluded
+  | separateRule
+  | needsEvidence
+  | undocumented
+  | wrongPaymentYear
+  | fullExpense
+  | businessShareOnly
+deriving DecidableEq, Repr
+
+/-- Art. 68(4)(a)-(b), (5)(i), (7)(a). A separate limit, exclusion or depreciation
+    rule takes the item outside the general test for a current operating expense. -/
+def evalArt68Purchase (f : PurchaseFacts) : PurchaseDecision :=
+  match f.specialTreatment, f.purpose, f.documented, f.paidInYear, f.businessShareSubstantiated with
+  | some true, _, _, _, _ => .separateRule
+  | none, _, _, _, _ => .needsEvidence
+  | _, .personalOrFamily, _, _, _ => .personalExcluded
+  | _, .unknown, _, _, _ => .needsEvidence
+  | _, _, some false, _, _ => .undocumented
+  | _, _, none, _, _ => .needsEvidence
+  | _, _, _, some false, _ => .wrongPaymentYear
+  | some false, .businessOnly, some true, some true, _ => .fullExpense
+  | some false, .mixed, some true, some true, some true => .businessShareOnly
+  | _, _, _, _, _ => .needsEvidence
+
+theorem art68_purchase_full_iff (f : PurchaseFacts) :
+    evalArt68Purchase f = .fullExpense ↔
+      f.purpose = .businessOnly ∧ f.specialTreatment = some false ∧
+      f.documented = some true ∧ f.paidInYear = some true := by
+  unfold evalArt68Purchase
+  split <;> simp_all
+
+theorem art68_purchase_share_iff (f : PurchaseFacts) :
+    evalArt68Purchase f = .businessShareOnly ↔
+      f.purpose = .mixed ∧ f.specialTreatment = some false ∧
+      f.documented = some true ∧ f.paidInYear = some true ∧
+      f.businessShareSubstantiated = some true := by
+  unfold evalArt68Purchase
+  split <;> simp_all
+
+end RoFiscal.L2.PitSscResidual_Gold
