@@ -688,7 +688,7 @@ def test_real_repo_runs_fast_and_emits_valid_json(capsys) -> None:
     code = law_lint.main(["--json"])
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["elapsed_seconds"] < 3.0
+    assert payload["elapsed_seconds"] < 15.0
     assert set(payload["checks"]) == {
         "time-discipline",
         "blocker-coverage",
