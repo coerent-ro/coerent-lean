@@ -2,14 +2,18 @@
 -- ABOUTME: Covers Art. 467(1)-(6) and (4^1): owned land tax multi-plot local-budget aggregation, 50 lei threshold, HCL/CGMB advance bonificatie, contractual land fee monthly/collection schedules (with HG IX pct. 66, 67, 85), and the Art. 467(4^1) vs (5) long-term conflict.
 
 import RoFiscal.Core.Time
+import RoFiscal.Core.Verdict
+import RoFiscal.Corpus.Model
+import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
-import RoFiscal.L2.TitleIX_X_Gold
+import RoFiscal.L2.Art455_465_Gold
+import RoFiscal.L2.Art461_462_Gold
 import RoFiscal.L2.Art478_Gold
 import RoFiscal.L3.CPFBridge
 
 namespace RoFiscal.L2.Art467_Gold
 
-open RoFiscal.Core RoFiscal.Corpus RoFiscal.L2.TitleIX_X_Gold
+open RoFiscal.Core RoFiscal.Corpus
 open RoFiscal.L2.Art478_Gold (BucharestSector)
 open RoFiscal.L3.CPFBridge (nextWorkingDayVerdict)
 
@@ -104,7 +108,7 @@ private def validateBonificatieContext (bonificatie : LandBonificatieContext) : 
   match bonificatie.competentCouncilAdopted, bonificatie.councilRate with
   | some false, some _ => .blocked (.conflict 46702 4622)
   | _, some r =>
-      if r < 0 || rateMaxBonificatieTitleIX < r then .blocked (.conflict 4622 4622)
+      if r < 0 || TitleIX_X_Gold.rateMaxBonificatieTitleIX < r then .blocked (.conflict 4622 4622)
       else .value ()
   | _, none => .value ()
 
@@ -134,8 +138,8 @@ private def resolveFullYearAdvanceBonificatie
               | none => .blocked (.disputed 46702)
               | some false => .value (some (false, 0, roundedLei, firstStat, firstEff))
               | some true =>
-                  Core.Verdict.bind (requireInBand 4622 0 rateMaxBonificatieTitleIX bonificatie.councilRate) fun r =>
-                    let bonifAmt : Int := bonificatieLei roundedLei r
+                  Core.Verdict.bind (TitleIX_X_Gold.requireInBand 4622 0 TitleIX_X_Gold.rateMaxBonificatieTitleIX bonificatie.councilRate) fun r =>
+                    let bonifAmt : Int := TitleIX_X_Gold.bonificatieLei roundedLei r
                     let netLei : Int := roundedLei - bonifAmt
                     .value (some (decide (bonifAmt > 0), bonifAmt, netLei, firstStat, firstEff))
             else
@@ -208,8 +212,8 @@ def evalArt467LandTaxSchedule
     (allOwnedPlotsInTargetBudgetIncluded : Option Bool)
     (plots : List LandTaxPlotInput)
     (bonificatie : LandBonificatieContext) : Verdict Art467LandTaxScheduleResult :=
-  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
-    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  if (fiscalYear : Int) < TitleIX_X_Gold.instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd TitleIX_X_Gold.instalmentsFirstCoveredYear 1 1))
   else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else
@@ -221,7 +225,7 @@ def evalArt467LandTaxSchedule
             let fy : Int := (fiscalYear : Int)
             let budget := routeLandBudget targetTerritory
             let auth := routeLandBonificatieAuthority targetTerritory
-            let roundedLei : Int := roundHalfUpLei exactSum
+            let roundedLei : Int := TitleIX_X_Gold.roundHalfUpLei exactSum
             if incCount == 0 || roundedLei == 0 then
               .value ⟨taxpayerCategory, budget, auth, incCount, excCount, exactSum, roundedLei,
                 false, 0, 0, none, false, .noneDue⟩
@@ -439,7 +443,7 @@ private def validateMonthlyHourAllocations
     under `HG 1/2016 Titlul IX pct. 11 lit. n)`). Computed purely without consulting monthly due-date
     calendars so `2032` early settlement remains isolated from the `2033` holiday table. -/
 private def fullYearMonthlyPrincipalLei (annualFee : Rat) : Int :=
-  12 * roundHalfUpLei (annualFee / 12)
+  12 * TitleIX_X_Gold.roundHalfUpLei (annualFee / 12)
 
 private def findAllocatedHours (fy : Nat) (m : Nat) (allocs : List LandFeeMonthlyHours) : Option Nat :=
   match allocs.find? (fun a => a.year == fy && a.month == m) with
@@ -467,7 +471,7 @@ private def buildMonthlyDuesAux
                 let statDue := statutory25thFollowingMonth fy m
                 Core.Verdict.bind (nextWorkingDayVerdict statDue) fun effDue =>
                   let exactAmt : Rat := annualFee * (hrs : Rat) / ((daysInYear fy * 24 : Nat) : Rat)
-                  let roundedAmt : Int := roundHalfUpLei exactAmt
+                  let roundedAmt : Int := TitleIX_X_Gold.roundHalfUpLei exactAmt
                   let item : LandFeeMonthlyDue := ⟨fy.toNat, m, actDays, statDue, effDue, exactAmt, roundedAmt⟩
                   Core.Verdict.bind (buildMonthlyDuesAux fy annualFee cStart cEnd isUnderOneMonth singleMonthHoursOpt allocatedHoursOpt rest) fun tail =>
                     .value (item :: tail)
@@ -481,7 +485,7 @@ private def buildMonthlyDuesAux
                   | none => annualFee * (actDays : Rat) / ((daysInYear fy : Nat) : Rat)
                 else
                   monthExactFeeHG85B fy annualFee m actDays
-              let roundedAmt : Int := roundHalfUpLei exactAmt
+              let roundedAmt : Int := TitleIX_X_Gold.roundHalfUpLei exactAmt
               let item : LandFeeMonthlyDue := ⟨fy.toNat, m, actDays, statDue, effDue, exactAmt, roundedAmt⟩
               Core.Verdict.bind (buildMonthlyDuesAux fy annualFee cStart cEnd isUnderOneMonth singleMonthHoursOpt allocatedHoursOpt rest) fun tail =>
                 .value (item :: tail)
@@ -516,8 +520,8 @@ def evalArt467LandFeeContractSchedule
     (repeatedShortIntervalsUnderOneMonth : Option Bool := none)
     (monthlyHourAllocations : Option (List LandFeeMonthlyHours) := none) :
     Verdict Art467LandFeeContractResult :=
-  if (fiscalYear : Int) < instalmentsFirstCoveredYear then
-    .blocked (.beforeCoverage (ymd instalmentsFirstCoveredYear 1 1))
+  if (fiscalYear : Int) < TitleIX_X_Gold.instalmentsFirstCoveredYear then
+    .blocked (.beforeCoverage (ymd TitleIX_X_Gold.instalmentsFirstCoveredYear 1 1))
   else if 2032 < fiscalYear then
     .blocked (.outOfScope fiscalYear)
   else if annualEquivalentLandFeeLei < 0 then
@@ -670,7 +674,7 @@ def evalArt467LandFeeContractSchedule
                             -- Pure annual principal calculation (isolated from monthly 25th calendar rollovers!)
                             let exactYearFee : Rat :=
                               computeAnnualFeeExact fy annualEquivalentLandFeeLei contractStartDay contractEndDay coversFullFY
-                            let roundedFee : Int := roundHalfUpLei exactYearFee
+                            let roundedFee : Int := TitleIX_X_Gold.roundHalfUpLei exactYearFee
                             if roundedFee == 0 then
                               .value ⟨.scheduledAnnualPara4s1, contractKind, durClass,
                                 .contractHolderDirectToLocalBudget, false, budget, auth,
@@ -927,7 +931,7 @@ theorem art467_entry_year_2032_isolation_and_scope_exclusions :
 
 /-- T10: Universal principal conservation (`net + bonus = principal`) for any integer principal and rate. -/
 theorem art467_advance_net_plus_bonus_conserves_principal (principal : Int) (r : Rat) :
-    (principal - bonificatieLei principal r) + bonificatieLei principal r = principal := by
+    (principal - TitleIX_X_Gold.bonificatieLei principal r) + TitleIX_X_Gold.bonificatieLei principal r = principal := by
   omega
 
 /-- T11: Kernel sweep across 1..1,200 lei verifying `fullYearMonthlyPrincipalLei` conservation +
@@ -938,9 +942,9 @@ theorem art467_final_three_items_and_1200_sweep_verified :
     ((List.range 1200).all fun i =>
       let k : Rat := ((i + 1 : Nat) : Rat)
       let p : Int := fullYearMonthlyPrincipalLei k
-      let b : Int := bonificatieLei p (10 / 100)
+      let b : Int := TitleIX_X_Gold.bonificatieLei p (10 / 100)
       let net : Int := p - b
-      p == 12 * roundHalfUpLei (k / 12) && b ≥ 0 && net ≤ p && net + b == p) = true ∧
+      p == 12 * TitleIX_X_Gold.roundHalfUpLei (k / 12) && b ≥ 0 && net ≤ p && net + b == p) = true ∧
     -- 17 lei: monthly 12 = zero-discount advance 12 = 11 net + 1 bonus
     (match evalArt467LandFeeContractSchedule 2026 .lease (.municipality 1)
         (some true) (some false) (ymd 2026 1 1) (ymd 2026 12 31) 17 none none {} (some false),

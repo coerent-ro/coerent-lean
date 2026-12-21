@@ -8,7 +8,7 @@ import RoFiscal.Generated.CF.T10
 import RoFiscal.L1.Resolve
 import RoFiscal.L3.CPFBridge
 import RoFiscal.L2.Art489_495s2_Gold
-import RoFiscal.L2.TitleIX_X_Gold
+import RoFiscal.L2.Art461_462_Gold
 
 namespace RoFiscal.L2.TitleIX_Rem_Gold
 
@@ -221,7 +221,6 @@ namespace RoFiscal.L2.Art453_476_Gold
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.L3.CPFBridge (nextWorkingDay roHolidays2025_2032 holidayTableMinDay holidayTableMaxDay)
-open RoFiscal.L2.TitleIX_X_Gold (bonificatieLei)
 
 /-!
 ## 1. Pinned Statutory Citations (`RoFiscal.Generated.CF.T10.tree`)
@@ -722,7 +721,7 @@ def evalArt468_472VehicleTaxLiabilityBudgetAndPayment
                 if rate < 0 || 10 < rate then refusedBonus
                 else if rate == 0 then full .paidInFullWithoutBonusArt472_2 0
                 else match councilOrCgmbCompetent f.bonusAdoptingAuthorityArt472_2 f.isBucharestMunicipality with
-                | some true => full .advancePaymentBonusAppliedArt472_2 (bonificatieLei total (rate / 100))
+                | some true => full .advancePaymentBonusAppliedArt472_2 (TitleIX_X_Gold.bonificatieLei total (rate / 100))
                 | some false => refusedBonus
                 | none => needs
         | _, _, _ => needs
