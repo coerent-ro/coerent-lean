@@ -7,7 +7,7 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
 import RoFiscal.BatchC.Provenance
 import RoFiscal.L2.TitleVI_Gold
-import RoFiscal.L2.Payroll_Gold
+import RoFiscal.Parameters.Payroll
 
 namespace RoFiscal.L2.DttCrossBorder_Gold
 
@@ -27,7 +27,7 @@ This Gold module synthesizes `DttCrossBorder_SpecA` (Neon) and `DttCrossBorder_S
 - Verbatim EUR-Lex consolidated `2026-11-01` texts (`CELEX:02004R0883-20261101` Arts. 11, 12, 13, 16;
   `CELEX:02009R0987-20261101` Arts. 5, 14, 16, 19, 21);
 - `RoFiscal.L2.TitleVI_Gold` (`Arts. 223, 224, 225, 229, 230, 255–264`) and
-  `RoFiscal.L2.Payroll_Gold` (`CAS 25%`, `CASS 10%`, `CAM 2.25%`).
+  `RoFiscal.Parameters.Payroll` (`CAS 25%`, `CASS 10%`, `CAM 2.25%`).
 
 **Zero fact-asserting struct defaults**: every field of every public input structure is explicit
 and mandatory; every unverified legal gate blocks via `Verdict.blocked (.missing [...])` or emits
@@ -5340,7 +5340,7 @@ Resolves `D7–D12`:
 - **D12**: `Reg. 987/2009 Art. 5(1)` binding A1 supremacy FIRST (any valid unwithdrawn A1 covering
   `asOfDay` binds RO institutions until withdrawn by the issuing state!) + missing-foreign-A1 blocking
   on physical RO work + `Reg. 987/2009 Art. 21(1)-(2)` foreign-employer registration/D112 mandate +
-  exact `Payroll_Gold` CAS (`25%`), CASS (`10%`), CAM (`2.25%` employed / `0%` self-employed) linkage!
+  exact `Parameters.Payroll` CAS (`25%`), CASS (`10%`), CAM (`2.25%` employed / `0%` self-employed) linkage!
 -/
 
 /-- All 31 EU / EEA / Switzerland Member States coordinated under Reg. (EC) No 883/2004. -/
@@ -6177,7 +6177,7 @@ local instance : DecidableEq Rate := fun a b =>
 local instance : Repr Rate where
   reprPrec r _ := s!"Rate({r.num}/{r.den})"
 
-/-- Romanian social security contribution obligations linked directly to `Payroll_Gold` statutory rates
+/-- Romanian social security contribution obligations linked directly to `Parameters.Payroll` statutory rates
     (`CAS 25%`, `CASS 10%`, `CAM 2.25%`) and `Reg. 987/2009 Art. 21(1)-(2)` foreign-employer registration. -/
 structure RoSocialObligations where
   applicableState : CoordMemberState
@@ -6195,7 +6195,7 @@ structure RoSocialObligations where
   foreignEmployerArt21MandateOrRegRequired : Bool
 deriving DecidableEq, Repr
 
-/-- Helper constructing Romanian-active social obligations linked to `Payroll_Gold`. -/
+/-- Helper constructing Romanian-active social obligations linked to `Parameters.Payroll`. -/
 def mkRoActiveObligations (basis : Eu883LegalBasis) (kind : CoordActivityKind)
     (boundByA1 a1Req employerOutsideRomania : Bool) (maxM : Option Nat) : RoSocialObligations :=
   let isEmp := kind == .employed || kind == .civilServant
@@ -6209,9 +6209,9 @@ def mkRoActiveObligations (basis : Eu883LegalBasis) (kind : CoordActivityKind)
     roCasApplicable := isActiveWork
     roCassApplicable := isActiveWork
     roCamApplicable := isEmp
-    effectiveRoCasRate := if isActiveWork then Payroll_Gold.casEmployeeRate else zeroSocialRate
-    effectiveRoCassRate := if isActiveWork then Payroll_Gold.cassEmployeeRate else zeroSocialRate
-    effectiveRoCamRate := if isEmp then Payroll_Gold.camEmployerRate else zeroSocialRate
+    effectiveRoCasRate := if isActiveWork then RoFiscal.Parameters.Payroll.casEmployeeRate.earliest.value else zeroSocialRate
+    effectiveRoCassRate := if isActiveWork then RoFiscal.Parameters.Payroll.cassEmployeeRate.earliest.value else zeroSocialRate
+    effectiveRoCamRate := if isEmp then RoFiscal.Parameters.Payroll.camRate.earliest.value else zeroSocialRate
     foreignEmployerArt21MandateOrRegRequired := isEmp && employerOutsideRomania }
 
 /-- Helper constructing Romanian-exempt social obligations when another Member State's legislation applies. -/
