@@ -250,9 +250,11 @@ structure Art84OrdinaryRentalResult where
   d212DeadlineDay : Option Day
   exemptFromFiscalRegister : Option Bool
   exemptFromAccountingRecords : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkOrdinaryNeedsEvidence (st : Art84OrdinaryRentalStatus) : Art84OrdinaryRentalResult :=
+private def mkOrdinaryNeedsEvidence (st : Art84OrdinaryRentalStatus)
+    (missing : List FactKey := []) : Art84OrdinaryRentalResult :=
   { status := st
     accrualBasisUsed := none
     contractGrossTotalBani := none
@@ -266,7 +268,8 @@ private def mkOrdinaryNeedsEvidence (st : Art84OrdinaryRentalStatus) : Art84Ordi
     requiresD212ByLandlord := none
     d212DeadlineDay := none
     exemptFromFiscalRegister := none
-    exemptFromAccountingRecords := none }
+    exemptFromAccountingRecords := none
+    missingFacts := missing }
 
 /-- `Art. 84(1), (2), (3), (3^1), (10)` (+ `Art. 83(1)-(4)`, `Art. 122(3)`, `Art. 124`):
     Computes annual gross, 20% lump-sum deduction, net income, co-ownership share, 10% PIT, D212 deadline,
@@ -301,7 +304,8 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalFacts) : Verdict Art84
     if badFxMonths then
       .blocked (.conflict scopeIdArt84InvalidFxMonths 84)
     else if f.fromPersonalPatrimony == none then
-      .value (mkOrdinaryNeedsEvidence .needsPersonalPatrimonyEvidence)
+      .value (mkOrdinaryNeedsEvidence .needsPersonalPatrimonyEvidence
+        [.inputFact "f_from_personal_patrimony" []])
     else
       let rent : Option Rat :=
         match f.rentDenomination with
@@ -310,12 +314,16 @@ def evalArt84OrdinaryRentalAnnual (f : Art84OrdinaryRentalFacts) : Verdict Art84
           let total := monthly * months + partialCents
           if total == 0 then some 0 else rate.map (fxCentsToBaniRat total)
       match rent with
-      | none => .value (mkOrdinaryNeedsEvidence .needsBnrAnnualAverageRate)
+      | none =>
+          .value (mkOrdinaryNeedsEvidence .needsBnrAnnualAverageRate
+            [.inputFact "f_rent_denomination_fx_monthly_contractual_bnr_annual_avg_rate" []])
       | some rentBani =>
         if f.hasInKindRent && f.inKindAgreedLeiValueBani == none then
-          .value (mkOrdinaryNeedsEvidence .needsInKindValuation)
+          .value (mkOrdinaryNeedsEvidence .needsInKindValuation
+            [.inputFact "f_in_kind_agreed_lei_value_lei" []])
         else if f.landlordExpensesPaidByTenantBani > 0 && f.repairOffsetIncludedInRentBani == none then
-          .value (mkOrdinaryNeedsEvidence .needsRepairOffset)
+          .value (mkOrdinaryNeedsEvidence .needsRepairOffset
+            [.inputFact "f_repair_offset_included_in_rent_lei" []])
         else
           let offset := f.repairOffsetIncludedInRentBani.getD 0
           let extraCosts := f.landlordExpensesPaidByTenantBani - offset
@@ -419,9 +427,11 @@ structure Art84AgriculturalLeasePaymentResult where
   initialDgrfpTransmissionTimely : Option Bool
   exemptFromFiscalRegister : Option Bool
   exemptFromAccountingRecords : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkAgriculturalLeaseNeedsEvidence (st : Art84AgriculturalLeaseStatus) : Art84AgriculturalLeasePaymentResult :=
+private def mkAgriculturalLeaseNeedsEvidence (st : Art84AgriculturalLeaseStatus)
+    (missing : List FactKey := []) : Art84AgriculturalLeasePaymentResult :=
   { status := st
     inKindPriceSource := .undetermined
     cashGrossBani := none
@@ -440,15 +450,28 @@ private def mkAgriculturalLeaseNeedsEvidence (st : Art84AgriculturalLeaseStatus)
     initialCouncilDecisionTimely := none
     initialDgrfpTransmissionTimely := none
     exemptFromFiscalRegister := none
-    exemptFromAccountingRecords := none }
+    exemptFromAccountingRecords := none
+    missingFacts := missing }
+
+private def art84AgriculturalLeaseItemMissingFacts (st : Art84AgriculturalLeaseStatus)
+    (idx : Nat) : List FactKey :=
+  match st with
+  | .needsInitialCouncilPrice =>
+      [.inputFact "f_in_kind_items_initial_council_price_lei" [idx]]
+  | .needsRevisedPriceCommunicationDate =>
+      [.inputFact "f_in_kind_items_revised_communicated_to_dgrfp_date" [idx]]
+  | .needsRevisedCouncilPrice =>
+      [.inputFact "f_in_kind_items_revised_council_price_lei" [idx]]
+  | _ => []
 
 private inductive AgriculturalLeaseItemEval where
   | ok (valBani : Nat) (usedInitial usedRevised : Bool) (revEff : Option Day)
        (issuedTimely transTimely : Option Bool)
-  | missing (st : Art84AgriculturalLeaseStatus)
+  | missing (st : Art84AgriculturalLeaseStatus) (idx : Nat)
   | conflict (scopeId : Nat)
 
-private def evalOneAgriculturalLeaseItem (paymentDay : Day) (paymentYear : Int) (it : Art84AgriculturalLeaseInKindItem) : AgriculturalLeaseItemEval :=
+private def evalOneAgriculturalLeaseItem (paymentDay : Day) (paymentYear : Int) (idx : Nat)
+    (it : Art84AgriculturalLeaseInKindItem) : AgriculturalLeaseItemEval :=
   let yearStart := ymd paymentYear 1 1
   let yearEnd := ymd paymentYear 12 31
   let badChrono : Bool :=
@@ -474,14 +497,14 @@ private def evalOneAgriculturalLeaseItem (paymentDay : Day) (paymentYear : Int) 
       let transTimely := it.initialTransmittedToDgrfpDay.map (fun d => decide (d < yearStart))
       let effective := it.revisedCommunicatedToDgrfpDay.map firstDayOfNextMonth
       if effective == none && it.revisedCouncilPriceBani.isSome then
-        .missing .needsRevisedPriceCommunicationDate
+        .missing .needsRevisedPriceCommunicationDate idx
       else if effective.any (· ≤ paymentDay) then
         match it.revisedCouncilPriceBani with
-        | none => .missing .needsRevisedCouncilPrice
+        | none => .missing .needsRevisedCouncilPrice idx
         | some price => .ok (it.quantityUnits * price) false true effective issuedTimely transTimely
       else
         match it.initialCouncilPriceBani with
-        | none => .missing .needsInitialCouncilPrice
+        | none => .missing .needsInitialCouncilPrice idx
         | some price => .ok (it.quantityUnits * price) true false effective issuedTimely transTimely
 
 private def combineTimely (a b : Option Bool) : Option Bool :=
@@ -491,21 +514,21 @@ private def combineTimely (a b : Option Bool) : Option Bool :=
   | some true, none | none, some true => none
   | none, none => none
 
-private def evalAgriculturalLeaseItems (paymentDay : Day) (paymentYear : Int) :
+private def evalAgriculturalLeaseItems (paymentDay : Day) (paymentYear : Int) (idx : Nat := 0) :
     List Art84AgriculturalLeaseInKindItem → AgriculturalLeaseItemEval
   | [] => .ok 0 false false none none none
   | it :: rest =>
-      match evalOneAgriculturalLeaseItem paymentDay paymentYear it with
+      match evalOneAgriculturalLeaseItem paymentDay paymentYear idx it with
       | .conflict sid => .conflict sid
-      | .missing st =>
+      | .missing st missIdx =>
           -- Still check remaining items for hard conflicts first so impossible dates are never masked.
-          match evalAgriculturalLeaseItems paymentDay paymentYear rest with
+          match evalAgriculturalLeaseItems paymentDay paymentYear (idx + 1) rest with
           | .conflict sid => .conflict sid
-          | _ => .missing st
+          | _ => .missing st missIdx
       | .ok v1 uI1 uR1 eff1 iT1 tT1 =>
-          match evalAgriculturalLeaseItems paymentDay paymentYear rest with
+          match evalAgriculturalLeaseItems paymentDay paymentYear (idx + 1) rest with
           | .conflict sid => .conflict sid
-          | .missing st => .missing st
+          | .missing st missIdx => .missing st missIdx
           | .ok v2 uI2 uR2 eff2 iT2 tT2 =>
               let hasPos1 := uI1 || uR1
               let hasPos2 := uI2 || uR2
@@ -539,16 +562,18 @@ def evalArt84AgriculturalLease (f : Art84AgriculturalLeasePaymentFacts) : Verdic
     .blocked (.outOfScope scopeIdArt84NotPersonalPatrimony)
   else
     let (paymentYear, _, _) := Core.dayToYmd f.paymentDay
-    match evalAgriculturalLeaseItems f.paymentDay paymentYear f.inKindItems with
+    match evalAgriculturalLeaseItems f.paymentDay paymentYear 0 f.inKindItems with
     | .conflict sid => .blocked (.conflict sid 84)
-    | .missing st =>
+    | .missing st missIdx =>
         if f.fromPersonalPatrimony == none then
-          .value (mkAgriculturalLeaseNeedsEvidence .needsPersonalPatrimonyEvidence)
+          .value (mkAgriculturalLeaseNeedsEvidence .needsPersonalPatrimonyEvidence
+            [.inputFact "f_from_personal_patrimony" []])
         else
-          .value (mkAgriculturalLeaseNeedsEvidence st)
+          .value (mkAgriculturalLeaseNeedsEvidence st (art84AgriculturalLeaseItemMissingFacts st missIdx))
     | .ok inKindBani usedInitial usedRevised revEff issuedTimely transTimely =>
         if f.fromPersonalPatrimony == none then
-          .value (mkAgriculturalLeaseNeedsEvidence .needsPersonalPatrimonyEvidence)
+          .value (mkAgriculturalLeaseNeedsEvidence .needsPersonalPatrimonyEvidence
+            [.inputFact "f_from_personal_patrimony" []])
         else
           Core.Verdict.bind (monthly25DueDateVerdict f.paymentDay) fun remitDue =>
             let cashRat : Rat := (f.cashReceivedBani : Rat)
@@ -642,9 +667,11 @@ structure Art84s1RentalResult where
   payerMustIssueCertificateOnRequest : Option Bool
   exemptFromFiscalRegister : Option Bool
   exemptFromAccountingRecords : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkArt84s1NeedsEvidence (st : Art84s1RentalStatus) : Art84s1RentalResult :=
+private def mkArt84s1NeedsEvidence (st : Art84s1RentalStatus)
+    (missing : List FactKey := []) : Art84s1RentalResult :=
   { status := st
     grossIncomeBani := none
     flatDeductionRateRat := none
@@ -661,7 +688,8 @@ private def mkArt84s1NeedsEvidence (st : Art84s1RentalStatus) : Art84s1RentalRes
     payerAnnualArt132s2DueDay := none
     payerMustIssueCertificateOnRequest := none
     exemptFromFiscalRegister := none
-    exemptFromAccountingRecords := none }
+    exemptFromAccountingRecords := none
+    missingFacts := missing }
 
 private def isArt84s1ExceptionMode : Art84s1PaymentMode → Bool
   | .exclusivelyInKind _ | .guaranteeAppliedLei _ | .guaranteeAppliedFxInLei _ _ _ => true
@@ -706,25 +734,42 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
       if badRateDay then
         .blocked (.conflict scopeIdArt84s1InvalidRateDay 8401)
       else if f.payerKeepsAccountingRecords == none then
-        .value (mkArt84s1NeedsEvidence .needsPayerAccountingStatus)
+        .value (mkArt84s1NeedsEvidence .needsPayerAccountingStatus
+          [.inputFact "f_payer_keeps_accounting_records" []])
       else if f.fromPersonalPatrimony == none then
-        .value (mkArt84s1NeedsEvidence .needsPersonalPatrimonyEvidence)
+        .value (mkArt84s1NeedsEvidence .needsPersonalPatrimonyEvidence
+          [.inputFact "f_from_personal_patrimony" []])
       else
         let (eventYearInt, _, _) := Core.dayToYmd f.paymentOrEventDay
         let incomeYear : Nat := eventYearInt.toNat
         let exception := isArt84s1ExceptionMode f.paymentMode
-        let resolveRent : Rat ⊕ Art84s1RentalStatus :=
+        let resolveRent : Rat ⊕ (Art84s1RentalStatus × List FactKey) :=
           match f.paymentMode with
           | .monetaryLei c | .guaranteeAppliedLei c => .inl (c : Rat)
-          | .monetaryFxInLei fx rate day | .guaranteeAppliedFxInLei fx rate day =>
+          | .monetaryFxInLei fx rate day =>
             match rate, day with
             | some r, some _ => .inl (fxCentsToBaniRat fx r)
-            | _, _ => if fx == 0 then .inl 0 else .inr .needsBnrPrevDayRateOrDate
+            | _, _ =>
+                if fx == 0 then .inl 0
+                else .inr (.needsBnrPrevDayRateOrDate,
+                  (if rate.isNone then [.inputFact "f_payment_mode_monetary_fx_in_lei_bnr_prev_day_rate" []] else []) ++
+                  (if day.isNone then [.inputFact "f_payment_mode_monetary_fx_in_lei_rate_date" []] else []))
+          | .guaranteeAppliedFxInLei fx rate day =>
+            match rate, day with
+            | some r, some _ => .inl (fxCentsToBaniRat fx r)
+            | _, _ =>
+                if fx == 0 then .inl 0
+                else .inr (.needsBnrPrevDayRateOrDate,
+                  (if rate.isNone then [.inputFact "f_payment_mode_guarantee_applied_fx_in_lei_bnr_prev_day_rate" []] else []) ++
+                  (if day.isNone then [.inputFact "f_payment_mode_guarantee_applied_fx_in_lei_rate_date" []] else []))
           | .mixedCashAndInKind c (some ik) => .inl ((c : Rat) + (ik : Rat))
           | .exclusivelyInKind (some ik) => .inl (ik : Rat)
-          | .mixedCashAndInKind _ none | .exclusivelyInKind none => .inr .needsInKindValuation
+          | .mixedCashAndInKind _ none =>
+              .inr (.needsInKindValuation, [.inputFact "f_payment_mode_mixed_cash_and_in_kind_in_kind_value_lei" []])
+          | .exclusivelyInKind none =>
+              .inr (.needsInKindValuation, [.inputFact "f_payment_mode_exclusively_in_kind_in_kind_value_lei" []])
         match resolveRent with
-        | .inr missSt => .value (mkArt84s1NeedsEvidence missSt)
+        | .inr (missSt, missKeys) => .value (mkArt84s1NeedsEvidence missSt missKeys)
         | .inl rentGrossRat =>
             -- Withholding is per payment. The landlord assesses the entire source once per year.
             let gross := rentGrossRat + (f.landlordExpensesPaidByTenantBani : Rat) +
@@ -737,7 +782,8 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
               Core.Verdict.bind (d212AnnualDueDateVerdict (incomeYear : Int)) fun d212Due =>
                 Core.Verdict.bind (art132s2AnnualDueDateVerdict incomeYear) fun form205Due =>
                   let known := {
-                    (mkArt84s1NeedsEvidence .needsOtherAnnualExceptionGross) with
+                    (mkArt84s1NeedsEvidence .needsOtherAnnualExceptionGross
+                      [.inputFact "f_other_annual_exception_gross_lei" []]) with
                     withheldFinalByPayer := some false
                     requiresD212ForRentPit := some true
                     landlordD212DueDay := some d212Due
@@ -754,7 +800,8 @@ def evalArt84s1LegalEntityRental (f : Art84s1RentalFacts) : Verdict Art84s1Renta
                     netIncomeBani := some net
                     pitRateRat := some pit10RateRat
                     pitExactBani := some pit
-                    pitDueArt66Bani := some pitRounded }
+                    pitDueArt66Bani := some pitRounded
+                    missingFacts := [] }
             else
               Core.Verdict.bind (monthly25DueDateVerdict f.paymentOrEventDay) fun remitDue =>
                 Core.Verdict.bind (art132s2AnnualDueDateVerdict incomeYear) fun form205Due =>
@@ -1207,6 +1254,33 @@ theorem art84_records_and_holiday_guard_checks :
     evalArt84RentalRecordsAndFiling {
         incomeYear := 2032, arrangement := .legalEntityCashOrMixed, eventDay := none } =
       .blocked (.missing [.historicalText 139 1]) := by
+  decide +kernel
+
+theorem art84_missing_facts_checks :
+    (match evalArt84AgriculturalLease {
+        paymentDay := ymd 2026 9 10, fromPersonalPatrimony := some true, cashReceivedBani := 0
+        inKindItems := [
+          { quantityUnits := 10, initialCouncilPriceBani := some 100, initialDecisionIssuedDay := none,
+            initialTransmittedToDgrfpDay := none, revisedCouncilPriceBani := none,
+            revisedCommunicatedToDgrfpDay := none },
+          { quantityUnits := 5, initialCouncilPriceBani := none, initialDecisionIssuedDay := none,
+            initialTransmittedToDgrfpDay := none, revisedCouncilPriceBani := none,
+            revisedCommunicatedToDgrfpDay := none }
+        ]
+        additionalCostsAndInvestmentsBani := 0 } with
+      | .value r =>
+          r.status == .needsInitialCouncilPrice &&
+          r.missingFacts == [.inputFact "f_in_kind_items_initial_council_price_lei" [1]]
+      | _ => false) = true ∧
+    (match evalArt84s1LegalEntityRental {
+        paymentOrEventDay := ymd 2026 3 16, payerKeepsAccountingRecords := some true
+        fromPersonalPatrimony := some true, isAgriculturalLease := false, isShortTermRoomRental := false
+        paymentMode := .guaranteeAppliedLei 625, landlordExpensesPaidByTenantBani := 0 } with
+      | .value r =>
+          r.status == .needsOtherAnnualExceptionGross &&
+          r.landlordD212DueDay == some (ymd 2027 5 25) &&
+          r.missingFacts == [.inputFact "f_other_annual_exception_gross_lei" []]
+      | _ => false) = true := by
   decide +kernel
 
 end RoFiscal.Articles.Art84

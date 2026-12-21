@@ -210,6 +210,7 @@ structure Art83RentalScopeResult where
   maxUninterruptedGuestStayDays : Option Nat
   appliesChapterXIArt89 : Option Bool
   leaseRegistrationRequiredArt83s5 : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def hasDuplicateNat : List Nat → Bool
@@ -294,7 +295,8 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeFacts) : Verdict Art
         totalDistinctShortTermRooms := totalRooms
         maxUninterruptedGuestStayDays := none
         appliesChapterXIArt89 := none
-        leaseRegistrationRequiredArt83s5 := none }
+        leaseRegistrationRequiredArt83s5 := none
+        missingFacts := [.inputFact "inp_holder_capacity" []] }
   | .notLawfulHolder =>
       .value {
         taxationRoute := .excludedNonLawfulHolder
@@ -358,6 +360,11 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeFacts) : Verdict Art
               decide (d.roomsLetShortTermCount < (d.stays.map (·.roomId)).eraseDups.length)) then
             .blocked (.conflict 8300202 8302)
           else if inp.dwellings.any (fun d => d.isPersonalDwelling.isNone) then
+            let missingDwellings :=
+              inp.dwellings.zipIdx.filterMap fun (d, idx) =>
+                if d.isPersonalDwelling.isNone then
+                  some (.inputFact "inp_dwellings_is_personal_dwelling" [idx])
+                else none
             .value {
               taxationRoute := .needsPersonalDwellingEvidence
               isArt83RentalIncome := none
@@ -366,7 +373,8 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeFacts) : Verdict Art
               totalDistinctShortTermRooms := totalRooms
               maxUninterruptedGuestStayDays := none
               appliesChapterXIArt89 := none
-              leaseRegistrationRequiredArt83s5 := none }
+              leaseRegistrationRequiredArt83s5 := none
+              missingFacts := missingDwellings }
           else if inp.dwellings.any (fun d => d.isPersonalDwelling == some false) then
             .value {
               taxationRoute := .excludedNonPersonalDwelling
@@ -388,7 +396,8 @@ def evalArt83RentalScopeAndShortTerm (inp : Art83RentalScopeFacts) : Verdict Art
                 totalDistinctShortTermRooms := totalRooms
                 maxUninterruptedGuestStayDays := none
                 appliesChapterXIArt89 := none
-                leaseRegistrationRequiredArt83s5 := none }
+                leaseRegistrationRequiredArt83s5 := none
+                missingFacts := [.inputFact "inp_dwellings" []] }
             else
               let maxDays := maxUninterruptedStayAcrossDwellings inp.incomeYear inp.dwellings
               if 7 < totalRooms then
@@ -474,6 +483,7 @@ structure Art85ShortTermAnnualResult where
   requiresD212FilingArt85s10 : Option Bool
   d212AndPaymentDueDay : Option Day
   payableInFullToStateBudgetArt85s11 : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Exact statutory net receipt in RON bani for one `Art. 85(2)-(4)` receipt item after excluding
@@ -555,6 +565,18 @@ def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualFacts) : Verdict Ar
       let net := gross.bind (fun amount => ded.map (amount - ·))
       let pit := net.map (fun amount => (annualPitBaseBani amount : Rat) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat)
       let pit66 := pit.map roundArt66HalfDownRat
+      let missingFx : List FactKey :=
+        if gross.isSome then []
+        else
+          (inp.receipts.zipIdx.map fun (r, idx) =>
+            if r.currencyKind == .foreignCurrency then
+              (if r.bnrPrevBankingDayRateRon4.isNone then
+                [.inputFact "inp_receipts_bnr_prev_banking_day_rate_ron4" [idx]]
+               else []) ++
+              (if r.bnrRateDay.isNone then
+                [.inputFact "inp_receipts_bnr_rate_date" [idx]]
+               else [])
+            else []).flatten
       .value {
         status := if gross.isSome then .computedFinalTax else .needsBnrPrevBankingDayRate
         treatedAsFullAnnualIncomeNoProration := true
@@ -568,7 +590,8 @@ def evalArt85ShortTermRoomsAnnual (inp : Art85ShortTermAnnualFacts) : Verdict Ar
         requiresOccupancyRecordFormArt85s8 := some true
         requiresD212FilingArt85s10 := some hasIncome
         d212AndPaymentDueDay := dueDay
-        payableInFullToStateBudgetArt85s11 := pit66.map (fun amount => decide (0 < amount)) }
+        payableInFullToStateBudgetArt85s11 := pit66.map (fun amount => decide (0 < amount))
+        missingFacts := missingFx }
 
 /-!
 ## 5. Articles 91, 92 & 93(1)-(2) — Investment Income Scope, Romanian Source & Non-Taxable Events
@@ -680,6 +703,7 @@ structure Art91_93ScopeResult where
   isRomanianSourceArt92 : Option Bool
   isNonTaxableArt93 : Option Bool
   applicableArt93ProvisionCode : Nat
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- The case is about a CEI account: a withdrawal, income while the account is held, or a transfer of its assets. -/
@@ -687,6 +711,30 @@ private def concernsCeiAccount (inp : Art91_93ScopeFacts) : Bool :=
   inp.category == .ceiDWithdrawal || inp.category == .ceiSWithdrawal ||
   inp.claimedArt93s1 == .ceiIncomeDuringHolding ||
   inp.claimedArt93s2 == .ceiTransferToSameTypeAccountOrToHeirs
+
+/-- Actionable missing evidence for `evalArt91To93InvestmentScopeAndExemptions` (matching Art. 93 eligibility
+    and Art. 92 source checks even when an Art. 93 exemption is already settled). -/
+private def art91_93MissingFacts (inp : Art91_93ScopeFacts) (st : Art91_93Status) : List FactKey :=
+  if st == .needsSourceOrEligibilityEvidence && inp.claimedArt93s1 == .fondulProprietateaFirstTradeLaw247 then
+    (if inp.isFirstTradeOfShares.isNone then [.inputFact "inp_is_first_trade_of_shares" []] else []) ++
+    (if inp.isInitialEntitledHolderOrHeir.isNone then [.inputFact "inp_is_initial_entitled_holder_or_heir" []] else [])
+  else if st == .needsSourceOrEligibilityEvidence &&
+      (inp.claimedArt93s1 == .anrpPaymentTitleCcsdEntitled ||
+       inp.claimedArt93s2 == .law165_2013CompensatoryPoints) then
+    if inp.isInitialEntitledHolderOrHeir.isNone then [.inputFact "inp_is_initial_entitled_holder_or_heir" []] else []
+  else if inp.category == .securitiesNonDerivative && inp.issuerResidence == .unknownIssuerResidence then
+    [.inputFact "inp_issuer_residence" []]
+  else if inp.category == .financialDerivatives && inp.accountOpenedAtQualifyingIntermediary != some false then
+    match inp.derivativeIntermediary with
+    | .unknownIntermediary => [.inputFact "inp_derivative_intermediary" []]
+    | .roResidentIntermediary | .nonResidentWithRoPermanentEstablishmentIntermediary =>
+        if inp.accountOpenedAtQualifyingIntermediary.isNone then
+          [.inputFact "inp_account_opened_at_qualifying_intermediary" []]
+        else []
+    | .nonResidentWithoutRoPermanentEstablishmentOrDirect => []
+  else if inp.ceiAdministrator == .unknownAdministrator && concernsCeiAccount inp then
+    [.inputFact "inp_cei_administrator" []]
+  else []
 
 /-- `Art. 92(c)`: CEI income is obtained from Romania when the administrator holding the account is a
     Romanian tax resident or a non-resident with a permanent establishment in Romania. -/
@@ -793,149 +841,56 @@ def evalArt91To93InvestmentScopeAndExemptions (inp : Art91_93ScopeFacts) : Verdi
       let roSource := art92SourceResult inp
       let ceiSource := art92CeiSourceResult inp.ceiAdministrator
       let ceiWithdrawal := cat == .ceiDWithdrawal || cat == .ceiSWithdrawal
+      let mkRes (st : Art91_93Status) (src : Option Bool) (nonTax : Option Bool) (code : Nat) :
+          Verdict Art91_93ScopeResult :=
+        .value {
+          status := st
+          isInvestmentIncomeArt91 := true
+          isRomanianSourceArt92 := src
+          isNonTaxableArt93 := nonTax
+          applicableArt93ProvisionCode := code
+          missingFacts := art91_93MissingFacts inp st }
       if ceiWithdrawal && (cat == .ceiSWithdrawal || ceiSource == some false) then
-        .value {
-          status := .exemptCeiWithdrawal
-          isInvestmentIncomeArt91 := true
-          isRomanianSourceArt92 := roSource
-          isNonTaxableArt93 := some false
-          applicableArt93ProvisionCode := 0 }
+        mkRes .exemptCeiWithdrawal roSource (some false) 0
       else if ceiWithdrawal && ceiSource.isNone then
-        .value {
-          status := .needsSourceOrEligibilityEvidence
-          isInvestmentIncomeArt91 := true
-          isRomanianSourceArt92 := none
-          isNonTaxableArt93 := some false
-          applicableArt93ProvisionCode := 0 }
+        mkRes .needsSourceOrEligibilityEvidence none (some false) 0
       else
       match inp.claimedArt93s1 with
       | .ceiIncomeDuringHolding =>
           match ceiSource with
-          | some true =>
-              .value {
-                status := .nonTaxableArt93s1
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := some true
-                applicableArt93ProvisionCode := 930105 }
-          | some false =>
-              .value {
-                status := .taxableInvestmentIncome
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := some false
-                applicableArt93ProvisionCode := 0 }
-          | none =>
-              .value {
-                status := .needsSourceOrEligibilityEvidence
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := none
-                applicableArt93ProvisionCode := 930105 }
+          | some true => mkRes .nonTaxableArt93s1 roSource (some true) 930105
+          | some false => mkRes .taxableInvestmentIncome roSource (some false) 0
+          | none => mkRes .needsSourceOrEligibilityEvidence roSource none 930105
       | .publicDebtStateOrUatRepo =>
-          .value {
-            status := .nonTaxableArt93s1
-            isInvestmentIncomeArt91 := true
-            isRomanianSourceArt92 := roSource
-            isNonTaxableArt93 := some true
-            applicableArt93ProvisionCode := 930101 }
+          mkRes .nonTaxableArt93s1 roSource (some true) 930101
       | .carMutualAidSocialFundDistribution =>
-          .value {
-            status := .nonTaxableArt93s1
-            isInvestmentIncomeArt91 := true
-            isRomanianSourceArt92 := roSource
-            isNonTaxableArt93 := some true
-            applicableArt93ProvisionCode := 930102 }
+          mkRes .nonTaxableArt93s1 roSource (some true) 930102
       | .fondulProprietateaFirstTradeLaw247 =>
           match inp.isFirstTradeOfShares, inp.isInitialEntitledHolderOrHeir with
-          | some false, _ | _, some false =>
-              .value {
-                status := .taxableInvestmentIncome
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := some false
-                applicableArt93ProvisionCode := 0 }
-          | some true, some true =>
-              .value {
-                status := .nonTaxableArt93s1
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := some true
-                applicableArt93ProvisionCode := 930103 }
-          | _, _ =>
-              .value {
-                status := .needsSourceOrEligibilityEvidence
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := none
-                applicableArt93ProvisionCode := 930103 }
+          | some false, _ | _, some false => mkRes .taxableInvestmentIncome roSource (some false) 0
+          | some true, some true => mkRes .nonTaxableArt93s1 roSource (some true) 930103
+          | _, _ => mkRes .needsSourceOrEligibilityEvidence roSource none 930103
       | .anrpPaymentTitleCcsdEntitled =>
           match inp.isInitialEntitledHolderOrHeir with
-          | none =>
-              .value {
-                status := .needsSourceOrEligibilityEvidence
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := none
-                applicableArt93ProvisionCode := 930104 }
-          | some true =>
-              .value {
-                status := .nonTaxableArt93s1
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := some true
-                applicableArt93ProvisionCode := 930104 }
-          | some false =>
-              .value {
-                status := .taxableInvestmentIncome
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := some false
-                applicableArt93ProvisionCode := 0 }
+          | none => mkRes .needsSourceOrEligibilityEvidence roSource none 930104
+          | some true => mkRes .nonTaxableArt93s1 roSource (some true) 930104
+          | some false => mkRes .taxableInvestmentIncome roSource (some false) 0
       | .none =>
           match inp.claimedArt93s2 with
           | .law165_2013CompensatoryPoints =>
               match inp.isInitialEntitledHolderOrHeir with
-              | none =>
-                  .value {
-                    status := .needsSourceOrEligibilityEvidence
-                    isInvestmentIncomeArt91 := true
-                    isRomanianSourceArt92 := roSource
-                    isNonTaxableArt93 := none
-                    applicableArt93ProvisionCode := 930203 }
-              | some true =>
-                  .value {
-                    status := .nonTaxableArt93s2
-                    isInvestmentIncomeArt91 := true
-                    isRomanianSourceArt92 := roSource
-                    isNonTaxableArt93 := some true
-                    applicableArt93ProvisionCode := 930203 }
-              | some false =>
-                  .value {
-                    status := .taxableInvestmentIncome
-                    isInvestmentIncomeArt91 := true
-                    isRomanianSourceArt92 := roSource
-                    isNonTaxableArt93 := some false
-                    applicableArt93ProvisionCode := 0 }
+              | none => mkRes .needsSourceOrEligibilityEvidence roSource none 930203
+              | some true => mkRes .nonTaxableArt93s2 roSource (some true) 930203
+              | some false => mkRes .taxableInvestmentIncome roSource (some false) 0
           | .none =>
               let needsSource :=
                 match inp.category with
                 | .securitiesNonDerivative | .financialDerivatives => roSource.isNone
                 | _ => false
               if needsSource then
-                .value {
-                  status := .needsSourceOrEligibilityEvidence
-                  isInvestmentIncomeArt91 := true
-                  isRomanianSourceArt92 := none
-                  isNonTaxableArt93 := some false
-                  applicableArt93ProvisionCode := 0 }
+                mkRes .needsSourceOrEligibilityEvidence none (some false) 0
               else
-                .value {
-                  status := .taxableInvestmentIncome
-                  isInvestmentIncomeArt91 := true
-                  isRomanianSourceArt92 := roSource
-                  isNonTaxableArt93 := some false
-                  applicableArt93ProvisionCode := 0 }
+                mkRes .taxableInvestmentIncome roSource (some false) 0
           | ev =>
               let code : Nat := match ev with
                 | .inheritanceOrDonationAtAcquisition => 930201
@@ -954,12 +909,7 @@ def evalArt91To93InvestmentScopeAndExemptions (inp : Art91_93ScopeFacts) : Verdi
                 | .contributionInKindLaw31_1990 => 930215
                 | .ceiTransferToSameTypeAccountOrToHeirs => 930216
                 | _ => 0
-              .value {
-                status := .nonTaxableArt93s2
-                isInvestmentIncomeArt91 := true
-                isRomanianSourceArt92 := roSource
-                isNonTaxableArt93 := some true
-                applicableArt93ProvisionCode := code }
+              mkRes .nonTaxableArt93s2 roSource (some true) code
 
 /-!
 ## 6. Articles 95(1)-(5) & 95^1(1)-(3) — Intermediated & Non-Intermediated Derivatives Gain/Loss
@@ -1027,6 +977,7 @@ structure Art95DerivativesResult where
   sumOperationLossesBani : Option Nat
   withholdingByIntermediaryRequired : Option Bool
   d212BeneficiarySelfAssessmentRequired : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Net derivative revenue excluding principal receipts (`Art. 95(3)`). -/
@@ -1100,7 +1051,8 @@ def evalArt95DerivativesGainLoss (inp : Art95DerivativesFacts) : Verdict Art95De
           sumPositiveOperationGainsBani := none
           sumOperationLossesBani := none
           withholdingByIntermediaryRequired := none
-          d212BeneficiarySelfAssessmentRequired := none }
+          d212BeneficiarySelfAssessmentRequired := none
+          missingFacts := [.inputFact "inp_intermediary_channel" []] }
     | ch =>
         match inp.hasSupportingDocuments with
         | none =>
@@ -1118,7 +1070,8 @@ def evalArt95DerivativesGainLoss (inp : Art95DerivativesFacts) : Verdict Art95De
               sumPositiveOperationGainsBani := none
               sumOperationLossesBani := none
               withholdingByIntermediaryRequired := none
-              d212BeneficiarySelfAssessmentRequired := none }
+              d212BeneficiarySelfAssessmentRequired := none
+              missingFacts := [.inputFact "inp_has_supporting_documents" []] }
         | some false =>
             .blocked (.conflict scopeIdArt95NoSupportingDocs 9502)
         | some true =>
@@ -1243,6 +1196,7 @@ structure Art96s1ObligationsResult where
   latestWithholdingRemittanceDueDay : Option Day
   taxpayerAnnualStatementDueDay : Option Day
   anafArt132s2ReturnDueDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 /-- Tax withheld on one transaction: none on investment gold (`Art. 96^1(2)`), otherwise the
@@ -1250,13 +1204,17 @@ deriving DecidableEq, Repr
     account while it is held. `Legea nr. 202/2026 Art. 6(2)`: "din conturile CEI nu se pot investi fonduri în
     instrumente financiare derivate", so a derivative is never asked the CEI fact, and one claimed as CEI income
     on a day `Art. 93(1)(e)` applies conflicts with the exemptions of `Art. 93`. -/
-private def art96s1TxWithholdingTax (tx : Art96s1TransactionItem) : Verdict Rat :=
+private def art96s1TxWithholdingTax (idx : Nat) (tx : Art96s1TransactionItem) : Verdict Rat :=
   if tx.instrumentKind == .investmentGoldArt96s1_2 then .value 0
   else if tx.instrumentKind == .derivativesArt95 then
     if RoFiscal.Articles.CapitalGains.realizedInCeiAccount tx.txDay tx.ceiIncomeDuringHolding == some true then
       .blocked (.conflict scopeIdArt93IncompatibleExemption 9301)
     else RoFiscal.Articles.CapitalGains.evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani (some false)
-  else RoFiscal.Articles.CapitalGains.evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani tx.ceiIncomeDuringHolding
+  else
+    match RoFiscal.Articles.CapitalGains.evalBrokerGainWithholding tx.txDay tx.heldDays tx.gainOrLossBani tx.ceiIncomeDuringHolding with
+    | .blocked (.missing _) =>
+        .blocked (.missing [.inputFact "inp_transactions_cei_income_during_holding" [idx]])
+    | other => other
 
 private def sumArt96s1Gains : List Art96s1TransactionItem → Nat
   | [] => 0
@@ -1268,15 +1226,25 @@ private def sumArt96s1Losses : List Art96s1TransactionItem → Nat
 
 /-- The exact tax of all transactions, the sum of the per-transaction `Art. 66` rounded amounts, and the day of
     the last transaction that bears tax, which sets the remittance deadline. -/
-private def sumArt96s1Tax : List Art96s1TransactionItem → Verdict (Rat × Bani × Option Day)
-  | [] => .value (0, 0, none)
-  | t :: rest =>
-      Core.Verdict.bind (art96s1TxWithholdingTax t) fun tax =>
-      (sumArt96s1Tax rest).map fun (exact, rounded, last) =>
-        (tax + exact, roundArt66HalfDownRat tax + rounded,
-          if tax == 0 then last else some (match last with
-            | some d => if d < t.txDay then t.txDay else d
-            | none => t.txDay))
+private def sumArt96s1Tax (txs : List Art96s1TransactionItem) : Verdict (Rat × Bani × Option Day) :=
+  let rec go (idx : Nat) : List Art96s1TransactionItem → Verdict (Rat × Bani × Option Day)
+    | [] => .value (0, 0, none)
+    | t :: rest =>
+        Core.Verdict.bind (art96s1TxWithholdingTax idx t) fun tax =>
+        (go (idx + 1) rest).map fun (exact, rounded, last) =>
+          (tax + exact, roundArt66HalfDownRat tax + rounded,
+            if tax == 0 then last else some (match last with
+              | some d => if d < t.txDay then t.txDay else d
+              | none => t.txDay))
+  match go 0 txs with
+  | .blocked (.missing _) =>
+      let allMissing :=
+        (txs.zipIdx.map fun (t, idx) =>
+          match art96s1TxWithholdingTax idx t with
+          | .blocked (.missing ks) => ks
+          | _ => []).flatten
+      .blocked (.missing allMissing)
+  | other => other
 
 /-- Public Gold catalog evaluator for `Fiscal Code Art. 96^1(1)-(2)` (+ `Art. 97(8^1)-(8^5)`, `Art. 132(2)`,
     `CPF Art. 75` & `Art. 155(2)`).
@@ -1312,7 +1280,8 @@ def evalArt96s1IntermediaryAndGoldObligations (inp : Art96s1ObligationsFacts) :
         anafOrderGovernsGoldReturnProcedure := none
         latestWithholdingRemittanceDueDay := none
         taxpayerAnnualStatementDueDay := none
-        anafArt132s2ReturnDueDay := none }
+        anafArt132s2ReturnDueDay := none
+        missingFacts := [.inputFact "inp_entity_role" []] }
   | role =>
       let hasGoldTx : Bool := inp.transactions.any (fun t => t.instrumentKind == .investmentGoldArt96s1_2)
       let hasNonGoldTx : Bool := inp.transactions.any (fun t => t.instrumentKind != .investmentGoldArt96s1_2)
@@ -1561,6 +1530,7 @@ structure Art97s1BondInterestResult where
   d212NetAfterTaxExactBani : Option Rat
   requiresD212InclusionArt97s1_2 : Option Bool
   d212FilingAndPaymentDueDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
 private def isPostLaw141BondPayment (p : Art97s1InterestPayment) : Bool :=
@@ -1632,8 +1602,16 @@ def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestFacts) :
             requiresD212InclusionArt97s1_2 := some false
             d212FilingAndPaymentDueDay := none }
         else
-          Core.Verdict.bind (RoFiscal.Articles.CapitalGains.ceiHoldingExempt (ymd inp.incomeYear 1 1) inp.ceiIncomeDuringHolding
-              inp.ceiAdministratorInRomania) fun cei =>
+          let ceiVerdict : Verdict Bool :=
+            match RoFiscal.Articles.CapitalGains.ceiHoldingExempt (ymd inp.incomeYear 1 1) inp.ceiIncomeDuringHolding
+                inp.ceiAdministratorInRomania with
+            | .blocked (.missing _) =>
+                if inp.ceiIncomeDuringHolding.isNone then
+                  .blocked (.missing [.inputFact "inp_cei_income_during_holding" []])
+                else
+                  .blocked (.missing [.inputFact "inp_cei_administrator_in_romania" []])
+            | other => other
+          Core.Verdict.bind ceiVerdict fun cei =>
           if cei then
             .value {
               status := .exemptCeiIncomeDuringHoldingArt93s1e
@@ -1667,7 +1645,14 @@ def evalArt97s1ForeignMarketBondInterest (inp : Art97s1BondInterestFacts) :
           d212TaxArt66Bani := none
           d212NetAfterTaxExactBani := none
           requiresD212InclusionArt97s1_2 := none
-          d212FilingAndPaymentDueDay := none }
+          d212FilingAndPaymentDueDay := none
+          missingFacts :=
+            (if inp.issuerIsRomanianResidentCompany.isNone then
+              [.inputFact "inp_issuer_is_romanian_resident_company" []]
+             else []) ++
+            (if inp.issuedOnCapitalMarketOutsideRomania.isNone then
+              [.inputFact "inp_issued_on_capital_market_outside_romania" []]
+             else []) }
 
 /-!
 ## 10. Universal Lean Kernel Theorems & Regression Proofs
@@ -2101,7 +2086,7 @@ theorem art97s1_cei_income_during_holding :
       payments := [{ issuerPaymentDay := ymd 2027 6 10, accountCreditDay := ymd 2027 6 12, grossInterestBani := 100000 }]
       ceiIncomeDuringHolding := cei, ceiAdministratorInRomania := admin }
     (evalArt97s1ForeignMarketBondInterest (bond none none)).map (·.d212TaxExactBani) =
-      .blocked (.missing [RoFiscal.Articles.CapitalGains.fkCeiIncomeDuringHolding]) ∧
+      .blocked (.missing [.inputFact "inp_cei_income_during_holding" []]) ∧
     (evalArt97s1ForeignMarketBondInterest (bond (some true) (some true))).map (·.d212TaxExactBani) =
       .value (some 0) ∧
     (evalArt97s1ForeignMarketBondInterest (bond (some true) (some false))).map (·.d212TaxExactBani) =

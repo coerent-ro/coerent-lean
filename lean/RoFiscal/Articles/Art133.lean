@@ -86,9 +86,6 @@ private def scopeIdArt133InterestBeforeConstitution : Nat := 1330006
 private def scopeIdArt133SecuritiesOutsideTransition : Nat := 1330007
 private def scopeIdArt133SaleBeforeAcquisition : Nat := 1330008
 private def scopeIdArt133TouristYearMismatch : Nat := 1330011
-private def missingLeaseRegistrationBeforeCoverage : Nat := 13329001
-private def missingPayerAccountingDuty : Nat := 13332001
-
 private def day2012Jan1 : Day := ymd 2012 1 1
 private def day2016Jan1 : Day := ymd 2016 1 1
 private def day2018Jan1 : Day := ymd 2018 1 1
@@ -597,7 +594,8 @@ def evalArt133LeasesNotariesAndRealOption (inp : Art133LeaseOptionScenario) :
           some (decide (day2023Jul1 ≤ day) && decide (day ≤ day2023Dec31)) }
   | .leaseCoOwnerExemptionPre2025_29 ongoing registered =>
       match ongoing, registered with
-      | true, none => .blocked (.missing [.transitionalAct missingLeaseRegistrationBeforeCoverage])
+      | true, none =>
+          .blocked (.missing [.inputFact "inp_lease_co_owner_exemption_pre2025_29_registered_before2025_jan1" []])
       | _, _ =>
           .value { blankLeaseOption with
             exemptFromCoOwnerHolderDesignationArt133s29 := some (ongoing && registered == some true) }
@@ -678,7 +676,8 @@ def evalArt133DismembermentAndTourist (inp : Art133DismemberTouristScenario) :
   match inp with
   | .suspensiveDismembermentReceipt_31_33 _ payerKeepsAccounts =>
         match payerKeepsAccounts with
-        | none => .blocked (.missing [.transitionalAct missingPayerAccountingDuty])
+        | none =>
+            .blocked (.missing [.inputFact "inp_suspensive_dismemberment_receipt_31_33_payer_keeps_accounts" []])
         | some payer => .value (dismembermentDuty (!payer) payer none)
   | .independentTouristLetting2025LossExtinction_34 year carried loss =>
       touristTransitionalLoss year (carried + loss)

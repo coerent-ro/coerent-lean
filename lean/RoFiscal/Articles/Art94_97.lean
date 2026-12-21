@@ -509,9 +509,11 @@ structure Art94GainResult where
   responsibleParty : Art94ResponsibleParty
   determinationDay : Option Day
   excludedFromArt97_8s1Withholding : Option Bool
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkArt94NeedsEvidence (st : Art94GainStatus) : Art94GainResult :=
+private def mkArt94NeedsEvidence (st : Art94GainStatus)
+    (missing : List FactKey := []) : Art94GainResult :=
   { status := st
     effectiveProceedsBani := none
     effectiveFiscalValueAndCostsBani := none
@@ -520,7 +522,24 @@ private def mkArt94NeedsEvidence (st : Art94GainStatus) : Art94GainResult :=
     determinationTrigger := .undetermined
     responsibleParty := .undetermined
     determinationDay := none
-    excludedFromArt97_8s1Withholding := none }
+    excludedFromArt97_8s1Withholding := none
+    missingFacts := missing }
+
+private def art94DeterminationDateMissingFact : Art94DeterminationTrigger → List FactKey
+  | .transactionConclusionDateArt94_10a
+  | .shortSaleConclusionDateArt94_10c
+  | .opcMarketTradeConclusionDateArt94_10f
+  | .investmentGoldTransferDateArt96s1_2 => [.inputFact "f_transaction_conclusion_date" []]
+  | .pricePaymentDateArt94_10b => [.inputFact "f_price_payment_date" []]
+  | .lendingCommissionPaymentDateArt94_10d => [.inputFact "f_lending_commission_payment_date" []]
+  | .opcRedemptionValuationDateArt94_10e => [.inputFact "f_opc_redemption_valuation_date" []]
+  | .undetermined => []
+
+private def art94StatusMissingFacts : Art94GainStatus → List FactKey
+  | .needsCostDocumentation => [.inputFact "f_operation_general_security_transfer_costs_documented" []]
+  | .needsArt32Or33FiscalBasis => [.inputFact "f_operation_exchange_or_reorganization_disposal_art32_or33_fiscal_value_lei" []]
+  | .needsArt96s1IntermediaryStatus => [.inputFact "f_executed_through_art96s1_entity" []]
+  | _ => []
 
 private def art94IsGold : Art94Operation → Bool
   | .investmentGoldTransfer _ _ _ => true
@@ -626,16 +645,17 @@ def evalArt94GainLossAndTiming (f : Art94GainFacts) : Verdict Art94GainResult :=
           | .shareholderWithdrawalOrExclusion grossEnt debts fv =>
               .inl ((grossEnt : Int) - debts, (fv : Int))
         match calcOpt with
-        | .inr missSt => .value (mkArt94NeedsEvidence missSt)
+        | .inr missSt => .value (mkArt94NeedsEvidence missSt (art94StatusMissingFacts missSt))
         | .inl (proceeds, basis) =>
             if !art94IsGold f.operation && f.executedThroughArt96s1Entity == none then
-              .value (mkArt94NeedsEvidence .needsArt96s1IntermediaryStatus)
+              .value (mkArt94NeedsEvidence .needsArt96s1IntermediaryStatus
+                [.inputFact "f_executed_through_art96s1_entity" []])
             else
               let gain := signedGainBani proceeds basis
               let isThru := f.executedThroughArt96s1Entity == some true
               let (trigger, respParty, detDay) := art94Timing f isThru
               if detDay.isNone then
-                .value { mkArt94NeedsEvidence .needsDeterminationDate with
+                .value { mkArt94NeedsEvidence .needsDeterminationDate (art94DeterminationDateMissingFact trigger) with
                   determinationTrigger := trigger, responsibleParty := respParty }
               else
               .value {
@@ -756,9 +776,11 @@ structure Art97InterestResult where
   regularizationStartMonth : Option Nat
   taxIsFinal : Option Bool
   remittanceDueDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def emptyInterestResult (st : Art97InterestStatus) : Art97InterestResult :=
+private def emptyInterestResult (st : Art97InterestStatus)
+    (missing : List FactKey := []) : Art97InterestResult :=
   { status := st
     trigger := .undetermined
     rateRat := none
@@ -769,7 +791,8 @@ private def emptyInterestResult (st : Art97InterestStatus) : Art97InterestResult
     regularizationStartYear := none
     regularizationStartMonth := none
     taxIsFinal := none
-    remittanceDueDay := none }
+    remittanceDueDay := none
+    missingFacts := missing }
 
 /-- The distribution determines the rate: the one in force on the distribution day, read from its dated
     schedule (OUG 156/2024 Art. LXIV pct. 9 and Art. LXV(4), Law 141/2025 Art. II pct. 5 and
@@ -787,7 +810,7 @@ private def dividendRateVerdict (distDay : Day) (prot24 prot25 : Bool) : Verdict
 /-- The date alone cannot establish priority when payment and return occur on the
     same day. An outstanding loan can also be evidenced without a return date. -/
 private def withLendingPeriod (startDay : Day) (ret : Option Day) (before : Option Bool)
-    (payDay : Day) (payout : Unit → Verdict Art97InterestResult) : Verdict Art97InterestResult :=
+    (payDay : Day) (beforeKey : FactKey) (payout : Unit → Verdict Art97InterestResult) : Verdict Art97InterestResult :=
   if ret.any (· < startDay) then
     .blocked (.conflict scopeIdArt97LendingBadChrono 97)
   else if payDay < startDay || ret.any (· < payDay) then
@@ -797,7 +820,7 @@ private def withLendingPeriod (startDay : Day) (ret : Option Day) (before : Opti
     else payout ()
   else
     match before with
-    | none => .value (emptyInterestResult .needsPaymentBeforeReturnEvidence)
+    | none => .value (emptyInterestResult .needsPaymentBeforeReturnEvidence [beforeKey])
     | some false => .blocked (.outOfScope scopeIdArt97LendingOutsidePeriod)
     | some true => payout ()
 
@@ -846,12 +869,17 @@ private def exemptCeiInterest (gross : Nat) : Verdict Art97InterestResult :=
 /-- `Art. 93(1)(e)` with `Art. 130(3^2)`: income realized in a CEI account while it is held is exempt from 1 January
     2027 when its administrator is resident in Romania or has a permanent establishment there. Zero income owes zero
     tax and does not ask the CEI facts. -/
+private def ceiInterestMissingFacts : Art97InterestStatus → List FactKey
+  | .needsCeiIncomeDuringHoldingEvidence => [.inputFact "f_cei_income_during_holding" []]
+  | .needsCeiAdministratorEvidence => [.inputFact "f_cei_administrator_in_romania" []]
+  | _ => []
+
 private def ceiExemptOrTaxed (day : Day) (gross : Nat) (cei administratorInRomania : Option Bool)
     (taxed : Unit → Verdict Art97InterestResult) : Verdict Art97InterestResult :=
   match (if gross == 0 then .ok false
          else ceiExemptOrAsk .needsCeiIncomeDuringHoldingEvidence .needsCeiAdministratorEvidence day cei
            administratorInRomania) with
-  | .error st => .value (emptyInterestResult st)
+  | .error st => .value (emptyInterestResult st (ceiInterestMissingFacts st))
   | .ok true => exemptCeiInterest gross
   | .ok false => taxed ()
 
@@ -880,7 +908,9 @@ def evalArt97InterestAndRegularization (f : Art97InterestFacts) : Verdict Art97I
     match f.event with
     | .savingsInstrumentRedemption _ gross => exemptDebtInterest gross
     | .borrowedSecuritiesInterest startDay ret before payDay gross =>
-        withLendingPeriod startDay ret before payDay fun _ => exemptDebtInterest gross
+        withLendingPeriod startDay ret before payDay
+          (.inputFact "f_event_borrowed_securities_interest_paid_before_return" [])
+          fun _ => exemptDebtInterest gross
     | _ => .blocked (.conflict scopeIdArt97InvalidPublicDebt 97)
   else
     match f.event with
@@ -892,26 +922,32 @@ def evalArt97InterestAndRegularization (f : Art97InterestFacts) : Verdict Art97I
     | .civilContractLoanInterest payDay gross =>
         interestPayout .atCivilLoanInterestPaymentImmediate gross RoFiscal.Articles.CapitalGains.rate10Pct payDay
     | .borrowedSecuritiesInterest startDay ret before payDay gross =>
-        withLendingPeriod startDay ret before payDay fun _ =>
+        withLendingPeriod startDay ret before payDay
+          (.inputFact "f_event_borrowed_securities_interest_paid_before_return" []) fun _ =>
           ceiExemptOrTaxed payDay gross f.ceiIncomeDuringHolding f.ceiAdministratorInRomania fun _ =>
             interestPayout .atBorrowedSecuritiesPaymentMonthly25 gross RoFiscal.Articles.CapitalGains.rate10Pct payDay
     | .borrowedSecuritiesDividend startDay ret before distOpt payDay gross prot24 prot25 =>
         if prot24 && prot25 then
           .blocked (.conflict scopeIdArt97DivDualInterim 97)
         else
-          withLendingPeriod startDay ret before payDay fun _ =>
+          withLendingPeriod startDay ret before payDay
+            (.inputFact "f_event_borrowed_securities_dividend_paid_before_return" []) fun _ =>
             if distOpt.any (payDay < ·) then .blocked (.conflict scopeIdArt97DivPaymentBeforeApproval 97)
             else
               ceiExemptOrTaxed payDay gross f.ceiIncomeDuringHolding f.ceiAdministratorInRomania fun _ =>
                 match distOpt with
-                | none => .value (emptyInterestResult .needsDistributionApprovalDay)
+                | none =>
+                    .value (emptyInterestResult .needsDistributionApprovalDay
+                      [.inputFact "f_event_borrowed_securities_dividend_distribution_approval_date" []])
                 | some distDay =>
                     Core.Verdict.bind (dividendRateVerdict distDay prot24 prot25) fun rate =>
                       interestPayout .atBorrowedSecuritiesPaymentMonthly25 gross rate payDay
     | .interestRegularizationDiscovery discDay origBase revBase alreadyWithheld payerCalcOpt =>
         match payerCalcOpt with
         | some false => .blocked (.outOfScope scopeIdArt97RegNotPayerCalc)
-        | none => .value (emptyInterestResult .needsPayerInitialCalcEvidence)
+        | none =>
+            .value (emptyInterestResult .needsPayerInitialCalcEvidence
+              [.inputFact "f_event_interest_regularization_discovery_payer_performed_initial_calc" []])
         | some true =>
             -- A discrepancy in the initial withholding itself is not a change of base.
             let priorTax := roundArt66HalfDownRat (RoFiscal.Articles.CapitalGains.rate10Pct.exactBani (origBase : Int))
@@ -1001,9 +1037,11 @@ structure Art97DistOrLiqResult where
   netDistributionBani : Option Rat
   taxIsFinal : Option Bool
   remittanceDueDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkDistNeedsEvidence (st : Art97DistOrLiqStatus) (payer : Art97DistPayerRole) : Art97DistOrLiqResult :=
+private def mkDistNeedsEvidence (st : Art97DistOrLiqStatus) (payer : Art97DistPayerRole)
+    (missing : List FactKey := []) : Art97DistOrLiqResult :=
   { status := st
     responsiblePayer := payer
     taxableBaseBani := none
@@ -1012,7 +1050,13 @@ private def mkDistNeedsEvidence (st : Art97DistOrLiqStatus) (payer : Art97DistPa
     taxArt66RoundedBani := none
     netDistributionBani := none
     taxIsFinal := none
-    remittanceDueDay := none }
+    remittanceDueDay := none
+    missingFacts := missing }
+
+private def ceiDistMissingFacts : Art97DistOrLiqStatus → List FactKey
+  | .needsCeiIncomeDuringHoldingEvidence => [.inputFact "f_cei_income_during_holding" []]
+  | .needsCeiAdministratorEvidence => [.inputFact "f_cei_administrator_in_romania" []]
+  | _ => []
 
 /-- A distribution that owes no tax: nothing is withheld and the whole amount reaches the holder. -/
 private def untaxedDistribution (st : Art97DistOrLiqStatus) (amountBani : Nat) : Verdict Art97DistOrLiqResult :=
@@ -1078,13 +1122,15 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqFacts) : Verdict Art97Dis
           let paidByYearEnd := paidOpt.orElse (fun _ => payDayOpt.map (fun d => decide (d ≤ yearEnd)))
           match ceiExemptOrAsk .needsCeiIncomeDuringHoldingEvidence .needsCeiAdministratorEvidence distDay
               f.ceiIncomeDuringHolding f.ceiAdministratorInRomania with
-          | .error st => .value (mkDistNeedsEvidence st .legalPersonDistributorArt97_7)
+          | .error st => .value (mkDistNeedsEvidence st .legalPersonDistributorArt97_7 (ceiDistMissingFacts st))
           | .ok true => untaxedDistribution .exemptCeiIncomeDuringHolding gross
           | .ok false =>
             let tax := r.exactBani (gross : Int)
             let rounded := roundArt66HalfDownRat tax
             match paidByYearEnd with
-            | none => .value (mkDistNeedsEvidence .needsPaidByYearEndStatus .legalPersonDistributorArt97_7)
+            | none =>
+                .value (mkDistNeedsEvidence .needsPaidByYearEndStatus .legalPersonDistributorArt97_7
+                  [.inputFact "f_event_dividend_or_opc_distribution_paid_by_year_end" []])
             | some false =>
                 Core.Verdict.bind (evalNextWorkingDayVerdict (ymd (distY + 1) 1 25)) fun jan25Due =>
                   .value {
@@ -1099,7 +1145,9 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqFacts) : Verdict Art97Dis
                     remittanceDueDay := if rounded > 0 then some jan25Due else none }
             | some true =>
                 match payDayOpt with
-                | none => .value (mkDistNeedsEvidence .needsPaymentDate .legalPersonDistributorArt97_7)
+                | none =>
+                    .value (mkDistNeedsEvidence .needsPaymentDate .legalPersonDistributorArt97_7
+                      [.inputFact "f_event_dividend_or_opc_distribution_actual_payment_date" []])
                 | some pDay =>
                     Core.Verdict.bind (monthly25DueDateVerdict pDay) fun dueDay =>
                       .value {
@@ -1114,11 +1162,15 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqFacts) : Verdict Art97Dis
                         remittanceDueDay := if rounded > 0 then some dueDay else none }
   | .corporateLiquidation distBani contribOpt onrcDayOpt =>
       match onrcDayOpt, contribOpt with
-      | none, _ => .value (mkDistNeedsEvidence .needsOnrcFilingDate .legalRepresentativeArt97_5)
+      | none, _ =>
+          .value (mkDistNeedsEvidence .needsOnrcFilingDate .legalRepresentativeArt97_5
+            [.inputFact "f_event_corporate_liquidation_final_financial_statement_onrc_filing_date" []])
       | some onrcDay, none =>
           if RoFiscal.Articles.CapitalGains.ceiHoldingAnswer onrcDay f.ceiIncomeDuringHolding f.ceiAdministratorInRomania matches .ok true then
             untaxedDistribution .exemptCeiIncomeDuringHolding distBani
-          else .value (mkDistNeedsEvidence .needsContributedCapitalEvidence .legalRepresentativeArt97_5)
+          else
+            .value (mkDistNeedsEvidence .needsContributedCapitalEvidence .legalRepresentativeArt97_5
+              [.inputFact "f_event_corporate_liquidation_contributed_capital_lei" []])
       | some onrcDay, some contrib =>
           let base : Int := if contrib < distBani then ((distBani - contrib : Nat) : Int) else 0
           if base == 0 then
@@ -1126,7 +1178,7 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqFacts) : Verdict Art97Dis
           else
             match ceiExemptOrAsk .needsCeiIncomeDuringHoldingEvidence .needsCeiAdministratorEvidence onrcDay
                 f.ceiIncomeDuringHolding f.ceiAdministratorInRomania with
-            | .error st => .value (mkDistNeedsEvidence st .legalRepresentativeArt97_5)
+            | .error st => .value (mkDistNeedsEvidence st .legalRepresentativeArt97_5 (ceiDistMissingFacts st))
             | .ok true => untaxedDistribution .exemptCeiIncomeDuringHolding distBani
             | .ok false =>
                 let tax := RoFiscal.Articles.CapitalGains.rate10Pct.exactBani base
@@ -1143,7 +1195,9 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqFacts) : Verdict Art97Dis
                   remittanceDueDay := if rounded > 0 then some onrcDay else none }
   | .capitalReduction distBani fvOpt isPureReturn distDayOpt =>
       match distDayOpt with
-      | none => .value (mkDistNeedsEvidence .needsDistributionDate .legalPersonCapitalReductionArt97_5)
+      | none =>
+          .value (mkDistNeedsEvidence .needsDistributionDate .legalPersonCapitalReductionArt97_5
+            [.inputFact "f_event_capital_reduction_distribution_date" []])
       | some dDay =>
           if isPureReturn then
             untaxedDistribution .exemptNoTaxableExcess distBani
@@ -1152,7 +1206,9 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqFacts) : Verdict Art97Dis
             | none =>
                 if RoFiscal.Articles.CapitalGains.ceiHoldingAnswer dDay f.ceiIncomeDuringHolding f.ceiAdministratorInRomania matches .ok true then
                   untaxedDistribution .exemptCeiIncomeDuringHolding distBani
-                else .value (mkDistNeedsEvidence .needsContributedCapitalEvidence .legalPersonCapitalReductionArt97_5)
+                else
+                  .value (mkDistNeedsEvidence .needsContributedCapitalEvidence .legalPersonCapitalReductionArt97_5
+                    [.inputFact "f_event_capital_reduction_fiscal_value_or_contribution_lei" []])
             | some fv =>
                 let base : Int := if fv < distBani then ((distBani - fv : Nat) : Int) else 0
                 if base == 0 then
@@ -1160,7 +1216,7 @@ def evalArt97DividendAndLiquidation (f : Art97DistOrLiqFacts) : Verdict Art97Dis
                 else
                   match ceiExemptOrAsk .needsCeiIncomeDuringHoldingEvidence .needsCeiAdministratorEvidence dDay
                       f.ceiIncomeDuringHolding f.ceiAdministratorInRomania with
-                  | .error st => .value (mkDistNeedsEvidence st .legalPersonCapitalReductionArt97_5)
+                  | .error st => .value (mkDistNeedsEvidence st .legalPersonCapitalReductionArt97_5 (ceiDistMissingFacts st))
                   | .ok true => untaxedDistribution .exemptCeiIncomeDuringHolding distBani
                   | .ok false =>
                       Core.Verdict.bind (monthly25DueDateVerdict dDay) fun dueDay =>
@@ -1256,9 +1312,11 @@ structure Art97BrokerResult where
   taxIsFinal : Option Bool
   remittanceDueDay : Option Day
   annualArt132s2StatementDueDay : Option Day
+  missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-private def mkBrokerNeedsEvidence (st : Art97BrokerStatus) : Art97BrokerResult :=
+private def mkBrokerNeedsEvidence (st : Art97BrokerStatus)
+    (missing : List FactKey := []) : Art97BrokerResult :=
   { status := st
     symbolMatchedPoolQty := none
     symbolWacPoolCostBani := none
@@ -1274,7 +1332,8 @@ private def mkBrokerNeedsEvidence (st : Art97BrokerStatus) : Art97BrokerResult :
     lossCanBeOffsetOrCarriedForward := none
     taxIsFinal := none
     remittanceDueDay := none
-    annualArt132s2StatementDueDay := none }
+    annualArt132s2StatementDueDay := none
+    missingFacts := missing }
 
 private def isQualifyingArt96s1 : Art97IntermediaryKind → Bool
   | .roResidentIntermediary
@@ -1308,7 +1367,8 @@ def evalArt97BrokerWithholding (f : Art97BrokerFacts) : Verdict Art97BrokerResul
     | .nonResidentWithoutRoPermanentEstablishment | .directOffMarketNoIntermediary =>
         .blocked (.outOfScope scopeIdArt97BrokerNonQualifyingIntermediary)
     | .unknownIntermediary =>
-        .value (mkBrokerNeedsEvidence .needsIntermediaryEligibilityEvidence)
+        .value (mkBrokerNeedsEvidence .needsIntermediaryEligibilityEvidence
+          [.inputFact "f_intermediary_kind" []])
     | _ =>
         match f.operation with
         | .securitiesSymbolDisposal symId dispDay qtySold grossProc sellFees isPubDebt allLots =>
@@ -1333,7 +1393,8 @@ def evalArt97BrokerWithholding (f : Art97BrokerFacts) : Verdict Art97BrokerResul
                   let qShort := qtySold - qLong
                   let inCei := if isPubDebt then some false else RoFiscal.Articles.CapitalGains.realizedInCeiAccount dispDay f.ceiIncomeDuringHolding
                   if inCei == none then
-                    .value (mkBrokerNeedsEvidence .needsCeiIncomeDuringHoldingEvidence)
+                    .value (mkBrokerNeedsEvidence .needsCeiIncomeDuringHoldingEvidence
+                      [.inputFact "f_cei_income_during_holding" []])
                   else if isPubDebt || inCei == some true then
                     .value {
                       status := if isPubDebt then .exemptPublicDebtArt93_1a else .exemptCeiIncomeDuringHolding
@@ -1925,7 +1986,16 @@ theorem cei_status_answers_first_and_reaches_securities_lending :
         isExemptPublicDebtArt93_1a := false
         event := .borrowedSecuritiesDividend (ymd 2027 1 5) none (some true) none (ymd 2027 4 20) 1000000 false false
         ceiIncomeDuringHolding := some false } with
-      | .value r => r.status == .needsDistributionApprovalDay
+      | .value r =>
+          r.status == .needsDistributionApprovalDay &&
+          r.missingFacts == [.inputFact "f_event_borrowed_securities_dividend_distribution_approval_date" []]
+      | _ => false) = true ∧
+    (match evalArt97BrokerWithholding {
+        intermediaryKind := .unknownIntermediary, isInvestmentGold := false
+        operation := .derivativeOperation (ymd 2026 1 5) (ymd 2026 6 5) 100000 50000 } with
+      | .value r =>
+          r.status == .needsIntermediaryEligibilityEvidence &&
+          r.missingFacts == [.inputFact "f_intermediary_kind" []]
       | _ => false) = true := by
   decide +kernel
 
