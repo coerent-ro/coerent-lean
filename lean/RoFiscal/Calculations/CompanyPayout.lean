@@ -3181,4 +3181,192 @@ theorem other_income_of_each_year_sets_its_own_cass :
     asksPaymentYearOtherIncome (evalTargetNetPayout target2025) = true := by
   decide +kernel
 
+/-!
+## 11. Certified Payout Summaries with Exact Ranking, Ties & Pairwise Comparisons
+-/
+
+/-- Budget-mode payout comparison extended with certified eligible ranking (descending by exact
+    `netInPocketRat`), ineligible routes, tied-best routes, and pairwise exact `beats` flags. -/
+structure CompanyPayoutBudgetSummaryResult extends CompanyPayoutComparison where
+  rankedEligibleRoutes : List PayoutRouteId
+  ineligibleRoutes : List PayoutRouteId
+  tiedBestRoutes : List PayoutRouteId
+  microBeatsSalary : Option Bool
+  salaryBeatsMicro : Option Bool
+  pfaBeatsMicro : Option Bool
+  microBeatsPfa : Option Bool
+  pfaBeatsProfitSrl : Option Bool
+  profitSrlBeatsPfa : Option Bool
+  pfaBeatsSalary : Option Bool
+  salaryBeatsPfa : Option Bool
+  microBeatsProfitSrl : Option Bool
+  profitSrlBeatsMicro : Option Bool
+  profitSrlBeatsSalary : Option Bool
+  salaryBeatsProfitSrl : Option Bool
+deriving DecidableEq, Repr
+
+/-- Target-net payout comparison extended with certified eligible ranking (ascending by exact
+    `companyBudgetRat`), ineligible routes, tied-cheapest routes, and pairwise exact `cheaperThan` flags. -/
+structure TargetNetPayoutSummaryResult extends TargetNetPayoutResult where
+  rankedEligibleRoutes : List PayoutRouteId
+  ineligibleRoutes : List PayoutRouteId
+  tiedCheapestRoutes : List PayoutRouteId
+  salaryCheaperThanMicro : Option Bool
+  microCheaperThanSalary : Option Bool
+  pfaCheaperThanMicro : Option Bool
+  microCheaperThanPfa : Option Bool
+  pfaCheaperThanSalary : Option Bool
+  salaryCheaperThanPfa : Option Bool
+  pfaCheaperThanProfitSrl : Option Bool
+  profitSrlCheaperThanPfa : Option Bool
+  microCheaperThanProfitSrl : Option Bool
+  profitSrlCheaperThanMicro : Option Bool
+  profitSrlCheaperThanSalary : Option Bool
+  salaryCheaperThanProfitSrl : Option Bool
+deriving DecidableEq, Repr
+
+private def insertRouteDescNet (r : RoutePayoutBreakdown) : List RoutePayoutBreakdown → List RoutePayoutBreakdown
+  | [] => [r]
+  | x :: xs =>
+      if x.netInPocketRat < r.netInPocketRat then r :: x :: xs
+      else x :: insertRouteDescNet r xs
+
+private def sortRoutesDescNet (routes : List RoutePayoutBreakdown) : List RoutePayoutBreakdown :=
+  routes.foldr insertRouteDescNet []
+
+private def insertRouteAscBudget (r : RoutePayoutBreakdown) : List RoutePayoutBreakdown → List RoutePayoutBreakdown
+  | [] => [r]
+  | x :: xs =>
+      if r.companyBudgetRat < x.companyBudgetRat then r :: x :: xs
+      else x :: insertRouteAscBudget r xs
+
+private def sortRoutesAscBudget (routes : List RoutePayoutBreakdown) : List RoutePayoutBreakdown :=
+  routes.foldr insertRouteAscBudget []
+
+private def routeBeats (a b : RoutePayoutBreakdown) : Option Bool :=
+  if a.eligible && b.eligible then some (decide (b.netInPocketRat < a.netInPocketRat)) else none
+
+private def routeCheaperThan (a b : RoutePayoutBreakdown) : Option Bool :=
+  if a.eligible && b.eligible then some (decide (a.companyBudgetRat < b.companyBudgetRat)) else none
+
+/-- Single-record catalog entrypoint for `from_company_budget` payout comparison: enforces dividend
+    chronology, transitional micro-rate year bounds, `OUG 8/2026` cap-additions start year, and
+    primary-job salary slice consistency, then delegates to `evalCompanyPayoutBudget` and certifies
+    the full eligible ranking, ties, and exact pairwise `beats` flags. -/
+def evalCompanyPayoutBudgetSummary (facts : CompanyPayoutBudgetFacts) :
+    Verdict CompanyPayoutBudgetSummaryResult :=
+  Core.Verdict.bind (evalPayoutYearCoverage facts.taxYear facts.dividendDistributionYear) fun _ =>
+    if facts.dividendDistributionYear < facts.taxYear then
+      .blocked (.conflict 9707 4701)
+    else if facts.dividendPaymentYear.any (· < facts.dividendDistributionYear) then
+      .blocked (.conflict 9707 1704)
+    else if 2025 < facts.taxYear &&
+        (facts.micro2025HasListedCaen.isSome ||
+         facts.micro2025QuarterlyRevenuesBani.isSome ||
+         facts.micro2025QuarterlyListedCaen.isSome) then
+      .blocked (.conflict 5101 5101)
+    else if facts.taxYear < turnoverCeilingTestFirstYear && 0 < facts.capAdditionsBani then
+      .blocked (.conflict 4701 8006)
+    else if facts.micro2025HasListedCaen.isSome && facts.micro2025QuarterlyListedCaen.isSome then
+      .blocked (.conflict 5101 5102)
+    else if !facts.primaryJob && facts.salarySliceEligible then
+      .blocked (.conflict 15666 7701)
+    else
+      (evalCompanyPayoutBudget facts).map fun res =>
+        let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.salary, res.pfa]
+        let eligRoutes : List RoutePayoutBreakdown := sortRoutesDescNet (allRoutes.filter (·.eligible))
+        let ineligIds : List PayoutRouteId := (allRoutes.filter (!·.eligible)).map (·.route)
+        let tiedBest : List PayoutRouteId :=
+          (eligRoutes.filter fun r => r.netInPocketRat == res.bestNetRat).map (·.route)
+        { toCompanyPayoutComparison := res
+          rankedEligibleRoutes := eligRoutes.map (·.route)
+          ineligibleRoutes := ineligIds
+          tiedBestRoutes := tiedBest
+          microBeatsSalary := routeBeats res.microSrl res.salary
+          salaryBeatsMicro := routeBeats res.salary res.microSrl
+          pfaBeatsMicro := routeBeats res.pfa res.microSrl
+          microBeatsPfa := routeBeats res.microSrl res.pfa
+          pfaBeatsProfitSrl := routeBeats res.pfa res.profitSrl
+          profitSrlBeatsPfa := routeBeats res.profitSrl res.pfa
+          pfaBeatsSalary := routeBeats res.pfa res.salary
+          salaryBeatsPfa := routeBeats res.salary res.pfa
+          microBeatsProfitSrl := routeBeats res.microSrl res.profitSrl
+          profitSrlBeatsMicro := routeBeats res.profitSrl res.microSrl
+          profitSrlBeatsSalary := routeBeats res.profitSrl res.salary
+          salaryBeatsProfitSrl := routeBeats res.salary res.profitSrl }
+
+/-- Single-record catalog entrypoint for `target_net_payout` reverse comparison: enforces dividend
+    chronology, transitional micro-rate year bounds, and primary-job salary slice consistency,
+    then delegates to `evalTargetNetPayout` and certifies the full eligible ranking (cheapest first),
+    ties, and exact pairwise `cheaperThan` flags. -/
+def evalTargetNetPayoutSummary (facts : TargetNetPayoutFacts) :
+    Verdict TargetNetPayoutSummaryResult :=
+  Core.Verdict.bind (evalPayoutYearCoverage facts.taxYear facts.dividendDistributionYear) fun _ =>
+    if facts.dividendDistributionYear < facts.taxYear then
+      .blocked (.conflict 9707 4701)
+    else if facts.dividendPaymentYear.any (· < facts.dividendDistributionYear) then
+      .blocked (.conflict 9707 1704)
+    else if 2025 < facts.taxYear && facts.micro2025HasListedCaen.isSome then
+      .blocked (.conflict 5101 5101)
+    else if !facts.primaryJob && facts.salarySliceEligible then
+      .blocked (.conflict 15666 7701)
+    else
+      (evalTargetNetPayout facts).map fun res =>
+        let allRoutes : List RoutePayoutBreakdown := [res.microSrl, res.profitSrl, res.salary, res.pfa]
+        let eligRoutes : List RoutePayoutBreakdown := sortRoutesAscBudget (allRoutes.filter (·.eligible))
+        let ineligIds : List PayoutRouteId := (allRoutes.filter (!·.eligible)).map (·.route)
+        let minBudgetOpt : Option Rat := eligRoutes.head?.map (·.companyBudgetRat)
+        let tiedCheapest : List PayoutRouteId :=
+          match minBudgetOpt with
+          | none => []
+          | some minBudget => (eligRoutes.filter fun r => r.companyBudgetRat == minBudget).map (·.route)
+        { toTargetNetPayoutResult := res
+          rankedEligibleRoutes := eligRoutes.map (·.route)
+          ineligibleRoutes := ineligIds
+          tiedCheapestRoutes := tiedCheapest
+          salaryCheaperThanMicro := routeCheaperThan res.salary res.microSrl
+          microCheaperThanSalary := routeCheaperThan res.microSrl res.salary
+          pfaCheaperThanMicro := routeCheaperThan res.pfa res.microSrl
+          microCheaperThanPfa := routeCheaperThan res.microSrl res.pfa
+          pfaCheaperThanSalary := routeCheaperThan res.pfa res.salary
+          salaryCheaperThanPfa := routeCheaperThan res.salary res.pfa
+          pfaCheaperThanProfitSrl := routeCheaperThan res.pfa res.profitSrl
+          profitSrlCheaperThanPfa := routeCheaperThan res.profitSrl res.pfa
+          microCheaperThanProfitSrl := routeCheaperThan res.microSrl res.profitSrl
+          profitSrlCheaperThanMicro := routeCheaperThan res.profitSrl res.microSrl
+          profitSrlCheaperThanSalary := routeCheaperThan res.profitSrl res.salary
+          salaryCheaperThanProfitSrl := routeCheaperThan res.salary res.profitSrl }
+
+/-- Sanity properties for `evalCompanyPayoutBudgetSummary` and `evalTargetNetPayoutSummary`:
+    top-ranked eligible route matches `bestRoute` / cheapest route, pairwise comparisons are
+    antisymmetric, and chronology / secondary-job slice / cap-addition guards block cleanly. -/
+theorem payout_summary_ranking_and_guards :
+    (match evalCompanyPayoutBudgetSummary (mkCleanBudget 30000000 0) with
+     | .value r =>
+         r.rankedEligibleRoutes.head? == some r.bestRoute &&
+         r.tiedBestRoutes.contains r.bestRoute &&
+         r.ineligibleRoutes.isEmpty &&
+         (!(r.microBeatsSalary == some true) || r.salaryBeatsMicro == some false)
+     | _ => false) = true ∧
+    (match evalTargetNetPayoutSummary (mkCleanTarget 10000000 0) with
+     | .value r =>
+         r.rankedEligibleRoutes.length == 4 &&
+         !r.tiedCheapestRoutes.isEmpty &&
+         r.ineligibleRoutes.isEmpty
+     | _ => false) = true ∧
+    evalCompanyPayoutBudgetSummary { mkCleanBudget 10000000 0 with dividendDistributionYear := 2025 } =
+      .blocked (.conflict 9707 4701) ∧
+    evalCompanyPayoutBudgetSummary { mkCleanBudget 10000000 0 with dividendPaymentYear := some 2025 } =
+      .blocked (.conflict 9707 1704) ∧
+    evalCompanyPayoutBudgetSummary { mkCleanBudget 10000000 0 with primaryJob := false, salarySliceEligible := true } =
+      .blocked (.conflict 15666 7701) ∧
+    evalCompanyPayoutBudgetSummary {
+      mkCleanBudget 10000000 0 with
+        taxYear := 2025, dividendDistributionYear := 2025, micro2025HasListedCaen := some false,
+        capAdditionsBani := 100000
+    } = .blocked (.conflict 4701 8006) ∧
+    evalTargetNetPayoutSummary { mkCleanTarget 5000000 0 with primaryJob := false, salarySliceEligible := true } =
+      .blocked (.conflict 15666 7701) := by
+  decide +kernel
+
 end RoFiscal.Calculations.CompanyPayout

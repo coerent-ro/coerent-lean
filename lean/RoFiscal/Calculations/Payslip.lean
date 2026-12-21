@@ -2307,4 +2307,116 @@ theorem payslips_after_exempt_amount_ends :
       r.pitDueBani == 52000) = true := by
   decide +kernel
 
+/-!
+## 10. Catalog Payslip & Combined Salary Filing Entrypoints
+-/
+
+/-- Single-record catalog monthly payslip entrypoint: enforces cross-field consistency between
+    `personal.employeeAgeYears` and `partTimeFloorStatus.employeeAgeYears` (after wage coverage),
+    preserving explicit dependent children ages, `permanentMissionAbroad`, and dependants without
+    invented defaults, then delegates to `evalMonthlyPayroll`. -/
+def evalPayslip (facts : PayrollFacts) : Verdict PayrollResult :=
+  match lowestActiveMinimumWageBani facts.incomeMonthDay, sectorMinimumWageBani facts.sector facts.incomeMonthDay with
+  | none, _ | _, none => .blocked beforeWageCoverage
+  | some _, some _ =>
+      match facts.partTimeFloorStatus with
+      | some floorFacts =>
+          if floorFacts.employeeAgeYears != facts.personal.employeeAgeYears then
+            .blocked (.conflict 14657 7710)
+          else
+            evalMonthlyPayroll facts
+      | none => evalMonthlyPayroll facts
+
+/-- Unified salary filing scenario covering domestic cadence or employer classification,
+    quarterly insurance events, foreign salaries, third-party benefits, missions, and treaty stays. -/
+inductive SalaryFilingCaseKind where
+  | domesticCadence (cadence : PayrollFilingCadence)
+  | domesticEmployer (employer : EmployerEntityKind)
+  | quarterlyInsuranceEvent
+  | foreignSalaryForWorkInRomania
+  | foreignThirdPartyBenefit (residentEmployerElects : Bool)
+  | missionOrRepresentation (withholdingElectionCommunicated : Bool)
+  | treatyStayExtended (thresholdYear thresholdMonth : Nat)
+deriving DecidableEq, Repr
+
+/-- Single-record catalog facts for combined salary filing cadence, liability, and calendar deadline
+    (`Arts. 80–82, 147`, `CPF Arts. 75, 155(2)`). -/
+structure SalaryFilingDeadlineFacts where
+  incomeYear : Nat
+  incomeMonth : Nat
+  filingCase : SalaryFilingCaseKind
+deriving DecidableEq, Repr
+
+/-- Certified combined salary filing result carrying optional resolved domestic cadence,
+    liable filer, nominal due date, whole-period coverage flag, and working-day adjusted `dueDay`. -/
+structure SalaryFilingDeadlineResult where
+  cadence : Option PayrollFilingCadence
+  liable : SalaryFiler
+  nominalDueYear : Nat
+  nominalDueMonth : Nat
+  nominalDueDay : Nat
+  coversWholeActivityPeriod : Bool
+  dueDay : Day
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint combining `evalFilingCadence`, `evalSalaryFiling`, and
+    `salaryFilingWithDeadline` into one certified verdict. -/
+def evalSalaryFilingDeadline (facts : SalaryFilingDeadlineFacts) : Verdict SalaryFilingDeadlineResult :=
+  let (resolvedCadence, filingFacts) : Option PayrollFilingCadence × SalaryFilingFacts :=
+    match facts.filingCase with
+    | .domesticCadence c => (some c, .domestic c)
+    | .domesticEmployer e =>
+        let c := evalFilingCadence e
+        (some c, .domestic c)
+    | .quarterlyInsuranceEvent => (none, .quarterlyInsuranceEvent)
+    | .foreignSalaryForWorkInRomania => (none, .foreignSalaryForWorkInRomania)
+    | .foreignThirdPartyBenefit elects => (none, .foreignThirdPartyBenefit elects)
+    | .missionOrRepresentation elects => (none, .missionOrRepresentation elects)
+    | .treatyStayExtended ty tm => (none, .treatyStayExtended ty tm)
+  (salaryFilingWithDeadline (evalSalaryFiling facts.incomeYear facts.incomeMonth filingFacts)).map fun (res, due) =>
+    { cadence := resolvedCadence
+      liable := res.liable
+      nominalDueYear := res.nominalDueYear
+      nominalDueMonth := res.nominalDueMonth
+      nominalDueDay := res.nominalDueDay
+      coversWholeActivityPeriod := res.coversWholeActivityPeriod
+      dueDay := due }
+
+/-- Sanity properties for `evalPayslip` and `evalSalaryFilingDeadline`: employee age conflict blocks,
+    matching ages delegate identically to `evalMonthlyPayroll`, and combined salary filing certifies
+    domestic cadence resolution plus working-day adjusted due dates. -/
+theorem payslip_and_salary_filing_deadline_sanity :
+    evalPayslip { fullTimePayslip (ymd 2026 3 1) 500000 with
+      partTimeFloorStatus := some { employeeAgeYears := 22 } } =
+      .blocked (.conflict 14657 7710) ∧
+    evalPayslip (fullTimePayslip (ymd 2026 3 1) 500000) =
+      evalMonthlyPayroll (fullTimePayslip (ymd 2026 3 1) 500000) ∧
+    evalSalaryFilingDeadline {
+      incomeYear := 2025
+      incomeMonth := 11
+      filingCase := .domesticEmployer .publicInstitution
+    } = .value {
+      cadence := some .monthly
+      liable := .payer
+      nominalDueYear := 2025
+      nominalDueMonth := 12
+      nominalDueDay := 25
+      coversWholeActivityPeriod := false
+      dueDay := ymd 2025 12 19
+    } ∧
+    evalSalaryFilingDeadline {
+      incomeYear := 2026
+      incomeMonth := 1
+      filingCase := .domesticEmployer (.microEnterprise 2)
+    } = .value {
+      cadence := some .quarterly
+      liable := .payer
+      nominalDueYear := 2026
+      nominalDueMonth := 4
+      nominalDueDay := 25
+      coversWholeActivityPeriod := false
+      dueDay := ymd 2026 4 27
+    } := by
+  decide +kernel
+
 end RoFiscal.Calculations.Payslip

@@ -3872,4 +3872,253 @@ theorem check_B1_G05_M1_closed :
       .blocked (.conflict clauseDividendDualProtection clauseDividendDualProtection) := by
   decide +kernel
 
+/-! ## 12. Catalog Combined & Guarded Entrypoints -/
+
+/-- One acquisition lot for a resident-broker symbol ledger (`Art. 97(8^1)-(8^2)`). -/
+structure BrokerAcquisitionLot where
+  acquiredDay : Day
+  qty : Nat
+  totalCostBani : Nat
+deriving DecidableEq, Repr
+
+/-- Single-record catalog facts combining resident-broker acquisition lots and sale facts. -/
+structure BrokerSaleFromLotsFacts where
+  acquisitionLots : List BrokerAcquisitionLot
+  sale : BrokerSaleFacts
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint combining `BrokerLedger.buy` across `acquisitionLots` with
+    `evalBrokerSale`, validating sale-day rate coverage and lot chronology first. -/
+def evalBrokerSaleFromLots (facts : BrokerSaleFromLotsFacts) : Verdict BrokerSaleResult :=
+  (RoFiscal.Parameters.Income.intermediaryLongHoldingGainTaxRate.eval facts.sale.saleDay).bind fun _ =>
+  (RoFiscal.Parameters.Income.intermediaryShortHoldingGainTaxRate.eval facts.sale.saleDay).bind fun _ =>
+  if !(facts.acquisitionLots.all fun lot => decide (lot.acquiredDay ≤ facts.sale.saleDay)) then
+    .blocked (.conflict clauseBrokerFifoChronology clauseBrokerWacPool)
+  else
+    let ledger := facts.acquisitionLots.foldl
+      (fun acc lot => acc.buy lot.acquiredDay lot.qty lot.totalCostBani) BrokerLedger.empty
+    evalBrokerSale ledger facts.sale
+
+private def evalPensionExemptions (monthDay : Day) (allowanceBani largestGrossBani : Int)
+    (recipientAgeYears : Option Nat) (hasSevereOrPronouncedDisability personalCassExempt : Option Bool) :
+    Verdict (Bool × Bool) :=
+  let isMinor : Bool := recipientAgeYears.any (· < 18)
+  if isMinor && personalCassExempt == some false then
+    .blocked (.conflict 15401 15706)
+  else if largestGrossBani ≤ allowanceBani then
+    .value (false, pensionCassExemptArt154 recipientAgeYears (personalCassExempt.getD false))
+  else
+    let needsCassAnswer : Bool := pensionCassAppliesOn monthDay && !isMinor && personalCassExempt.isNone
+    let missingKeys : List FactKey :=
+      (if hasSevereOrPronouncedDisability.isNone then [.transitionalAct 6001003] else []) ++
+      (if needsCassAnswer then [.transitionalAct 15706001] else [])
+    if !missingKeys.isEmpty then
+      .blocked (.missing missingKeys)
+    else
+      .value (hasSevereOrPronouncedDisability.getD false,
+              pensionCassExemptArt154 recipientAgeYears (personalCassExempt.getD false))
+
+/-- Single-record catalog facts for survivor pension per heir combining `evalSurvivorPensionPerHeir`
+    with `pensionCassExemptArt154` minor/personal CASS exemption resolution. -/
+structure SurvivorPensionFacts where
+  monthDay : Day
+  totalSurvivorPensionBani : Int
+  survivorCount : Nat
+  recipientAgeYears : Option Nat := none
+  hasSevereOrPronouncedDisability : Option Bool := none
+  personalCassExempt : Option Bool := none
+  nonContributoryPart : Option Bool := none
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint combining `evalSurvivorPensionPerHeir` and `pensionCassExemptArt154`. -/
+def evalSurvivorPensionWithExemption (facts : SurvivorPensionFacts) : Verdict PensionMonthlyResult :=
+  (evalPensionAllowanceAndRate facts.monthDay).bind fun (thr, _) =>
+    if facts.survivorCount == 0 || facts.totalSurvivorPensionBani % (facts.survivorCount : Int) != 0 then
+      .blocked (.outOfScope scopeSurvivorSplit)
+    else
+      let perHeir := facts.totalSurvivorPensionBani / (facts.survivorCount : Int)
+      (evalPensionExemptions facts.monthDay thr perHeir facts.recipientAgeYears
+        facts.hasSevereOrPronouncedDisability facts.personalCassExempt).bind fun (disab, cassEx) =>
+          evalSurvivorPensionPerHeir facts.monthDay facts.totalSurvivorPensionBani facts.survivorCount
+            disab cassEx facts.nonContributoryPart
+
+/-- Single-record catalog facts for multiple separate pension rights combining `evalMultiRightPensions`
+    with `pensionCassExemptArt154`. -/
+structure MultiRightPensionFacts where
+  monthDay : Day
+  rightsGrossBani : List Int
+  recipientAgeYears : Option Nat := none
+  hasSevereOrPronouncedDisability : Option Bool := none
+  personalCassExempt : Option Bool := none
+  nonContributoryPart : Option Bool := none
+deriving DecidableEq, Repr
+
+/-- Structured total CASS, PIT, and net output across multiple separate pension rights. -/
+structure MultiRightPensionResult where
+  totalCassExactBani : Rat
+  totalPitExactBani : Rat
+  totalNetExactBani : Rat
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint combining `evalMultiRightPensions` and `pensionCassExemptArt154`. -/
+def evalMultiRightPensionsWithExemption (facts : MultiRightPensionFacts) : Verdict MultiRightPensionResult :=
+  (evalPensionAllowanceAndRate facts.monthDay).bind fun (thr, _) =>
+    let largest := facts.rightsGrossBani.foldl max 0
+    (evalPensionExemptions facts.monthDay thr largest facts.recipientAgeYears
+      facts.hasSevereOrPronouncedDisability facts.personalCassExempt).bind fun (disab, cassEx) =>
+        (evalMultiRightPensions facts.monthDay facts.rightsGrossBani disab cassEx facts.nonContributoryPart).map
+          fun (totCass, totPit, totNet) =>
+            { totalCassExactBani := totCass, totalPitExactBani := totPit, totalNetExactBani := totNet }
+
+/-- Single-record catalog facts for one monthly public pension combining `evalMonthlyPension`
+    with `pensionCassExemptArt154`. -/
+structure PublicMonthlyPensionFacts where
+  monthDay : Day
+  grossPensionBani : Int
+  recipientAgeYears : Option Nat := none
+  hasSevereOrPronouncedDisability : Option Bool := none
+  personalCassExempt : Option Bool := none
+  nonContributoryPart : Option Bool := none
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint combining `evalMonthlyPension` and `pensionCassExemptArt154`. -/
+def evalPublicMonthlyPension (facts : PublicMonthlyPensionFacts) : Verdict PensionMonthlyResult :=
+  (evalPensionAllowanceAndRate facts.monthDay).bind fun (thr, _) =>
+    (evalPensionExemptions facts.monthDay thr facts.grossPensionBani facts.recipientAgeYears
+      facts.hasSevereOrPronouncedDisability facts.personalCassExempt).bind fun (disab, cassEx) =>
+        evalMonthlyPension facts.monthDay facts.grossPensionBani disab cassEx facts.nonContributoryPart
+
+/-- Single-record catalog facts for annual virtual-currency gains (`Art. 114(2)(m)`, `Art. 116(2^1)`). -/
+structure VirtualCurrencyAnnualFacts where
+  incomeYear : Nat
+  transactions : Option (List VirtualCurrencySale)
+deriving DecidableEq, Repr
+
+/-- Certified virtual-currency annual tax result extending `VirtualCurrencyAnnualResult` with
+    the `> 600 lei` annual de minimis cliff flag and transaction count. -/
+structure VirtualCurrencyAnnualSummaryResult extends VirtualCurrencyAnnualResult where
+  cliffTriggered : Bool
+  transactionCount : Nat
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint for virtual-currency annual tax: tests rate coverage first,
+    blocks missing or empty transaction lists, and certifies the `> 600 lei` de minimis cliff flag. -/
+def evalVirtualCurrencyAnnualSummary (facts : VirtualCurrencyAnnualFacts) :
+    Verdict VirtualCurrencyAnnualSummaryResult :=
+  (evalVirtualCurrencyGainsTaxRate facts.incomeYear).bind fun _ =>
+    match facts.transactions with
+    | none | some [] => .blocked (.missing [fkVirtualCurrencyTransactions])
+    | some txs =>
+        (evalVirtualCurrencyAnnualInForce facts.incomeYear (some txs)).map fun r =>
+          { toVirtualCurrencyAnnualResult := r
+            cliffTriggered := decide (r.totalPositiveGainsBani > virtualCurrencyDeMinimisAnnualCapBani)
+            transactionCount := txs.length }
+
+/-- Single-record catalog facts for agricultural income-norm tax (`Arts. 105–107`, `Art. 122(5)`). -/
+structure AgriculturalNormFacts where
+  incomeYear : Nat
+  plants : List AgriculturalPlantEntry
+  animals : List AgriculturalAnimalEntry
+  disabilityExemptDays : Nat
+  taxYearDays : Option Nat := none
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint for agricultural income-norm tax enforcing calendar year length,
+    fodder-livestock consistency (`Art. 105(2)`), and positive local norms for reported holdings. -/
+def evalAgriculturalNormSummary (facts : AgriculturalNormFacts) : Verdict AgriculturalNormTaxResult :=
+  (RoFiscal.Parameters.Investment.agricultureNormIncomeTaxRate.eval (ymd facts.incomeYear 1 1)).bind fun _ =>
+    let expectedDays : Nat := if isLeapYear facts.incomeYear then 366 else 365
+    if facts.plants.any (·.forOwnNormOrExemptLivestockFodder) && facts.animals.isEmpty then
+      .blocked (.conflict 1052 1061)
+    else if facts.taxYearDays.any (· != expectedDays) then
+      .blocked (.outOfScope scopeAgriculturalInvalidDisabilityPeriod)
+    else if facts.plants.any (fun p => 0 < p.heldAres && p.normPerHaBani == 0) ||
+            facts.animals.any (fun a => 0 < a.heldCount && a.normPerUnitBani == 0) then
+      .blocked (.outOfScope scopeAgriculturalInvalidDisabilityPeriod)
+    else
+      evalAgriculturalNorm facts.incomeYear facts.plants facts.animals facts.disabilityExemptDays expectedDays
+
+/-- Single-record catalog facts for liquidation and capital-reduction distributions (`Arts. 94(11), 97(5)`). -/
+structure LiquidationAnnualFacts where
+  incomeYear : Nat
+  liquidation : LiquidationFacts
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint for liquidation/capital-reduction tax enforcing that a pure
+    contribution return cannot exceed the stated contribution basis (`Art. 94(11)`). -/
+def evalLiquidationAnnual (facts : LiquidationAnnualFacts) : Verdict LiquidationTaxResult :=
+  (RoFiscal.Parameters.Investment.liquidationIncomeTaxRate.eval (ymd facts.incomeYear 1 1)).bind fun _ =>
+    if facts.liquidation.isPureContributionReturn &&
+        facts.liquidation.contributionOrFiscalValueBani.any (· < facts.liquidation.distributionBani) then
+      .blocked (.conflict 9411 9411)
+    else
+      evalLiquidation facts.incomeYear facts.liquidation
+
+/-- Single-record catalog entrypoint for `Art. 111` real-estate transfers enforcing that a suspensive
+    right must be a dismemberment (`Art. 111(6^1)`), after validating date validity and coverage. -/
+def evalRealEstateTransfer (facts : RealEstateFacts) : Verdict RealEstateTaxResult :=
+  if !facts.mode.hasValidTransferDate then
+    .blocked (.outOfScope scopeRealEstateInvalidDate)
+  else if facts.mode.transferDay < art111CoveredFrom then
+    .blocked (.beforeCoverage art111CoveredFrom)
+  else if facts.isSuspensiveDismemberment && facts.rightKind != .dismemberment then
+    .blocked (.conflict 1116 1114)
+  else
+    evalRealEstate facts
+
+/-- Sanity properties for the combined catalog entrypoints in `CapitalGains`: broker lots + sale,
+    minor survivor pension CASS exemption and contradiction guard, virtual-currency cliff flag,
+    agricultural fodder/calendar guards, pure-return liquidation guard, and suspensive dismemberment guard. -/
+theorem capital_gains_combined_catalog_sanity :
+    (match evalBrokerSaleFromLots {
+        acquisitionLots := [{ acquiredDay := ymd 2024 1 10, qty := 10, totalCostBani := 1000000 }]
+        sale := { saleDay := ymd 2026 3 1, qtySold := 10, grossProceedsBani := 1500000,
+                  sellFeeBani := 0, isPublicDebtTitle := false }
+      } with
+     | .value r => r.longTermQty == 10 && r.taxWithheldExactBani == 15000
+     | _ => false) = true ∧
+    (match evalSurvivorPensionWithExemption {
+        monthDay := ymd 2026 6 1
+        totalSurvivorPensionBani := 800000
+        survivorCount := 2
+        recipientAgeYears := some 14
+        hasSevereOrPronouncedDisability := some false
+      } with
+     | .value r => r.grossPensionBani == 400000 && r.cassExactBani == 0 && r.pitExactBani == 10000
+     | _ => false) = true ∧
+    evalSurvivorPensionWithExemption {
+      monthDay := ymd 2026 6 1
+      totalSurvivorPensionBani := 800000
+      survivorCount := 2
+      recipientAgeYears := some 14
+      hasSevereOrPronouncedDisability := some false
+      personalCassExempt := some false
+    } = .blocked (.conflict 15401 15706) ∧
+    (match evalVirtualCurrencyAnnualSummary {
+        incomeYear := 2026
+        transactions := some [{ salePriceBani := 100000, acquisitionPriceBani := 20000, directFeesBani := 0 }]
+      } with
+     | .value r => r.cliffTriggered && r.transactionCount == 1 && r.taxExactBani == 12800
+     | _ => false) = true ∧
+    evalAgriculturalNormSummary {
+      incomeYear := 2026
+      plants := [{ category := .fodderCrops, heldAres := 300, normPerHaBani := 100000,
+                   attestedDamagePct := 0, forOwnNormOrExemptLivestockFodder := true }]
+      animals := []
+      disabilityExemptDays := 0
+    } = .blocked (.conflict 1052 1061) ∧
+    evalLiquidationAnnual {
+      incomeYear := 2026
+      liquidation := { distributionBani := 200000, contributionOrFiscalValueBani := some 100000,
+                       isCapitalReduction := false, isPureContributionReturn := true }
+    } = .blocked (.conflict 9411 9411) ∧
+    evalRealEstateTransfer {
+      mode := .interVivos ⟨2025, 1, 1⟩ ⟨2026, 5, 1⟩, procedure := .notarial, rightKind := .fullOwnership
+      declaredValueBani := 100000, notaryGridMinBani := some 100000, exemption := .none
+      isSuspensiveDismemberment := true, suspensiveRecipient := some .originalTransferor
+      payerKeepsAccounts := some true, timely90DayApplication := none, hasRegistryCert := none
+      hasSevereOrPronouncedDisability := false
+    } = .blocked (.conflict 1116 1114) := by
+  decide +kernel
+
 end RoFiscal.Articles.CapitalGains

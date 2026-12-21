@@ -4362,4 +4362,211 @@ theorem public_rules_before_2025_are_before_coverage
   · simp [evalArt123s1Redirection, h123]
   · simp [evalArt125Association, h125]
 
+/-!
+## 10. Catalog Combined & Guarded Entrypoints (`Arts. 68^2, 69, 85, 118` & `Legea 202/2026` CEI)
+-/
+
+/-- Single-record catalog facts combining `Art. 69` / `Art. 69^1` income-norm eligibility and
+    `Art. 69` / `Art. 69^2` income-norm PIT computation. -/
+structure Art69IncomeNormFacts where
+  eligibility : Art69EligibilityFacts
+  activities : List Art69ActivityNorm
+  jan1MinimumWageBani : Option Nat := none
+  totalDaysInYear : Option Nat := none
+deriving Repr
+
+/-- Certified combined outcome of `Art. 69` income-norm eligibility and norm PIT calculation. -/
+structure Art69IncomeNormResult where
+  regime : IndependentRegime
+  normAvailable : Bool
+  tax : Option Art69NormTaxResult
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint combining `evalArt69NormEligibility` and `evalArt69NormTax`:
+    returns `tax = some _` iff the resolved regime is `.incomeNorm`, validating the calendar year
+    day count before applying the published norms. -/
+def evalArt69IncomeNorm (facts : Art69IncomeNormFacts) : Verdict Art69IncomeNormResult :=
+  (evalArt69NormEligibility facts.eligibility).bind fun regime =>
+    if regime == .incomeNorm then
+      let incomeYear : Nat := facts.eligibility.evalYear.toNat
+      let expectedDays : Nat := if isLeapYear incomeYear then 366 else 365
+      if facts.totalDaysInYear.any (· != expectedDays) then
+        .blocked (.conflict BlockId.conflictArt69ZeroYearDays 6905)
+      else
+        (evalArt69NormTax {
+          incomeYear := incomeYear
+          activities := facts.activities
+          jan1MinimumWageBani := facts.jan1MinimumWageBani
+          totalDaysInYear := expectedDays
+        }).map fun taxRes =>
+          { regime := .incomeNorm, normAvailable := true, tax := some taxRes }
+    else
+      .value { regime := regime, normAvailable := false, tax := none }
+
+/-- Single-record catalog facts for `Art. 68^2` / `Art. 115(2^1)` ANRP advance & annual settlement,
+    supporting `annualRealSystemPitDueBani = none` when the independent-activity annual assessment
+    is still pending. -/
+structure Art68s2AnrpSettlementFacts where
+  operations : List AnrpOperation
+  isOriginalOwnerOrHeir : Bool
+  art7CriteriaMetCount : Nat
+  annualRealSystemPitDueBani : Option Nat := none
+deriving DecidableEq, Repr
+
+/-- Certified unified ANRP settlement result covering both pending-assessment CEC Bank advances
+    and full annual D212 settlements. -/
+structure Art68s2AnrpSettlementResult where
+  route : AnrpTaxRoute
+  qualifiedAsIndependentActivity : Bool
+  isFinalWithholdingOnly : Bool
+  annualAssessmentPending : Bool
+  finalWithholdingTaxExactBani : Rat
+  advanceWithheldByCecBankExactBani : Rat
+  annualAssessmentPitDueExactBani : Option Rat
+  totalAnnualPitExactBani : Option Rat
+  annualSettlementDiffExactBani : Option Rat
+  remittanceDayOfNextMonth : Nat
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint unifying `evalArt68s2AnrpAdvance` and `evalArt68s2Anrp`:
+    enforces substantiation-vs-cost consistency and claim-value bounds across all operations. -/
+def evalArt68s2AnrpSettlement (facts : Art68s2AnrpSettlementFacts) : Verdict Art68s2AnrpSettlementResult :=
+  if facts.operations.any (fun op => 0 < op.documentedTotalCostBani && !op.hasExpenseSubstantiation) then
+    .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 11502)
+  else if facts.operations.any (fun op => op.totalClaimRightValueBani == 0 || op.totalClaimRightValueBani < op.grossPaymentBani) then
+    .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 116032)
+  else if !facts.isOriginalOwnerOrHeir && 4 ≤ facts.art7CriteriaMetCount && facts.annualRealSystemPitDueBani.isNone then
+    let totalCecAdvance : Rat :=
+      RatUtil.sumRat (facts.operations.map fun op => applyRateRat pitStandardRate (op.grossPaymentBani : Rat))
+    let remDay : Nat := if facts.operations.isEmpty then 0 else 25
+    .value {
+      route := .independentActivityArt68s2
+      qualifiedAsIndependentActivity := true
+      isFinalWithholdingOnly := false
+      annualAssessmentPending := true
+      finalWithholdingTaxExactBani := 0
+      advanceWithheldByCecBankExactBani := totalCecAdvance
+      annualAssessmentPitDueExactBani := none
+      totalAnnualPitExactBani := none
+      annualSettlementDiffExactBani := none
+      remittanceDayOfNextMonth := remDay
+    }
+  else
+    (evalArt68s2Anrp {
+      operations := facts.operations
+      isOriginalOwnerOrHeir := facts.isOriginalOwnerOrHeir
+      art7CriteriaMetCount := facts.art7CriteriaMetCount
+      annualRealSystemPitDueBani := facts.annualRealSystemPitDueBani.getD 0
+    }).map fun res =>
+      { route := res.route
+        qualifiedAsIndependentActivity := res.qualifiedAsIndependentActivity
+        isFinalWithholdingOnly := res.isFinalWithholdingOnly
+        annualAssessmentPending := false
+        finalWithholdingTaxExactBani := res.finalWithholdingTaxExactBani
+        advanceWithheldByCecBankExactBani := res.advanceWithheldByCecBankExactBani
+        annualAssessmentPitDueExactBani := some res.annualAssessmentPitDueExactBani
+        totalAnnualPitExactBani := some res.totalAnnualPitExactBani
+        annualSettlementDiffExactBani := some res.annualSettlementDiffExactBani
+        remittanceDayOfNextMonth := res.remittanceDayOfNextMonth }
+
+/-- Single-record catalog facts for `Art. 118` / `Art. 133(27)` loss carryforward validation. -/
+structure Art118LossCarryforwardFacts where
+  currentYear : Int
+  currentNetExactBani : Rat
+  vintages : List LossVintage
+deriving DecidableEq, Repr
+
+/-- Single-record catalog entrypoint for `Art. 118` loss carryforward rejecting any prior loss
+    vintage whose origin year does not strictly precede `currentYear`. -/
+def evalArt118LossCarryforwardValidated (facts : Art118LossCarryforwardFacts) : Verdict Art118LossResult :=
+  if !(facts.vintages.all fun v => decide (v.originYear < facts.currentYear)) then
+    .blocked (.conflict 11804 11804)
+  else
+    .value (evalArt118LossCarryforward facts.currentYear facts.currentNetExactBani facts.vintages)
+
+/-- Single-record catalog entrypoint for `Art. 85` short-term room rental enforcing that platform
+    commission retained cannot exceed pre-commission gross receipts (`Art. 85(1)`), after year coverage. -/
+def evalArt85ShortTermRoomsValidated (facts : Art85ShortTermFacts) : Verdict ShortTermAccommResult :=
+  if facts.incomeYear < firstCoveredIncomeYear then
+    .blocked (.beforeCoverage firstCoveredDay)
+  else
+    let commissionExceedsReceipts : Bool :=
+      match facts.grossReceiptsBani, facts.platformCommissionRetainedBani with
+      | some gross, some comm => decide (gross < comm)
+      | _, _ => false
+    if commissionExceedsReceipts then
+      .blocked (.conflict 8501 8501)
+    else
+      evalArt85ShortTermRooms facts
+
+/-- Single-record catalog entrypoint for `Legea 202/2026` CEI contribution enforcing that a positive
+    prior-employer monthly deduction proof requires a mid-month change of primary employer
+    (`Legea 202/2026 Art. 19 pct. 7` / `Art. 78(2)(a)(vii)`), after effective-date coverage. -/
+def evalCeiAccountContribution (facts : CeiContributionFacts) : Verdict CeiContributionResult :=
+  if facts.evalDay < law202_2026_effDay then
+    .blocked (.beforeCoverage law202_2026_effDay)
+  else if !facts.changedPrimaryEmployerMidMonth && facts.priorEmployerMonthDeductionProofBani.any (0 < ·) then
+    .blocked (.conflict BlockId.conflictCeiMissingPriorEmployerProof 2021908)
+  else
+    evalCeiContribution facts
+
+/-- Sanity properties for the combined catalog entrypoints in `PitSscResidual`: combined `Art. 69`
+    eligibility + norm tax, pending-assessment ANRP advance & substantiation conflict, `Art. 118`
+    origin-year chronology guard, `Art. 85` commission-vs-receipts guard, and CEI mid-month guard. -/
+theorem pit_ssc_residual_combined_catalog_sanity :
+    (match evalArt69IncomeNorm {
+        eligibility := {
+          isLiberalProfession := false, inNomenclatorCaen := true, hasMixedNonNormActivity := false
+          priorYearGrossBani := 0, priorYearBnrAnnualAvg := none, optedRealSystemYear := none
+          requestedRevertYear := none, timelyRevertD212Filed := none, evalYear := 2026
+        }
+        activities := [{ publishedAnnualNormBani := 5000000, activeDaysInYear := 365,
+                         correctionFactorNum := 1, correctionFactorDen := 1 }]
+      } with
+     | .value r =>
+         r.regime == .incomeNorm && r.normAvailable &&
+         (match r.tax with | some t => t.annualPitExactBani == 500000 | none => false)
+     | _ => false) = true ∧
+    (match evalArt69IncomeNorm {
+        eligibility := {
+          isLiberalProfession := true, inNomenclatorCaen := true, hasMixedNonNormActivity := false
+          priorYearGrossBani := 0, priorYearBnrAnnualAvg := none, optedRealSystemYear := none
+          requestedRevertYear := none, timelyRevertD212Filed := none, evalYear := 2026
+        }
+        activities := []
+      } with
+     | .value r => r.regime == .mandatoryRealSystem && !r.normAvailable && r.tax == none
+     | _ => false) = true ∧
+    (match evalArt68s2AnrpSettlement {
+        operations := [{ grossPaymentBani := 1000000, totalClaimRightValueBani := 2000000,
+                         documentedTotalCostBani := 0, hasExpenseSubstantiation := false }]
+        isOriginalOwnerOrHeir := false, art7CriteriaMetCount := 4, annualRealSystemPitDueBani := none
+      } with
+     | .value r =>
+         r.annualAssessmentPending && r.advanceWithheldByCecBankExactBani == 100000 &&
+         r.annualAssessmentPitDueExactBani == none
+     | _ => false) = true ∧
+    evalArt68s2AnrpSettlement {
+      operations := [{ grossPaymentBani := 1000000, totalClaimRightValueBani := 2000000,
+                       documentedTotalCostBani := 500000, hasExpenseSubstantiation := false }]
+      isOriginalOwnerOrHeir := false, art7CriteriaMetCount := 2
+    } = .blocked (.conflict BlockId.conflictArt116InvalidAnrpClaim 11502) ∧
+    evalArt118LossCarryforwardValidated {
+      currentYear := 2026, currentNetExactBani := 1000000
+      vintages := [{ originYear := 2026, remainingExactBani := 200000, isDefinitiveTransitionalLoss := false }]
+    } = .blocked (.conflict 11804 11804) ∧
+    evalArt85ShortTermRoomsValidated {
+      incomeYear := 2026, roomsCount := some 2, maxContinuousDaysSingleGuest := some 10
+      isArt68_sup3_TourismOperator := some false, grossReceiptsBani := some 100000
+      platformCommissionRetainedBani := some 200000
+    } = .blocked (.conflict 8501 8501) ∧
+    evalCeiAccountContribution {
+      evalDay := ymd 2027 2 1, accountType := .ceiD, contributor := .holderEmployeePrimaryJob
+      contributionBani := 50000, holderAgeYears := 40, hasOpenedPensionRights := false
+      hasJustifyingDocument := true, hasEmployerContractOrInternalRule := none
+      changedPrimaryEmployerMidMonth := false, priorEmployerMonthDeductionProofBani := some 10000
+      monthlyBaseSalaryBani := 500000, other33PctBenefitsUsedBani := 0
+    } = .blocked (.conflict BlockId.conflictCeiMissingPriorEmployerProof 2021908) := by
+  decide +kernel
+
 end RoFiscal.Articles.PitSscResidual
