@@ -170,7 +170,42 @@ structure Art153TaxpayerResult where
   isCassTaxpayerOrPayer : Art153CassTriStatus
   digitalNomadExclusionApplied : Art153CassTriStatus
   art153_2ForeignInsuranceExclusionApplied : Art153CassTriStatus
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art153TaxpayerMissingFacts (f : Art153TaxpayerFacts)
+    (st : Art153TaxpayerStatus) : List FactKey :=
+  match st with
+  | .needsCoordinationCheck =>
+      if f.roCoordinationPermitsTaxpayerStatus.isNone
+      then [.inputFact "f_ro_coordination_permits_taxpayer_status" []] else []
+  | .needsAnofmBenefitKindCheck =>
+      if f.anofmBenefitKind.isNone
+      then [.inputFact "f_anofm_benefit_kind" []] else []
+  | .needsDigitalNomadDetails =>
+      if f.isDigitalNomadOug194.isNone then [.inputFact "f_is_digital_nomad_oug194" []]
+      else if f.daysPresentInRoLast12Months.isNone then [.inputFact "f_days_present_in_ro_last12_months" []]
+      else []
+  | .needsEuStayOver3MonthsCheck =>
+      if f.rightOfStayOver3MonthsConfirmed.isNone
+      then [.inputFact "f_right_of_stay_over3_months_confirmed" []] else []
+  | .needsMemberStateVsBilateralInsuranceCheck =>
+      if f.foreignInsuranceIsEuEeaChMemberState.isNone
+      then [.inputFact "f_foreign_insurance_is_eu_eea_ch_member_state" []] else []
+  | .needsForeignInsuranceCheckArt153_2 =>
+      if f.claimsForeignInsuranceArt153_2.isNone then [.inputFact "f_claims_foreign_insurance_art153_2" []]
+      else
+        let isEuLitC := f.category == .euEeaChCitizenOver3MonthsLitC
+        let isMs := f.foreignInsuranceIsEuEeaChMemberState == some true
+        (if !isMs && f.foreignInsuranceQualifyingState.isNone
+         then [.inputFact "f_foreign_insurance_qualifying_state" []] else []) ++
+        (if f.coversSicknessAndMaternity.isNone
+         then [.inputFact "f_covers_sickness_and_maternity" []] else []) ++
+        (if f.producesEffectsInRomania.isNone
+         then [.inputFact "f_produces_effects_in_romania" []] else []) ++
+        (if !(isEuLitC && isMs) && f.validityProofSubmittedJointOrder.isNone
+         then [.inputFact "f_validity_proof_submitted_joint_order" []] else [])
+  | _ => []
 
 /-- Shared statutory commencement window check for Art. 153(1) institutional/employer payer categories,
     used consistently across both `evalArt153CassTaxpayerAndPayerStatusForCoveredYear` and `evalArt169CassD112FilingAndDeadlineForCoveredYear`. -/
@@ -198,6 +233,7 @@ def evalArt153CassTaxpayerAndPayerStatusForCoveredYear (f : Art153TaxpayerFacts)
     isCassTaxpayerOrPayer := qual
     digitalNomadExclusionApplied := digNom
     art153_2ForeignInsuranceExclusionApplied := fIns
+    missingFacts := art153TaxpayerMissingFacts f st
   }
   if f.incomeMonth < 1 || f.incomeMonth > 12 then
     mkRes .invalidReferenceMonth .unresolved .unresolved .unresolved .unresolved
@@ -420,7 +456,33 @@ structure Art154And155ScopeResult where
   art155_2RetainsCassDespiteArt60PitExemption : Art153CassTriStatus
   cassOwedOnThisIncome : Art153CassTriStatus
   cnasAnafRegistryProtocolArt154_3 : Art154RegistryProtocolNote
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art154And155ScopeMissingFacts (f : Art154And155ScopeFacts)
+    (st : Art154And155ScopeStatus) : List FactKey :=
+  match st with
+  | .needsTaxpayerAndCoordinationCheck =>
+      (if f.isArt153TaxpayerConfirmed.isNone then [.inputFact "f_is_art153_taxpayer_confirmed" []] else []) ++
+      (if f.roReportingAndCoordinationConfirmed.isNone then [.inputFact "f_ro_reporting_and_coordination_confirmed" []] else [])
+  | .needsCategorySpecificConditionCheck =>
+      if f.incomeCategory == .pensionIncomeLitA2 && f.monthlyPensionGrossBaniForLitH2.isNone then
+        [.inputFact "f_monthly_pension_gross_bani_for_lit_h2_lei" []]
+      else if f.incomeCategory == .intellectualPropertyLitC && f.alsoHasSalaryOrPensionForLitH1.isNone then
+        [.inputFact "f_also_has_salary_or_pension_for_lit_h1" []]
+      else
+        match f.exemptionCategory with
+        | .salariedOrPensionerForIpLitH1 =>
+            if f.alsoHasSalaryOrPensionForLitH1.isNone
+            then [.inputFact "f_also_has_salary_or_pension_for_lit_h1" []] else []
+        | .pensionerUpTo3000LeiMonthlyLitH2 =>
+            if f.monthlyPensionGrossBaniForLitH2.isNone
+            then [.inputFact "f_monthly_pension_gross_bani_for_lit_h2_lei" []] else []
+        | .roCitizenTraffickingVictim12MonthsLitP | .stemCellDonor10YearsLitSComma =>
+            if f.withinStatutoryDurationWindowForLitPOrS.isNone
+            then [.inputFact "f_within_statutory_duration_window_for_lit_p_or_s" []] else []
+        | _ => []
+  | _ => []
 
 /-- True iff `cat` is one of the 14 active Art. 155(1) taxable categories (`a, a^2, b-m`). -/
 private def Art155IncomeCategory.isArt155_1Taxable : Art155IncomeCategory → Bool
@@ -458,6 +520,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
     art155_2RetainsCassDespiteArt60PitExemption := art60Keep
     cassOwedOnThisIncome := owed
     cnasAnafRegistryProtocolArt154_3 := .cnasPiasToAnafJointOrderWithin90Days
+    missingFacts := art154And155ScopeMissingFacts f st
   }
   -- Scope vs payable helper (Finding 3): monthly/direct categories (`a, a^2, i-m`) yield `cassDueOnThisIncome` / `.yes`,
   -- whereas annual threshold-assessed categories (`b-h`) yield `inArt155ScopeSubjectToAnnualArt170And174Assessment` / `.unresolved`!
@@ -734,7 +797,34 @@ structure Art169FilingResult where
   art147_4_To_22AppliesMutatisMutandis : Art153CassTriStatus
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art169FilingMissingFacts (f : Art169FilingFacts)
+    (st : Art169FilingStatus) : List FactKey :=
+  match st with
+  | .needsCassDueConfirmation =>
+      if f.cassDueAndQualifyingBasisConfirmed.isNone
+      then [.inputFact "f_cass_due_and_qualifying_basis_confirmed" []] else []
+  | .needsForeignEmployerPresenceCheck =>
+      if f.foreignEmployerHasRoPresence.isNone
+      then [.inputFact "f_foreign_employer_has_ro_presence" []] else []
+  | .needsAgreementConfirmation =>
+      if f.agreementWithForeignEmployer.isNone
+      then [.inputFact "f_agreement_with_foreign_employer" []] else []
+  | .needsEmployerElectionConfirmation =>
+      if f.employerElectsThirdPartyCass.isNone
+      then [.inputFact "f_employer_elects_third_party_cass" []] else []
+  | .needsQuarterlyQualificationArt147_4 =>
+      if f.qualifiesQuarterlyArt80_2Confirmed.isNone
+      then [.inputFact "f_qualifies_quarterly_art80_2_confirmed" []] else []
+  | .needsPayerCategoryArt169 =>
+      if f.payerCategoryArt153.isNone
+      then [.inputFact "f_payer_category_art153" []] else []
+  | .needsAnofmBenefitKindCheck =>
+      if f.anofmBenefitKind.isNone
+      then [.inputFact "f_anofm_benefit_kind" []] else []
+  | _ => []
 
 /-- Art. 169(1), (1^1), (3), (3^2), (4): Determine CASS D112 filing party, declaration mode (regular monthly,
     quarterly under Art. 169(4) -> Art. 147(4)-(22), per-month rectifying D112 under Art. 169(3), or payment-month
@@ -749,6 +839,7 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
     art147_4_To_22AppliesMutatisMutandis := if notApp then .notApplicable else .unresolved
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art169FilingMissingFacts f st
   }
   let okRes (filer : Art168LiableParty) (mode : Art169DeclarationMode) (cntOpt : Option Nat)
       (dueY dueM : Nat) (nomDay : Day) : Art169FilingResult :=
@@ -765,6 +856,7 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
       art147_4_To_22AppliesMutatisMutandis := .yes
       nominalDueDay := some nomDay
       adjustedDueDay := adj
+      missingFacts := []
     }
   let isQuarterly : Bool := f.scenario == .quarterlyCrossAppliedArt169_4
   match nominalDue25 f.referenceOrPaymentYear f.referenceOrPaymentMonth isQuarterly with
@@ -1092,6 +1184,7 @@ structure Art170BaseCompositionResult where
   bucketBThresholdBandMinimumWage : Option Nat
   bucketBAnnualCassBaseBani : Option Nat
   bucketBAnnualCassExactBani : Option Rat
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- Art. 170(1), (4), (5) at a given January minimum wage and a given ceiling in minimum wages. Computes both:
@@ -1115,6 +1208,11 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinimumWageBani ceilin
     bucketBThresholdBandMinimumWage := none
     bucketBAnnualCassBaseBani := none
     bucketBAnnualCassExactBani := none
+    missingFacts := match st with
+      | .needsIpSalaryOrPensionExemptionCheck =>
+          if f.hasSalaryOrPensionArt154_1_h1.isNone
+          then [.inputFact "f_has_salary_or_pension_art154_1_h1" []] else []
+      | _ => []
   }
   if jan1MinimumWageBani == 0 then
     noRes .invalidZeroMinimumWage
@@ -1167,6 +1265,7 @@ def evalArt170AnnualCassBaseCompositionAtJanuaryWage (jan1MinimumWageBani ceilin
       bucketBThresholdBandMinimumWage := some bandMw
       bucketBAnnualCassBaseBani := some baseB
       bucketBAnnualCassExactBani := some cassB
+      missingFacts := []
     }
 
 /-- Art. 170(1), (4), (5) for an income year, with the ceiling of that year from the schedule
@@ -1253,7 +1352,26 @@ structure Art180To183Result where
   /-- The one payment deadline of an option exercised by 31 July 2025 (`Art. 220^8(3)`). -/
   paymentDueDayArt220_8_3 : Option Day
   art183_2ProcedureNote : Art183ProcedureNote
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art180To183MissingFacts (f : Art180To183Facts) (st : Art180To183Status)
+    (art174Flag recalc180_5 : Art153CassTriStatus) : List FactKey :=
+  match st with
+  | .needsSportsContractCheck =>
+      if f.isSportsContractLaw69.isNone then [.inputFact "f_is_sports_contract_law69" []] else []
+  | .needsArt154ExemptionAtElectionCheck =>
+      if f.exemptUnderArt154AtElection.isNone then [.inputFact "f_exempt_under_art154_at_election" []] else []
+  | .needsDeathStatusCheck =>
+      if f.insuredPersonDiedInInsuredPeriod.isNone then [.inputFact "f_insured_person_died_in_insured_period" []] else []
+  | .needsInsuredMonthsPrecedingDeath =>
+      if f.insuredMonthsPrecedingDeathMonth.isNone then [.inputFact "f_insured_months_preceding_death_month" []] else []
+  | .calculated | .calculatedNominalOnlyOutsideCalendarRange | .proratedOnDeathExOfficioArt183 =>
+      (if art174Flag == .unresolved && f.realizesArt155BtoHInYear.isNone
+       then [.inputFact "f_realizes_art155_bto_h_in_year" []] else []) ++
+      (if recalc180_5 == .unresolved && f.laterExemptUnderArt154InSameYear.isNone
+       then [.inputFact "f_later_exempt_under_art154_in_same_year" []] else [])
+  | _ => []
 
 /-- Law 141/2025 effective date (`2025-08-01`) for Art. 182's 25%/75% two-tranche optional CASS payment schedule. -/
 private def art182Law141EffDay : Day := ymd 2025 8 1
@@ -1293,6 +1411,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinimumWageBa
     tranche2AdjustedDueDay := none
     paymentDueDayArt220_8_3 := none
     art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
+    missingFacts := art180To183MissingFacts f st .unresolved .unresolved
   }
   if jan1MinimumWageBani == 0 then
     noRes .invalidZeroMinimumWage
@@ -1406,6 +1525,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinimumWageBa
                           paymentDueDayArt220_8_3 :=
                             if f.optionFilingDay < art182Law141EffDay then some art220_8_3PaymentDay else none
                           art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
+                          missingFacts := art180To183MissingFacts f .proratedOnDeathExOfficioArt183 art174Flag recalc180_5
                         }
             | some false =>
                 -- Finding 8 (`life-2-False`): Reject supplied months-preceding-death when death is explicitly false!
@@ -1442,6 +1562,7 @@ def evalArt180To183OptionalCassAndDeathCessationAtJanuaryWage (jan1MinimumWageBa
                     paymentDueDayArt220_8_3 :=
                       if f.optionFilingDay < art182Law141EffDay then some art220_8_3PaymentDay else none
                     art183_2ProcedureNote := .exOfficioByAnafProcedureApprovedByOpanaf
+                    missingFacts := art180To183MissingFacts f st art174Flag recalc180_5
                   }
 
 /-- Arts. 180(1)-(5), 182 & 183(1)-(2) for an option year, with the minimum wage in force on 1 January of
@@ -2037,6 +2158,19 @@ theorem monthly_cass_scope_blocks_a_year_before_coverage :
   · intro f h
     unfold evalArt169CassD112FilingAndDeadline
     simp [h]
+
+theorem art153_183_missing_facts_examples :
+    (evalArt153CassTaxpayerAndPayerStatus
+      ⟨.euEeaChCitizenOver3MonthsLitC, 2026, 5, some true, none, none, some true, some true,
+       none, none, none, none, some true, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_covers_sickness_and_maternity" [], .inputFact "f_produces_effects_in_romania" []] ∧
+    (evalArt170AnnualCassBaseComposition
+      ⟨2026, none, [], 500000, none, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩).map (·.missingFacts) =
+      .value [.inputFact "f_has_salary_or_pension_art154_1_h1" []] ∧
+    (evalArt180To183OptionalCassAndDeathCessation
+      ⟨.noArt155IncomeLitC, 2026, ymd 2026 3 1, none, none, some false, none, none, some false, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_realizes_art155_bto_h_in_year" [], .inputFact "f_later_exempt_under_art154_in_same_year" []] := by
+  decide +kernel
 
 /-!
 ## 11. Art. 156, Art. 170(1)-(4) & Art. 174 / 174^1 CASS Base Helpers, Cliff Proofs & Dividend Composition

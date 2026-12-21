@@ -210,7 +210,21 @@ structure Art219_220Result where
   camApplicable : Option Bool
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art219_220MissingFacts (f : Art219_220Facts) (st : Art219_220Status) : List FactKey :=
+  match st with
+  | .needsAuthorityDeterminationArt216_1 =>
+      if f.roLegislationEstablishedByAuthority.isNone
+      then [.inputFact "f_ro_legislation_established_by_authority" []] else []
+  | .needsEmployerAgreementConfirmation =>
+      if f.agreementWithForeignEmployer.isNone
+      then [.inputFact "f_agreement_with_foreign_employer" []] else []
+  | .needsEmployerFilingCadence =>
+      if f.employerFilingCadence.isNone
+      then [.inputFact "f_employer_filing_cadence" []] else []
+  | _ => []
 
 /-- `Arts. 219(1)-(4) & 220(1)-(4)` (+ `Art. 216(1)-(4)`): Assign calculation, withholding, payment, and
     declaration duties for foreign EU/EEA/Swiss income when competent authorities determine Romanian social
@@ -231,6 +245,7 @@ def evalArt219_220CrossBorderForeignIncomeDutiesForCoveredYear (f : Art219_220Fa
     camApplicable := none
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := art219_220MissingFacts f st
   }
   if f.incomeMonth < 1 || f.incomeMonth > 12 then noRes .invalidIncomeMonth
   else if f.incomeYear < 2018 then noRes .beforeContributionRules2018
@@ -266,6 +281,7 @@ def evalArt219_220CrossBorderForeignIncomeDutiesForCoveredYear (f : Art219_220Fa
                   camApplicable := some true
                   nominalDueDay := some nomDay
                   adjustedDueDay := adj
+                  missingFacts := []
                 }
           match f.agreementWithForeignEmployer, f.employerFilingCadence with
           | none, _ => noRes .needsEmployerAgreementConfirmation
@@ -291,6 +307,7 @@ def evalArt219_220CrossBorderForeignIncomeDutiesForCoveredYear (f : Art219_220Fa
             camApplicable := some false
             nominalDueDay := nomDay
             adjustedDueDay := adjDay
+            missingFacts := []
           }
 
 /-!
@@ -400,7 +417,21 @@ structure Art220_6Result where
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
   distributionMonthEndDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art220_6MissingFacts (f : Art220_6Facts) (st : Art220_6Status) : List FactKey :=
+  match st with
+  | .needsEmployerAgreementConfirmation =>
+      if f.agreementWithForeignEmployer.isNone
+      then [.inputFact "f_agreement_with_foreign_employer" []] else []
+  | .needsEmployerElectionConfirmation =>
+      if f.employerElectsThirdPartyCam.isNone
+      then [.inputFact "f_employer_elects_third_party_cam" []] else []
+  | .needsReducedRateConfirmation =>
+      if f.repealedReducedRateApplied.isNone
+      then [.inputFact "f_repealed_reduced_rate_applied" []] else []
+  | _ => []
 
 /-- `Arts. 220^6(1)-(6) & 220^7(1), (1^1), (3)`: Determine CAM payer & D112 declarant (including foreign-employer
     agreement `(2)`, third-party benefits & income `(2^1)-(2^3)`, and eligible employer election `(2^2)`),
@@ -431,6 +462,7 @@ def evalArt220_6CamDutyBaseAndDistributionForCoveredYear (f : Art220_6Facts) : A
     nominalDueDay := none
     adjustedDueDay := none
     distributionMonthEndDay := none
+    missingFacts := art220_6MissingFacts f st
   }
   let isQ : Bool := f.cadence == .quarterly
   match nominalDue25 f.incomeYear f.incomeMonth isQ with
@@ -547,6 +579,7 @@ def evalArt220_6CamDutyBaseAndDistributionForCoveredYear (f : Art220_6Facts) : A
                   nominalDueDay := some nomDay
                   adjustedDueDay := adj
                   distributionMonthEndDay := f.camCollectedOn.map monthEndOf
+                  missingFacts := []
                 }
 
 /-!
@@ -591,6 +624,7 @@ structure Art220_6RetroResult where
   totalCamDueRoundedBani : Option Bani
   nominalDueDay : Option Day
   adjustedDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
 
 /-- `Arts. 220^6(7) & 220^7(2)`: Allocate salary arrears / reinstatement pay across historical months, gate
@@ -607,6 +641,11 @@ def evalArt220_6_7RetroactiveCamAndRectifyingD112ForCoveredYear (f : Art220_6Ret
     totalCamDueRoundedBani := none
     nominalDueDay := none
     adjustedDueDay := none
+    missingFacts := match st with
+      | .needsQualifyingBasisConfirmation =>
+          if f.qualifyingLegalBasisConfirmed.isNone
+          then [.inputFact "f_qualifying_legal_basis_confirmed" []] else []
+      | _ => []
   }
   match nominalDue25 f.paymentYear f.paymentMonth false with
   | none => noRes .invalidPaymentMonthOrTranches
@@ -653,6 +692,7 @@ def evalArt220_6_7RetroactiveCamAndRectifyingD112ForCoveredYear (f : Art220_6Ret
                 totalCamDueRoundedBani := some roundedCam
                 nominalDueDay := some nomDay
                 adjustedDueDay := adj
+                missingFacts := []
               }
 
 /-!
@@ -712,7 +752,26 @@ structure Art220_8Result where
   governedByYear : Option Nat
   pensionCassExemptArt220_8_4 : Option Bool
   paymentDueDay : Option Day
+  missingFacts : List FactKey
 deriving DecidableEq, Repr
+
+private def art220_8MissingFacts (f : Art220_8Facts) (st : Art220_8Status) : List FactKey :=
+  match st with
+  | .needsTransitionalEligibilityFact =>
+      match f.scenario with
+      | .optionalCassArt180ElectionDeadlineArt220_8_3 =>
+          if f.eventDay.isNone then [.inputFact "f_event_date" []] else []
+      | .pensionIncomeCassExemptionFrom2028Art220_8_4 =>
+          (if f.isPensioner.isNone then [.inputFact "f_is_pensioner" []] else []) ++
+          (if f.isPensionIncome.isNone then [.inputFact "f_is_pension_income" []] else [])
+      | .touristRentalIndependent2025Art220_8_5 =>
+          if f.netDeterminationMethod.isNone then [.inputFact "f_net_determination_method" []] else []
+      | .touristRentalPersonalHomeRooms2025Art220_8_6 =>
+          (if f.isOwnerOfPersonalHomeRooms.isNone then [.inputFact "f_is_owner_of_personal_home_rooms" []] else []) ++
+          (if f.isTouristAccommodationStructure.isNone then [.inputFact "f_is_tourist_accommodation_structure" []] else []) ++
+          (if f.netDeterminationMethod.isNone then [.inputFact "f_net_determination_method" []] else [])
+      | _ => []
+  | _ => []
 
 /-- `Art. 220^8(1)-(7)`: Determine Title V transitional obligations across 2024 income `(1)`, 2024 optional
     CASS elections `(2)`, pre-Aug-2025 Art. 180 payment deadline (`2026-05-25`) `(3)`, pensioner CASS exemption
@@ -727,6 +786,7 @@ def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts)
     governedByYear := yr
     pensionCassExemptArt220_8_4 := penEx
     paymentDueDay := due
+    missingFacts := art220_8MissingFacts f st
   }
   if f.eventDay.any (fun d => (RoFiscal.Procedure.CpfBridge.civilFromDays d).1 != (f.incomeYear : Int)) then
     mk .incomeYearContradictsEventDate
@@ -1098,5 +1158,19 @@ theorem retroactive_cam_blocks_a_reference_month_before_coverage :
       ⟨2026, 11, some true, [⟨2024, 6, 1000000, camStandardRate⟩]⟩ =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   simp [evalArt220s6And220s7RetroactiveCamAndRectifyingD112]
+
+theorem art219_220s8_missing_facts_examples :
+    (evalArt219And220CrossBorderForeignIncomeDuties
+      ⟨.salariesInRoAndEuEeaChArt216_2, none, none, none, 2026, 5⟩).map (·.missingFacts) =
+      .value [.inputFact "f_ro_legislation_established_by_authority" []] ∧
+    (evalArt220s6And220s7RetroactiveCamAndRectifyingD112
+      ⟨2026, 6, none, [⟨2026, 5, 1000000, camStandardRate⟩]⟩).map (·.missingFacts) =
+      .value [.inputFact "f_qualifying_legal_basis_confirmed" []] ∧
+    (evalArt220s8TransitionalRegimeAndDeadlines
+      ⟨.touristRentalPersonalHomeRooms2025Art220_8_6, none, 2025, none, none, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_is_owner_of_personal_home_rooms" [],
+              .inputFact "f_is_tourist_accommodation_structure" [],
+              .inputFact "f_net_determination_method" []] := by
+  decide +kernel
 
 end RoFiscal.Articles.Art219_220s8
