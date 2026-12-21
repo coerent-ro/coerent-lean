@@ -234,6 +234,43 @@ def classify_struct_default(field_type: str, default_expr: str) -> str:
     return "fact_asserting"
 
 
+def _split_top_level_default(rest: str) -> tuple[str, str | None]:
+    """Split a field's `type := default` on the first `:=` outside nested brackets/strings."""
+    depth = 0
+    in_string = False
+    escaped = False
+    idx = 0
+    length = len(rest)
+    while idx < length:
+        ch = rest[idx]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            idx += 1
+            continue
+        if ch == '"':
+            in_string = True
+            idx += 1
+            continue
+        if ch in "({[⟨":
+            depth += 1
+            idx += 1
+            continue
+        if ch in ")}]⟩":
+            if depth > 0:
+                depth -= 1
+            idx += 1
+            continue
+        if depth == 0 and ch == ":" and idx + 1 < length and rest[idx + 1] == "=":
+            return rest[:idx].strip(), rest[idx + 2 :].strip()
+        idx += 1
+    return rest, None
+
+
 def parse_public_input_struct_defaults(path: Path) -> dict[str, Any]:
     """Parse Lean `structure ... where` blocks (including multi-line field defaults) in a Gold module."""
     raw_text = path.read_text(encoding="utf-8")
@@ -305,13 +342,7 @@ def parse_public_input_struct_defaults(path: Path) -> dict[str, Any]:
                     return
                 fname = fm.group(1)
                 rest = fm.group(2).strip()
-                if ":=" in rest:
-                    ftype, fdef = rest.split(":=", 1)
-                    ftype = ftype.strip()
-                    fdef = fdef.strip()
-                else:
-                    ftype = rest
-                    fdef = None
+                ftype, fdef = _split_top_level_default(rest)
                 fields.append(
                     {
                         "name": fname,
