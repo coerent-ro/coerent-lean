@@ -3,22 +3,20 @@
 
 import RoFiscal.BatchA.Provenance
 import RoFiscal.Core.Money
-import RoFiscal.L2.CAS
-import RoFiscal.L2.CASS
-import RoFiscal.L2.Dividend
-import RoFiscal.L2.Micro
-import RoFiscal.L2.Rounding
+import RoFiscal.L2.Art135_150_Cas_Gold
+import RoFiscal.L2.Art153_183_Cass_Gold
+import RoFiscal.L2.Art46s1_57_Micro_Gold
+import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L2.TitleII_III_Gold
 
 namespace RoFiscal.L2.Z3Witnesses
 
 open RoFiscal.BatchA.Provenance
 open RoFiscal.Core
-open RoFiscal.L2.CAS
-open RoFiscal.L2.CASS
-open RoFiscal.L2.Dividend
-open RoFiscal.L2.Micro
-open RoFiscal.L2.Rounding
+open RoFiscal.L2.Art135_150_Cas_Gold (minDueBani)
+open RoFiscal.L2.Art153_183_Cass_Gold (pfaBase bandBase keptBani)
+open RoFiscal.L2.Art46s1_57_Micro_Gold (eligible47c exits52 cumulatedRevenueBani)
+open RoFiscal.L2.Art94_97_Gold (netDividendBani)
 open RoFiscal.L2.TitleII_III_Gold
 
 /-!

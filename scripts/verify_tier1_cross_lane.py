@@ -467,16 +467,16 @@ theorem inv03_payroll_meal_voucher_caps_match_batchB :
     },
     {
         "id": "inv04_payroll_social_pit_rates_match_d212_cas_cass_rounding",
-        "lanes": ["Payroll_Gold", "D212_Gold", "L2.CAS", "L2.CASS", "L2.Rounding"],
-        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payroll_Gold, D212_Gold, CAS, CASS, and Rounding.",
+        "lanes": ["Payroll_Gold", "D212_Gold", "Art135_150_Cas_Gold", "Art153_183_Cass_Gold", "Art58_72s1_Gold"],
+        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payroll_Gold, D212_Gold, Art135_150_Cas_Gold, Art153_183_Cass_Gold, and Art58_72s1_Gold.",
         "code": """
 theorem inv04_payroll_social_pit_rates_match_d212_cas_cass_rounding :
     RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat = RoFiscal.L2.D212_Gold.goldCasRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat = RoFiscal.L2.CAS.casRate.toRat ∧
+    RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat = RoFiscal.L2.Art135_150_Cas_Gold.art135StandardCasRate.toRat ∧
     RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat = RoFiscal.L2.D212_Gold.goldCassRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat = RoFiscal.L2.CASS.cassRate.toRat ∧
+    RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat = RoFiscal.L2.Art153_183_Cass_Gold.cassRate.toRat ∧
     RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat = RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat = RoFiscal.L2.Rounding.incomeTaxRate.toRat := by
+    RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat = RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.toRat := by
   decide +kernel
 """,
     },
@@ -570,8 +570,8 @@ theorem inv08_capgains_dividend_rates_match_d212_and_titleVI :
     },
     {
         "id": "inv09_capgains_dividend_net_matches_l2_dividend_and_d212",
-        "lanes": ["CapGains_Gold", "L2.Dividend", "D212_Gold"],
-        "description": "Exact net 2026 dividend after 16% WHT agrees across CapGains_Gold, L2.Dividend, and D212_Gold Bucket B.",
+        "lanes": ["CapGains_Gold", "Art94_97_Gold", "D212_Gold"],
+        "description": "Exact net 2026 dividend after 16% WHT agrees across CapGains_Gold, Art94_97_Gold, and D212_Gold Bucket B.",
         "code": """
 theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
     (match RoFiscal.L2.CapGains_Gold.evalDividend
@@ -579,7 +579,7 @@ theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
           is2024InterimProtected := false, is2025InterimProtected := false,
           paidByYearEnd := some true } with
       | .value r =>
-          (Verdict.value r.netExactBani == RoFiscal.L2.Dividend.dividendNetExactRat 2026 10000000) &&
+          (Verdict.value r.netExactBani == RoFiscal.L2.Art94_97_Gold.dividendNetExactRat 2026 10000000) &&
           (RoFiscal.L2.D212_Gold.DividendDistribution.netForCassExactBani
             { grossBani := 10000000, distributedYear := 2026, paidInIncomeYear := some true } == .value r.netExactBani)
       | _ => false) = true := by
@@ -588,17 +588,17 @@ theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
     },
     {
         "id": "inv10_capgains_art66_rounding_matches_core_and_l2_rounding",
-        "lanes": ["CapGains_Gold", "L2.Rounding", "Core.Money"],
-        "description": "CapGains_Gold Art. 66 half-down rounding on the 12,345.00 lei trap vector matches L2.Rounding & Core.roundArt66HalfDownRat.",
+        "lanes": ["CapGains_Gold", "Art58_72s1_Gold", "Core.Money"],
+        "description": "CapGains_Gold Art. 66 half-down rounding on the 12,345.00 lei trap vector matches Art58_72s1_Gold & Core.roundArt66HalfDownRat.",
         "code": """
 theorem inv10_capgains_art66_rounding_matches_core_and_l2_rounding :
     let f : RoFiscal.L2.CapGains_Gold.InterestFacts :=
       { issuerPaymentDay := ymd 2026 3 1, accountCreditDay := ymd 2026 3 1,
         kind := .sightOrTermDeposit, grossInterestBani := 1234500, exemption := .none }
     (RoFiscal.L2.CapGains_Gold.evalInterest f).map (·.taxArt66RoundedBani) =
-      .value (roundArt66HalfDownRat (RoFiscal.L2.Rounding.incomeTaxRate.exactBani 1234500)) ∧
+      .value (roundArt66HalfDownRat (RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.exactBani 1234500)) ∧
     (RoFiscal.L2.CapGains_Gold.evalInterest f).map (·.taxArt66RoundedBani) = .value 123400 ∧
-    roundHalfUpRat (RoFiscal.L2.Rounding.incomeTaxRate.exactBani 1234500) = 123500 := by
+    roundHalfUpRat (RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.exactBani 1234500) = 123500 := by
   decide +kernel
 """,
     },

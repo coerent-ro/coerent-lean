@@ -5,11 +5,10 @@ import RoFiscal.Core.Time
 import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.BatchA.Provenance
-import RoFiscal.L2.CAS
-import RoFiscal.L2.CASS
-import RoFiscal.L2.Dividend
-import RoFiscal.L2.Micro
-import RoFiscal.L2.Rounding
+import RoFiscal.L2.Art135_150_Cas_Gold
+import RoFiscal.L2.Art153_183_Cass_Gold
+import RoFiscal.L2.Art46s1_57_Micro_Gold
+import RoFiscal.L2.Art94_97_Gold
 import RoFiscal.L2.D212_Gold
 import RoFiscal.L2.TitleII_III_Gold
 
@@ -381,9 +380,9 @@ theorem anaf_d212_example1_norma_de_venit :
     rEligible.casDueExactBani = 0 ∧
     -- Verify CAS is ALSO 0 solely from being below 12 MW (48,600 lei), even without pensioner exemption:
     computeGoldCasBase mw4050Bani 2664000 false none = 0 ∧
-    RoFiscal.L2.CAS.minBase (mw4050Bani : Int) 2664000 = 0 ∧
+    RoFiscal.L2.Art135_150_Cas_Gold.minBase (mw4050Bani : Int) 2664000 = 0 ∧
     rEligible.cassBaseBani = 2664000 ∧
-    RoFiscal.L2.CASS.pfaBase (mw4050Bani : Int) 2664000 true = 2664000 ∧
+    RoFiscal.L2.Art153_183_Cass_Gold.pfaBase (mw4050Bani : Int) 2664000 true = 2664000 ∧
     rEligible.cassDueExactBani = 266400 ∧
     rEligible.taxableIncomeBani = 2664000 ∧
     rEligible.incomeTaxExactBani = 266400 ∧
@@ -452,8 +451,8 @@ theorem anaf_d212_example2_pfi_medic_employee :
            totalLate = 418000
          )
      | _ => false) = true ∧
-    RoFiscal.L2.CAS.minBase (mw4050Bani : Int) 2200000 = 0 ∧
-    RoFiscal.L2.CASS.pfaBase (mw4050Bani : Int) 2200000 true = 2200000 := by
+    RoFiscal.L2.Art135_150_Cas_Gold.minBase (mw4050Bani : Int) 2200000 = 0 ∧
+    RoFiscal.L2.Art153_183_Cass_Gold.pfaBase (mw4050Bani : Int) 2200000 true = 2200000 := by
   decide +kernel
 
 /-- Contrast witness for Example 2 via `D212_Gold.evalD212Gold`: without employee status
@@ -681,8 +680,8 @@ theorem anaf_d212_example4_rentals_and_typo_invariance :
            r_p49.bucketBCassAnnualExactBani = 243000 ∧
            r_p51.bucketBCassSettlementExactBani = 243000 ∧
            r_p49.bucketBCassSettlementExactBani = 243000 ∧
-           RoFiscal.L2.CASS.bandBase (mw4050Bani : Int) 4480000 = 2430000 ∧
-           RoFiscal.L2.CASS.bandBase (mw4050Bani : Int) 4320000 = 2430000 ∧
+           RoFiscal.L2.Art153_183_Cass_Gold.bandBase (mw4050Bani : Int) 4480000 = 2430000 ∧
+           RoFiscal.L2.Art153_183_Cass_Gold.bandBase (mw4050Bani : Int) 4320000 = 2430000 ∧
            -- D212 totals (PF tax + Bucket B CASS)
            (pfTax : Rat) + r_p51.bucketBCassSettlementExactBani = 435000 ∧
            (pfTaxAfterBonif : Rat) + r_p51.bucketBCassSettlementExactBani = 429200
@@ -853,7 +852,7 @@ theorem d100_vector1_micro_1pct_art53_with_q4_fx :
         a_a_discountsReceived609 := 400000
         a_b_q4OrFinalNetFxFav := 600000 }
     evalMicroEligibilityGold mf = .value .eligible ∧
-    RoFiscal.L2.Micro.eligible47c 38000000 50000 = true ∧
+    RoFiscal.L2.Art46s1_57_Micro_Gold.eligible47c 38000000 50000 = true ∧
     b.taxableBaseBani false = 10400000 ∧
     microTaxDueGold b false = 104000 ∧
     b.taxableBaseBani true = 11000000 ∧
@@ -877,10 +876,10 @@ theorem d100_vector2_dividend_16pct_withholding_reconciliation :
       { dividends := [{ grossBani := grossPaid, distributedYear := 2026, paidInIncomeYear := some true }] }
     let inpUnpaid : D212GoldInput :=
       { dividends := [{ grossBani := grossUnpaid, distributedYear := 2026, paidInIncomeYear := some false }] }
-    RoFiscal.L2.Dividend.taxWithheldBani (grossPaid : Int) = 2400000 ∧
-    RoFiscal.L2.Dividend.netDividendBani (grossPaid : Int) = 12600000 ∧
-    RoFiscal.L2.Dividend.cassOnNetBani (mw4050Bani : Int) (grossPaid : Int) = 972000 ∧
-    RoFiscal.L2.Dividend.keptBani (mw4050Bani : Int) (grossPaid : Int) = 11628000 ∧
+    RoFiscal.L2.Art94_97_Gold.taxWithheldBani (grossPaid : Int) = 2400000 ∧
+    RoFiscal.L2.Art94_97_Gold.netDividendBani (grossPaid : Int) = 12600000 ∧
+    RoFiscal.L2.Art153_183_Cass_Gold.cassOnNetBani (mw4050Bani : Int) (grossPaid : Int) = 972000 ∧
+    RoFiscal.L2.Art153_183_Cass_Gold.keptBani (mw4050Bani : Int) (grossPaid : Int) = 11628000 ∧
     (match evalD212Gold 2026 goldMw4050 inpPaid, evalD212Gold 2026 goldMw4050 inpUnpaid with
      | .value rPaid, .value rUnpaid =>
          decide (
@@ -1191,7 +1190,7 @@ theorem impact_2025_vs_2026_micro_eur150k_exits_to_profit :
     tax2025_q1Cross = 2250000 ∧
     tax2025_equalQ = 1875000 ∧
     evalMicroEligibilityGold mf2026 = .value (.ineligible [.turnoverOver100kEur]) ∧
-    RoFiscal.L2.Micro.eligible47c revBani 50000 = false ∧
+    RoFiscal.L2.Art46s1_57_Micro_Gold.eligible47c revBani 50000 = false ∧
     (match profitTaxDueCoreGold pf2026 with
      | .value out =>
          decide (
