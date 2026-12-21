@@ -776,7 +776,7 @@ class WithholdingEvidence(FactInput):
             raise fact_missing(*missing)
 
 
-class DttAndEuA1Input(WithholdingEvidence):
+class TreatyAndEuA1Input(WithholdingEvidence):
     mode: Literal["dtt_wht_country_lookup", "eu_a1_posting_reg883"]
     # DTT 90-treaty lookup + MLI PPT
     partner_iso2: str | None = Field(default=None, min_length=2, max_length=2)
@@ -920,7 +920,7 @@ class DttAndEuA1Input(WithholdingEvidence):
         return _coerce_tribool(v)
 
     @model_validator(mode="after")
-    def _check_required(self) -> "DttAndEuA1Input":
+    def _check_required(self) -> "TreatyAndEuA1Input":
         _validate_required_mode_fields("dtt_and_eu_a1", self)
         if self.dividend_rate_only:
             if self.mode != "dtt_wht_country_lookup" or self.income_category != "dividends":
@@ -1685,7 +1685,7 @@ VAT_RESIDUAL_REQUIRED: dict[str, tuple[str, ...]] = {
 }
 
 
-class VatResidualEuSmeInput(FactInput):
+class VatResidualEuSmallEnterpriseInput(FactInput):
     mode: Literal[
         "eu_sme_cross_border_art310_2",
         "vat_rate_291_live",
@@ -1800,7 +1800,7 @@ class VatResidualEuSmeInput(FactInput):
         return _coerce_tribool(v)
 
     @model_validator(mode="after")
-    def _check_required(self) -> "VatResidualEuSmeInput":
+    def _check_required(self) -> "VatResidualEuSmallEnterpriseInput":
         _validate_required_mode_fields("vat_residual_and_eu_sme", self)
         if _vat_supply_before_coverage(self):
             return self
@@ -2840,11 +2840,11 @@ class CompanyPayoutInput(FactInput):
 TIER2_3_ENGINE_INPUT_MODELS: dict[str, type[StrictModel]] = {
     "vat_special_regimes": VatSpecialRegimesInput,
     "cit_intl_and_pillar2": CitIntlPillar2Input,
-    "dtt_and_eu_a1": DttAndEuA1Input,
+    "dtt_and_eu_a1": TreatyAndEuA1Input,
     "title9_full_exemptions": Title9FullExemptionsInput,
     "cpf_full_procedure": CpfFullProcedureInput,
     "compliance_efactura_saft_etransport": Compliance2026Input,
-    "vat_residual_and_eu_sme": VatResidualEuSmeInput,
+    "vat_residual_and_eu_sme": VatResidualEuSmallEnterpriseInput,
     "proc_sanctions": ProcSanctionsInput,
     "cit_residual_and_bonus_3pct": CitResidualBonus3PctInput,
     "pit_ssc_residual_and_cei": PitSscResidualCeiInput,

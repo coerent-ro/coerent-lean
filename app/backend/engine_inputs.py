@@ -40,12 +40,12 @@ from app.backend.schemas_tier2_3 import (
     CompanyPayoutInput,
     Compliance2026Input,
     CpfFullProcedureInput,
-    DttAndEuA1Input,
+    TreatyAndEuA1Input,
     PitSscResidualCeiInput,
     ProcSanctionsInput,
     TIER2_3_ENGINE_INPUT_MODELS,
     Title9FullExemptionsInput,
-    VatResidualEuSmeInput,
+    VatResidualEuSmallEnterpriseInput,
     VatSpecialRegimesInput,
     WithholdingEvidence,
 )
@@ -244,12 +244,12 @@ class D212Input(FactInput):
                 raise ValueError("Prior loss carryforward per activity must be non-negative.")
         return out
 
-    PFA_ACTIVITY_FIELDS: ClassVar = {"pfa_gross_lei", "pfa_deductible_lei"}
+    pfa_activity_fields: ClassVar = {"pfa_gross_lei", "pfa_deductible_lei"}
 
     def has_return_activity(self, unconfirmed: set[str]) -> bool:
         """A salary alone affects contribution tests but does not identify a D212 calculation."""
         # A zero can identify PFA activity only if the taxpayer supplied it.
-        if (self.model_fields_set - unconfirmed) & self.PFA_ACTIVITY_FIELDS:
+        if (self.model_fields_set - unconfirmed) & self.pfa_activity_fields:
             return True
         return any((
             self.pfa_gross_lei, self.pfa_deductible_lei, self.independent_activities_net_lei,
@@ -1112,7 +1112,7 @@ class CpfPrescriptionInput(FactInput):
 # ---------------------------------------------------------------------------
 # Engine 8: vat_housing_and_sme (RoFiscal.OtherActs.VatDirectiveBridge)
 # ---------------------------------------------------------------------------
-class VatHousingSmeInput(FactInput):
+class VatHousingSmallEnterpriseInput(FactInput):
     query_kind: Literal["residential_housing", "legea_161_refund", "eu_sme_headroom", "cross_border_sme"]
     delivery_date: date | None = None
     eval_date: date | None = None
@@ -1189,7 +1189,7 @@ class VatHousingSmeInput(FactInput):
         return _check_decimal_2dp(v)
 
     @model_validator(mode="after")
-    def _check_cross_border_sme_facts(self) -> "VatHousingSmeInput":
+    def _check_cross_border_sme_facts(self) -> "VatHousingSmallEnterpriseInput":
         if self.ecb_eur_ron is not None and self.ecb_eur_ron != Decimal("4.6480"):
             raise ValueError("Directive 2006/112/EC Art. 284(6) fixes the conversion at 4.6480 RON/EUR.")
         if self.query_kind in ("residential_housing", "legea_161_refund"):
@@ -1350,7 +1350,7 @@ def _valid_hg_point_keys() -> frozenset[tuple[int, int]]:
     return _HG_POINT_KEYS_CACHE
 
 
-class NormeLookupInput(FactInput):
+class MethodologicalNormsLookupInput(FactInput):
     title_idx: int = Field(
         ...,
         ge=1,
@@ -1399,7 +1399,7 @@ class NormeLookupInput(FactInput):
         return v.strip()
 
     @model_validator(mode="after")
-    def _check_point_exists(self) -> "NormeLookupInput":
+    def _check_point_exists(self) -> "MethodologicalNormsLookupInput":
         point_nat = parse_desig_to_nat(self.point)
         if (self.title_idx, point_nat) not in _valid_hg_point_keys():
             roman = _HG_TITLE_ROMAN.get(self.title_idx, f"Titlul {self.title_idx}")
@@ -2740,7 +2740,7 @@ class BrokerAcquisitionLot(FactInput):
     lot_total_cost_lei: Decimal = Field(ge=0, le=MAX_MONEY_LEI, decimal_places=2)
 
 
-class CryptoTxInput(FactInput):
+class VirtualCurrencyTxInput(FactInput):
     net_gain_lei: Decimal | None = Field(
         default=None, ge=-MAX_MONEY_LEI, le=MAX_MONEY_LEI, decimal_places=2, exclude_if=lambda v: v is None,
         description="Signed net gain on this trade after direct costs, instead of all three price and fee fields.",
@@ -2768,7 +2768,7 @@ class PensionMonthInput(FactInput):
     entitlement_gross_lei: Decimal = Field(ge=0, le=MAX_MONEY_LEI, decimal_places=2)
 
 
-class CapGainsCryptoPensionsInput(FactInput):
+class CapitalGainsVirtualCurrencyPensionsInput(FactInput):
     mode: Literal[
         "interest_income",
         "prize",
@@ -2837,11 +2837,11 @@ class CapGainsCryptoPensionsInput(FactInput):
         "Day the pension arrears were paid. Lean asks it only when a month is before 2025, because arrears paid "
         "until 12 March 2025 are taxed by the law of the payment day (Art. 101(5) as worded then)."
     ))
-    PENSION_CASS_FIELDS: ClassVar = {"pension_cass_exempt", "pension_recipient_age"}
+    pension_cass_fields: ClassVar = {"pension_cass_exempt", "pension_recipient_age"}
     # Facts Lean asks for after it has tested the date. The form never requires them.
     PENSION_LEAN_FIELDS: ClassVar = {"pension_non_contributory"}
-    CEI_MODES: ClassVar = {"interest_income", "liquidation", "broker_sale"}
-    CEI_ADMINISTRATOR_MODES: ClassVar = {"interest_income", "liquidation"}
+    cei_modes: ClassVar = {"interest_income", "liquidation", "broker_sale"}
+    cei_administrator_modes: ClassVar = {"interest_income", "liquidation"}
     PERSONAL_INCOME_FIELDS: ClassVar = {
         "liquidation": ("income_year", "liquidation_kind", "distribution_lei", "contribution_basis_lei",
                         "cei_income_during_holding", "cei_administrator_in_romania"),
@@ -2857,7 +2857,7 @@ class CapGainsCryptoPensionsInput(FactInput):
     }
     PERSONAL_INCOME_ONLY: ClassVar = {
         "liquidation_kind", "distribution_lei", "contribution_basis_lei", "pension_months",
-        "pension_month", "survivor_total_lei", "survivor_count", "pension_rights_lei", *PENSION_CASS_FIELDS,
+        "pension_month", "survivor_total_lei", "survivor_count", "pension_rights_lei", *pension_cass_fields,
         *PENSION_LEAN_FIELDS, "arrears_payment_date",
         "gross_interest_lei", "gross_prize_lei", "account_credit_date", "interest_kind",
         "interest_exemption", "excluded_under_art108",
@@ -2892,7 +2892,7 @@ class CapGainsCryptoPensionsInput(FactInput):
     crypto_tx_count: int | None = Field(
         default=None, ge=1, description="Number of transactions if explicitly stated by the user.",
     )
-    crypto_txs: list[CryptoTxInput] | None = None
+    crypto_txs: list[VirtualCurrencyTxInput] | None = None
     # Pensions (Arts. 100-101, 157^6) & shared pay_date for gambling
     pension_kind: Literal["public_monthly", "private_pillar2_3"] | None = None
     pay_date: date | None = None
@@ -2974,13 +2974,13 @@ class CapGainsCryptoPensionsInput(FactInput):
         if mode == "liquidation" and get("liquidation_kind") == "pure_contribution_return":
             return ("income_year", "liquidation_kind", "distribution_lei")
         if mode in ("survivor_pension", "multiple_pensions"):
-            return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
+            return tuple(k for k in CapitalGainsVirtualCurrencyPensionsInput.PERSONAL_INCOME_FIELDS[mode]
                          if k not in ("has_severe_disability", "pension_cass_exempt", "pension_recipient_age",
-                                      *CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS))
-        if mode in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS:
+                                      *CapitalGainsVirtualCurrencyPensionsInput.PENSION_LEAN_FIELDS))
+        if mode in CapitalGainsVirtualCurrencyPensionsInput.PERSONAL_INCOME_FIELDS:
             # Lean asks these itself: an exempt CEI liquidation answers before its contribution is known.
-            return tuple(k for k in CapGainsCryptoPensionsInput.PERSONAL_INCOME_FIELDS[mode]
-                         if k not in (*CapGainsCryptoPensionsInput.PENSION_LEAN_FIELDS, "cei_income_during_holding",
+            return tuple(k for k in CapitalGainsVirtualCurrencyPensionsInput.PERSONAL_INCOME_FIELDS[mode]
+                         if k not in (*CapitalGainsVirtualCurrencyPensionsInput.PENSION_LEAN_FIELDS, "cei_income_during_holding",
                                       "cei_administrator_in_romania", "arrears_payment_date", "excluded_under_art108",
                                       "contribution_basis_lei"))
         if mode == "broker_sale":
@@ -3095,14 +3095,14 @@ class CapGainsCryptoPensionsInput(FactInput):
         return self.pension_recipient_age is not None and self.pension_recipient_age < 18
 
     @model_validator(mode="after")
-    def _check_mode_required_facts(self) -> "CapGainsCryptoPensionsInput":
+    def _check_mode_required_facts(self) -> "CapitalGainsVirtualCurrencyPensionsInput":
         if self.mode != "broker_sale":
             self.reject_fields("acquisition_lots", *BrokerAcquisitionLot.model_fields)
         elif self.acquisition_lots is not None:
             self.reject_fields(*BrokerAcquisitionLot.model_fields)
-        if self.mode not in self.CEI_MODES:
+        if self.mode not in self.cei_modes:
             self.reject_fields("cei_income_during_holding")
-        if self.mode not in self.CEI_ADMINISTRATOR_MODES:
+        if self.mode not in self.cei_administrator_modes:
             self.reject_fields("cei_administrator_in_romania")
         if self.mode != "crypto":
             self.reject_fields("crypto_tx_count", "crypto_txs")
@@ -3163,7 +3163,7 @@ class CapGainsCryptoPensionsInput(FactInput):
             allowed = {"mode", "income_year", *self.PERSONAL_INCOME_FIELDS[self.mode]}
             self.reject_fields(*(self.model_fields_set - allowed))
         elif public_pension:
-            self.reject_fields(*(self.PERSONAL_INCOME_ONLY - self.PENSION_CASS_FIELDS - self.PENSION_LEAN_FIELDS))
+            self.reject_fields(*(self.PERSONAL_INCOME_ONLY - self.pension_cass_fields - self.PENSION_LEAN_FIELDS))
         else:
             self.reject_fields(*self.PERSONAL_INCOME_ONLY)
         required_by_mode: dict[str, tuple[str, ...]] = {
@@ -4286,18 +4286,18 @@ ENGINE_INPUT_MODELS: dict[str, type[BaseModel]] = {
     "dividend_2025_vs_2026": DividendCompareInput,
     "cpf_deadlines_and_accessories": CpfDeadlinesAccessoriesInput,
     "cpf_prescription": CpfPrescriptionInput,
-    "vat_housing_and_sme": VatHousingSmeInput,
+    "vat_housing_and_sme": VatHousingSmallEnterpriseInput,
     "corpus_lookup": CorpusLookupInput,
     "title6_nonresidents": Title6NonResidentsInput,
     "title7_vat_operations": Title7VatOperationsInput,
     "title8_excises": Title8ExcisesInput,
     "title9_10_local_construction": Title910LocalConstructionInput,
     "payroll_2025_2026": Payroll20252026Input,
-    "capgains_crypto_pensions": CapGainsCryptoPensionsInput,
+    "capgains_crypto_pensions": CapitalGainsVirtualCurrencyPensionsInput,
     "profit_deep_atad": ProfitDeepAtadInput,
     "banks_icas_luxury": BanksIcasLuxuryInput,
     "title9_permits_ads_shows": Title9PermitsAdsShowsInput,
-    "norme_lookup": NormeLookupInput,
+    "norme_lookup": MethodologicalNormsLookupInput,
     **TIER2_3_ENGINE_INPUT_MODELS,
 }
 
@@ -4317,27 +4317,27 @@ AnyEngineInput = Union[
     DividendCompareInput,
     CpfDeadlinesAccessoriesInput,
     CpfPrescriptionInput,
-    VatHousingSmeInput,
+    VatHousingSmallEnterpriseInput,
     CorpusLookupInput,
     Title6NonResidentsInput,
     Title7VatOperationsInput,
     Title8ExcisesInput,
     Title910LocalConstructionInput,
     Payroll20252026Input,
-    CapGainsCryptoPensionsInput,
+    CapitalGainsVirtualCurrencyPensionsInput,
     ProfitDeepAtadInput,
     BanksIcasLuxuryInput,
     Title9PermitsAdsShowsInput,
     VatSpecialRegimesInput,
     CitIntlPillar2Input,
-    DttAndEuA1Input,
+    TreatyAndEuA1Input,
     Title9FullExemptionsInput,
     CpfFullProcedureInput,
     Compliance2026Input,
-    VatResidualEuSmeInput,
+    VatResidualEuSmallEnterpriseInput,
     ProcSanctionsInput,
     CitResidualBonus3PctInput,
     PitSscResidualCeiInput,
     CompanyPayoutInput,
-    NormeLookupInput,
+    MethodologicalNormsLookupInput,
 ]
