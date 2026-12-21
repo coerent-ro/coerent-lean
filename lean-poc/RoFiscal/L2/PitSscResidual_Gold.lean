@@ -6,7 +6,7 @@ import RoFiscal.Core.Money
 import RoFiscal.Core.Verdict
 import RoFiscal.Core.RatUtil
 import RoFiscal.Parameters.Investment
-import RoFiscal.L2.D212_Gold
+import RoFiscal.L2.Art153_183_Cass_Gold
 import RoFiscal.Corpus.Model
 import RoFiscal.Generated.CF.T05
 import RoFiscal.Generated.CF.T06

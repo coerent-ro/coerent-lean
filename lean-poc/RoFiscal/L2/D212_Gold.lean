@@ -8,6 +8,7 @@ import RoFiscal.Core.Verdict
 import RoFiscal.Core.Dated
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Payroll
+import RoFiscal.L2.Art153_183_Cass_Gold
 
 namespace RoFiscal.L2.D212_Gold
 
@@ -64,24 +65,6 @@ def ruleSetForIncomeYear (incomeYear : Nat) : Verdict GoldTaxYear :=
     fun capMultiplier =>
       if capMultiplier = GoldTaxYear.y2025.pfaCassCapMultiplier then .value .y2025 else .value .y2026
 
-/-- The schedule gives the cap of `Art. 170(1)` in force for income of 2025 and the cap of
-    `Legea 239/2025 Art. XII pct. 19` from income of 2026, and nothing before 2025. -/
-theorem healthContributionCeiling_eval (d : Day) :
-    RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages.eval d =
-      if d < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
-      else if d < ymd 2026 1 1 then .value 60
-      else .value 72 := by
-  unfold Schedule.eval Schedule.on Schedule.stepOn
-  simp only [RoFiscal.Parameters.Income.healthContributionCeilingInMinimumWages, List.foldl,
-    Option.any_none, Bool.false_eq_true, ite_false]
-  by_cases h1 : d < ymd 2025 1 1
-  · simp [h1]
-  · by_cases h2 : d < ymd 2026 1 1
-    · have h3 : ¬ ymd 2026 1 1 ≤ d := Int.not_le.mpr h2
-      simp [h1, h2, h3]
-    · have h3 : ymd 2026 1 1 ≤ d := Int.not_lt.mp h2
-      simp [h1, h2, h3]
-
 /-- Every income year gets the rule set that carries the cap of the schedule. A schedule step with
     a third cap makes this false, so the build stops until that cap has a rule set. -/
 theorem ruleSetForIncomeYear_ceiling (incomeYear : Nat) (y : GoldTaxYear)
@@ -113,9 +96,6 @@ theorem ruleSetForIncomeYear_afterLastStep : ruleSetForIncomeYear 2027 = .value 
 
 /-- Art. 138 lit. a): 25% CAS rate. -/
 def goldCasRate : Rate := { num := 25, den := 100, den_pos := by omega }
-
-/-- Art. 156: 10% CASS rate. -/
-def goldCassRate : Rate := { num := 10, den := 100, den_pos := by omega }
 
 /-- Art. 64(1) & Art. 123(1): 10% personal income tax rate. -/
 def goldIncomeTaxRate : Rate := { num := 10, den := 100, den_pos := by omega }
@@ -655,13 +635,6 @@ def computeGoldCassABaseEffective (year : GoldTaxYear) (mw : Nat) (pfaNet : Int)
     let base1 := computeGoldCassABaseArt170_1 year mw pfaNet
     if base1 < 6 * mw && !floorExempt then 6 * mw else base1
 
-/-- `Art. 170(2)-(3)`: strict 6 / 12 / 24 MW step bands for Bucket B c)-h) CASS. -/
-def computeGoldBucketBCassBase (mw : Nat) (cumulExactBani : Rat) : Nat :=
-  if cumulExactBani < ((6 * mw : Nat) : Rat) then 0
-  else if cumulExactBani < ((12 * mw : Nat) : Rat) then 6 * mw
-  else if cumulExactBani < ((24 * mw : Nat) : Rat) then 12 * mw
-  else 24 * mw
-
 /-- True iff omitting `explicitWithheldBani` on a paid post-2017 dividend causes exact withholding
     vs whole-leu (`Art. 66` half-down / half-up) rounded withholding to straddle a `6/12/24 MW`
     Bucket B CASS threshold or the `Art. 174(7)(b)` Bucket A `6 MW` floor-waiver threshold (`G04`). -/
@@ -939,12 +912,6 @@ def evalD212GoldAtJanuaryWage (incomeYear : Nat) (mw : Nat)
             Verdict.collapse (.ask (.businessPurpose disp.expenseId)
               (evalLeaf y mw inp disp.amountBani)
               (evalLeaf y mw inp 0))
-
-/-- `Art. 135^1(3)`: the gross national minimum wage in force on 1 January of the income year, in
-    bani, read from its dated schedule. A wage the user gives stands in only for a year whose wage
-    act is not published. A year before the schedule starts is blocked with `beforeCoverage`. -/
-def januaryMinWageBani (incomeYear : Nat) (givenBani : Option Nat) : Verdict Nat :=
-  RoFiscal.Parameters.Payroll.minimumGrossWage.evalOr givenBani (ymd incomeYear 1 1)
 
 /-- On 1 January of 2025 and of 2026 the wage is the `4,050 lei` of `HG 1506/2024`, on 1 January 2027
     the `4,325 lei` of `HG 146/2026`, and a given wage does not replace a published one. -/

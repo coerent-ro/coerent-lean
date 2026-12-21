@@ -463,17 +463,9 @@ def exceedsCigaretteForestallingCap (announcedAtLeast3MonthsAhead : Bool)
 
 export RoFiscal.L3.CPFBridge (following25WorkingDay)
 
-/-- Exact inverse of Howard Hinnant's `ymd` to detect whether a civil `Day` falls on 25 December
-    (for `CPF Art. 155(2)` pullback to 21 December). -/
+/-- Detect whether a civil `Day` falls on 25 December (for `CPF Art. 155(2)` pullback to 21 December). -/
 private def isDecember25 (d : Day) : Bool :=
-  let z := d + 719468
-  let era := z / 146097
-  let doe := z - era * 146097
-  let yoe := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
-  let doy := doe - (365 * yoe + yoe / 4 - yoe / 100)
-  let mp := (5 * doy + 2) / 153
-  let dom := doy - (153 * mp + 2) / 5 + 1
-  let month := mp + (if mp < 10 then 3 else -9)
+  let (_, month, dom) := Core.dayToYmd d
   month == 12 && dom == 25
 
 /-- `Art. 345(2)(c)` 5-day payment deadline under `CPF Art. 75` + `CPC Art. 181(1)(2)` & `(2)`
