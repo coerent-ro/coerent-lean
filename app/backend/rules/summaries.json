@@ -34,6 +34,24 @@
       "suspended_by_moratorium"
     ]
   },
+  "anaf_optional_cass": {
+    "fields": [
+      "annual_due_lei",
+      "example_first_payment_lei",
+      "tranche1_lei"
+    ],
+    "standalone_answer": true,
+    "template": {
+      "en": "In ANAF’s 2026 example, a person with no income declares the full annual CASS of {answer_annual_due_lei} lei in Chapter II of D212. ANAF shows a first payment of {answer_example_first_payment_lei} lei at filing. Before rounding, 25% is exactly {answer_tranche1_lei} lei.",
+      "ro": "În exemplul ANAF pentru 2026, o persoană fără venituri declară întreaga sumă anuală de {answer_annual_due_lei} lei pentru CASS în capitolul II din D212. La depunere, ANAF indică o primă plată de {answer_example_first_payment_lei} lei. Înainte de rotunjire, 25% înseamnă exact {answer_tranche1_lei} lei."
+    },
+    "caveats": [
+      {
+        "en": "ANAF’s example 5 on page 54 gives no general rounding rule or amount in lei for the second instalment.",
+        "ro": "Exemplul 5 de la pagina 54 din ghidul ANAF nu precizează o regulă generală de rotunjire sau suma în lei pentru a doua tranșă."
+      }
+    ]
+  },
   "apuseni_delta_relief_amount": {
     "fields": [
       "taxable_multiplier",

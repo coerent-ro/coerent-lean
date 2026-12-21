@@ -44,6 +44,7 @@ ALLOWED_SPEC_KEYS = frozenset({
     "sources",
     "source_variants",
     "question_text",
+    "standalone_answer",
     "variants",
 })
 ALLOWED_VARIANT_KEYS = frozenset({
@@ -319,8 +320,12 @@ def _validate_override_block(
     owner: str,
     block: dict,
     schema: dict[str, object] | None,
+    *,
+    standalone_variant: bool = False,
 ) -> None:
-    if "fields" in block:
+    # A complete standalone decision can suppress the raw yes/no rows it explains.
+    template_only = standalone_variant and "template" in block and block.get("fields") == []
+    if "fields" in block and not template_only:
         _validate_field_list(f"{owner}.fields", block["fields"])
         if schema is not None:
             for fld in block["fields"]:
@@ -516,6 +521,8 @@ def validate_summaries(
         _validate_override_block(calc_id, spec, schema)
         if "question_text" in spec:
             _validate_bilingual_text(f"{calc_id}.question_text", spec["question_text"])
+        if "standalone_answer" in spec and not isinstance(spec["standalone_answer"], bool):
+            raise ValueError(f"{calc_id}.standalone_answer: must be a boolean")
         if "status_field" in spec:
             sf = spec["status_field"]
             if not isinstance(sf, str) or not sf.strip():
@@ -628,7 +635,7 @@ def validate_summaries(
                             raise ValueError(f"{v_owner}.when_input: must not be empty")
                         for c_idx, cond in enumerate(conds):
                             _validate_condition(f"{v_owner}.when_input[{c_idx}]", cond, input_types, is_result=False)
-                _validate_override_block(v_owner, variant, schema)
+                _validate_override_block(v_owner, variant, schema, standalone_variant=spec.get("standalone_answer", False))
             _check_variant_shadowing(
                 f"{calc_id}.variants",
                 variants,
@@ -671,6 +678,12 @@ class SummariesTests(unittest.TestCase):
                 NAMES,
                 check_output_schema=False,
             )
+        with self.assertRaisesRegex(ValueError, "standalone_answer"):
+            validate_summaries(
+                json.dumps({sample_id: {"fields": ["status"], "standalone_answer": "false"}}),
+                NAMES,
+                check_output_schema=False,
+            )
         with self.assertRaisesRegex(ValueError, "by_status"):
             validate_summaries(
                 f'{{"{sample_id}": {{"fields": ["status"], "by_status": {{}}}}}}',
@@ -694,6 +707,18 @@ class SummariesTests(unittest.TestCase):
                 NAMES,
                 check_output_schema=False,
             )
+
+    def test_empty_variant_fields_require_a_standalone_template(self) -> None:
+        sample_id = next(iter(NAMES))
+        variant = {"when": {"field": "status", "eq": True}, "fields": []}
+        spec = {"fields": ["status"], "variants": [variant], "standalone_answer": True}
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            validate_summaries(json.dumps({sample_id: spec}), NAMES, check_output_schema=False)
+        variant["template"] = {"en": "Allowed.", "ro": "Permis."}
+        validate_summaries(json.dumps({sample_id: spec}), NAMES, check_output_schema=False)
+        spec["standalone_answer"] = False
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            validate_summaries(json.dumps({sample_id: spec}), NAMES, check_output_schema=False)
 
     def test_rejects_mismatched_status_field_and_invalid_output_paths(self) -> None:
         # Tagged-variant rule missing status_field: "answer" must fail.
