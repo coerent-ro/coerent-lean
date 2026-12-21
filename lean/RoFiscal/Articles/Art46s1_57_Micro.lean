@@ -85,6 +85,7 @@ structure Art46_1Result where
   signedTurnoverOrDeltaBani : Option Int
   h1_2025TaxDeltaAt2PctBani : Option Rat
   quarterlyDeclarationAndPaymentDeadline : Option Day
+  missingFacts : List FactKey := []
   deriving Repr, DecidableEq
 
 /-- `Art. 46^1(1)-(3), (4^2)`, `Law 82/1991 Art. 27(3)-(4)`, `CPF Arts. 75 & 155(2)`:
@@ -105,7 +106,7 @@ def evalArt46s1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
     Verdict Art46_1Result :=
   match f.track with
   | .unknown =>
-      .value ⟨.needsEvidence, none, none, none⟩
+      .value ⟨.needsEvidence, none, none, none, [.inputFact "f_track" []]⟩
   | .quarterlyTurnoverAndFilingArt46_1_2_3 yr q modEndOpt netOpt =>
       let quarterStart : Day := ymd (yr : Int) (3 * (q - 1) + 1) 1
       if yr < firstCoveredFiscalYear then
@@ -123,43 +124,53 @@ def evalArt46s1BankTurnoverDeclarationAndH1Rectification (f : Art46_1Facts) :
           else centralDueDay46 (ymd ((yr + 1 : Nat) : Int) 3 25)
         Core.Verdict.bind dueVerdict fun due =>
           match netOpt with
-          | none => .value ⟨.needsEvidence, none, none, some due⟩
+          | none =>
+              .value ⟨.needsEvidence, none, none, some due,
+                [.inputFact "f_track_quarterly_turnover_and_filing_art46_1_2_3_signed_eleven_component_net_turnover_lei" []]⟩
           | some net =>
               if net < 0 then
-                .value ⟨.negativeNetTurnoverNeedsStatutoryVerificationArt46_1_2, some net, none, some due⟩
+                .value ⟨.negativeNetTurnoverNeedsStatutoryVerificationArt46_1_2, some net, none, some due, []⟩
               else
-                .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some net, none, some due⟩
+                .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some net, none, some due, []⟩
   | .h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 rate4Opt opDateOpt origOpt deltaOpt =>
       if opDateOpt.any (· < firstCoveredDay) then
         .blocked (.beforeCoverage firstCoveredDay)
       else
       match rate4Opt with
       | none =>
-          .value ⟨.needsEvidence, none, none, none⟩
+          .value ⟨.needsEvidence, none, none, none,
+            [.inputFact "f_track_h2_2025_adjustment_affecting_h1_2025_art46_1_4_2_applies4_pct_rate_in_h2_2025" []]⟩
       | some false =>
-          .value ⟨.noH1_2025RectificationRequiredNot4PctRateArt46_1_4_2, deltaOpt, none, none⟩
+          .value ⟨.noH1_2025RectificationRequiredNot4PctRateArt46_1_4_2, deltaOpt, none, none, []⟩
       | some true =>
           match opDateOpt with
           | none =>
-              .value ⟨.needsEvidence, deltaOpt, none, none⟩
+              .value ⟨.needsEvidence, deltaOpt, none, none,
+                [.inputFact "f_track_h2_2025_adjustment_affecting_h1_2025_art46_1_4_2_operation_date" []]⟩
           | some opDay =>
               if !(decide (ymd 2025 7 1 ≤ opDay ∧ opDay ≤ ymd 2025 12 31)) then
-                .value ⟨.outsideH2_2025WindowArt46_1_4_2NotApplicable, deltaOpt, none, none⟩
+                .value ⟨.outsideH2_2025WindowArt46_1_4_2NotApplicable, deltaOpt, none, none, []⟩
               else
                 match origOpt, deltaOpt with
                 | some orig, some d =>
                     if d == 0 then
-                      .value ⟨.noH1_2025RectificationRequiredZeroDeltaArt46_1_4_2, some 0, some 0, none⟩
+                      .value ⟨.noH1_2025RectificationRequiredZeroDeltaArt46_1_4_2, some 0, some 0, none, []⟩
                     else
                       let adjusted : Int := orig + d
                       if orig < 0 || adjusted < 0 then
                         .value ⟨.h1_2025NegativeBaseZeroCrossingNeedsStatutoryVerificationArt46_1_4_2,
-                                some d, none, none⟩
+                                some d, none, none, []⟩
                       else
                         let taxDelta : Rat := ((d : Rat) * 2) / 100
                         .value ⟨.mustRecalculateH1_2025At2PctAndFileAmendedReturnArt46_1_4_2,
-                                some d, some taxDelta, none⟩
-                | _, _ => .value ⟨.needsEvidence, deltaOpt, none, none⟩
+                                some d, some taxDelta, none, []⟩
+                | _, _ =>
+                    let m : List FactKey :=
+                      (if origOpt.isNone then
+                        [.inputFact "f_track_h2_2025_adjustment_affecting_h1_2025_art46_1_4_2_h1_2025_original_turnover_lei" []] else []) ++
+                      (if deltaOpt.isNone then
+                        [.inputFact "f_track_h2_2025_adjustment_affecting_h1_2025_art46_1_4_2_h1_2025_turnover_signed_delta_lei" []] else [])
+                    .value ⟨.needsEvidence, deltaOpt, none, none, m⟩
 
 /-!
 ## 2. Articles 47(1),(1^1),(4), 50(1)-(2), 54(3)-(4) & 54^1 — Micro Fiscal Year, Designation, 2024/2025/2026 Rules & CAEN 5611/5612/5622
@@ -211,6 +222,7 @@ structure Art47And50Result where
   fiscalYearStart : Option Day
   fiscalYearEnd : Option Day
   statutoryFilingDeadline : Option Day
+  missingFacts : List FactKey := []
   deriving Repr, DecidableEq
 
 /-- `Art. 47(1),(1^1),(4), 50(1)-(2), 54(3)-(4), 54^1`, `HG Titlul III pct. 1, 3`, `CPF Art. 75`, `CPC Art. 181(2)`:
@@ -224,7 +236,7 @@ structure Art47And50Result where
 def evalArt47And50MicroFiscalYearAndEligibilityRules (f : Art47And50Facts) :
     Verdict Art47And50Result :=
   match f.track with
-  | .unknown => .value ⟨.needsEvidence, none, none, none⟩
+  | .unknown => .value ⟨.needsEvidence, none, none, none, [.inputFact "f_track" []]⟩
   | .fiscalYearDeterminationArt50 yr incOpt cesOpt =>
       if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
@@ -233,29 +245,33 @@ def evalArt47And50MicroFiscalYearAndEligibilityRules (f : Art47And50Facts) :
         let dec31 := ymd (yr : Int) 12 31
         match incOpt, cesOpt with
         | none, none =>
-            .value ⟨.fullCalendarFiscalYearArt50_1, some jan1, some dec31, none⟩
+            .value ⟨.fullCalendarFiscalYearArt50_1, some jan1, some dec31, none, []⟩
         | some inc, none =>
             if inc < jan1 || inc > dec31 then .blocked (.conflict 50001 50001)
-            else .value ⟨.shortenedExistenceFiscalYearArt50_2, some inc, some dec31, none⟩
+            else .value ⟨.shortenedExistenceFiscalYearArt50_2, some inc, some dec31, none, []⟩
         | none, some ces =>
             if ces < jan1 || ces > dec31 then .blocked (.conflict 50001 50001)
-            else .value ⟨.shortenedExistenceFiscalYearArt50_2, some jan1, some ces, none⟩
+            else .value ⟨.shortenedExistenceFiscalYearArt50_2, some jan1, some ces, none, []⟩
         | some inc, some ces =>
             if inc < jan1 || inc > dec31 || ces < jan1 || ces > dec31 || inc > ces then
               .blocked (.conflict 50001 50001)
             else
-              .value ⟨.shortenedExistenceFiscalYearArt50_2, some inc, some ces, none⟩
+              .value ⟨.shortenedExistenceFiscalYearArt50_2, some inc, some ces, none, []⟩
   | .shareholderSingleMicroDesignationArt47_1_h_4 multiOpt desigOpt =>
       match multiOpt with
-      | none => .value ⟨.needsEvidence, none, none, none⟩
+      | none =>
+          .value ⟨.needsEvidence, none, none, none,
+            [.inputFact "f_track_shareholder_single_micro_designation_art47_1_h_4_shareholder_holds_over25_pct_in_multiple_eligible_micros" []]⟩
       | some false =>
           if desigOpt == some false then .blocked (.conflict 47401 47401)
-          else .value ⟨.noMultipleMicroConflictSingleMicroCheckPassedArt47_1_h, none, none, none⟩
+          else .value ⟨.noMultipleMicroConflictSingleMicroCheckPassedArt47_1_h, none, none, none, []⟩
       | some true =>
           match desigOpt with
-          | some true => .value ⟨.designatedSingleMicroSatisfiesArt47_4SubjectToArt47_1, none, none, none⟩
-          | some false => .value ⟨.unselectedEntersTitleIICitArt47_4, none, none, none⟩
-          | none => .value ⟨.needsEvidence, none, none, none⟩
+          | some true => .value ⟨.designatedSingleMicroSatisfiesArt47_4SubjectToArt47_1, none, none, none, []⟩
+          | some false => .value ⟨.unselectedEntersTitleIICitArt47_4, none, none, none, []⟩
+          | none =>
+              .value ⟨.needsEvidence, none, none, none,
+                [.inputFact "f_track_shareholder_single_micro_designation_art47_1_h_4_designated_as_single_micro_by_march31" []]⟩
   | .transitional2024FinancialStatementsArt54_1 _ _ =>
       .blocked (.beforeCoverage firstCoveredDay)
   | .transitional2025Vs2026CeilingAndConsultancyArt54_3 yr ownOpt lnkOpt =>
@@ -269,22 +285,28 @@ def evalArt47And50MicroFiscalYearAndEligibilityRules (f : Art47And50Facts) :
               let within : Bool := decide (own + lnk ≤ ((ceilingEur : Nat) : Rat))
               if yr == firstCoveredFiscalYear then
                 if within then
-                  .value ⟨.within2025Ceiling250kEurConsultancyConditionWaivedArt54_3, none, none, none⟩
+                  .value ⟨.within2025Ceiling250kEurConsultancyConditionWaivedArt54_3, none, none, none, []⟩
                 else
-                  .value ⟨.exceeds2025Ceiling250kEurArt54_3, none, none, none⟩
+                  .value ⟨.exceeds2025Ceiling250kEurArt54_3, none, none, none, []⟩
               else
                 if within then
-                  .value ⟨.within2026Ceiling100kEurArt54_3, none, none, none⟩
+                  .value ⟨.within2026Ceiling100kEurArt54_3, none, none, none, []⟩
                 else
-                  .value ⟨.exceeds2026Ceiling100kEurArt54_3, none, none, none⟩
-        | _, _ => .value ⟨.needsEvidence, none, none, none⟩
+                  .value ⟨.exceeds2026Ceiling100kEurArt54_3, none, none, none, []⟩
+        | _, _ =>
+            let m : List FactKey :=
+              (if ownOpt.isNone then
+                [.inputFact "f_track_transitional2025_vs2026_ceiling_and_consultancy_art54_3_own_prior_year_end_turnover_eur" []] else []) ++
+              (if lnkOpt.isNone then
+                [.inputFact "f_track_transitional2025_vs2026_ceiling_and_consultancy_art54_3_linked_entities_prior_year_turnover_eur" []] else [])
+            .value ⟨.needsEvidence, none, none, none, m⟩
   | .caenFoodServiceExtensionArt54_4 yr caen =>
       if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
       else if caen == 5611 || caen == 5612 || caen == 5622 then
-        .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none⟩
+        .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none, []⟩
       else
-        .value ⟨.outsideArt54_4CaenOrPre2025, none, none, none⟩
+        .value ⟨.outsideArt54_4CaenOrPre2025, none, none, none, []⟩
 
 /-!
 ## 3. Articles 52(1)-(7), 54(1) & 55(1) — Mid-Year Exit Triggers, Period-Accurate 2025 vs 2026+ Rules, Post-Exit CIT & CPF Art. 88 / CPC Art. 181 Notice
@@ -369,6 +391,7 @@ structure Art52ExitResult where
   postExitCitDue16PctBani : Option Rat
   postExitFiscalLossBani : Option Nat
   cpfArt88NoticeDeadline : Option Day
+  missingFacts : List FactKey := []
   deriving Repr, DecidableEq
 
 /-- `Art. 52(5)`: the BNR euro rate valid at the close of the financial year before `fiscalYear`, in lei for one
@@ -408,7 +431,7 @@ private def art54TransferInclusionMinCount : Schedule Nat :=
 def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
     Verdict Art52ExitResult :=
   match f.track with
-  | .unknown => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+  | .unknown => .value ⟨.needsEvidence, none, none, none, none, none, none, [.inputFact "f_track" []]⟩
   | .turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 yr q ownOpt lnkOpt normOpt faCntOpt faRevOpt ldCntOpt ldRevOpt rateOpt =>
       Core.Verdict.bind
           (RoFiscal.Parameters.Companies.microEnterpriseExitRevenueCeiling.eval (ymd yr 1 1)) fun ceilingEur =>
@@ -419,17 +442,22 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
         match evalPreviousYearEndEurRate yr rateOpt with
         | .blocked (.conflict a b) => .blocked (.conflict a b)
         | rateVerdict =>
+          let minTransfers : Nat := (art54TransferInclusionMinCount.stepOn (ymd (yr : Int) 1 1)).value
           match ownOpt, lnkOpt, normOpt, faCntOpt, ldCntOpt with
           | some own, some lnk, some norm, some faCnt, some ldCnt =>
               if (faCnt == 0 && match faRevOpt with | some r => r > 0 | none => false) ||
                       (ldCnt == 0 && match ldRevOpt with | some r => r > 0 | none => false) then
                 .blocked (.conflict 52103 52103)
               else
-                let minTransfers : Nat := (art54TransferInclusionMinCount.stepOn (ymd (yr : Int) 1 1)).value
                 let needFa : Bool := faCnt ≥ minTransfers
                 let needLd : Bool := ldCnt ≥ minTransfers
                 if (needFa && faRevOpt.isNone) || (needLd && ldRevOpt.isNone) then
-                  .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+                  let m : List FactKey :=
+                    (if needFa && faRevOpt.isNone then
+                      [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_same_subgroup_fixed_assets_transfer_revenue_lei" []] else []) ++
+                    (if needLd && ldRevOpt.isNone then
+                      [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_land_plots_transfer_revenue_lei" []] else [])
+                  .value ⟨.needsEvidence, none, none, none, none, none, none, m⟩
                 else
                   Core.Verdict.bind rateVerdict fun rate =>
                     let faAdd : Nat := if needFa then faRevOpt.getD 0 else 0
@@ -446,25 +474,44 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
                     let exactTotalOpt : Option Rat :=
                       if q == 1 || norm == 0 then some totalFlatRat else none
                     if flatExceeds && cumExceeds then
-                      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some yr, some q, exactTotalOpt, none, none, none⟩
+                      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some yr, some q, exactTotalOpt, none, none, none, []⟩
                     else if !flatExceeds && !cumExceeds then
-                      .value ⟨.remainsMicroNoExitTriggered, none, none, exactTotalOpt, none, none, none⟩
+                      .value ⟨.remainsMicroNoExitTriggered, none, none, exactTotalOpt, none, none, none, []⟩
                     else
-                      .value ⟨.disputedArt52_5_2LinkedPfaNormFractionBorderline, none, none, none, none, none, none⟩
+                      .value ⟨.disputedArt52_5_2LinkedPfaNormFractionBorderline, none, none, none, none, none, none, []⟩
           | _, _, _, _, _ =>
-              .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+              let m : List FactKey :=
+                (if ownOpt.isNone then
+                  [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_own_cumulative_turnover_lei" []] else []) ++
+                (if lnkOpt.isNone then
+                  [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_linked_entities_turnover_lei" []] else []) ++
+                (if normOpt.isNone then
+                  [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_linked_pfa_annual_income_norm_lei" []] else []) ++
+                (if faCntOpt.isNone then
+                  [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_same_subgroup_fixed_assets_transferred_count" []] else []) ++
+                (if ldCntOpt.isNone then
+                  [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_land_plots_transferred_count" []] else []) ++
+                (if faCntOpt.any (fun c => c ≥ minTransfers) && faRevOpt.isNone then
+                  [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_same_subgroup_fixed_assets_transfer_revenue_lei" []] else []) ++
+                (if ldCntOpt.any (fun c => c ≥ minTransfers) && ldRevOpt.isNone then
+                  [.inputFact "f_track_turnover_and_linked_cap_art52_1_5_5_1_5_2_54_1_land_plots_transfer_revenue_lei" []] else [])
+              .value ⟨.needsEvidence, none, none, none, none, none, none, m⟩
   | .lateAnnualFinancialStatementsArt52_2 oblOpt filedOpt q =>
       if q < 1 || q > 4 then
         .blocked (.conflict 52201 52201)
       else
         match oblOpt with
-        | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
-        | some false => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none⟩
+        | none =>
+            .value ⟨.needsEvidence, none, none, none, none, none, none,
+              [.inputFact "f_track_late_annual_financial_statements_art52_2_has_legal_filing_obligation" []]⟩
+        | some false => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none, []⟩
         | some true =>
             match filedOpt with
-            | some true => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none⟩
-            | some false => .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none⟩
-            | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+            | some true => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none, []⟩
+            | some false => .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none, []⟩
+            | none =>
+                .value ⟨.needsEvidence, none, none, none, none, none, none,
+                  [.inputFact "f_track_late_annual_financial_statements_art52_2_filed_by_legal_deadline" []]⟩
   | .singleEmployeeCessationArt52_3 yr q cessDateOpt repOpt =>
       if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
@@ -481,85 +528,101 @@ def evalArt52MicroMidYearExitTriggersAndSettlement (f : Art52ExitFacts) :
           .blocked (.conflict 52302 52302)
         else
           match repOpt with
-          | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
-          | some true => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none⟩
+          | none =>
+              .value ⟨.needsEvidence, none, none, none, none, none, none,
+                [.inputFact "f_track_single_employee_cessation_art52_3_replaced_within30_days_qualifying_contract" []]⟩
+          | some true => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none, []⟩
           | some false =>
               if yr == 2025 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 21, Art. 10(1)
                 -- Pre-OUG 8/2026 rule (OUG 115/2023 pct. 38): CIT applies starting in the SAME quarter.
-                .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some yr, some q, none, none, none, none⟩
+                .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some yr, some q, none, none, none, none, []⟩
               else if yr == 2026 && q == 1 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 21, Art. 10(1)
                 -- OUG 8/2026 Art. 6 pct. 21 entered into force on 25 Feb 2026 (Art. 10(1)).
                 match cessDateOpt with
-                | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+                | none =>
+                    .value ⟨.needsEvidence, none, none, none, none, none, none,
+                      [.inputFact "f_track_single_employee_cessation_art52_3_cessation_date" []]⟩
                 | some d =>
                     if d < ymd 2026 1 26 then
-                      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some 2026, some 1, none, none, none, none⟩
+                      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some 2026, some 1, none, none, none, none, []⟩
                     else if d < ymd 2026 2 25 then
                       .blocked (.outOfScope 52302)
                     else
-                      .value ⟨.exitsToTitleIICitFollowingQuarterAndNotifyCpfArt55_1, some 2026, some 2, none, none, none, none⟩
+                      .value ⟨.exitsToTitleIICitFollowingQuarterAndNotifyCpfArt55_1, some 2026, some 2, none, none, none, none, []⟩
               else
                 -- Post-OUG 8/2026 rule (from 2026 Q2 onward): CIT applies starting in the FOLLOWING quarter.
                 if q < 4 then
-                  .value ⟨.exitsToTitleIICitFollowingQuarterAndNotifyCpfArt55_1, some yr, some (q + 1), none, none, none, none⟩
+                  .value ⟨.exitsToTitleIICitFollowingQuarterAndNotifyCpfArt55_1, some yr, some (q + 1), none, none, none, none, []⟩
                 else
-                  .value ⟨.exitsToTitleIICitNextFiscalYearQ4Cessation, some (yr + 1), some 1, none, none, none, none⟩
+                  .value ⟨.exitsToTitleIICitNextFiscalYearQ4Cessation, some (yr + 1), some 1, none, none, none, none, []⟩
   | .excludedActivityCommencementArt52_4 q act =>
       if q < 1 || q > 4 then
         .blocked (.conflict 52401 52401)
       else
         match act with
-        | .unknown => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+        | .unknown =>
+            .value ⟨.needsEvidence, none, none, none, none, none, none,
+              [.inputFact "f_track_excluded_activity_commencement_art52_4_activity" []]⟩
         | .noneExcluded | .secondaryInsuranceIntermediaryAtMost15PctAllowed =>
-            .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none⟩
+            .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none, []⟩
         | .bankingArt47_3_f
         | .insuranceOrCapitalMarketsExceeding15PctArt47_3_g
         | .gamblingArt47_3_h
         | .oilAndGasExplorationOrExploitationArt47_3_i =>
-            .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none⟩
+            .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none, []⟩
   | .midYearMultipleMicroHoldingsArt52_7 multiOpt exitOpt q =>
       if q < 1 || q > 4 then
         .blocked (.conflict 52701 52701)
       else
         match multiOpt with
-        | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+        | none =>
+            .value ⟨.needsEvidence, none, none, none, none, none, none,
+              [.inputFact "f_track_mid_year_multiple_micro_holdings_art52_7_shareholder_holds_over25_pct_in_multiple_micros" []]⟩
         | some false =>
             if exitOpt == some true then .blocked (.conflict 52702 52702)
-            else .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none⟩
+            else .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none, []⟩
         | some true =>
             match exitOpt with
-            | some true => .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none⟩
-            | some false => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none⟩
-            | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+            | some true => .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none, []⟩
+            | some false => .value ⟨.remainsMicroNoExitTriggered, none, none, none, none, none, none, []⟩
+            | none =>
+                .value ⟨.needsEvidence, none, none, none, none, none, none,
+                  [.inputFact "f_track_mid_year_multiple_micro_holdings_art52_7_designated_to_exit_to_cit" []]⟩
   | .postExitCitSettlementArt52_6 revOpt expOpt =>
       match revOpt, expOpt with
       | some rev, some exp =>
           if rev ≥ exp then
             let profit : Nat := rev - exp
             let cit : Rat := ((profit : Rat) * 16) / 100
-            .value ⟨.postExitCit16PctComputedArt52_6, none, none, none, some cit, some 0, none⟩
+            .value ⟨.postExitCit16PctComputedArt52_6, none, none, none, some cit, some 0, none, []⟩
           else
             let loss : Nat := exp - rev
-            .value ⟨.postExitFiscalLossZeroCitArt52_6, none, none, none, some 0, some loss, none⟩
+            .value ⟨.postExitFiscalLossZeroCitArt52_6, none, none, none, some 0, some loss, none, []⟩
       | _, _ =>
-          .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+          let m : List FactKey :=
+            (if revOpt.isNone then [.inputFact "f_track_post_exit_cit_settlement_art52_6_post_exit_revenues_lei" []] else []) ++
+            (if expOpt.isNone then [.inputFact "f_track_post_exit_cit_settlement_art52_6_post_exit_deductible_expenses_lei" []] else [])
+          .value ⟨.needsEvidence, none, none, none, none, none, none, m⟩
   | .cpfArt88ChangeNotificationArt55_1 evKind evDateOpt =>
       if evDateOpt.any (· < firstCoveredDay) then
         .blocked (.beforeCoverage firstCoveredDay)
       else
       match evKind with
       | .unknown =>
-          .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+          .value ⟨.needsEvidence, none, none, none, none, none, none,
+            [.inputFact "f_track_cpf_art88_change_notification_art55_1_event_kind" []]⟩
       | .newIncorporationMicroEntry =>
           -- Initial tax registration / tax-vector route is governed by CPF Arts. 82(6) & 86 / Trade Register (no blanket 15-day clock).
-          .value ⟨.cpfArt82_86InitialRegistrationRouteRequiredNewMicroArt55_1, none, none, none, none, none, none⟩
+          .value ⟨.cpfArt82_86InitialRegistrationRouteRequiredNewMicroArt55_1, none, none, none, none, none, none, []⟩
       | .midYearArt52ExitToCit =>
           match evDateOpt with
-          | none => .value ⟨.needsEvidence, none, none, none, none, none, none⟩
+          | none =>
+              .value ⟨.needsEvidence, none, none, none, none, none, none,
+                [.inputFact "f_track_cpf_art88_change_notification_art55_1_event_date" []]⟩
           | some evDay =>
               -- CPF Art. 75/88 + CPC Art. 181(1) pt. 2 & (2): 15 clear days = D + 16, rolled forward to working day.
               Core.Verdict.bind (evalNextWorkingDayVerdict (evDay + 16)) fun due =>
-                .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some due⟩
+                .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some due, []⟩
 
 /-!
 ## 4. Articles 49, 51(1) & 53(1)-(2) — Micro Taxable Base (Separate Account 709) & Art. 53(2)(b) Profit-Tax Transition FX Treatment
@@ -600,6 +663,7 @@ structure Art49And53Result where
   favorableNetFxBani : Option Nat
   microTaxableBaseBani : Option Nat
   microTaxDueBani : Option Rat
+  missingFacts : List FactKey := []
   deriving Repr, DecidableEq
 
 private def isValidArt51RateForYear (yr rate : Nat) : Bool :=
@@ -626,16 +690,28 @@ def evalArt49And53MicroTaxBaseAndTransitionFx (f : Art49And53Facts) :
       match f.cumulativeFxIncomeBani, f.cumulativeFxExpenseBani with
       | some inc, some exp => some (if inc ≥ exp then inc - exp else 0)
       | _, _ => none
+    let fxMissing : List FactKey :=
+      (if f.cumulativeFxIncomeBani.isNone then [.inputFact "f_cumulative_fx_income_lei" []] else []) ++
+      (if f.cumulativeFxExpenseBani.isNone then [.inputFact "f_cumulative_fx_expense_lei" []] else [])
+    let baseMissing : List FactKey :=
+      (if f.totalRevenuesBani.isNone then [.inputFact "f_total_revenues_lei" []] else []) ++
+      (if f.art53_1DeductionsExcl709AndOverlapBani.isNone then
+        [.inputFact "f_art53_1_deductions_excl709_and_overlap_lei" []] else []) ++
+      (if f.account709DiscountsGrantedBani.isNone then [.inputFact "f_account709_discounts_granted_lei" []] else []) ++
+      (if f.account609DiscountsReceivedBani.isNone then [.inputFact "f_account609_discounts_received_lei" []] else []) ++
+      (if f.art53_2_c_dRecapturedReservesBani.isNone then
+        [.inputFact "f_art53_2_c_d_recaptured_reserves_lei" []] else []) ++
+      (if f.microTaxRatePct.isNone then [.inputFact "f_micro_tax_rate_pct" []] else [])
     match f.fxContext with
-    | .unknown => .value ⟨.needsEvidence, favFxOpt, none, none⟩
+    | .unknown => .value ⟨.needsEvidence, favFxOpt, none, none, [.inputFact "f_fx_context" []]⟩
     | .exitingToTitleIICitInQ2ToQ4Art52 =>
         match favFxOpt with
-        | some fav => .value ⟨.revenueLikeItemInFirstCitQuarterQ2ToQ4Art53_2_b, some fav, none, none⟩
-        | none => .value ⟨.needsEvidence, none, none, none⟩
+        | some fav => .value ⟨.revenueLikeItemInFirstCitQuarterQ2ToQ4Art53_2_b, some fav, none, none, []⟩
+        | none => .value ⟨.needsEvidence, none, none, none, fxMissing⟩
     | .exitingToTitleIICitInQ1Art52 =>
         match favFxOpt with
-        | some fav => .value ⟨.excludedFromQ1CitRevenueLikeItemsArt53_2_b, some fav, none, none⟩
-        | none => .value ⟨.needsEvidence, none, none, none⟩
+        | some fav => .value ⟨.excludedFromQ1CitRevenueLikeItemsArt53_2_b, some fav, none, none, []⟩
+        | none => .value ⟨.needsEvidence, none, none, none, fxMissing⟩
     | .standardQuarterQ1ToQ3StayingMicro =>
         match f.totalRevenuesBani, f.art53_1DeductionsExcl709AndOverlapBani,
               f.account709DiscountsGrantedBani, f.account609DiscountsReceivedBani,
@@ -649,8 +725,8 @@ def evalArt49And53MicroTaxBaseAndTransitionFx (f : Art49And53Facts) :
               let rawBase : Int := (rev : Int) - (otherExcl : Int) - (d709 : Int) + (add609 : Int) + (addRes : Int)
               let base : Nat := if rawBase ≤ 0 then 0 else rawBase.toNat
               let tax : Rat := ((base : Rat) * (rate : Rat)) / 100
-              .value ⟨.deferredNotIncludedInQ1ToQ3MicroBase, favFxOpt, some base, some tax⟩
-        | _, _, _, _, _, _ => .value ⟨.needsEvidence, favFxOpt, none, none⟩
+              .value ⟨.deferredNotIncludedInQ1ToQ3MicroBase, favFxOpt, some base, some tax, []⟩
+        | _, _, _, _, _, _ => .value ⟨.needsEvidence, favFxOpt, none, none, baseMissing⟩
     | .q4OrFinalQuarterStayingMicro =>
         match f.totalRevenuesBani, f.art53_1DeductionsExcl709AndOverlapBani,
               f.account709DiscountsGrantedBani, f.account609DiscountsReceivedBani,
@@ -664,8 +740,8 @@ def evalArt49And53MicroTaxBaseAndTransitionFx (f : Art49And53Facts) :
               let rawBase : Int := (rev : Int) - (otherExcl : Int) - (d709 : Int) + (add609 : Int) + (addRes : Int) + (fav : Int)
               let base : Nat := if rawBase ≤ 0 then 0 else rawBase.toNat
               let tax : Rat := ((base : Rat) * (rate : Rat)) / 100
-              .value ⟨.addedToQ4OrFinalQuarterMicroBaseArt53_2_b, some fav, some base, some tax⟩
-        | _, _, _, _, _, _, _ => .value ⟨.needsEvidence, favFxOpt, none, none⟩
+              .value ⟨.addedToQ4OrFinalQuarterMicroBaseArt53_2_b, some fav, some base, some tax, []⟩
+        | _, _, _, _, _, _, _ => .value ⟨.needsEvidence, favFxOpt, none, none, baseMissing ++ fxMissing⟩
 
 /-!
 ## 5. Article 56(1), (1^3), (2), (2^3), (2^4), (2^5), (3), (4), (5) — Micro Filing/Payment, OUG 153 Q4, CPF Art. 155(2), D107, Redirection Excess, 2023 Cutoffs & State Budget
@@ -721,6 +797,7 @@ structure Art56Result where
   outcomeStatus : Art56OutcomeStatus
   declarationAndPaymentDeadline : Option Day
   excessRedirectionDueBani : Option Nat
+  missingFacts : List FactKey := []
   deriving Repr, DecidableEq
 
 /-- `Art. 56(1),(1^3),(2),(2^3)-(2^5),(3)-(5)`, `OUG 153/2020 Art. I(13), VI`, `HG Titlul III pct. 3`, `CPF Arts. 75 & 155(2)`:
@@ -737,7 +814,7 @@ structure Art56Result where
 def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
     Verdict Art56Result :=
   match f.track with
-  | .unknown => .value ⟨.needsEvidence, none, none⟩
+  | .unknown => .value ⟨.needsEvidence, none, none, [.inputFact "f_track" []]⟩
   | .standardQuarterlyFilingAndPaymentArt56_1_2_5 yr q oug153Opt =>
       if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
@@ -745,25 +822,27 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
         .blocked (.conflict 56101 56101)
       else if q == 1 then
         Core.Verdict.bind (centralDueDay46 (ymd (yr : Int) 4 25)) fun d =>
-          .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
+          .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none, []⟩
       else if q == 2 then
         Core.Verdict.bind (centralDueDay46 (ymd (yr : Int) 7 25)) fun d =>
-          .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
+          .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none, []⟩
       else if q == 3 then
         Core.Verdict.bind (centralDueDay46 (ymd (yr : Int) 10 25)) fun d =>
-          .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
+          .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none, []⟩
       else if yr ≤ 2025 then -- statutory-date: OUG nr. 153/2020 Art. I(13), Art. VI
         match oug153Opt with
-        | none => .value ⟨.needsEvidence, none, none⟩
+        | none =>
+            .value ⟨.needsEvidence, none, none,
+              [.inputFact "f_track_standard_quarterly_filing_and_payment_art56_1_2_5_applies_oug153_q4_extension" []]⟩
         | some true =>
             Core.Verdict.bind (centralDueDay46 (ymd ((yr + 1 : Nat) : Int) 6 25)) fun d =>
-              .value ⟨.quarterlyQ4DeclarationPaymentOug153June25Art56_1, some d, none⟩
+              .value ⟨.quarterlyQ4DeclarationPaymentOug153June25Art56_1, some d, none, []⟩
         | some false =>
             Core.Verdict.bind (centralDueDay46 (ymd ((yr + 1 : Nat) : Int) 1 25)) fun d =>
-              .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
+              .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none, []⟩
       else
         Core.Verdict.bind (centralDueDay46 (ymd ((yr + 1 : Nat) : Int) 1 25)) fun d =>
-          .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none⟩
+          .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some d, none, []⟩
   | .sameYearLiquidationFilingAndPaymentArt56_3 startOpt closeOpt fsOpt =>
       if startOpt.any (· < firstCoveredDay) then
         .blocked (.beforeCoverage firstCoveredDay)
@@ -780,47 +859,70 @@ def evalArt56MicroFilingPaymentRedirectionAndTransitional (f : Art56Facts) :
                 if d < cl then
                   .blocked (.outOfScope 56302)
                 else
-                  .value ⟨.liquidationDeclarationAndPaymentByStatementsDateArt56_3, some d, none⟩
+                  .value ⟨.liquidationDeclarationAndPaymentByStatementsDateArt56_3, some d, none, []⟩
             else
-              .value ⟨.multiYearLiquidationOutsideArt56_3UseStandardQuarterly, none, none⟩
-      | _, _, _ => .value ⟨.needsEvidence, none, none⟩
+              .value ⟨.multiYearLiquidationOutsideArt56_3UseStandardQuarterly, none, none, []⟩
+      | _, _, _ =>
+          let m : List FactKey :=
+            (if startOpt.isNone then
+              [.inputFact "f_track_same_year_liquidation_filing_and_payment_art56_3_liquidation_start_date" []] else []) ++
+            (if closeOpt.isNone then
+              [.inputFact "f_track_same_year_liquidation_filing_and_payment_art56_3_liquidation_close_date" []] else []) ++
+            (if fsOpt.isNone then
+              [.inputFact "f_track_same_year_liquidation_filing_and_payment_art56_3_financial_statements_filing_date" []] else [])
+          .value ⟨.needsEvidence, none, none, m⟩
   | .dissolutionWithoutLiquidationArt56_4 endOpt =>
       match endOpt with
       | some d =>
           if d < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay) else
           Core.Verdict.bind (centralDueDay46 d) fun eff =>
-            .value ⟨.dissolutionDeclarationAndPaymentByPeriodEndArt56_4, some eff, none⟩
-      | none => .value ⟨.needsEvidence, none, none⟩
+            .value ⟨.dissolutionDeclarationAndPaymentByPeriodEndArt56_4, some eff, none, []⟩
+      | none =>
+          .value ⟨.needsEvidence, none, none,
+            [.inputFact "f_track_dissolution_without_liquidation_art56_4_taxable_period_end_date" []]⟩
   | .beneficiaryInfoReturnD107Art56_1_3 yr _ _ _ _ =>
       if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
       else
-        .value ⟨.d107NotApplicableRepealedAfter2023Art56_1_3, none, none⟩
+        .value ⟨.d107NotApplicableRepealedAfter2023Art56_1_3, none, none, []⟩
   | .downwardRectificationRedirectionExcessArt56_2_3 rectOpt redOpt maxOpt =>
       match rectOpt with
-      | some false => .value ⟨.noExcessRedirectionDueArt56_2_3, none, some 0⟩
-      | none => .value ⟨.needsEvidence, none, none⟩
+      | some false => .value ⟨.noExcessRedirectionDueArt56_2_3, none, some 0, []⟩
+      | none =>
+          .value ⟨.needsEvidence, none, none,
+            [.inputFact "f_track_downward_rectification_redirection_excess_art56_2_3_original_tax_rectified_downward" []]⟩
       | some true =>
           match redOpt, maxOpt with
           | some red, some mx =>
               if red > mx then
-                .value ⟨.excessRedirectionDueToStateBudgetArt56_2_3, none, some (red - mx)⟩
+                .value ⟨.excessRedirectionDueToStateBudgetArt56_2_3, none, some (red - mx), []⟩
               else
-                .value ⟨.noExcessRedirectionDueArt56_2_3, none, some 0⟩
-          | _, _ => .value ⟨.needsEvidence, none, none⟩
+                .value ⟨.noExcessRedirectionDueArt56_2_3, none, some 0, []⟩
+          | _, _ =>
+              let m : List FactKey :=
+                (if redOpt.isNone then
+                  [.inputFact "f_track_downward_rectification_redirection_excess_art56_2_3_amount_redirected_lei" []] else []) ++
+                (if maxOpt.isNone then
+                  [.inputFact "f_track_downward_rectification_redirection_excess_art56_2_3_revised_max_allowable_redirection_lei" []] else [])
+              .value ⟨.needsEvidence, none, none, m⟩
   | .transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 yr red2023Opt cfOpt =>
       if yr < firstCoveredFiscalYear then
         .blocked (.beforeCoverage firstCoveredDay)
       else if cfOpt == some true then
-        .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none⟩
+        .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none, []⟩
       else if red2023Opt == some true then
         .blocked (.conflict 56242 56242)
       else
         match red2023Opt, cfOpt with
         | some false, some false =>
-            .value ⟨.notApplicableNeither2023RedirectionNorCarryforwardArt56_2_4_2_5, none, none⟩
+            .value ⟨.notApplicableNeither2023RedirectionNorCarryforwardArt56_2_4_2_5, none, none, []⟩
         | _, _ =>
-            .value ⟨.needsEvidence, none, none⟩
+            let m : List FactKey :=
+              (if red2023Opt.isNone then
+                [.inputFact "f_track_transitional2023_redirection_and_carryforward_cutoff_art56_2_4_2_5_is2023_redirection" []] else []) ++
+              (if cfOpt.isNone then
+                [.inputFact "f_track_transitional2023_redirection_and_carryforward_cutoff_art56_2_4_2_5_claims_carryforward_sponsorship_or_cash_register" []] else [])
+            .value ⟨.needsEvidence, none, none, m⟩
 
 /-!
 ## 6. Article 57(1)-(2) — Fiscal Depreciation Register (Art. 28 incl. Intangibles) & Dividend Tax Duties (Art. 43(2),(4),(5))
@@ -857,6 +959,7 @@ structure Art57Result where
   outcomeStatus : Art57OutcomeStatus
   applicableDividendWithholdingRatePct : Option Nat
   dividendWithholdingDueBani : Option Rat
+  missingFacts : List FactKey := []
   deriving Repr, DecidableEq
 
 /-- `Art. 57(1)-(2)`, `Art. 28` (incl. `Art. 28(9)` depreciable intangibles), `Art. 43(1)-(5)`, `Law 141/2025 Art. VII`:
@@ -871,46 +974,60 @@ structure Art57Result where
 def evalArt57MicroDepreciationAndDividendWithholdingApplicability (f : Art57Facts) :
     Verdict Art57Result :=
   match f.track with
-  | .unknown => .value ⟨.needsEvidence, none, none⟩
+  | .unknown => .value ⟨.needsEvidence, none, none, [.inputFact "f_track" []]⟩
   | .fiscalDepreciationRecordsArt57_1 assetsOpt regOpt =>
       match assetsOpt with
-      | some false => .value ⟨.notApplicableNoDepreciableAssetsOrNoRoCorporateDividends, none, none⟩
-      | none => .value ⟨.needsEvidence, none, none⟩
+      | some false => .value ⟨.notApplicableNoDepreciableAssetsOrNoRoCorporateDividends, none, none, []⟩
+      | none =>
+          .value ⟨.needsEvidence, none, none,
+            [.inputFact "f_track_fiscal_depreciation_records_art57_1_holds_depreciable_tangible_or_intangible_assets_art28" []]⟩
       | some true =>
           match regOpt with
-          | some true => .value ⟨.compliantArt28FiscalDepreciationRegisterKeptArt57_1, none, none⟩
-          | some false => .value ⟨.breachMustMaintainArt28FiscalDepreciationRegisterArt57_1, none, none⟩
-          | none => .value ⟨.needsEvidence, none, none⟩
+          | some true => .value ⟨.compliantArt28FiscalDepreciationRegisterKeptArt57_1, none, none, []⟩
+          | some false => .value ⟨.breachMustMaintainArt28FiscalDepreciationRegisterArt57_1, none, none, []⟩
+          | none =>
+              .value ⟨.needsEvidence, none, none,
+                [.inputFact "f_track_fiscal_depreciation_records_art57_1_maintains_art28_fiscal_depreciation_register" []]⟩
   | .dividendPaidToRomanianLegalPersonArt57_2 yr paidOpt pensionOpt exOpt grossOpt =>
       Core.Verdict.bind
           (RoFiscal.Parameters.Companies.companyDividendTaxRate.eval (ymd yr 1 1)) fun whtRate =>
           match paidOpt with
-          | some false => .value ⟨.notApplicableNoDepreciableAssetsOrNoRoCorporateDividends, none, none⟩
-          | none => .value ⟨.needsEvidence, none, none⟩
+          | some false => .value ⟨.notApplicableNoDepreciableAssetsOrNoRoCorporateDividends, none, none, []⟩
+          | none =>
+              .value ⟨.needsEvidence, none, none,
+                [.inputFact "f_track_dividend_paid_to_romanian_legal_person_art57_2_paid_dividends_to_ro_legal_person" []]⟩
           | some true =>
               if pensionOpt == some true && exOpt == some true then
                 .blocked (.conflict 57201 57201)
               else
                 let rate : Nat := whtRate.num * 100 / whtRate.den
                 match pensionOpt with
-                | none => .value ⟨.needsEvidence, none, none⟩
+                | none =>
+                    .value ⟨.needsEvidence, none, none,
+                      [.inputFact "f_track_dividend_paid_to_romanian_legal_person_art57_2_payee_is_private_or_voluntary_pension_fund_art43_5" []]⟩
                 | some true =>
                     match grossOpt with
-                    | none => .value ⟨.needsEvidence, some rate, none⟩
+                    | none =>
+                        .value ⟨.needsEvidence, some rate, none,
+                          [.inputFact "f_track_dividend_paid_to_romanian_legal_person_art57_2_gross_dividend_lei" []]⟩
                     | some gross =>
                         let wht : Rat := (gross : Rat) * whtRate.toRat
-                        .value ⟨.mustDeclareWithholdAndPayPensionFundDividendTaxArt43_5Art57_2, some rate, some wht⟩
+                        .value ⟨.mustDeclareWithholdAndPayPensionFundDividendTaxArt43_5Art57_2, some rate, some wht, []⟩
                 | some false =>
                     match exOpt with
                     | some true =>
-                        .value ⟨.exemptDividendUnderArt43_4StillSubjectToArt43RulesArt57_2, some 0, some 0⟩
+                        .value ⟨.exemptDividendUnderArt43_4StillSubjectToArt43RulesArt57_2, some 0, some 0, []⟩
                     | some false =>
                         match grossOpt with
-                        | none => .value ⟨.needsEvidence, some rate, none⟩
+                        | none =>
+                            .value ⟨.needsEvidence, some rate, none,
+                              [.inputFact "f_track_dividend_paid_to_romanian_legal_person_art57_2_gross_dividend_lei" []]⟩
                         | some gross =>
                             let wht : Rat := (gross : Rat) * whtRate.toRat
-                            .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some rate, some wht⟩
-                    | none => .value ⟨.needsEvidence, none, none⟩
+                            .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some rate, some wht, []⟩
+                    | none =>
+                        .value ⟨.needsEvidence, none, none,
+                          [.inputFact "f_track_dividend_paid_to_romanian_legal_person_art57_2_meets_all_art43_4_cumulative_conditions" []]⟩
 
 /-!
 ## 7. Lean Kernel Invariants (`∀`) & Concrete Regressions
@@ -924,7 +1041,7 @@ theorem art50_1_full_calendar_year (yr : Nat) (hlo : firstCoveredFiscalYear ≤ 
       .value ⟨.fullCalendarFiscalYearArt50_1,
               some (ymd (yr : Int) 1 1),
               some (ymd (yr : Int) 12 31),
-              none⟩ := by
+              none, []⟩ := by
   have h1 : ¬ yr < 2025 := by unfold firstCoveredFiscalYear at hlo; omega
   simp [evalArt47And50MicroFiscalYearAndEligibilityRules, firstCoveredFiscalYear, h1]
 
@@ -933,7 +1050,7 @@ theorem art50_1_full_calendar_year (yr : Nat) (hlo : firstCoveredFiscalYear ≤ 
 theorem art52_4_gambling_exits_same_quarter (q : Nat) (h1 : 1 ≤ q) (h4 : q ≤ 4) :
     evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.excludedActivityCommencementArt52_4 q .gamblingArt47_3_h⟩ =
-      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none⟩ := by
+      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, none, some q, none, none, none, none, []⟩ := by
   simp [evalArt52MicroMidYearExitTriggersAndSettlement]
   omega
 
@@ -945,7 +1062,7 @@ theorem art53_2_b_q1_exit_excludes_fx
     evalArt49And53MicroTaxBaseAndTransitionFx
       ⟨yr, .exitingToTitleIICitInQ1Art52, rev, ded, d709, d609, res, some fxInc, some fxExp, rate⟩ =
       .value ⟨.excludedFromQ1CitRevenueLikeItemsArt53_2_b,
-              some (if fxInc ≥ fxExp then fxInc - fxExp else 0), none, none⟩ := by
+              some (if fxInc ≥ fxExp then fxInc - fxExp else 0), none, none, []⟩ := by
   have h1 : ¬ yr < 2025 := by omega
   simp [evalArt49And53MicroTaxBaseAndTransitionFx, firstCoveredFiscalYear, h1]
 
@@ -955,7 +1072,7 @@ theorem art56_2_5_carryforward_disallowed_after_2023
     (yr : Nat) (hlo : firstCoveredFiscalYear ≤ yr) (rOpt : Option Bool) :
     evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 yr rOpt (some true)⟩ =
-      .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none⟩ := by
+      .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none, []⟩ := by
   have h1 : ¬ yr < 2025 := by unfold firstCoveredFiscalYear at hlo; omega
   simp [evalArt56MicroFilingPaymentRedirectionAndTransitional, firstCoveredFiscalYear, h1]
 
@@ -964,7 +1081,7 @@ theorem art56_2_5_carryforward_disallowed_after_2023
 theorem art57_1_missing_depreciation_register_breach :
     evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.fiscalDepreciationRecordsArt57_1 (some true) (some false)⟩ =
-      .value ⟨.breachMustMaintainArt28FiscalDepreciationRegisterArt57_1, none, none⟩ := by
+      .value ⟨.breachMustMaintainArt28FiscalDepreciationRegisterArt57_1, none, none, []⟩ := by
   rfl
 
 /-- **U6 (`Art. 54(4)`)**: For `yr ≥ 2025`, CAEN codes 5611, 5612, and 5622 qualify for
@@ -973,7 +1090,7 @@ theorem art54_4_caen_food_service_from_2025
     (yr : Nat) (hlo : 2025 ≤ yr) (caen : Nat)
     (hcaen : caen = 5611 ∨ caen = 5612 ∨ caen = 5622) :
     evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.caenFoodServiceExtensionArt54_4 yr caen⟩ =
-      .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none⟩ := by
+      .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none, []⟩ := by
   have h1 : ¬ yr < 2025 := by omega
   rcases hcaen with rfl | rfl | rfl <;>
     simp [evalArt47And50MicroFiscalYearAndEligibilityRules, firstCoveredFiscalYear, h1]
@@ -1003,7 +1120,7 @@ theorem art46_1_4_2_exact_rat_delta_nonneg_bases
     evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some opDay) (some orig) (some d)⟩ =
       .value ⟨.mustRecalculateH1_2025At2PctAndFileAmendedReturnArt46_1_4_2,
-              some d, some (((d : Rat) * 2) / 100), none⟩ := by
+              some d, some (((d : Rat) * 2) / 100), none, []⟩ := by
   have hnot1 : ¬ orig < 0 := by omega
   have hnot2 : ¬ orig + d < 0 := by omega
   have hcov : ¬ opDay < firstCoveredDay :=
@@ -1015,17 +1132,17 @@ theorem art46s1_57_checks :
     -- 1. Art. 46^1(3): Q4 2025 due 2026-03-25; modified FY rejected per Law 82/1991 Art. 27(3)-(4) (ModBefore/ModFar)
     (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2025 4 none (some 10000000)⟩ =
-      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2026 3 25)⟩) ∧
+      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2026 3 25), []⟩) ∧
     (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 1 (some (ymd 2025 1 17)) (some 10000000)⟩ =
       .blocked (.outOfScope 46102)) ∧
     -- 2. Art. 46^1(4^2): OldH1Cross (orig 11,000, delta -30,000 -> -19,000) defers honestly; non-negative base computes exact Rat
     (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some (ymd 2025 10 25)) (some 1100000) (some (-3000000))⟩ =
-      .value ⟨.h1_2025NegativeBaseZeroCrossingNeedsStatutoryVerificationArt46_1_4_2, some (-3000000), none, none⟩) ∧
+      .value ⟨.h1_2025NegativeBaseZeroCrossingNeedsStatutoryVerificationArt46_1_4_2, some (-3000000), none, none, []⟩) ∧
     (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.h2_2025AdjustmentAffectingH1_2025Art46_1_4_2 (some true) (some (ymd 2025 10 1)) (some 1000000) (some (-1))⟩ =
-      .value ⟨.mustRecalculateH1_2025At2PctAndFileAmendedReturnArt46_1_4_2, some (-1), some ((-1 : Rat) / 50), none⟩) ∧
+      .value ⟨.mustRecalculateH1_2025At2PctAndFileAmendedReturnArt46_1_4_2, some (-1), some ((-1 : Rat) / 50), none, []⟩) ∧
     -- 3. Art. 50 ZeroYear and the Art. 54^1 track (fiscal year 2024) are before coverage
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.fiscalYearDeterminationArt50 0 none none⟩ =
@@ -1036,46 +1153,46 @@ theorem art46s1_57_checks :
     -- 4. Art. 52(3): Job2025Q3 starts CIT in Q3 2025 (OUG 115/2023); Job2000Q1 before coverage; 2026 Q2 starts Q3 (OUG 8/2026)
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.singleEmployeeCessationArt52_3 2025 3 none (some false)⟩ =
-      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some 2025, some 3, none, none, none, none⟩) ∧
+      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some 2025, some 3, none, none, none, none, []⟩) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.singleEmployeeCessationArt52_3 2000 1 none (some false)⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.singleEmployeeCessationArt52_3 2026 2 none (some false)⟩ =
-      .value ⟨.exitsToTitleIICitFollowingQuarterAndNotifyCpfArt55_1, some 2026, some 3, none, none, none, none⟩) ∧
+      .value ⟨.exitsToTitleIICitFollowingQuarterAndNotifyCpfArt55_1, some 2026, some 3, none, none, none, none, []⟩) ∧
     -- Exact limits: 100,000 and 250,000 EUR stay within the ceiling; 26 January and 25 February 2026 split the Art. 52(3) regimes
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2026 (some 100000) (some 0)⟩ =
-      .value ⟨.within2026Ceiling100kEurArt54_3, none, none, none⟩) ∧
+      .value ⟨.within2026Ceiling100kEurArt54_3, none, none, none, []⟩) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2025 (some 250000) (some 0)⟩ =
-      .value ⟨.within2025Ceiling250kEurConsultancyConditionWaivedArt54_3, none, none, none⟩) ∧
+      .value ⟨.within2025Ceiling250kEurConsultancyConditionWaivedArt54_3, none, none, none, []⟩) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2026 3 (some 50000000) (some 0) (some 0)
          (some 0) none (some 0) none (some (5 : Rat))⟩ =
-      .value ⟨.remainsMicroNoExitTriggered, none, none, some (50000000 : Rat), none, none, none⟩) ∧
+      .value ⟨.remainsMicroNoExitTriggered, none, none, some (50000000 : Rat), none, none, none, []⟩) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.singleEmployeeCessationArt52_3 2026 1 (some (ymd 2026 1 26)) (some false)⟩ =
       .blocked (.outOfScope 52302)) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.singleEmployeeCessationArt52_3 2026 1 (some (ymd 2026 2 25)) (some false)⟩ =
-      .value ⟨.exitsToTitleIICitFollowingQuarterAndNotifyCpfArt55_1, some 2026, some 2, none, none, none, none⟩) ∧
+      .value ⟨.exitsToTitleIICitFollowingQuarterAndNotifyCpfArt55_1, some 2026, some 2, none, none, none, none, []⟩) ∧
     -- 5. Art. 54(1): OneAsset2025 (1,250,000 + 1 equipment sale 7,500 @ 5) -> 1,257,500 exceeds 250k EUR cap!
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2025 3 (some 125000000) (some 0) (some 0)
          (some 1) (some 750000) (some 0) none (some (5 : Rat))⟩ =
-      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some 2025, some 3, some (125750000 : Rat), none, none, none⟩) ∧
+      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some 2025, some 3, some (125750000 : Rat), none, none, none, []⟩) ∧
     -- 6. Art. 55(1): ExitJan (2026-01-05 -> 2026-01-21) & ExitFri (2026-07-02 -> 2026-07-20) via 15 clear days (D+16)
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.cpfArt88ChangeNotificationArt55_1 .midYearArt52ExitToCit (some (ymd 2026 1 5))⟩ =
-      .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some (ymd 2026 1 21)⟩) ∧
+      .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some (ymd 2026 1 21), []⟩) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.cpfArt88ChangeNotificationArt55_1 .midYearArt52ExitToCit (some (ymd 2026 7 2))⟩ =
-      .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some (ymd 2026 7 20)⟩) ∧
+      .value ⟨.cpfArt88NoticeRequiredMidYearExitArt55_1, none, none, none, none, none, some (ymd 2026 7 20), []⟩) ∧
     -- 7. Art. 53: Acct709 (rev 100, d709 120, add609 50 @ 1%) -> base 30, tax 0.30; FX exits before coverage (Exit12015/Exit22019) blocked
     (evalArt49And53MicroTaxBaseAndTransitionFx
       ⟨2026, .standardQuarterQ1ToQ3StayingMicro, some 10000, some 0, some 12000, some 5000, some 0, none, none, some 1⟩ =
-      .value ⟨.deferredNotIncludedInQ1ToQ3MicroBase, none, some 3000, some (30 : Rat)⟩) ∧
+      .value ⟨.deferredNotIncludedInQ1ToQ3MicroBase, none, some 3000, some (30 : Rat), []⟩) ∧
     (evalArt49And53MicroTaxBaseAndTransitionFx
       ⟨2015, .exitingToTitleIICitInQ1Art52, none, none, none, none, none, some 100000, some 20000, none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
@@ -1085,17 +1202,17 @@ theorem art46s1_57_checks :
     -- 8. Art. 56: EndYear (2025-12-25 -> 2025-12-19) & LiqDec (2026-12-25 -> 2026-12-21)
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.dissolutionWithoutLiquidationArt56_4 (some (ymd 2025 12 25))⟩ =
-      .value ⟨.dissolutionDeclarationAndPaymentByPeriodEndArt56_4, some (ymd 2025 12 19), none⟩) ∧
+      .value ⟨.dissolutionDeclarationAndPaymentByPeriodEndArt56_4, some (ymd 2025 12 19), none, []⟩) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.sameYearLiquidationFilingAndPaymentArt56_3 (some (ymd 2026 10 1)) (some (ymd 2026 12 15)) (some (ymd 2026 12 25))⟩ =
-      .value ⟨.liquidationDeclarationAndPaymentByStatementsDateArt56_3, some (ymd 2026 12 21), none⟩) ∧
+      .value ⟨.liquidationDeclarationAndPaymentByStatementsDateArt56_3, some (ymd 2026 12 21), none, []⟩) ∧
     -- 9. Art. 57(2): 2025 distribution = 10% (1,000 on 10,000); Art. 43(5) pension fund taxed even without Art. 43(4)
     (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2025 (some true) (some false) (some false) (some 1000000)⟩ =
-      .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 10, some (100000 : Rat)⟩) ∧
+      .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 10, some (100000 : Rat), []⟩) ∧
     (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2026 (some true) (some true) none (some 1000000)⟩ =
-      .value ⟨.mustDeclareWithholdAndPayPensionFundDividendTaxArt43_5Art57_2, some 16, some (160000 : Rat)⟩) := by
+      .value ⟨.mustDeclareWithholdAndPayPensionFundDividendTaxArt43_5Art57_2, some 16, some (160000 : Rat), []⟩) := by
   decide +kernel
 
 /-- `Art. 52(5)`: a published rate decides, and a rate the user gives stands in only where the bank has
@@ -1112,7 +1229,7 @@ theorem previous_year_end_rate_follows_the_bank :
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2026 1 (some 50500000) (some 0) (some 0) (some 0) none (some 0) none
         (some 0)⟩ =
-      .value ⟨.remainsMicroNoExitTriggered, none, none, some 50500000, none, none, none⟩) ∧
+      .value ⟨.remainsMicroNoExitTriggered, none, none, some 50500000, none, none, none, []⟩) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2027 1 (some 51000000) (some 0) (some 0) (some 0) none (some 0) none
         (some 0)⟩ =
@@ -1120,7 +1237,7 @@ theorem previous_year_end_rate_follows_the_bank :
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2026 1 (some 50500000) (some 0) (some 0) (some 0) none (some 0) none
         (some 5)⟩ =
-      .value ⟨.remainsMicroNoExitTriggered, none, none, some 50500000, none, none, none⟩) ∧
+      .value ⟨.remainsMicroNoExitTriggered, none, none, some 50500000, none, none, none, []⟩) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2027 1 (some 51000000) (some 0) (some 0) (some 0) none (some 0) none
         none⟩ =
@@ -1142,26 +1259,26 @@ theorem year_tests_follow_the_stored_law :
     (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.fiscalYearDeterminationArt50 2024 none none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.fiscalYearDeterminationArt50 2025 none none⟩ =
-      .value ⟨.fullCalendarFiscalYearArt50_1, some (ymd 2025 1 1), some (ymd 2025 12 31), none⟩) ∧
+      .value ⟨.fullCalendarFiscalYearArt50_1, some (ymd 2025 1 1), some (ymd 2025 12 31), none, []⟩) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.caenFoodServiceExtensionArt54_4 2024 5611⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.caenFoodServiceExtensionArt54_4 2025 5611⟩ =
-      .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none⟩) ∧
+      .value ⟨.qualifiesForArt48_2_2ViaCaen5611_5612_5622From2025Art54_4, none, none, none, []⟩) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.standardQuarterlyFilingAndPaymentArt56_1_2_5 2024 4 (some true)⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.standardQuarterlyFilingAndPaymentArt56_1_2_5 2025 4 (some true)⟩ =
-      .value ⟨.quarterlyQ4DeclarationPaymentOug153June25Art56_1, some (ymd 2026 6 25), none⟩) ∧
+      .value ⟨.quarterlyQ4DeclarationPaymentOug153June25Art56_1, some (ymd 2026 6 25), none, []⟩) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.standardQuarterlyFilingAndPaymentArt56_1_2_5 2026 4 (some true)⟩ =
-      .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some (ymd 2027 1 25), none⟩) ∧
+      .value ⟨.quarterlyDeclarationPaymentToStateBudgetArt56_1_2_5, some (ymd 2027 1 25), none, []⟩) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.beneficiaryInfoReturnD107Art56_1_3 2023 (some true) (some false) (some false) (some false)⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.beneficiaryInfoReturnD107Art56_1_3 2025 (some true) (some false) (some false) (some false)⟩ =
-      .value ⟨.d107NotApplicableRepealedAfter2023Art56_1_3, none, none⟩) ∧
+      .value ⟨.d107NotApplicableRepealedAfter2023Art56_1_3, none, none, []⟩) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 2016 (some false) (some true)⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
@@ -1170,36 +1287,36 @@ theorem year_tests_follow_the_stored_law :
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 2025 (some false) (some true)⟩ =
-      .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none⟩) ∧
+      .value ⟨.disallowedCarryforwardCutoffEndedAfter2023Art56_2_5, none, none, []⟩) ∧
     (evalArt56MicroFilingPaymentRedirectionAndTransitional
       ⟨.transitional2023RedirectionAndCarryforwardCutoffArt56_2_4_2_5 2025 (some true) (some false)⟩ =
       .blocked (.conflict 56242 56242)) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2025 (some 250000) (some 0)⟩ =
-      .value ⟨.within2025Ceiling250kEurConsultancyConditionWaivedArt54_3, none, none, none⟩) ∧
+      .value ⟨.within2025Ceiling250kEurConsultancyConditionWaivedArt54_3, none, none, none, []⟩) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2025 (some 250000) (some 1)⟩ =
-      .value ⟨.exceeds2025Ceiling250kEurArt54_3, none, none, none⟩) ∧
+      .value ⟨.exceeds2025Ceiling250kEurArt54_3, none, none, none, []⟩) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2026 (some 100000) (some 0)⟩ =
-      .value ⟨.within2026Ceiling100kEurArt54_3, none, none, none⟩) ∧
+      .value ⟨.within2026Ceiling100kEurArt54_3, none, none, none, []⟩) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2027 (some 100000) (some 0)⟩ =
-      .value ⟨.within2026Ceiling100kEurArt54_3, none, none, none⟩) ∧
+      .value ⟨.within2026Ceiling100kEurArt54_3, none, none, none, []⟩) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2027 (some 100000) (some 1)⟩ =
-      .value ⟨.exceeds2026Ceiling100kEurArt54_3, none, none, none⟩) ∧
+      .value ⟨.exceeds2026Ceiling100kEurArt54_3, none, none, none, []⟩) ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules
       ⟨.transitional2025Vs2026CeilingAndConsultancyArt54_3 2024 (some 100000) (some 0)⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2027 1 (some 51000000) (some 0) (some 0) (some 0) none (some 0) none
         (some (51 / 10))⟩ =
-      .value ⟨.remainsMicroNoExitTriggered, none, none, some 51000000, none, none, none⟩) ∧
+      .value ⟨.remainsMicroNoExitTriggered, none, none, some 51000000, none, none, none, []⟩) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2027 1 (some 51000001) (some 0) (some 0) (some 0) none (some 0) none
         (some (51 / 10))⟩ =
-      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some 2027, some 1, some 51000001, none, none, none⟩) ∧
+      .value ⟨.exitsToTitleIICitSameQuarterAndNotifyCpfArt55_1, some 2027, some 1, some 51000001, none, none, none, []⟩) ∧
     (evalArt52MicroMidYearExitTriggersAndSettlement
       ⟨.turnoverAndLinkedCapArt52_1_5_5_1_5_2_54_1 2024 1 (some 51000000) (some 0) (some 0) (some 0) none (some 0) none
         (some (51 / 10))⟩ =
@@ -1209,13 +1326,13 @@ theorem year_tests_follow_the_stored_law :
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2025 (some true) (some false) (some false) (some 1000000)⟩ =
-      .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 10, some 100000⟩) ∧
+      .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 10, some 100000, []⟩) ∧
     (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2026 (some true) (some false) (some false) (some 1000000)⟩ =
-      .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 16, some 160000⟩) ∧
+      .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 16, some 160000, []⟩) ∧
     (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2027 (some true) (some false) (some false) (some 1000000)⟩ =
-      .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 16, some 160000⟩) ∧
+      .value ⟨.mustDeclareWithholdAndPayDividendTaxPerArt43Art57_2, some 16, some 160000, []⟩) ∧
     (evalArt57MicroDepreciationAndDividendWithholdingApplicability
       ⟨.dividendPaidToRomanianLegalPersonArt57_2 2024 (some true) (some false) (some false) (some 1000000)⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
@@ -1233,7 +1350,7 @@ theorem year_tests_follow_the_stored_law :
       .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
     (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000)⟩ =
-      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 3 25)⟩) := by
+      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 3 25), []⟩) := by
   decide +kernel
 
 /-- Every rule of the module tests the date its provision names against coverage before it validates, asks
@@ -1331,6 +1448,28 @@ theorem linked_pfa_arithmetic_witness :
     let pfaRev := 15000000   -- 150,000 lei (30,000 EUR linked revenue)
     eligible47c srlRev ron4 = true ∧
     eligible47c (cumulatedRevenueBani srlRev [pfaRev]) ron4 = false := by
+  decide +kernel
+
+/-- Kernel-checked missing-fact reporting across all 6 Arts. 46^1–57 rules. -/
+theorem art46s1_57_missing_facts_examples :
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 1 none none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_track_quarterly_turnover_and_filing_art46_1_2_3_signed_eleven_component_net_turnover_lei" []] ∧
+    (evalArt47And50MicroFiscalYearAndEligibilityRules
+      ⟨.shareholderSingleMicroDesignationArt47_1_h_4 (some true) none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_track_shareholder_single_micro_designation_art47_1_h_4_designated_as_single_micro_by_march31" []] ∧
+    (evalArt52MicroMidYearExitTriggersAndSettlement
+      ⟨.excludedActivityCommencementArt52_4 2 .unknown⟩).map (·.missingFacts) =
+      .value [.inputFact "f_track_excluded_activity_commencement_art52_4_activity" []] ∧
+    (evalArt49And53MicroTaxBaseAndTransitionFx
+      ⟨2026, .unknown, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_fx_context" []] ∧
+    (evalArt56MicroFilingPaymentRedirectionAndTransitional
+      ⟨.standardQuarterlyFilingAndPaymentArt56_1_2_5 2025 4 none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_track_standard_quarterly_filing_and_payment_art56_1_2_5_applies_oug153_q4_extension" []] ∧
+    (evalArt57MicroDepreciationAndDividendWithholdingApplicability
+      ⟨.dividendPaidToRomanianLegalPersonArt57_2 2026 (some true) (some true) none none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_track_dividend_paid_to_romanian_legal_person_art57_2_gross_dividend_lei" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art46s1_57_Micro
