@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-20T21:18:23.308072+00:00",
-  "git_head": "92a2570e43d7ca1e9c867291bd72f368ba6e26d4",
-  "total_duration_seconds": 2.458,
+  "generated_at_utc": "2026-12-21T02:30:52.277351+00:00",
+  "git_head": "b35b470d2b7b5b4b63c8cb8acd15c7f469800bb2",
+  "total_duration_seconds": 2.097,
   "overall_passed": true,
   "summary": {
     "checks_passed": 3,
@@ -14,8 +14,8 @@
     "struct_default_modules_passed": 16,
     "struct_default_modules_failed": 0,
     "fact_asserting_struct_defaults": 0,
-    "option_none_struct_defaults": 59,
-    "zero_amount_or_empty_collection_defaults": 33,
+    "option_none_struct_defaults": 53,
+    "zero_amount_or_empty_collection_defaults": 25,
     "cross_lane_invariants_passed": 60,
     "cross_lane_invariants_failed": 0,
     "cross_lane_invariants_total": 60
@@ -47,187 +47,169 @@
     "modules_passed_count": 16,
     "modules_failed_count": 0,
     "total_fact_asserting_defaults": 0,
-    "total_option_none_defaults": 59,
-    "total_zero_amount_or_empty_collection_defaults": 33,
+    "total_option_none_defaults": 53,
+    "total_zero_amount_or_empty_collection_defaults": 25,
     "per_module": [
       {
-        "module": "RoFiscal/L2/Payroll_Gold.lean",
+        "module": "RoFiscal/Calculations/Payslip.lean",
         "passed": true,
-        "total_structs": 21,
-        "public_input_structs": 15,
-        "total_defaults_on_public_inputs": 37,
+        "total_structs": 12,
+        "public_input_structs": 9,
+        "total_defaults_on_public_inputs": 28,
         "fact_asserting_count": 0,
-        "option_none_count": 19,
-        "zero_amount_or_empty_collection_count": 18,
+        "option_none_count": 17,
+        "zero_amount_or_empty_collection_count": 11,
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "WorkingTime",
             "field": "fractionAtMinWage",
-            "line": 624,
+            "line": 553,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "Oug8PensionClaim",
-            "field": "paymentDay",
-            "line": 874,
-            "type": "Option Day",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "enrolledStudent",
-            "line": 1152,
+            "line": 773,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "apprentice",
-            "line": 1153,
+            "line": 774,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "disabilityOrReducedHoursRight",
-            "line": 1154,
+            "line": 775,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "publicOldAgePension",
-            "line": 1155,
+            "line": 776,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "specialOrNonIntegratedPension",
-            "line": 1156,
+            "line": 777,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "cimContractCount",
-            "line": 1157,
+            "line": 778,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "cumulativeCimBaseBani",
-            "line": 1158,
+            "line": 779,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "evidencedStudent",
-            "line": 1160,
+            "line": 781,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "evidencedShortDay",
-            "line": 1161,
+            "line": 782,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "evidencedPension",
-            "line": 1162,
+            "line": 783,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "evidencedMultipleCims",
-            "line": 1163,
+            "line": 784,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "EmployeeArt78Input",
-            "field": "securities",
-            "line": 1556,
-            "type": "Option SecuritiesAcquisition",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "earnedBaseSalaryExactBani",
-            "line": 1610,
+            "line": 1032,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "femaleEmployee",
-            "line": 1625,
+            "line": 1047,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "bnrEurRon4",
-            "line": 1630,
+            "line": 1052,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "partTimeFloorStatus",
-            "line": 1632,
+            "line": 1054,
             "type": "Option PartTimeFloorFacts",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "postedEmployeeSocialLei",
-            "line": 1638,
+            "line": 1060,
             "type": "Option (Nat \u00d7 Nat)",
             "default": "none",
             "classification": "option_none"
@@ -235,163 +217,100 @@
         ],
         "zero_amount_or_empty_collection_defaults": [
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionInput",
             "field": "dependants",
-            "line": 1384,
+            "line": 931,
             "type": "List DependantSpec",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionInput",
             "field": "verifiedExtraDependantsCount",
-            "line": 1385,
+            "line": 932,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionInput",
             "field": "schoolChildren",
-            "line": 1386,
+            "line": 933,
             "type": "List SchoolChildSpec",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "EmployeeArt78Input",
-            "field": "unionDuesPaidBani",
-            "line": 1548,
-            "type": "Nat",
-            "default": "0",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "EmployeeArt78Input",
-            "field": "voluntaryPension",
-            "line": 1549,
-            "type": "AnnualEurClaim",
-            "default": "{ paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "EmployeeArt78Input",
-            "field": "occupationalPension",
-            "line": 1550,
-            "type": "Oug8PensionClaim",
-            "default": "{ paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "EmployeeArt78Input",
-            "field": "pepp",
-            "line": 1552,
-            "type": "Oug8PensionClaim",
-            "default": "{ paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none, paymentDay := none }",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "EmployeeArt78Input",
-            "field": "privateHealth",
-            "line": 1554,
-            "type": "AnnualEurClaim",
-            "default": "{ paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "EmployeeArt78Input",
-            "field": "sports",
-            "line": 1555,
-            "type": "AnnualEurClaim",
-            "default": "{ paidBani := 0, priorUsedEurCents := none, qualifyingDocumentation := none }",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
-            "struct": "EmployeeArt78Input",
-            "field": "ceiDeductibleAccount",
-            "line": 1557,
-            "type": "CeiContributionClaim",
-            "default": "{ paidBani := 0, paymentDay := none, qualifyingDocumentation := none, holderMayContribute := none, deductedByFormerEmployerBani := none }",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "cashBonusesAndSporuriBani",
-            "line": 1611,
+            "line": 1033,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "publicFoodAllowanceBani",
-            "line": 1612,
+            "line": 1034,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "mealVouchersBani",
-            "line": 1617,
+            "line": 1039,
             "type": "List Nat",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "holidayVouchersWithinCapBani",
-            "line": 1618,
+            "line": 1040,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "culturalAndNurseryVouchersBani",
-            "line": 1619,
+            "line": 1041,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "occasionalGifts",
-            "line": 1626,
+            "line": 1048,
             "type": "List OccasionalGift",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "fringeBenefits33",
-            "line": 1628,
+            "line": 1050,
             "type": "List FringeBenefitItem",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/Payroll_Gold.lean",
+            "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollInput",
             "field": "empArt78Deductions",
-            "line": 1634,
+            "line": 1056,
             "type": "EmployeeArt78Input",
             "default": "{}",
             "classification": "zero_amount_or_empty_collection"
@@ -399,10 +318,10 @@
         ]
       },
       {
-        "module": "RoFiscal/L2/CapGains_Gold.lean",
+        "module": "RoFiscal/Articles/CapGains_Gold.lean",
         "passed": true,
-        "total_structs": 37,
-        "public_input_structs": 20,
+        "total_structs": 28,
+        "public_input_structs": 14,
         "total_defaults_on_public_inputs": 9,
         "fact_asserting_count": 0,
         "option_none_count": 9,
@@ -410,82 +329,82 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "InterestFacts",
             "field": "ceiIncomeDuringHolding",
-            "line": 588,
+            "line": 407,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "InterestFacts",
             "field": "ceiAdministratorInRomania",
-            "line": 589,
+            "line": 408,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "LiquidationFacts",
             "field": "ceiIncomeDuringHolding",
-            "line": 689,
+            "line": 508,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "LiquidationFacts",
             "field": "ceiAdministratorInRomania",
-            "line": 690,
+            "line": 509,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "DividendFacts",
             "field": "ceiIncomeDuringHolding",
-            "line": 745,
+            "line": 564,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "DividendFacts",
             "field": "ceiAdministratorInRomania",
-            "line": 746,
+            "line": 565,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "BrokerSaleFacts",
             "field": "ceiIncomeDuringHolding",
-            "line": 948,
+            "line": 661,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "OtherSourceFacts",
             "field": "priorTimberVolumeTenthsMc",
-            "line": 2368,
+            "line": 1784,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/CapGains_Gold.lean",
+            "module": "RoFiscal/Articles/CapGains_Gold.lean",
             "struct": "OtherSourceFacts",
             "field": "timberExcessValueBani",
-            "line": 2369,
+            "line": 1785,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -494,10 +413,10 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+        "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
         "passed": true,
-        "total_structs": 27,
-        "public_input_structs": 16,
+        "total_structs": 16,
+        "public_input_structs": 11,
         "total_defaults_on_public_inputs": 13,
         "fact_asserting_count": 0,
         "option_none_count": 1,
@@ -505,10 +424,10 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "AtadBorrowingInput",
             "field": "affiliatedShelteredOpt",
-            "line": 1355,
+            "line": 866,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -516,109 +435,109 @@
         ],
         "zero_amount_or_empty_collection_defaults": [
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "VehicleExpenseInput",
             "field": "leasingFxExpense",
-            "line": 393,
+            "line": 280,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "VehicleExpenseInput",
             "field": "leasingFxIncome",
-            "line": 394,
+            "line": 281,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "AtadBorrowingInput",
             "field": "euPublicInfraProjectEbc",
-            "line": 1351,
+            "line": 862,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "AtadBorrowingInput",
             "field": "openingCarryforward",
-            "line": 1353,
+            "line": 864,
             "type": "EbcBuckets",
             "default": "\u27e80, 0\u27e9",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "CfcListedIncome",
             "field": "financialAssetIncome",
-            "line": 1798,
+            "line": 1309,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "CfcListedIncome",
             "field": "intellectualPropertyIncome",
-            "line": 1799,
+            "line": 1310,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "CfcListedIncome",
             "field": "dividendsAndShareDisposals",
-            "line": 1800,
+            "line": 1311,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "CfcListedIncome",
             "field": "financeLeasing",
-            "line": 1801,
+            "line": 1312,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "CfcListedIncome",
             "field": "insuranceBankingOtherFinancial",
-            "line": 1802,
+            "line": 1313,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "CfcListedIncome",
             "field": "lowValueAssociatedInvoicing",
-            "line": 1803,
+            "line": 1314,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "CfcInput",
             "field": "previouslyIncludedDistributedProfit",
-            "line": 1825,
+            "line": 1336,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/ProfitDeep_Gold.lean",
+            "module": "RoFiscal/Articles/ProfitDeep_Gold.lean",
             "struct": "CfcInput",
             "field": "previouslyIncludedDisposalProceeds",
-            "line": 1826,
+            "line": 1337,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -626,7 +545,7 @@
         ]
       },
       {
-        "module": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+        "module": "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
         "passed": true,
         "total_structs": 22,
         "public_input_structs": 15,
@@ -637,28 +556,28 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
             "struct": "IcasQuarterProfile",
             "field": "priorQuarterActivity",
-            "line": 780,
+            "line": 750,
             "type": "Option PriorQuarterActivityState",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
             "struct": "IcasQuarterProfile",
             "field": "ceasedDuringPriorQuarter",
-            "line": 781,
+            "line": 751,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
             "struct": "HighValueBuilding",
             "field": "communicatedTaxableValueBani",
-            "line": 1445,
+            "line": 1415,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -667,111 +586,75 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+        "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
         "passed": true,
-        "total_structs": 9,
-        "public_input_structs": 5,
-        "total_defaults_on_public_inputs": 14,
+        "total_structs": 6,
+        "public_input_structs": 3,
+        "total_defaults_on_public_inputs": 9,
         "fact_asserting_count": 0,
-        "option_none_count": 11,
-        "zero_amount_or_empty_collection_count": 3,
+        "option_none_count": 7,
+        "zero_amount_or_empty_collection_count": 2,
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
-            "struct": "LocalTaxContext",
-            "field": "cumulativeIndexFactor",
-            "line": 225,
-            "type": "Option Rat",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
-            "struct": "LocalTaxContext",
-            "field": "hclAdoptedIndexation",
-            "line": 226,
-            "type": "Option Bool",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
-            "struct": "LocalTaxContext",
-            "field": "hclAdditionalQuotaRate",
-            "line": 227,
-            "type": "Option Rat",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
-            "struct": "ChapterVRelief",
-            "field": "discretionary",
-            "line": 500,
-            "type": "Option DiscretionaryReliefArt476",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "advertisesEconomicActivity",
-            "line": 1109,
+            "line": 660,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "hclRateOpt",
-            "line": 1110,
+            "line": 661,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "hclAdditionalQuotaRate",
-            "line": 1111,
+            "line": 662,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "DisplayBoardInput",
             "field": "hclRateOpt",
-            "line": 1222,
+            "line": 749,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "ShowTaxFacts",
             "field": "writtenCharityContractBeforeTicketSales",
-            "line": 1359,
+            "line": 869,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "ShowTaxFacts",
             "field": "hclRateOpt",
-            "line": 1361,
+            "line": 871,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "ShowTaxFacts",
             "field": "hclAdditionalQuotaRate",
-            "line": 1362,
+            "line": 872,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -779,28 +662,19 @@
         ],
         "zero_amount_or_empty_collection_defaults": [
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
-            "struct": "ChapterVRelief",
-            "field": "mandatory",
-            "line": 499,
-            "type": "List MandatoryExemptionArt476",
-            "default": "[]",
-            "classification": "zero_amount_or_empty_collection"
-          },
-          {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "decorationAndMaintenanceExclVat",
-            "line": 1107,
+            "line": 658,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
           },
           {
-            "module": "RoFiscal/L2/TitleIX_Rem_Gold.lean",
+            "module": "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
             "struct": "ShowTaxFacts",
             "field": "charityContributionLei",
-            "line": 1358,
+            "line": 868,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -808,10 +682,10 @@
         ]
       },
       {
-        "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+        "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
         "passed": true,
-        "total_structs": 11,
-        "public_input_structs": 10,
+        "total_structs": 8,
+        "public_input_structs": 8,
         "total_defaults_on_public_inputs": 8,
         "fact_asserting_count": 0,
         "option_none_count": 8,
@@ -819,73 +693,73 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
             "struct": "SmallProducerProfile",
             "field": "fromAnotherEUMemberState",
-            "line": 696,
+            "line": 644,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
             "struct": "SmallProducerProfile",
             "field": "euCertOrDocsSatisfied",
-            "line": 697,
+            "line": 645,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
             "struct": "CigaretteLot",
             "field": "rollLengthMmExclFilter",
-            "line": 1059,
+            "line": 929,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
             "struct": "CigaretteLot",
             "field": "specificPer1000Override",
-            "line": 1061,
+            "line": 931,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "isEnergyFuelOrAlcoholSubjectToOug89ArtV",
-            "line": 1704,
+            "line": 1574,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "reapplicationFiledMar31ToMay31_2026",
-            "line": 1706,
+            "line": 1576,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "reapplicationStillPending",
-            "line": 1708,
+            "line": 1578,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/TitleVIII_Gold.lean",
+            "module": "RoFiscal/Articles/TitleVIII_Gold.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "coveredByArtVPara4Exception",
-            "line": 1711,
+            "line": 1581,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -894,10 +768,10 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/VATSpecial_Gold.lean",
+        "module": "RoFiscal/Articles/VATSpecial_Gold.lean",
         "passed": true,
-        "total_structs": 15,
-        "public_input_structs": 14,
+        "total_structs": 14,
+        "public_input_structs": 13,
         "total_defaults_on_public_inputs": 0,
         "fact_asserting_count": 0,
         "option_none_count": 0,
@@ -907,7 +781,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/CitIntlPillar2_Gold.lean",
+        "module": "RoFiscal/Articles/CitIntlPillar2_Gold.lean",
         "passed": true,
         "total_structs": 36,
         "public_input_structs": 35,
@@ -920,7 +794,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/DttCrossBorder_Gold.lean",
+        "module": "RoFiscal/OtherActs/DttCrossBorder_Gold.lean",
         "passed": true,
         "total_structs": 19,
         "public_input_structs": 17,
@@ -933,7 +807,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/TitleIX_Exemptions_Gold.lean",
+        "module": "RoFiscal/Articles/TitleIX_Exemptions_Gold.lean",
         "passed": true,
         "total_structs": 11,
         "public_input_structs": 10,
@@ -946,7 +820,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/CPF_Full_Gold.lean",
+        "module": "RoFiscal/Procedure/CPF_Full_Gold.lean",
         "passed": true,
         "total_structs": 15,
         "public_input_structs": 14,
@@ -959,7 +833,7 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/Compliance2026_Gold.lean",
+        "module": "RoFiscal/OtherActs/Compliance2026_Gold.lean",
         "passed": true,
         "total_structs": 18,
         "public_input_structs": 17,
@@ -972,9 +846,35 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/VatResidual_Gold.lean",
+        "module": "RoFiscal/Articles/VatResidual_Gold.lean",
         "passed": true,
-        "total_structs": 22,
+        "total_structs": 19,
+        "public_input_structs": 18,
+        "total_defaults_on_public_inputs": 0,
+        "fact_asserting_count": 0,
+        "option_none_count": 0,
+        "zero_amount_or_empty_collection_count": 0,
+        "fact_asserting_defaults": [],
+        "option_none_defaults": [],
+        "zero_amount_or_empty_collection_defaults": []
+      },
+      {
+        "module": "RoFiscal/Procedure/ProcSanctions_Gold.lean",
+        "passed": true,
+        "total_structs": 32,
+        "public_input_structs": 25,
+        "total_defaults_on_public_inputs": 0,
+        "fact_asserting_count": 0,
+        "option_none_count": 0,
+        "zero_amount_or_empty_collection_count": 0,
+        "fact_asserting_defaults": [],
+        "option_none_defaults": [],
+        "zero_amount_or_empty_collection_defaults": []
+      },
+      {
+        "module": "RoFiscal/Articles/CitResidual_Gold.lean",
+        "passed": true,
+        "total_structs": 23,
         "public_input_structs": 21,
         "total_defaults_on_public_inputs": 0,
         "fact_asserting_count": 0,
@@ -985,36 +885,10 @@
         "zero_amount_or_empty_collection_defaults": []
       },
       {
-        "module": "RoFiscal/L2/ProcSanctions_Gold.lean",
+        "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
         "passed": true,
-        "total_structs": 33,
-        "public_input_structs": 26,
-        "total_defaults_on_public_inputs": 0,
-        "fact_asserting_count": 0,
-        "option_none_count": 0,
-        "zero_amount_or_empty_collection_count": 0,
-        "fact_asserting_defaults": [],
-        "option_none_defaults": [],
-        "zero_amount_or_empty_collection_defaults": []
-      },
-      {
-        "module": "RoFiscal/L2/CitResidual_Gold.lean",
-        "passed": true,
-        "total_structs": 25,
-        "public_input_structs": 23,
-        "total_defaults_on_public_inputs": 0,
-        "fact_asserting_count": 0,
-        "option_none_count": 0,
-        "zero_amount_or_empty_collection_count": 0,
-        "fact_asserting_defaults": [],
-        "option_none_defaults": [],
-        "zero_amount_or_empty_collection_defaults": []
-      },
-      {
-        "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
-        "passed": true,
-        "total_structs": 56,
-        "public_input_structs": 31,
+        "total_structs": 53,
+        "public_input_structs": 29,
         "total_defaults_on_public_inputs": 8,
         "fact_asserting_count": 0,
         "option_none_count": 8,
@@ -1022,73 +896,73 @@
         "fact_asserting_defaults": [],
         "option_none_defaults": [
           {
-            "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
             "struct": "Art85ShortTermFacts",
             "field": "roomsCount",
-            "line": 1533,
+            "line": 1455,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
             "struct": "Art85ShortTermFacts",
             "field": "maxContinuousDaysSingleGuest",
-            "line": 1535,
+            "line": 1457,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
             "struct": "Art85ShortTermFacts",
             "field": "isArt68_sup3_TourismOperator",
-            "line": 1536,
+            "line": 1458,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
             "struct": "Art85ShortTermFacts",
             "field": "grossReceiptsBani",
-            "line": 1538,
+            "line": 1460,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
             "struct": "Art85ShortTermFacts",
             "field": "platformCommissionRetainedBani",
-            "line": 1540,
+            "line": 1462,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
             "struct": "Art85ShortTermFacts",
             "field": "annualNormIncomeBani",
-            "line": 1544,
+            "line": 1466,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
             "struct": "Art85ShortTermFacts",
             "field": "longestYearlyStayDays",
-            "line": 1548,
+            "line": 1470,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
           },
           {
-            "module": "RoFiscal/L2/PitSscResidual_Gold.lean",
+            "module": "RoFiscal/Articles/PitSscResidual_Gold.lean",
             "struct": "Art85ShortTermFacts",
             "field": "roomLimitPassedEarlier",
-            "line": 1553,
+            "line": 1475,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -1101,7 +975,7 @@
   "check_3_cross_lane_invariants": {
     "passed": true,
     "exit_code": 0,
-    "duration_seconds": 1.293,
+    "duration_seconds": 1.003,
     "total_invariants": 60,
     "passed_count": 60,
     "failed_count": 0,
@@ -1157,11 +1031,11 @@
         "lanes": [
           "Payroll_Gold",
           "D212_Gold",
-          "L2.CAS",
-          "L2.CASS",
-          "L2.Rounding"
+          "Art135_150_Cas_Gold",
+          "Art153_183_Cass_Gold",
+          "Art58_72s1_Gold"
         ],
-        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payroll_Gold, D212_Gold, CAS, CASS, and Rounding.",
+        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payroll_Gold, D212_Gold, Art135_150_Cas_Gold, Art153_183_Cass_Gold, and Art58_72s1_Gold.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1241,10 +1115,10 @@
         "id": "inv09_capgains_dividend_net_matches_l2_dividend_and_d212",
         "lanes": [
           "CapGains_Gold",
-          "L2.Dividend",
+          "Art94_97_Gold",
           "D212_Gold"
         ],
-        "description": "Exact net 2026 dividend after 16% WHT agrees across CapGains_Gold, L2.Dividend, and D212_Gold Bucket B.",
+        "description": "Exact net 2026 dividend after 16% WHT agrees across CapGains_Gold, Art94_97_Gold, and D212_Gold Bucket B.",
         "passed": true,
         "axioms": [
           "propext",
@@ -1258,10 +1132,10 @@
         "id": "inv10_capgains_art66_rounding_matches_core_and_l2_rounding",
         "lanes": [
           "CapGains_Gold",
-          "L2.Rounding",
+          "Art58_72s1_Gold",
           "Core.Money"
         ],
-        "description": "CapGains_Gold Art. 66 half-down rounding on the 12,345.00 lei trap vector matches L2.Rounding & Core.roundArt66HalfDownRat.",
+        "description": "CapGains_Gold Art. 66 half-down rounding on the 12,345.00 lei trap vector matches Art58_72s1_Gold & Core.roundArt66HalfDownRat.",
         "passed": true,
         "axioms": [
           "propext",

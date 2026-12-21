@@ -17,7 +17,20 @@ from scripts.process_fiscal_code import parse_official_html
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data/processed/fiscal_code_archives.json"
-LEAN = ROOT / "lean-poc/RoFiscal/Generated/CF/Archives.lean"
+
+
+def resolve_lean_output(lean_root: Path | None = None) -> Path:
+    ro = (lean_root if lean_root is not None else ROOT / "lean-poc") / "RoFiscal"
+    if (ro / "Corpus/CF/Archives.lean").is_file() or (ro / "Corpus/CF").is_dir():
+        return ro / "Corpus/CF/Archives.lean"
+    if (ro / "Generated/CF/Archives.lean").is_file() or (ro / "Generated/CF").is_dir():
+        return ro / "Generated/CF/Archives.lean"
+    if (ro / "Resolve").is_dir() or (ro / "Articles").is_dir():
+        return ro / "Corpus/CF/Archives.lean"
+    return ro / "Generated/CF/Archives.lean"
+
+
+LEAN = resolve_lean_output()
 # Document ID, raw HTML SHA-256, selected and following consolidation dates.
 SNAPSHOTS = [
     (294553, "b6329082eaed33f846a6686f1e6a473b58312886fd158bd6f907b4fbcc955fbd", "2025-03-15", "2025-04-04"),
@@ -118,10 +131,10 @@ def _lean(snapshots: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    check = parser.parse_args().check
+    check = parser.parse_args(argv).check
     snapshots = [_read(*source) for source in SNAPSHOTS]
     official = json.loads((OUT.parent / "fiscal_code_official.json").read_text())
     headings = {a["desig_str"]: a["heading"] for a in official["articles"]}
@@ -133,11 +146,13 @@ def main() -> None:
     for earlier, later in zip(snapshots, snapshots[1:]):
         if earlier["valid_until_exclusive"] > later["snapshot_date"]:
             raise ValueError("Overlapping historical snapshots")
-    for path, body in ((OUT, json.dumps(snapshots, ensure_ascii=False, indent=2) + "\n"), (LEAN, _lean(snapshots))):
+    lean_out = resolve_lean_output()
+    for path, body in ((OUT, json.dumps(snapshots, ensure_ascii=False, indent=2) + "\n"), (lean_out, _lean(snapshots))):
         if check:
             if not path.exists() or path.read_text() != body:
                 raise ValueError(f"Regenerate {path}")
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(body, encoding="utf-8")
         print(path)
 

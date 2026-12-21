@@ -15,6 +15,11 @@ TERMS = json.loads((HERE / "terms.json").read_text())
 NAMES = {name.rsplit(".", 1)[1]: name for name in RULES}
 if len(NAMES) != len(RULES):
     raise ValueError("Every chat calculation needs a unique selector.")
+_RAW_MODULES = _TYPES.get("modules", {})
+MODULES: dict[str, str] = {
+    rule: _RAW_MODULES.get(name, ".".join(name.split(".")[:3]))
+    for rule, name in NAMES.items()
+}
 PFA_EXPENSE_SOURCES = (("fiscal_code", "68"), ("hg_norme", "Titlul IV | pct. 7"))
 DEADLINE_SOURCES = (("cpf", "75"), ("cpc_134_2010", "181"), ("codul_muncii", "139"))
 # CPF Art. 155(2) moves the 25 December deadline to 21 December.
@@ -3846,7 +3851,6 @@ RULE_SOURCES = {
     ),
 }
 VERDICT = "RoFiscal.Core.Verdict"
-MICRO_VERDICT = "RoFiscal.L2.TitleII_III_Gold.MicroVerdict"
 CERTIFIED_CONSIGNEE_RULES = frozenset(
     rule for rule, name in NAMES.items() if name.startswith("RoFiscal.L2.Art414s2_414s10_Gold.")
 )
@@ -4007,7 +4011,7 @@ def words(rule):
         head = parts(f.ty)[0]
         if head in ("Proof", "Function", WORK_CALENDAR):
             return
-        if head in ("List", "Option", VERDICT, MICRO_VERDICT):
+        if head in ("List", "Option", VERDICT):
             yield from walk(f.inner())
             return
         yield f

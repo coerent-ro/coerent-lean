@@ -35,22 +35,22 @@ FORBIDDEN_TOKEN_RE = re.compile(
 )
 
 GOLD_STRUCT_AUDIT_MODULES = (
-    "RoFiscal/L2/Payroll_Gold.lean",
-    "RoFiscal/L2/CapGains_Gold.lean",
-    "RoFiscal/L2/ProfitDeep_Gold.lean",
-    "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
-    "RoFiscal/L2/TitleIX_Rem_Gold.lean",
-    "RoFiscal/L2/TitleVIII_Gold.lean",
-    "RoFiscal/L2/VATSpecial_Gold.lean",
-    "RoFiscal/L2/CitIntlPillar2_Gold.lean",
-    "RoFiscal/L2/DttCrossBorder_Gold.lean",
-    "RoFiscal/L2/TitleIX_Exemptions_Gold.lean",
-    "RoFiscal/L2/CPF_Full_Gold.lean",
-    "RoFiscal/L2/Compliance2026_Gold.lean",
-    "RoFiscal/L2/VatResidual_Gold.lean",
-    "RoFiscal/L2/ProcSanctions_Gold.lean",
-    "RoFiscal/L2/CitResidual_Gold.lean",
-    "RoFiscal/L2/PitSscResidual_Gold.lean",
+    "RoFiscal/Calculations/Payslip.lean",
+    "RoFiscal/Articles/CapGains_Gold.lean",
+    "RoFiscal/Articles/ProfitDeep_Gold.lean",
+    "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
+    "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+    "RoFiscal/Articles/TitleVIII_Gold.lean",
+    "RoFiscal/Articles/VATSpecial_Gold.lean",
+    "RoFiscal/Articles/CitIntlPillar2_Gold.lean",
+    "RoFiscal/OtherActs/DttCrossBorder_Gold.lean",
+    "RoFiscal/Articles/TitleIX_Exemptions_Gold.lean",
+    "RoFiscal/Procedure/CPF_Full_Gold.lean",
+    "RoFiscal/OtherActs/Compliance2026_Gold.lean",
+    "RoFiscal/Articles/VatResidual_Gold.lean",
+    "RoFiscal/Procedure/ProcSanctions_Gold.lean",
+    "RoFiscal/Articles/CitResidual_Gold.lean",
+    "RoFiscal/Articles/PitSscResidual_Gold.lean",
 )
 
 OUTPUT_STRUCT_SUFFIXES = (
@@ -234,6 +234,43 @@ def classify_struct_default(field_type: str, default_expr: str) -> str:
     return "fact_asserting"
 
 
+def _split_top_level_default(rest: str) -> tuple[str, str | None]:
+    """Split a field's `type := default` on the first `:=` outside nested brackets/strings."""
+    depth = 0
+    in_string = False
+    escaped = False
+    idx = 0
+    length = len(rest)
+    while idx < length:
+        ch = rest[idx]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            idx += 1
+            continue
+        if ch == '"':
+            in_string = True
+            idx += 1
+            continue
+        if ch in "({[⟨":
+            depth += 1
+            idx += 1
+            continue
+        if ch in ")}]⟩":
+            if depth > 0:
+                depth -= 1
+            idx += 1
+            continue
+        if depth == 0 and ch == ":" and idx + 1 < length and rest[idx + 1] == "=":
+            return rest[:idx].strip(), rest[idx + 2 :].strip()
+        idx += 1
+    return rest, None
+
+
 def parse_public_input_struct_defaults(path: Path) -> dict[str, Any]:
     """Parse Lean `structure ... where` blocks (including multi-line field defaults) in a Gold module."""
     raw_text = path.read_text(encoding="utf-8")
@@ -305,13 +342,7 @@ def parse_public_input_struct_defaults(path: Path) -> dict[str, Any]:
                     return
                 fname = fm.group(1)
                 rest = fm.group(2).strip()
-                if ":=" in rest:
-                    ftype, fdef = rest.split(":=", 1)
-                    ftype = ftype.strip()
-                    fdef = fdef.strip()
-                else:
-                    ftype = rest
-                    fdef = None
+                ftype, fdef = _split_top_level_default(rest)
                 fields.append(
                     {
                         "name": fname,
@@ -467,16 +498,16 @@ theorem inv03_payroll_meal_voucher_caps_match_batchB :
     },
     {
         "id": "inv04_payroll_social_pit_rates_match_d212_cas_cass_rounding",
-        "lanes": ["Payroll_Gold", "D212_Gold", "L2.CAS", "L2.CASS", "L2.Rounding"],
-        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payroll_Gold, D212_Gold, CAS, CASS, and Rounding.",
+        "lanes": ["Payroll_Gold", "D212_Gold", "Art135_150_Cas_Gold", "Art153_183_Cass_Gold", "Art58_72s1_Gold"],
+        "description": "CAS 25%, CASS 10%, and PIT 10% rates match across Payroll_Gold, D212_Gold, Art135_150_Cas_Gold, Art153_183_Cass_Gold, and Art58_72s1_Gold.",
         "code": """
 theorem inv04_payroll_social_pit_rates_match_d212_cas_cass_rounding :
     RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat = RoFiscal.L2.D212_Gold.goldCasRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat = RoFiscal.L2.CAS.casRate.toRat ∧
+    RoFiscal.L2.Payroll_Gold.casEmployeeRate.toRat = RoFiscal.L2.Art135_150_Cas_Gold.art135StandardCasRate.toRat ∧
     RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat = RoFiscal.L2.D212_Gold.goldCassRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat = RoFiscal.L2.CASS.cassRate.toRat ∧
+    RoFiscal.L2.Payroll_Gold.cassEmployeeRate.toRat = RoFiscal.L2.Art153_183_Cass_Gold.cassRate.toRat ∧
     RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat = RoFiscal.L2.D212_Gold.goldIncomeTaxRate.toRat ∧
-    RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat = RoFiscal.L2.Rounding.incomeTaxRate.toRat := by
+    RoFiscal.L2.Payroll_Gold.pitSalaryRate.toRat = RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.toRat := by
   decide +kernel
 """,
     },
@@ -570,8 +601,8 @@ theorem inv08_capgains_dividend_rates_match_d212_and_titleVI :
     },
     {
         "id": "inv09_capgains_dividend_net_matches_l2_dividend_and_d212",
-        "lanes": ["CapGains_Gold", "L2.Dividend", "D212_Gold"],
-        "description": "Exact net 2026 dividend after 16% WHT agrees across CapGains_Gold, L2.Dividend, and D212_Gold Bucket B.",
+        "lanes": ["CapGains_Gold", "Art94_97_Gold", "D212_Gold"],
+        "description": "Exact net 2026 dividend after 16% WHT agrees across CapGains_Gold, Art94_97_Gold, and D212_Gold Bucket B.",
         "code": """
 theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
     (match RoFiscal.L2.CapGains_Gold.evalDividend
@@ -579,7 +610,7 @@ theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
           is2024InterimProtected := false, is2025InterimProtected := false,
           paidByYearEnd := some true } with
       | .value r =>
-          (Verdict.value r.netExactBani == RoFiscal.L2.Dividend.dividendNetExactRat 2026 10000000) &&
+          (Verdict.value r.netExactBani == RoFiscal.L2.Art94_97_Gold.dividendNetExactRat 2026 10000000) &&
           (RoFiscal.L2.D212_Gold.DividendDistribution.netForCassExactBani
             { grossBani := 10000000, distributedYear := 2026, paidInIncomeYear := some true } == .value r.netExactBani)
       | _ => false) = true := by
@@ -588,17 +619,17 @@ theorem inv09_capgains_dividend_net_matches_l2_dividend_and_d212 :
     },
     {
         "id": "inv10_capgains_art66_rounding_matches_core_and_l2_rounding",
-        "lanes": ["CapGains_Gold", "L2.Rounding", "Core.Money"],
-        "description": "CapGains_Gold Art. 66 half-down rounding on the 12,345.00 lei trap vector matches L2.Rounding & Core.roundArt66HalfDownRat.",
+        "lanes": ["CapGains_Gold", "Art58_72s1_Gold", "Core.Money"],
+        "description": "CapGains_Gold Art. 66 half-down rounding on the 12,345.00 lei trap vector matches Art58_72s1_Gold & Core.roundArt66HalfDownRat.",
         "code": """
 theorem inv10_capgains_art66_rounding_matches_core_and_l2_rounding :
     let f : RoFiscal.L2.CapGains_Gold.InterestFacts :=
       { issuerPaymentDay := ymd 2026 3 1, accountCreditDay := ymd 2026 3 1,
         kind := .sightOrTermDeposit, grossInterestBani := 1234500, exemption := .none }
     (RoFiscal.L2.CapGains_Gold.evalInterest f).map (·.taxArt66RoundedBani) =
-      .value (roundArt66HalfDownRat (RoFiscal.L2.Rounding.incomeTaxRate.exactBani 1234500)) ∧
+      .value (roundArt66HalfDownRat (RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.exactBani 1234500)) ∧
     (RoFiscal.L2.CapGains_Gold.evalInterest f).map (·.taxArt66RoundedBani) = .value 123400 ∧
-    roundHalfUpRat (RoFiscal.L2.Rounding.incomeTaxRate.exactBani 1234500) = 123500 := by
+    roundHalfUpRat (RoFiscal.L2.Art58_72s1_Gold.incomeTaxRate.exactBani 1234500) = 123500 := by
   decide +kernel
 """,
     },

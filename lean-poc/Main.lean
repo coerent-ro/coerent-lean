@@ -2,16 +2,15 @@
 -- ABOUTME: Supports default verification JSON summary and `--roundtrip` bit-for-bit JSONL corpus export.
 
 import RoFiscal
-import RoFiscal.Generated.CF.All
+import RoFiscal.Corpus.CF.All
 
 open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.Generated.CF
 open RoFiscal.L1
 open RoFiscal.L1.Findings
-open RoFiscal.L2.CASS
-open RoFiscal.L2.Dividend
-open RoFiscal.L2.Rounding
+open RoFiscal.L2.Art153_183_Cass_Gold (D212Input bandBase groupCHAggregate annualChargeLei groupCHSettlementLei)
+open RoFiscal.L2.Art58_72s1_Gold (evalTitleIVTaxRounded)
 
 private def hexDigit (n : Nat) : Char :=
   match n with

@@ -44,28 +44,28 @@ THEOREMS = [
     "RoFiscal.L1.Findings.art133_28_cohort",
     "RoFiscal.L1.Findings.breaks_on_2027_01_01_calendar_and_modFY",
     "RoFiscal.L1.Findings.findings_in_scope_2026_12_10",
-    "RoFiscal.L2.CAS.minBase_spec",
-    "RoFiscal.L2.CAS.minDueBani_exact",
-    "RoFiscal.L2.CAS.cliff12",
-    "RoFiscal.L2.CAS.cliff24",
-    "RoFiscal.L2.CAS.net_of_cas_drops_at_12",
-    "RoFiscal.L2.CAS.net_of_cas_drops_at_24",
-    "RoFiscal.L2.CASS.pfa_exempt_lipschitz",
-    "RoFiscal.L2.CASS.pfa_cliff_at_zero",
-    "RoFiscal.L2.CASS.pfa_capped_at_72_mw",
-    "RoFiscal.L2.CASS.band_spec",
-    "RoFiscal.L2.CASS.band_monotone",
-    "RoFiscal.L2.CASS.inv_cliffs_6_12_24",
-    "RoFiscal.L2.CASS.net_drops_at_six_exact",
-    "RoFiscal.L2.CASS.anaf_ex3_group_b",
-    "RoFiscal.L2.Dividend.dividend_net_not_gross",
-    "RoFiscal.L2.Dividend.kept_drops_at_threshold",
-    "RoFiscal.L2.Micro.boundary_consistent",
-    "RoFiscal.L2.Micro.micro_boundary_witnesses",
-    "RoFiscal.L2.Micro.linked_pfa_arithmetic_witness",
-    "RoFiscal.L2.Micro.art68_5_n_propagates_from_live_L1",
-    "RoFiscal.L2.Rounding.art66_half_down_spec",
-    "RoFiscal.L2.Rounding.d212_trap_vector_and_exact_rat_regressions",
+    "RoFiscal.L2.Art135_150_Cas_Gold.minBase_spec",
+    "RoFiscal.L2.Art135_150_Cas_Gold.minDueBani_exact",
+    "RoFiscal.L2.Art135_150_Cas_Gold.cliff12",
+    "RoFiscal.L2.Art135_150_Cas_Gold.cliff24",
+    "RoFiscal.L2.Art135_150_Cas_Gold.net_of_cas_drops_at_12",
+    "RoFiscal.L2.Art135_150_Cas_Gold.net_of_cas_drops_at_24",
+    "RoFiscal.L2.Art153_183_Cass_Gold.pfa_exempt_lipschitz",
+    "RoFiscal.L2.Art153_183_Cass_Gold.pfa_cliff_at_zero",
+    "RoFiscal.L2.Art153_183_Cass_Gold.pfa_capped_at_72_mw",
+    "RoFiscal.L2.Art153_183_Cass_Gold.band_spec",
+    "RoFiscal.L2.Art153_183_Cass_Gold.band_monotone",
+    "RoFiscal.L2.Art153_183_Cass_Gold.inv_cliffs_6_12_24",
+    "RoFiscal.L2.Art153_183_Cass_Gold.net_drops_at_six_exact",
+    "RoFiscal.L2.Art153_183_Cass_Gold.anaf_ex3_group_b",
+    "RoFiscal.L2.Art153_183_Cass_Gold.dividend_net_not_gross",
+    "RoFiscal.L2.Art153_183_Cass_Gold.kept_drops_at_threshold",
+    "RoFiscal.L2.Art46s1_57_Micro_Gold.boundary_consistent",
+    "RoFiscal.L2.Art46s1_57_Micro_Gold.micro_boundary_witnesses",
+    "RoFiscal.L2.Art46s1_57_Micro_Gold.linked_pfa_arithmetic_witness",
+    "RoFiscal.L2.Art68_Gold.art68_5_n_propagates_from_live_L1",
+    "RoFiscal.L2.Art58_72s1_Gold.art66_half_down_spec",
+    "RoFiscal.L2.Art58_72s1_Gold.d212_trap_vector_and_exact_rat_regressions",
     "RoFiscal.Checks.citations_fresh",
     "RoFiscal.Checks.citations_fresh_catches_mutation",
 ]
@@ -182,17 +182,17 @@ def audit_axioms() -> dict[str, list[str]]:
 
 
 def build_combined_cf_findings_source(cf_src: str, findings_src: str) -> str:
-    """Combine Generated/CF.lean and L1/Findings.lean into one isolated scratch Lean file."""
+    """Combine Corpus/CF.lean and Findings/L1Findings.lean into one isolated scratch Lean file."""
     cf_body = re.sub(r"^import\s+RoFiscal\.Corpus\.Model\s*$", "", cf_src, flags=re.MULTILINE)
     findings_body = re.sub(
-        r"^import\s+RoFiscal\.(Generated\.CF|L1\.Resolve)\s*$",
+        r"^import\s+RoFiscal\.(Corpus\.CF|Resolve\.Resolve)\s*$",
         "",
         findings_src,
         flags=re.MULTILINE,
     )
     return (
         "import RoFiscal.Corpus.Model\n"
-        "import RoFiscal.L1.Resolve\n\n"
+        "import RoFiscal.Resolve.Resolve\n\n"
         + cf_body.strip()
         + "\n\n"
         + findings_body.strip()
@@ -200,21 +200,21 @@ def build_combined_cf_findings_source(cf_src: str, findings_src: str) -> str:
     )
 
 
-def build_combined_money_rounding_source(money_src: str, rounding_src: str) -> str:
-    """Combine Core/Money.lean and L2/Rounding.lean into one isolated scratch Lean file."""
+def build_combined_money_rounding_source(money_src: str, art58_src: str) -> str:
+    """Combine Core/Money.lean and the Art. 64/66 rounding section of Art58_72s1_Gold.lean into one scratch file."""
     money_body = re.sub(r"^import\s+Init\.Data\.Rat\s*$", "", money_src, flags=re.MULTILINE)
-    rounding_body = re.sub(
-        r"^import\s+RoFiscal\.Core\.(Money|Verdict)\s*$",
-        "",
-        rounding_src,
-        flags=re.MULTILINE,
-    )
+    marker = "/-!\n## 10. Art. 64 & Art. 66 Exact-Rat Title IV Tax Rounding Evaluator and Proofs\n-/"
+    if art58_src.count(marker) != 1:
+        raise ValueError(f"Expected 1 occurrence of Art. 64/66 marker in Art58_72s1_Gold.lean, found {art58_src.count(marker)}")
+    rounding_tail = marker + art58_src.split(marker, 1)[1]
     return (
         "import Init.Data.Rat\n"
         "import RoFiscal.Core.Verdict\n\n"
         + money_body.strip()
         + "\n\n"
-        + rounding_body.strip()
+        + "namespace RoFiscal.L2.Art58_72s1_Gold\n\n"
+        + "open RoFiscal.Core\n\n"
+        + rounding_tail.strip()
         + "\n"
     )
 
@@ -243,10 +243,10 @@ def run_mutant_in_tmpdir(
 
     mutated = orig.replace(old, new, 1)
     if mode == "combined_cf_findings":
-        findings_orig = (LEAN_DIR / "RoFiscal/L1/Findings.lean").read_text(encoding="utf-8")
+        findings_orig = (LEAN_DIR / "RoFiscal/Findings/L1Findings.lean").read_text(encoding="utf-8")
         run_src = build_combined_cf_findings_source(mutated, findings_orig)
     elif mode == "combined_money_rounding":
-        rounding_orig = (LEAN_DIR / "RoFiscal/L2/Rounding.lean").read_text(encoding="utf-8")
+        rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
         run_src = build_combined_money_rounding_source(mutated, rounding_orig)
     else:
         run_src = mutated
@@ -328,8 +328,8 @@ def main() -> None:
         tmp_path = Path(tmpdir)
 
         # Positive controls for combined scratch files (unmutated MUST compile cleanly)
-        cf_orig = (LEAN_DIR / "RoFiscal/Generated/CF.lean").read_text(encoding="utf-8")
-        findings_orig = (LEAN_DIR / "RoFiscal/L1/Findings.lean").read_text(encoding="utf-8")
+        cf_orig = (LEAN_DIR / "RoFiscal/Corpus/CF.lean").read_text(encoding="utf-8")
+        findings_orig = (LEAN_DIR / "RoFiscal/Findings/L1Findings.lean").read_text(encoding="utf-8")
         m1_ctrl_file = tmp_path / "M1_control_unmutated.lean"
         m1_ctrl_file.write_text(build_combined_cf_findings_source(cf_orig, findings_orig), encoding="utf-8")
         m1_ctrl_ok = (
@@ -344,7 +344,7 @@ def main() -> None:
         )
 
         money_orig = (LEAN_DIR / "RoFiscal/Core/Money.lean").read_text(encoding="utf-8")
-        rounding_orig = (LEAN_DIR / "RoFiscal/L2/Rounding.lean").read_text(encoding="utf-8")
+        rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
         m3_ctrl_file = tmp_path / "M3_control_unmutated.lean"
         m3_ctrl_file.write_text(build_combined_money_rounding_source(money_orig, rounding_orig), encoding="utf-8")
         m3_ctrl_ok = (
@@ -363,19 +363,19 @@ def main() -> None:
             run_mutant_in_tmpdir(
                 tmp_path,
                 "M1_redirect_9_to_9",
-                "RoFiscal/Generated/CF.lean",
+                "RoFiscal/Corpus/CF.lean",
                 "(mkDesig 9, mkDesig 7)",
                 "(mkDesig 9, mkDesig 9)",
-                "RoFiscal.L1.Findings",
+                "RoFiscal.Findings.L1Findings",
                 mode="combined_cf_findings",
             ),
             run_mutant_in_tmpdir(
                 tmp_path,
                 "M2_cass_strict_at_six",
-                "RoFiscal/L2/CASS.lean",
+                "RoFiscal/Articles/Art153_183_Cass_Gold.lean",
                 "if x < 6 * mw then 0",
                 "if x ≤ 6 * mw then 0",
-                "RoFiscal.L2.CASS",
+                "RoFiscal.Articles.Art153_183_Cass_Gold",
                 mode="single_file",
             ),
             run_mutant_in_tmpdir(
@@ -384,7 +384,7 @@ def main() -> None:
                 "RoFiscal/Core/Money.lean",
                 "if 2 * rem ≤ scale then leu * 100 else (leu + 1) * 100",
                 "if 2 * rem < scale then leu * 100 else (leu + 1) * 100",
-                "RoFiscal.L2.Rounding",
+                "RoFiscal.Articles.Art58_72s1_Gold",
                 mode="combined_money_rounding",
             ),
             run_mutant_in_tmpdir(

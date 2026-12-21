@@ -15,27 +15,82 @@ from app.backend.corpus import proof_layer
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "app/backend/rules"
 
+WAVE5_RULE_AREAS = frozenset({"Articles", "Procedure", "OtherActs", "Calculations"})
+EXCLUDED_SPEC_RE = re.compile(r"_(?:Spec(?:[A-Z0-9]|_|$)|Equiv(?:_|$)|CrossCheck(?:_|$))")
+EXTRA_CATALOG_MODULES = frozenset(
+    {
+        "RoFiscal.Parameters.LocalTypes",
+        # Legacy paths retained while L3/Oracles modules are still in place.
+        "RoFiscal.L3.CPFBridge",
+        "RoFiscal.L3.VATDirectiveBridge",
+        "RoFiscal.Oracles.ANAF",
+        "RoFiscal.Oracles.HG111Examples",
+        # Wave 5 destinations for oracle modules that still host catalog rules.
+        "RoFiscal.Examples.ANAF",
+        "RoFiscal.Examples.HG111Examples",
+    }
+)
 
-def inspect_rules():
-    graph = proof_layer()
-    declarations = [
+
+def is_catalog_module(module: str) -> bool:
+    """Return True when `module` belongs to the cataloged rule/type inspection set
+    in either the current L1/L2/L3 layout or the Wave 5 layered layout."""
+    parts = module.split(".")
+    if len(parts) < 2 or parts[0] != "RoFiscal":
+        return False
+    area = parts[1]
+    stem = parts[-1]
+    if area == "Core":
+        return True
+    if module in EXTRA_CATALOG_MODULES:
+        return True
+    if area in WAVE5_RULE_AREAS:
+        return not EXCLUDED_SPEC_RE.search(stem)
+    if area == "L2" and stem.endswith("_Gold"):
+        return True
+    return False
+
+
+def select_declarations(graph: dict) -> list[str]:
+    """Select declarations to inspect from a proof graph across both legacy and Wave 5 layouts."""
+    return [
         name
         for name, kind, module in graph["decls"]
         if graph["kinds"][kind] in ("def", "structure", "inductive")
         and (
-            graph["modules"][module].endswith("_Gold")
-            or name.startswith("RoFiscal.Core.")
-            or graph["modules"][module]
-            in {
-                "RoFiscal.L2.Dividend",
-                "RoFiscal.L2.Rounding",
-                "RoFiscal.L3.CPFBridge",
-                "RoFiscal.L3.VATDirectiveBridge",
-                "RoFiscal.Oracles.ANAF",
-                "RoFiscal.Oracles.HG111Examples",
-            }
+            name.startswith("RoFiscal.Core.")
+            or is_catalog_module(graph["modules"][module])
         )
     ]
+
+
+def resolve_adapter(name: str, route: str, functions: dict[str, dict]) -> str | None:
+    """Resolve an adapter declaration in the same module (or enclosing namespace) as `name`."""
+    module = functions[name].get("module")
+    if module:
+        candidate = f"{module}.{route}"
+        if candidate in functions:
+            return candidate
+    parts = name.split(".")
+    for end in range(len(parts) - 1, 0, -1):
+        candidate = ".".join(parts[:end]) + "." + route
+        if candidate in functions:
+            return candidate
+    return None
+
+
+def inspect_rules():
+    graph = proof_layer()
+    declarations = select_declarations(graph)
+    module_by_decl = {
+        name: graph["modules"][module]
+        for name, kind, module in graph["decls"]
+        if graph["kinds"][kind] == "def"
+        and (
+            name.startswith("RoFiscal.Core.")
+            or is_catalog_module(graph["modules"][module])
+        )
+    }
     with tempfile.NamedTemporaryFile(mode="w") as names:
         names.write("\n".join(declarations))
         names.flush()
@@ -48,7 +103,11 @@ def inspect_rules():
         )
     if result.returncode:
         raise RuntimeError(result.stdout)
-    return [json.loads(line) for line in result.stdout.splitlines()]
+    rows = [json.loads(line) for line in result.stdout.splitlines()]
+    for row in rows:
+        if "name" in row and row["name"] in module_by_decl:
+            row["module"] = module_by_decl[row["name"]]
+    return rows
 
 
 def catalog(rows):
@@ -77,10 +136,8 @@ def catalog(rows):
             "evalPrescriptionOutcome",
             "evalConsolidatedGroupTax",
         }:
-            if (
-                name
-                not in functions[name.partition("_Gold.")[0] + "_Gold." + route]["deps"]
-            ):
+            adapter = resolve_adapter(name, route, functions)
+            if adapter is None or name not in functions[adapter]["deps"]:
                 raise ValueError(f"Review the {route} adapter for {name}")
         elif route not in {
             "catalog",
@@ -123,6 +180,12 @@ def catalog(rows):
         for name, route in coverage.items()
         if route == "catalog"
     }
+    modules = {}
+    for name in rules:
+        module = functions[name].get("module")
+        if not module:
+            raise ValueError(f"Missing declaring module for catalog rule {name}")
+        modules[name] = module
     constructors = {}
 
     def visit(ty):
@@ -141,7 +204,7 @@ def catalog(rows):
         for _, arg in signature["args"]:
             visit(arg)
         visit(signature["out"])
-    return {"rules": rules, "constructors": constructors}, dependencies
+    return {"rules": rules, "modules": modules, "constructors": constructors}, dependencies
 
 
 def build_catalog(*, check: bool):
