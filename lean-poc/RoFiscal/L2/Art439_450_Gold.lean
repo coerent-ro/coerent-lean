@@ -17,11 +17,11 @@ structure CivilDate where
   year : Nat
   month : Nat
   day : Nat
-  valid : validDate (year : Int) month day = true
+  valid : Core.Date.isValid { year := (year : Int), month := month, day := day } = true
 deriving DecidableEq, Repr
 
 def CivilDate.serial (d : CivilDate) : Day :=
-  ymd (d.year : Int) d.month d.day
+  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
 
 end RoFiscal.L2.TitleVIII_Gold
 

@@ -20,10 +20,12 @@ deriving DecidableEq, Repr
 namespace CDate
 
 /-- True iff `(y, m, d)` is a valid Gregorian calendar date. -/
-def valid (c : CDate) : Bool := validDate (c.y : Int) c.m c.d
+def valid (c : CDate) : Bool :=
+  Core.Date.isValid { year := (c.y : Int), month := c.m, day := c.d }
 
 /-- Canonical day number since `1970-01-01`. -/
-def day (c : CDate) : Day := ymd (c.y : Int) c.m c.d
+def day (c : CDate) : Day :=
+  Core.Date.serial { year := (c.y : Int), month := c.m, day := c.d }
 
 /-- `(year, month)` shifted forward by `k` calendar months. -/
 def shiftMonth (y m k : Nat) : Nat × Nat :=

@@ -276,10 +276,10 @@ structure CivilDate where
 deriving DecidableEq, Repr
 
 def CivilDate.isValid (c : CivilDate) : Bool :=
-  validDate c.y c.m c.d
+  Core.Date.isValid { year := c.y, month := c.m, day := c.d }
 
 def CivilDate.toDay (c : CivilDate) : Day :=
-  ymd c.y c.m c.d
+  Core.Date.serial { year := c.y, month := c.m, day := c.d }
 
 /-- Civil calendar date of `Legea nr. 239/2025` entry into force (`2025-12-18`). -/
 def legea239_2025_effCivilDate : CivilDate := ⟨2025, 12, 18⟩

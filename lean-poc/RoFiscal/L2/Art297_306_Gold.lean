@@ -23,10 +23,10 @@ structure Date where
 deriving DecidableEq, Repr
 
 def Date.valid (d : Date) : Bool :=
-  validDate d.year d.month d.day
+  Core.Date.isValid { year := d.year, month := d.month, day := d.day }
 
 def Date.serial (d : Date) : Day :=
-  ymd d.year d.month d.day
+  Core.Date.serial { year := d.year, month := d.month, day := d.day }
 
 /-- Advance a `Date` by `months` calendar months, clamping day to `daysInMonth` of the target month. -/
 def Date.shift (d : Date) (months : Nat) : Date :=
@@ -103,8 +103,8 @@ private def art306CutoffDay : Day := ymd 2015 12 31
 
 /-- Exact Gregorian calendar date `(year, month, day)` of a civil `Day`. -/
 private def dayToDate297 (d : Day) : VatResidual_Gold.Date :=
-  let (yr, m, dom) := Core.dayToYmd d
-  { year := yr, month := m, day := dom }
+  let c := Core.Date.ofDay d
+  { year := c.year, month := c.month, day := c.day }
 
 /-- Exact T08 corpus pins for all 43 active leaves of `Arts. 297, 299, 301, 302, 303, 304, 305, 306`. -/
 def art297_306_gold_cites : List Cite := [

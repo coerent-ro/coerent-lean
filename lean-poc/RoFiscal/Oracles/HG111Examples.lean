@@ -603,7 +603,7 @@ structure CalDate where
 deriving DecidableEq, Repr
 
 def CalDate.toDay (d : CalDate) : Day :=
-  ymd (d.year : Int) d.month d.day
+  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
 
 /-- 15th day of the month following `d` (statutory fallback chargeability date under `Art. 283(1)` / `Art. 284(2)`). -/
 def fifteenthOfNextMonth (d : CalDate) : CalDate :=

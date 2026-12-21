@@ -150,11 +150,11 @@ structure CivilDate where
   year : Nat
   month : Nat
   day : Nat
-  valid : validDate year month day = true
+  valid : Core.Date.isValid { year := (year : Int), month := month, day := day } = true
 deriving DecidableEq, Repr
 
 def CivilDate.serial (d : CivilDate) : Day :=
-  ymd (d.year : Int) d.month d.day
+  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
 
 /-- Exact last calendar day of the fiscal year immediately preceding `nextFYStart` (when `nextFYStart.day == 1`). -/
 def prevCivilDateOfMonthStart (nextFYStart : CivilDate) : Option CivilDate :=
@@ -165,7 +165,7 @@ def prevCivilDateOfMonthStart (nextFYStart : CivilDate) : Option CivilDate :=
       else
         let m' := nextFYStart.month - 1
         (nextFYStart.year, m', daysInMonth (nextFYStart.year : Int) m')
-    if h : validDate (py : Int) pm pd = true then
+    if h : Core.Date.isValid { year := (py : Int), month := pm, day := pd } = true then
       some ⟨py, pm, pd, h⟩
     else
       none
@@ -1186,8 +1186,10 @@ def initialWithholdingDate (payment : CivilDate) (timing : Option DividendTiming
   match timing with
   | some dt =>
       if dt.payerFY.endDayExcl ≤ payment.serial then
-        let (y, m, d) := civilYmdOfDay (dt.payerFY.endDayExcl - 1)
-        if h : validDate (y.toNat : Int) m d = true then ⟨y.toNat, m, d, h⟩ else payment
+        let c := Core.Date.ofDay (dt.payerFY.endDayExcl - 1)
+        if h : Core.Date.isValid { year := (c.year.toNat : Int), month := c.month, day := c.day } = true then
+          ⟨c.year.toNat, c.month, c.day, h⟩
+        else payment
       else payment
   | none => payment
 

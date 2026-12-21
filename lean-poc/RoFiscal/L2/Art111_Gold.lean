@@ -24,7 +24,7 @@ deriving DecidableEq, Repr
 
 /-- True iff `d` is a valid civil Gregorian calendar date (`year ≥ 1`, `month ∈ 1..12`, `1 ≤ day ≤ daysInMonth`). -/
 def validCalDate (d : CalDate) : Bool :=
-  decide (1 ≤ d.year) && validDate (d.year : Int) d.month d.day
+  decide (1 ≤ d.year) && Core.Date.isValid { year := (d.year : Int), month := d.month, day := d.day }
 
 /-- Exact lexicographic civil-calendar comparison `a ≤ b`. -/
 def calDateLe (a b : CalDate) : Bool :=
@@ -63,12 +63,12 @@ def withinYearsInclusive (startDate endDate : CalDate) (years : Nat) : Bool :=
 
 /-- Convert a `CalDate` to civil `Day` count since `1970-01-01`. -/
 def calDateToDay (d : CalDate) : Day :=
-  ymd (d.year : Int) d.month d.day
+  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
 
 /-- Exact inverse of `ymd` mapping a civil `Day` (year ≥ 1) to `CalDate`. -/
 def dayToCalDate (z : Day) : CalDate :=
-  let (y, m, d) := Core.dayToYmd z
-  { year := y.toNat, month := m, day := d }
+  let c := Core.Date.ofDay z
+  { year := c.year.toNat, month := c.month, day := c.day }
 
 /-- Shared `Art. 111(3)` + `CPF Art. 75` / `CPC Art. 181(1)(3), (2)` / `Codul civil Arts. 2552-2554`
     rolled two-year succession closing deadline (returns `some rolledDate` inside `2025-2032`,
