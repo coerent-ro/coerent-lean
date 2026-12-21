@@ -533,32 +533,32 @@ private def art223RoutingMissingFacts (f : Art223RoutingFacts)
     (st : Art223RoutingStatus) : List FactKey :=
   match st with
   | .needsSourceNexusFact =>
-      let base := match f.scenario with
-        | .cap1DividendsLitA | .cap1ForeignCorpDirectorLitJ | .cap1LiquidationOrCapReductionLitO
-        | .exclIndividualEmploymentRoArt223_2_d | .exclIndividualDirectorRoArt223_2_e =>
-            if f.payerIsRomanianResident.isNone then [.inputFact "f_payer_is_romanian_resident" []] else []
-        | .cap1InterestRoyaltyCommissionLitBG | .cap1ManagementConsultancyLitI =>
-            (if f.payerIsRomanianResident.isNone then [.inputFact "f_payer_is_romanian_resident" []] else []) ++
-            (if f.expenseOfRomanianPermanentEstablishment.isNone
-             then [.inputFact "f_expense_of_romanian_permanent_establishment" []] else [])
-        | .cap1SportsEntertainmentLitH =>
-            (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
-            (if f.payerLocatedInForeignState.isNone then [.inputFact "f_payer_located_in_foreign_state" []] else [])
-        | .cap1ServicesLitK =>
-            (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
-            (if f.isInternationalTransportOrAncillary.isNone
-             then [.inputFact "f_is_international_transport_or_ancillary" []] else [])
-        | .cap1IndependentProfessionLitL =>
-            (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
-            (if f.hasRomanianPermanentEstablishment.isNone
-             then [.inputFact "f_has_romanian_permanent_establishment" []] else [])
-        | .cap1ContestPrizesLitM =>
-            if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []
-        | _ => []
-      let extra :=
-        if f.hasRomanianPermanentEstablishment == some false && f.daysInRomania12Months.isNone
-        then [.inputFact "f_days_in_romania12_months" []] else []
-      base ++ extra
+      match f.scenario with
+      | .cap1DividendsLitA | .cap1ForeignCorpDirectorLitJ | .cap1LiquidationOrCapReductionLitO
+      | .exclIndividualEmploymentRoArt223_2_d | .exclIndividualDirectorRoArt223_2_e =>
+          if f.payerIsRomanianResident.isNone then [.inputFact "f_payer_is_romanian_resident" []] else []
+      | .cap1InterestRoyaltyCommissionLitBG | .cap1ManagementConsultancyLitI =>
+          (if f.payerIsRomanianResident.isNone then [.inputFact "f_payer_is_romanian_resident" []] else []) ++
+          (if f.expenseOfRomanianPermanentEstablishment.isNone
+           then [.inputFact "f_expense_of_romanian_permanent_establishment" []] else [])
+      | .cap1SportsEntertainmentLitH =>
+          (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
+          (if f.payerLocatedInForeignState.isNone then [.inputFact "f_payer_located_in_foreign_state" []] else [])
+      | .cap1ServicesLitK =>
+          (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
+          (if f.isInternationalTransportOrAncillary.isNone
+           then [.inputFact "f_is_international_transport_or_ancillary" []] else [])
+      | .cap1IndependentProfessionLitL =>
+          (if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []) ++
+          (if f.hasRomanianPermanentEstablishment.isNone
+           then [.inputFact "f_has_romanian_permanent_establishment" []] else []) ++
+          (if f.activityOrServiceInRomania == some true &&
+              f.hasRomanianPermanentEstablishment == some false &&
+              f.daysInRomania12Months.isNone
+           then [.inputFact "f_days_in_romania12_months" []] else [])
+      | .cap1ContestPrizesLitM =>
+          if f.activityOrServiceInRomania.isNone then [.inputFact "f_activity_or_service_in_romania" []] else []
+      | _ => []
   | .needsReturnOfContributionCheck =>
       if f.isReturnOfCapitalContribution.isNone
       then [.inputFact "f_is_return_of_capital_contribution" []] else []
@@ -1902,6 +1902,21 @@ theorem art223_230_missing_facts_examples :
     (evalArt230BrokerResidenceAndTemplates
       ⟨2026, 5, true, none, 200000, 100000, 100, 10, .noneDelegatedFormRequested⟩).map (·.missingFacts) =
       .value [.inputFact "f_proves_treaty_state_residence" []] := by
+  decide +kernel
+
+theorem art223_presence_days_only_for_independent_professions :
+    (evalArt223SourceRoutingAndLiquidation
+      ⟨.cap1DividendsLitA, .legalPerson, none, none, none, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_payer_is_romanian_resident" []] ∧
+    (evalArt223SourceRoutingAndLiquidation
+      ⟨.cap1ServicesLitK, .legalPerson, none, none, some true, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_is_international_transport_or_ancillary" []] ∧
+    (evalArt223SourceRoutingAndLiquidation
+      ⟨.cap1IndependentProfessionLitL, .individual, none, none, none, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_activity_or_service_in_romania" []] ∧
+    (evalArt223SourceRoutingAndLiquidation
+      ⟨.cap1IndependentProfessionLitL, .individual, none, none, some true, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      .value [.inputFact "f_days_in_romania12_months" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art223_230

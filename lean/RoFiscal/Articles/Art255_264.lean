@@ -677,14 +677,13 @@ private def art255PermanentEstablishmentAttributionMissingFacts
       [.inputFact "f_company_activity_carried_through_third_state_permanent_establishment" []]
     else []
   else if thirdState == .no then
-    (if f.payerIsRomanianPermanentEstablishment && peStatus == .pendingEvidence &&
-        f.romanianPermanentEstablishmentDeductibleExpenseAmountLei.isNone then
-       [.inputFact "f_romanian_permanent_establishment_deductible_expense_amount_lei" []]
-     else []) ++
-    (if otherParts == .pendingEvidence &&
-        f.permanentEstablishmentTreatedAsPayerOrBeneficialOwner.isNone then
-       [.inputFact "f_permanent_establishment_treated_as_payer_or_beneficial_owner" []]
-     else [])
+    if f.payerIsRomanianPermanentEstablishment && peStatus == .pendingEvidence &&
+       f.romanianPermanentEstablishmentDeductibleExpenseAmountLei.isNone then
+      [.inputFact "f_romanian_permanent_establishment_deductible_expense_amount_lei" []]
+    else if otherParts == .pendingEvidence &&
+            f.permanentEstablishmentTreatedAsPayerOrBeneficialOwner.isNone then
+      [.inputFact "f_permanent_establishment_treated_as_payer_or_beneficial_owner" []]
+    else []
   else []
 
 /--
@@ -1611,6 +1610,29 @@ example :
     rPe.missingFacts = [.inputFact "f_paid_by_or_to_third_state_permanent_establishment_of_eu_company" []] ∧
     rProc.missingFacts = [.inputFact "f_immediate_notice_sent_to_payer" []] ∧
     rExcl.missingFacts = [.inputFact "f_arms_length_amount_lei_art259_2_lei" []] := by
+  decide +kernel
+
+theorem art255_permanent_establishment_role_deferred_until_deductibility_known :
+    let base : Art255PermanentEstablishmentAttributionFacts := {
+      payerIsRomanianPermanentEstablishment := true
+      grossPaymentAmountLei := 10000
+      romanianPermanentEstablishmentDeductibleExpenseAmountLei := none
+      permanentEstablishmentTreatedAsPayerOrBeneficialOwner := none
+      paidByOrToThirdStatePermanentEstablishmentOfEuCompany := some false
+      companyActivityCarriedThroughThirdStatePermanentEstablishment := none
+      recipientForCitPreservationCheck := .foreignCompanyWithoutRomanianPermanentEstablishment
+    }
+    let rMissingDed := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries base
+    let rPositiveDed := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries {
+      base with romanianPermanentEstablishmentDeductibleExpenseAmountLei := some 5000
+    }
+    let rZeroDed := evalArt255PermanentEstablishmentAttributionAndScopeBoundaries {
+      base with romanianPermanentEstablishmentDeductibleExpenseAmountLei := some 0
+    }
+    rMissingDed.missingFacts = [.inputFact "f_romanian_permanent_establishment_deductible_expense_amount_lei" []] ∧
+    rPositiveDed.otherCompanyPartsExcludedArt255_6 = .yes ∧
+    rPositiveDed.missingFacts = [] ∧
+    rZeroDed.missingFacts = [.inputFact "f_permanent_establishment_treated_as_payer_or_beneficial_owner" []] := by
   decide +kernel
 
 end RoFiscal.Articles.Art255_264
