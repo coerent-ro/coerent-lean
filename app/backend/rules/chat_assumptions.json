@@ -787,6 +787,17 @@
   "target_net_payout_summary": [
     {
       "requested_output": "planning",
+      "when_present": ["facts_target_net_lei"],
+      "values": {"facts_prior_micro_revenue_lei": "0"}
+    },
+    {
+      "requested_output": "planning",
+      "when_present": ["facts_target_net_lei"],
+      "unless_any": ["facts_dividend_distribution_year", "facts_minimum_wage_jan1_lei"],
+      "values": {"facts_tax_year": 2026}
+    },
+    {
+      "requested_output": "planning",
       "values": {
         "facts_has_qualifying_salary_at_least6_minimum_wage": false,
         "facts_is_pensioner": false,
