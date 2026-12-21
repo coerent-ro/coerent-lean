@@ -105,6 +105,11 @@ def inScope (env : Environment) (includeModules : Bool) (n : Name) : Bool := Id.
   let some idx := env.getModuleIdxFor? n | return false
   return (`RoFiscal).isPrefixOf env.allImportedModuleNames[idx.toNat]!
 
+def topBinders (e : Expr) : List String :=
+  match e with
+  | .forallE n _ b _ => n.eraseMacroScopes.toString :: topBinders b
+  | _ => []
+
 def exportTypes : MetaM Unit := do
   let env ← getEnv
   let includeModules := (← IO.getEnv "ROFISCAL_MODULE_DECLS") == some "1"
@@ -131,6 +136,14 @@ def exportTypes : MetaM Unit := do
     let deps := used.toArray.filter (inScope env includeModules)
     let ty := fingerprint ci.levelParams ci.type ("universes:" ++ toString ci.numLevelParams)
     fields := ("type_pp", toJson ty) :: ("used_consts", toJson ((deps.map stableName).qsort (· < ·))) :: fields
+    match ci with
+    | .ctorInfo c =>
+      fields := ("binders", toJson ((topBinders ci.type).drop c.numParams)) :: fields
+      if isStructure env c.induct then
+        fields := ("is_struct_ctor", toJson true) :: fields
+    | _ =>
+      if declKind == "def" || declKind == "abbrev" || declKind == "instance" || declKind == "opaque" then
+        fields := ("binders", toJson (topBinders ci.type)) :: fields
     -- A proof may be found another way after a rename and still prove the same statement, so only bodies
     -- that compute are compared.
     if let .defnInfo d := ci then

@@ -8,16 +8,19 @@
 
 MAP is a tab-separated table with the header `kind old new`, one row per name.
 
-    module       RoFiscal.Old.Subject                RoFiscal.Area.Subject   moves the file, rewrites imports and paths
-    namespace    RoFiscal.Old.Subject                RoFiscal.Area.Subject   renames every declaration under it
-    type         RoFiscal.Old.Subject.SaleInput      SaleFacts               structure or inductive
-    constructor  RoFiscal.Old.Subject.SaleKind.b2b   businessToBusiness
-    field        RoFiscal.Old.Subject.SaleInput.amt  amountBani
-    function     RoFiscal.Old.Subject.computeSale    evalSale                def, abbrev or instance
-    theorem      RoFiscal.Old.Subject.sale_gold_ok   sale_total_le_price
+    module                RoFiscal.Old.Subject                RoFiscal.Area.Subject   moves the file, rewrites imports and paths
+    namespace             RoFiscal.Old.Subject                RoFiscal.Area.Subject   renames every declaration under it
+    type                  RoFiscal.Old.Subject.SaleInput      SaleFacts               structure or inductive
+    constructor           RoFiscal.Old.Subject.SaleKind.b2b   businessToBusiness
+    field                 RoFiscal.Old.Subject.SaleInput.amt  amountBani
+    function              RoFiscal.Old.Subject.computeSale    evalSale                def, abbrev or instance
+    theorem               RoFiscal.Old.Subject.sale_gold_ok   sale_total_le_price
+    parameter             RoFiscal.Old.Subject.evalSale.amt   amountBani              function parameter
+    constructor_argument  RoFiscal.Old.Subject.SaleKind.b2b.x amountBani              inductive constructor argument
 
-A declaration row gives the new last component only, so a row cannot move a declaration to another
-namespace. A module that is also a namespace needs both rows, with the same new name.
+A declaration or binder row gives the new last component only, so a row cannot move a declaration to
+another namespace or a binder to another owner. A module that is also a namespace needs both rows,
+with the same new name.
 
 How references are found. In Lean sources, from the reference tables Lean writes next to each compiled
 module (.ilean): for every identifier the elaborator resolved, the constant and the exact source range.
@@ -35,11 +38,14 @@ is the exception: there the catalog says which enum the value belongs to, so it 
 Python is read in its string literals and comments. A keyword argument that spells a field key or the end
 of one is listed for review too, because a program can turn keyword names into keys.
 
-Limits. The reference tables hold constants only: a function parameter or a constructor argument is a
-local name and cannot be renamed with this tool. A name inside a Lean string literal is reported, never
-rewritten. A name that a macro builds is not seen. `verify` is the judge of all three: a missed or wrong
-rewrite fails the build or the comparison. A Python class, variable or attribute that has the spelling of
-a Lean name is a Python name and is neither rewritten nor listed.
+Limits. Function parameters and inductive constructor arguments are not in .ilean; when the map
+includes `parameter` or `constructor_argument` rows, `scripts/find_binders.lean` elaborates only
+their defining modules and referencing files with named arguments via Lean's InfoTree to locate every
+binder, shadowed local reference, struct-literal pun, and named call or pattern argument (`(arg := ...)`).
+A name inside a Lean string literal is reported, never rewritten. A name that a macro builds is not
+seen. `verify` is the judge of both: a missed or wrong rewrite fails the build or the comparison. A
+Python class, variable or attribute that has the spelling of a Lean name is a Python name and is
+neither rewritten nor listed.
 """
 
 from __future__ import annotations
@@ -53,6 +59,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import tokenize
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -88,7 +95,18 @@ COMMAND = re.compile(
 )
 BACKTICKS = re.compile(r"`[^`\n]*`")
 
-MAP_KINDS = ("module", "namespace", "type", "constructor", "field", "function", "theorem")
+MAP_KINDS = (
+    "module",
+    "namespace",
+    "type",
+    "constructor",
+    "field",
+    "function",
+    "theorem",
+    "parameter",
+    "constructor_argument",
+)
+BINDER_KINDS = ("parameter", "constructor_argument")
 COMPILED_KINDS = {
     "type": {"structure", "inductive"},
     "constructor": {"ctor"},
@@ -159,6 +177,8 @@ class Names:
         self.modules = {row.old: row.new for row in rows if row.kind == "module"}
         self.namespaces = {row.old: row.new for row in rows if row.kind == "namespace"}
         self.last = {row.old: row.new for row in rows if row.kind in COMPILED_KINDS}
+        self.binders = {row.old: row.new for row in rows if row.kind in BINDER_KINDS}
+        self.binder_kinds = {row.old: row.kind for row in rows if row.kind in BINDER_KINDS}
         self._memo = {}
 
     def name(self, old):
@@ -177,14 +197,21 @@ class Names:
         self._memo[old] = new
         return new
 
+    def binder(self, old):
+        """The new qualified name of a parameter or constructor argument, or of any declaration."""
+        if old in self.binders:
+            parent, _, _ = old.rpartition(".")
+            return self.name(parent) + "." + self.binders[old]
+        return self.name(old)
+
     def derive(self, old, new):
         """Adds the name of a declaration that Lean generates from a renamed one."""
         self.namespaces[old] = new
         self._memo.clear()
 
     def qualified(self, old):
-        """The new spelling of a fully qualified token, which may name a module or a declaration."""
-        new = self.name(old)
+        """The new spelling of a fully qualified token, which may name a module, declaration or binder."""
+        new = self.binder(old)
         return self.modules.get(old, old) if new == old else new
 
 
@@ -296,9 +323,25 @@ def catalog_references():
         refs[filename] = list(read_json(RULES / filename))
     types_data = read_json(RULES / "types.json")
     modules = types_data.pop("modules", {})
+    rules_sigs = [
+        [
+            "rule",
+            rule_name,
+            sig["args"],
+            sorted([k, v] for k, v in sig.get("defaults", {}).items()),
+            sig["out"],
+        ]
+        for rule_name, sig in sorted(types_data.get("rules", {}).items())
+    ]
+    ctor_sigs = [
+        ["ctor", type_name, ctor_name, args]
+        for type_name, ctors in sorted(types_data.get("constructors", {}).items())
+        for ctor_name, args in sorted(ctors.items())
+    ]
     refs["types.json"] = QUALIFIED.findall(json.dumps(types_data, sort_keys=True, ensure_ascii=False))
     refs = {key: sorted(items) for key, items in refs.items()}
     refs["types.json:modules"] = sorted([decl, module] for decl, module in modules.items())
+    refs["types.json:signatures"] = rules_sigs + ctor_sigs
     refs["dependencies.tsv"] = [[row["declaration"], row["caller"], row["calculation"]] for row in table(RULES / "dependencies.tsv")]
     return refs
 
@@ -335,7 +378,7 @@ def public_positions():
         expected = [position.path for position in contract.words(rule)]
         found = []
         roots = [
-            (contract.Position(full + "." + key, rule + "_" + key, ty), [[rule, full], [key, None]])
+            (contract.Position(full + "." + key, rule + "_" + key, ty), [[rule, full], [key, full + "." + key]])
             for key, ty in contract.RULES[full]["args"]
         ]
         roots.append((contract.output(rule), [[rule, full], ["answer", None]]))
@@ -355,7 +398,7 @@ def snapshot():
     declarations = compiled_declarations()
     graph = proof_graph()
     return {
-        "version": 6,
+        "version": 7,
         "declarations": declarations,
         "graph": graph,
         "mutants": mutant_status(graph["nodes"]),
@@ -388,9 +431,14 @@ class World:
         self.names = names
         self.kinds = {}
         self.source_modules = {}
+        self.user_binders = defaultdict(list)  # user_name -> [(module, kind, binders, is_struct_ctor)]
         for kernel, row in declarations.items():
             self.kinds[kernel] = row["kind"]
             self.source_modules[kernel] = row.get("module", "")
+            if "binders" in row:
+                self.user_binders[user_name(kernel)].append(
+                    (row.get("module", ""), row["kind"], row["binders"], bool(row.get("is_struct_ctor")))
+                )
         self.users = {user_name(kernel) for kernel in declarations}
         self.namespaces = set()
         for name in self.users:
@@ -419,7 +467,7 @@ class World:
                 self.changing.add(name.rsplit(".", 1)[-1])
 
     def new(self, entity):
-        new = self.names.name(entity)
+        new = self.names.binder(entity)
         return self.names.modules.get(entity, entity) if new == entity else new
 
 
@@ -456,15 +504,69 @@ def problems(names, world):
                 yield f"namespace {row.old}: no declaration lives under it"
             if row.old in world.module_files and names.modules.get(row.old) != row.new:
                 yield f"namespace {row.old}: it is a module too, add a module row with the same new name"
+        elif row.kind in BINDER_KINDS:
+            owner, dot, arg = row.old.rpartition(".")
+            if not dot or not QUALIFIED.fullmatch(row.old):
+                yield f"{row.kind} {row.old}: must be a qualified owner followed by the argument name"
+                continue
+            entries = world.user_binders.get(owner, [])
+            if row.kind == "parameter":
+                matching = [entry for entry in entries if entry[1] in COMPILED_KINDS["function"]]
+                if not matching:
+                    yield f"{row.kind} {row.old}: no such function {owner} in the compiled RoFiscal"
+                elif len(matching) > 1:
+                    yield f"{row.kind} {row.old}: {owner} is defined in several modules"
+                else:
+                    binders = matching[0][2]
+                    count = binders.count(arg)
+                    if count == 0:
+                        yield f"{row.kind} {row.old}: {owner} has no parameter {arg!r} (has {binders})"
+                    elif count > 1:
+                        yield f"{row.kind} {row.old}: {owner} has {count} parameters named {arg!r}"
+            else:
+                matching = [entry for entry in entries if entry[1] == "ctor"]
+                if not matching:
+                    yield f"{row.kind} {row.old}: no such constructor {owner} in the compiled RoFiscal"
+                elif len(matching) > 1:
+                    yield f"{row.kind} {row.old}: {owner} is defined in several modules"
+                elif matching[0][3]:
+                    owner_type = owner.rpartition(".")[0]
+                    yield f"{row.kind} {row.old}: {owner} is a structure constructor, use a field row ({owner_type}.{arg})"
+                else:
+                    binders = matching[0][2]
+                    count = binders.count(arg)
+                    if count == 0:
+                        yield f"{row.kind} {row.old}: {owner} has no argument {arg!r} (has {binders})"
+                    elif count > 1:
+                        yield f"{row.kind} {row.old}: {owner} has {count} arguments named {arg!r}"
         else:
             kinds = user_kinds.get(row.old)
             if not kinds:
                 yield f"{row.kind} {row.old}: no such declaration in the compiled RoFiscal"
             elif not kinds & COMPILED_KINDS[row.kind]:
                 yield f"{row.kind} {row.old}: Lean compiled it as {', '.join(sorted(kinds))}"
-    for old, count in Counter((row.kind == "module", row.old) for row in names.rows).items():
+    for old, count in Counter((row.kind == "module", row.kind in BINDER_KINDS, row.old) for row in names.rows).items():
         if count > 1:
-            yield f"{old[1]}: {count} rows rename it"
+            yield f"{old[2]}: {count} rows rename it"
+    binder_owners = defaultdict(list)
+    for row in names.rows:
+        if row.kind in BINDER_KINDS:
+            owner, _, arg = row.old.rpartition(".")
+            binder_owners[(row.kind, owner)].append((arg, row.new))
+    for (kind, owner), renames in sorted(binder_owners.items()):
+        entries = [
+            entry
+            for entry in world.user_binders.get(owner, [])
+            if (entry[1] in COMPILED_KINDS["function"] if kind == "parameter" else entry[1] == "ctor" and not entry[3])
+        ]
+        if len(entries) != 1:
+            continue
+        binders = entries[0][2]
+        mapped = [names.binders.get(f"{owner}.{b}", b) for b in binders]
+        counts = Counter(mapped)
+        for arg, new in renames:
+            if counts[new] > 1:
+                yield f"collision: {kind} {owner}.{arg} -> {new} collides with another binder of {owner}"
     owners = defaultdict(list)
     for kernel in world.kinds:
         owners[names.name(kernel)].append(kernel)
@@ -548,9 +650,123 @@ def locate(starts, offset):
     return line + 1, offset - starts[line] + 1
 
 
+def byte_to_char_offsets(text):
+    """Maps UTF-8 byte offsets of `text` to Python character indices."""
+    mapping = {}
+    byte_pos = 0
+    for char_pos, ch in enumerate(text):
+        mapping[byte_pos] = char_pos
+        byte_pos += len(ch.encode("utf-8"))
+    mapping[byte_pos] = len(text)
+    return mapping
+
+
+def find_binders(targets, files, *, cwd=LEAN, script=None):
+    """Runs scripts/find_binders.lean on `files` for `targets` and returns its parsed occurrence records."""
+    script_path = Path(script) if script is not None else (ROOT / "scripts/find_binders.lean")
+    request = {"targets": targets, "files": files}
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", encoding="utf-8", delete=False) as req_file:
+        json.dump(request, req_file, ensure_ascii=False)
+        req_path = Path(req_file.name)
+    try:
+        env = {**os.environ, "ROFISCAL_BINDER_REQUEST": str(req_path)}
+        proc = subprocess.run(
+            ["lake", "env", "lean", str(script_path)],
+            cwd=cwd,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        if proc.returncode:
+            detail = (proc.stderr or proc.stdout).strip()
+            raise ValueError(f"Lean binder locator failed:\n{detail}")
+        rows = []
+        for line in proc.stdout.splitlines():
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except ValueError as exc:
+                raise ValueError(f"Lean binder locator: {line}") from exc
+        return rows
+    finally:
+        req_path.unlink(missing_ok=True)
+
+
+def plan_binders(names, world, plan, const_files):
+    """Rewrites function parameters and inductive constructor arguments via Lean's InfoTree."""
+    targets = []
+    files_by_path = {}
+    for old, new in sorted(names.binders.items()):
+        owner, _, arg = old.rpartition(".")
+        kind = names.binder_kinds[old]
+        targets.append({"owner": owner, "arg": arg, "kind": kind})
+        entries = [
+            entry
+            for entry in world.user_binders.get(owner, [])
+            if (entry[1] in COMPILED_KINDS["function"] if kind == "parameter" else entry[1] == "ctor" and not entry[3])
+        ]
+        if len(entries) == 1:
+            module = entries[0][0]
+            if module in world.module_files:
+                path = world.module_files[module]
+                files_by_path[path] = module
+        named_re = re.compile(rf"(?<![A-Za-z0-9_']){re.escape(arg)}\s*:=")
+        for path in sorted(const_files.get(owner, ())):
+            if path in files_by_path or not path.is_file():
+                continue
+            # Another module can only name a foreign parameter or constructor argument with `(arg := ...)`.
+            if named_re.search(corpus.strip_comments(path.read_text(encoding="utf-8"))):
+                module = ".".join(path.relative_to(LEAN).with_suffix("").parts)
+                files_by_path[path] = module
+    if not targets or not files_by_path:
+        return
+    file_specs = [
+        {"module": module, "path": str(path.relative_to(LEAN))}
+        for path, module in sorted(files_by_path.items())
+    ]
+    occurrences = find_binders(targets, file_specs)
+    cache = {}
+    found_binders = set()
+    for occ in occurrences:
+        path = LEAN / occ["path"]
+        if path not in cache:
+            text = path.read_text(encoding="utf-8")
+            cache[path] = (text, line_starts(text), byte_to_char_offsets(text), LAW.shown(path))
+        text, starts, b2c, shown = cache[path]
+        start, end = b2c[occ["start"]], b2c[occ["stop"]]
+        owner, arg, role = occ["owner"], occ["arg"], occ["role"]
+        old = f"{owner}.{arg}"
+        new = names.binders[old]
+        if text[start:end] != arg:
+            place = (shown, *locate(starts, start), text[start:end])
+            plan.hits.append(Hit(*place, f"binder locator matched {text[start:end]!r}, expected {arg!r}"))
+            continue
+        if role == "binder":
+            found_binders.add(old)
+        place = (shown, *locate(starts, start), arg)
+        punned_field = occ.get("punned_field")
+        if punned_field:
+            field_new = names.name(punned_field).rsplit(".", 1)[-1]
+            replacement = new if field_new == new else f"{field_new} := {new}"
+            existing = plan.edits[path].get((start, end))
+            if existing is not None and existing == field_new and replacement != field_new:
+                plan.edits[path][(start, end)] = replacement
+                plan.counts["Lean source", "binder pun"] += 1
+            else:
+                plan.put(path, start, end, replacement, ("Lean source", "binder pun"), place)
+        else:
+            plan.put(path, start, end, new, ("Lean source", f"binder {role}"), place)
+    for old in sorted(names.binders):
+        if old not in found_binders:
+            plan.hits.append(Hit(old, 0, 0, old.rpartition(".")[2], "no binder declaration found in Lean source"))
+
+
 def plan_lean(names, world, plan):
     """Rewrites every token of a Lean source that Lean resolved to a renamed constant, and the commands that name none."""
     declared = set()
+    const_files = defaultdict(set)
     for ilean in sorted((BUILD / "lib/lean").rglob("*.ilean")):
         data = json.loads(ilean.read_bytes())
         path = LEAN / (data["module"].replace(".", "/") + ".lean")
@@ -564,6 +780,7 @@ def plan_lean(names, world, plan):
             if not constant:
                 continue
             old = user_name(constant["n"])
+            const_files[old].add(path)
             if ref["definition"]:
                 declared.add(old)
             if names.name(old) == old:
@@ -579,6 +796,8 @@ def plan_lean(names, world, plan):
                 elif new != line[start:end]:
                     place = (shown, span[0] + 1, start + 1, line[start:end])
                     plan.put(path, starts[span[0]] + start, starts[span[0]] + end, new, ("Lean source", "reference"), place)
+    if names.binders:
+        plan_binders(names, world, plan, const_files)
     world.index(declared)
     for module, path in world.module_files.items():
         text = path.read_text(encoding="utf-8")
@@ -915,7 +1134,7 @@ def rename_qualified(text, names):
 
 
 def new_parts(parts, names):
-    return [names.name(ref).rsplit(".", 1)[-1] if ref else text for text, ref in parts]
+    return [names.binder(ref).rsplit(".", 1)[-1] if ref else text for text, ref in parts]
 
 
 def public_names(positions, names):
@@ -1175,6 +1394,8 @@ def compare(before, after, names):
             yield f"mutant {mutant}: its pattern matches {actual['count']} times in {actual['file']}, was {spec['count']}"
 
     short = {(old.rsplit(".", 1)[-1], new) for old, new in names.last.items()}
+    before_user_decls = {(module, name) for _, module, name in before["graph"]["nodes"].values()}
+    binder_owners = {old.rpartition(".")[0] for old in names.binders}
     printing, widened = [], []
     remaining = set(after["declarations"])
     for old, declaration in before["declarations"].items():
@@ -1193,6 +1414,22 @@ def compare(before, after, names):
             i = next((i for i, (a, b) in enumerate(zip(expected, found)) if a != b), min(len(expected), len(found)))
             window = slice(max(0, i - 30), i + 100)
             yield f"{declaration['kind']} {name}: elaborated type changed at {i}\n  expected {expected[window]}\n  found    {found[window]}"
+        old_user = user_name(old)
+        if "binders" in declaration and (
+            declaration["kind"] == "ctor"
+            or (
+                declaration["kind"] in ("def", "abbrev", "opaque")
+                and ((declaration["module"], old_user) in before_user_decls or old_user in binder_owners)
+            )
+        ):
+            if declaration["kind"] == "ctor" and declaration.get("is_struct_ctor"):
+                owner_type = old_user.rpartition(".")[0]
+                expected_binders = [names.name(f"{owner_type}.{b}").rsplit(".", 1)[-1] for b in declaration["binders"]]
+            else:
+                expected_binders = [names.binder(f"{old_user}.{b}").rsplit(".", 1)[-1] for b in declaration["binders"]]
+            actual_binders = actual.get("binders", [])
+            if expected_binders != actual_binders:
+                yield f"{declaration['kind']} {name}: binders changed, expected {expected_binders}, found {actual_binders}"
         dependencies = sorted(names.name(used) for used in declaration["used_consts"])
         if dependencies != actual["used_consts"]:
             yield from differences(f"{name} dependency", dependencies, actual["used_consts"])
@@ -1265,6 +1502,70 @@ def compare(before, after, names):
     )
     modules_after = (tuple(pair) for pair in catalog_after.pop("types.json:modules", []))
     yield from differences("catalog types.json modules", modules_before, modules_after)
+
+    def normalize_sig(entry, renamed):
+        if entry[0] == "rule":
+            _, rule_name, args, defaults, out = entry
+            if renamed:
+                param_map = {
+                    a: names.binders[f"{rule_name}.{a}"]
+                    for a, _ in args
+                    if f"{rule_name}.{a}" in names.binders
+                }
+
+                def rename_default_expr(expr):
+                    expr = rename_qualified(expr, names)
+                    if param_map:
+                        pattern = "|".join(re.escape(k) for k in sorted(param_map, key=len, reverse=True))
+                        expr = re.sub(
+                            rf"(?<![A-Za-z0-9_'.])({pattern})(?![A-Za-z0-9_'])",
+                            lambda m: param_map[m[1]],
+                            expr,
+                        )
+                    return expr
+
+                return (
+                    "rule",
+                    names.name(rule_name),
+                    tuple(
+                        (names.binder(f"{rule_name}.{a}").rsplit(".", 1)[-1], rename_qualified(ty, names))
+                        for a, ty in args
+                    ),
+                    tuple(
+                        sorted(
+                            (names.binder(f"{rule_name}.{a}").rsplit(".", 1)[-1], rename_default_expr(expr))
+                            for a, expr in defaults
+                        )
+                    ),
+                    rename_qualified(out, names),
+                )
+            return (
+                "rule",
+                rule_name,
+                tuple(tuple(pair) for pair in args),
+                tuple(sorted(tuple(pair) for pair in defaults)),
+                out,
+            )
+        _, type_name, ctor_name, args = entry
+        if renamed:
+            is_struct = bool(before["declarations"].get(ctor_name, {}).get("is_struct_ctor"))
+            return (
+                "ctor",
+                names.name(type_name),
+                names.name(ctor_name),
+                tuple(
+                    (
+                        (names.name(f"{type_name}.{a}") if is_struct else names.binder(f"{ctor_name}.{a}")).rsplit(".", 1)[-1],
+                        rename_qualified(ty, names),
+                    )
+                    for a, ty in args
+                ),
+            )
+        return ("ctor", type_name, ctor_name, tuple(tuple(pair) for pair in args))
+
+    sigs_before = (normalize_sig(entry, True) for entry in catalog_before.pop("types.json:signatures", []))
+    sigs_after = (normalize_sig(entry, False) for entry in catalog_after.pop("types.json:signatures", []))
+    yield from differences("catalog types.json signatures", sigs_before, sigs_after)
     paths_before = {names.name(d): (names.name(c), names.name(r)) for d, c, r in catalog_before.pop("dependencies.tsv")}
     paths_after = {d: (c, r) for d, c, r in catalog_after.pop("dependencies.tsv")}
     yield from differences("catalog dependencies.tsv declaration", list(paths_before), list(paths_after))
@@ -1275,9 +1576,10 @@ def compare(before, after, names):
         elif was != now:
             yield f"catalog dependencies.tsv: {helper} is reached through {now}, expected {was}"
     for key in sorted(catalog_before.keys() | catalog_after.keys()):
+        mapper = names.binder if key in ("terms.json", "defaults.json") else names.name
         yield from differences(
             f"catalog {key}",
-            (names.name(name) for name in catalog_before.get(key, [])),
+            (mapper(name) for name in catalog_before.get(key, [])),
             catalog_after.get(key, []),
         )
 
