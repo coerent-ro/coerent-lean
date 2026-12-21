@@ -2541,4 +2541,69 @@ theorem check_G07_G08_no_silent_dividend_substitution_and_no_positive_defaults :
     irDefault.armsLength = .splitUnknown := by
   decide +kernel
 
+/-! ## 9. Validated Title VI Withholding Calculation -/
+
+/-- Validated Title VI initial withholding calculation (`Arts. 221-231, 255-264`):
+    enforces shared withholding consistency guards (negative interest / Chapter V interest restricted
+    to interest, dividend timing restricted to dividends, natural-person gambling, treaty cap vs treaty
+    existence, EU/EEA directive alignment, and arms-length cap bound) before delegating to `evalTitleVIInitial`. -/
+def evalTitleVIWithholding (f : TitleVIFacts) : Verdict TitleVIResult :=
+  let event := initialWithholdingDate f.paymentDate f.dividendTiming
+  if f.paymentDate.serial < ymd 2025 1 1 || event.serial < ymd 2025 1 1 then
+    evalTitleVIInitial f
+  else if f.isNegativeInterest && !f.incomeKind.isInterest then
+    .blocked (.conflict 224 228)
+  else if f.chapterVInterest && !f.incomeKind.isInterest then
+    .blocked (.conflict 255 224)
+  else if f.incomeKind != .dividends && f.dividendTiming.isSome then
+    .blocked (.conflict 2245 224)
+  else if f.incomeKind == .gambling && f.beneficiaryKind != .naturalPerson then
+    .blocked (.conflict 223 224)
+  else if !f.hasTreatyWithRomania &&
+      (match f.treatyClaim with | .verifiedCap _ => true | _ => false) then
+    .blocked (.conflict 230 224)
+  else
+    let badDirective : Option Blocker :=
+      match f.directiveClaim with
+      | .none => none
+      | .parentSubEU _ =>
+          if f.beneficiaryKind != .legalPerson || f.incomeKind != .dividends || f.residencyZone != .euMemberState then
+            some (.conflict 229 224)
+          else none
+      | .parentSubEEA _ =>
+          if f.beneficiaryKind != .legalPerson || f.incomeKind != .dividends || f.residencyZone != .eeaNonEU then
+            some (.conflict 229 224)
+          else none
+      | .interestRoyaltiesEU ir =>
+          if f.beneficiaryKind != .legalPerson || !f.incomeKind.isInterestOrRoyalty || f.residencyZone != .euMemberState then
+            some (.conflict 255 229)
+          else match ir.armsLength with
+            | .cappedAt lim =>
+                if f.agreedAmountMinor < lim then some (.conflict 259 255) else none
+            | _ => none
+    match badDirective with
+    | some b => .blocked b
+    | none => evalTitleVIInitial f
+
+theorem titleVIWithholding_guards_invalid_combinations :
+    let base : TitleVIFacts := {
+      incomeKind := .royaltiesResident
+      beneficiaryKind := .legalPerson
+      residencyZone := .thirdCountry
+      agreedAmountMinor := 100000
+      paymentDate := ⟨2026, 5, 10⟩
+      paymentAccountHasEOI := some true
+      isArtificialTxn := some false
+    }
+    evalTitleVIWithholding { base with isNegativeInterest := true } = .blocked (.conflict 224 228) ∧
+    evalTitleVIWithholding { base with chapterVInterest := true } = .blocked (.conflict 255 224) ∧
+    evalTitleVIWithholding { base with incomeKind := .gambling } = .blocked (.conflict 223 224) ∧
+    evalTitleVIWithholding { base with hasTreatyWithRomania := false, treatyClaim := .verifiedCap (5 / 100) } =
+      .blocked (.conflict 230 224) ∧
+    evalTitleVIWithholding { base with
+      incomeKind := .interestResident, residencyZone := .euMemberState,
+      directiveClaim := .interestRoyaltiesEU { armsLength := .cappedAt 200000 } } =
+      .blocked (.conflict 259 255) := by
+  decide +kernel
+
 end RoFiscal.Articles.TitleVI

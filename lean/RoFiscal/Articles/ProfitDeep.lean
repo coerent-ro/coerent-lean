@@ -2043,4 +2043,248 @@ theorem art32_reorganization_worked_examples :
     } = .value ⟨true, some 0, some 30000, some 30, some 0, some true⟩ := by
   decide +kernel
 
+/-! ## 9. Combined Certified Calculations (Art. 28 Depreciation, M1 Vehicles & Validated ATAD) -/
+
+/-- Input record for the combined `Art. 28` tax depreciation calculation (zero defaults). -/
+structure Art28DepreciationFacts where
+  fiscalYearStartYear : Nat
+  entryValue : Rat
+  assetCategory : DepreciationAssetCategory
+  method : DepreciationMethod
+  usefulLifeYears : Option Nat
+  electedYearOneRate : Option Rat
+  usedInBusiness : Bool
+  isNewCommissionedInWindow : Option Bool
+deriving DecidableEq, Repr
+
+/-- Certified output combining `Art. 28` threshold, eligibility, permitted-method test, and recovery schedule. -/
+structure Art28DepreciationResult where
+  recoveryYears : Nat
+  entryThresholdLei : Option Rat
+  isDepreciableFixedAsset : Bool
+  methodPermitted : Bool
+  fullYearSchedule : List Rat
+  yearOneDepreciation : Rat
+  subsequentAnnual : Option Rat
+deriving DecidableEq, Repr
+
+/-- Combined `Art. 28(2),(4),(5)-(9)` tax depreciation calculation:
+    enforces coverage (`fiscalYearStartYear ≥ 2025`), recovery-life requirements (`≥ 2` years for non-linear
+    methods, fixed 3-year software life), and statutory year-one rate ceilings (`≤ 50%` accelerated,
+    `≤ 65%` super-accelerated), then certifies threshold, eligibility, permitted method, and full-year schedule. -/
+def evalArt28Depreciation (f : Art28DepreciationFacts) : Verdict Art28DepreciationResult :=
+  if f.fiscalYearStartYear < 2025 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if f.entryValue < 0 then
+    .blocked (.conflict 2802 2802)
+  else
+    let lifeV : Verdict Nat :=
+      if f.assetCategory == .software then
+        match f.usefulLifeYears with
+        | none => .value 3
+        | some u => if u == 3 then .value 3 else .blocked (.conflict 2809 2809)
+      else
+        match f.usefulLifeYears with
+        | none => .blocked (.missing [.historicalText 28 2])
+        | some 0 => .blocked (.conflict 2802 2802)
+        | some u => .value u
+    Core.Verdict.bind lifeV fun life =>
+      if life == 1 && f.assetCategory != .software && f.method != .linear then
+        .blocked (.conflict 2805 2805)
+      else
+        let rateAndNewV : Verdict (Rat × Bool) :=
+          match f.method with
+          | .linear | .decliningBalance => .value (0, false)
+          | .accelerated =>
+              match f.electedYearOneRate with
+              | none => .blocked (.missing [.historicalText 28 8])
+              | some r =>
+                  if r < 0 || (50 / 100 : Rat) < r then .blocked (.conflict 2808 2808)
+                  else .value (r, false)
+          | .superAccelerated2026 =>
+              match f.electedYearOneRate, f.isNewCommissionedInWindow with
+              | none, _ | _, none => .blocked (.missing [.historicalText 28 8])
+              | some r, some isNew =>
+                  if r < 0 || (65 / 100 : Rat) < r then .blocked (.conflict 2808 28081)
+                  else .value (r, isNew)
+        Core.Verdict.bind rateAndNewV fun (y1Rate, newInWindow) =>
+          let isTangible : Bool :=
+            match f.assetCategory with
+            | .software | .patent | .otherIntangible | .nonDepreciable => false
+            | _ => true
+          let isDep := depreciableAsset f.assetCategory f.entryValue life f.fiscalYearStartYear f.usedInBusiness
+          let perm := isDepreciationMethodPermitted f.assetCategory f.method (newInWindow && f.fiscalYearStartYear == 2026)
+          let sched := depreciationSchedule f.assetCategory f.method f.entryValue y1Rate life
+            f.fiscalYearStartYear f.usedInBusiness newInWindow
+          let y1 : Rat := sched.headD 0
+          let subAnnual : Option Rat :=
+            match sched with
+            | _ :: second :: rest =>
+                if rest.all (fun x => x == second) then some second else none
+            | _ => none
+          .value {
+            recoveryYears := life
+            entryThresholdLei := if isTangible then some (fixedAssetEntryThreshold f.fiscalYearStartYear) else none
+            isDepreciableFixedAsset := isDep
+            methodPermitted := perm
+            fullYearSchedule := sched
+            yearOneDepreciation := y1
+            subsequentAnnual := subAnnual }
+
+/-- Input record for the `Art. 28(14)` standard M1 monthly depreciation cap lookup (zero defaults). -/
+structure Art28VehicleCapFacts where
+  isM1 : Option Bool
+  seats : Option Nat
+  activity : Option VehicleActivity
+  isExtraManagementCar : Option Bool
+deriving DecidableEq, Repr
+
+/-- Standard `Art. 28(14)` M1 passenger-car monthly depreciation cap (`1,500 lei/month`),
+    blocking if caller supplies facts contradicting an ordinary capped M1 passenger car. -/
+def evalArt28VehicleMonthlyCap (f : Art28VehicleCapFacts) : Verdict Rat :=
+  let badSeats : Bool := match f.seats with | some s => decide (9 < s) | none => false
+  let badAct : Bool := match f.activity with | some a => a != .ordinary | none => false
+  if f.isM1 == some false || f.isExtraManagementCar == some true || badSeats || badAct then
+    .blocked (.conflict 2814 2814)
+  else
+    .value m1CarMonthlyCapLei
+
+/-- Monthly depreciation source for an M1 vehicle: either direct monthly depreciation or straight-line asset inputs. -/
+inductive Art28VehicleMonthlyBasisKind where
+  | directMonthly (rawMonthlyDepreciation : Rat) (usedInBusiness : Bool)
+  | straightLineAsset (entryValue : Rat) (usefulLifeYears : Nat) (fiscalYearStartYear : Nat) (usedInBusiness : Bool)
+deriving DecidableEq, Repr
+
+/-- Input record for the combined `Art. 28(2),(12)(j),(14)` vehicle monthly depreciation calculation (zero defaults). -/
+structure Art28VehicleDepreciationFacts where
+  monthlyBasis : Art28VehicleMonthlyBasisKind
+  isM1 : Bool
+  seats : Nat
+  activity : VehicleActivity
+  isExtraManagementCar : Bool
+  exclusiveServiceUse : Option Bool
+  exclusiveBusinessUse : Option Bool
+deriving DecidableEq, Repr
+
+/-- Combined `Art. 28(2),(12)(j),(14)` vehicle monthly depreciation calculation:
+    computes monthly straight-line depreciation from `depreciationSchedule` when asset parameters are given,
+    enforces service-vs-business exclusivity and business-use guards, and applies `evalM1CarDepreciation`. -/
+def evalArt28VehicleDepreciation (f : Art28VehicleDepreciationFacts) : Verdict M1DepResult :=
+  if f.exclusiveServiceUse == some true && f.exclusiveBusinessUse == some false then
+    .blocked (.conflict 2814 2503)
+  else
+    match f.monthlyBasis with
+    | .directMonthly raw usedInBiz =>
+        if !usedInBiz then .blocked (.conflict 2802 2814)
+        else evalM1CarDepreciation raw f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse
+    | .straightLineAsset entryVal life fiscalYearStart usedInBiz =>
+        if fiscalYearStart < 2025 then
+          .blocked (.beforeCoverage (ymd 2025 1 1))
+        else
+          let sched := depreciationSchedule .otherTangible .linear entryVal 0 life fiscalYearStart usedInBiz false
+          match sched.head? with
+          | none => .blocked (.outOfScope 2802)
+          | some annual =>
+              evalM1CarDepreciation (annual / 12) f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse
+
+/-- Input record for `Art. 28(12)(j),(14)` & `HG 1/2016 Title II pt. 27` M1 vehicle disposal deductibility (zero defaults). -/
+structure Art28VehicleDisposalFacts where
+  remainingUnamortized : Rat
+  remainingMonths : Nat
+  isM1 : Bool
+  seats : Nat
+  activity : VehicleActivity
+  isExtraManagementCar : Bool
+  exclusiveServiceUse : Option Bool
+  exclusiveBusinessUse : Option Bool
+deriving DecidableEq, Repr
+
+/-- Single-record `Art. 28(12)(j),(14)` M1 vehicle disposal deductibility calculation enforcing exclusivity consistency. -/
+def evalArt28VehicleDisposal (f : Art28VehicleDisposalFacts) : Verdict Rat :=
+  if f.exclusiveServiceUse == some true && f.exclusiveBusinessUse == some false then
+    .blocked (.conflict 2814 2503)
+  else
+    m1CarDisposalDeductible f.remainingUnamortized f.remainingMonths
+      f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse
+
+/-- Validated `Art. 40^2` ATAD borrowing-cost calculation enforcing that affiliated borrowing costs
+    require at least one associated-enterprise link before delegating to `evalAtadBorrowingCosts`. -/
+def evalArt40s2AtadBorrowing (inp : AtadBorrowingFacts) : Verdict AtadBorrowingResult :=
+  let hasAssoc : Bool := !inp.borrower.enterpriseLinks.isEmpty
+  let hasAffiliatedCosts : Bool :=
+    decide (0 < inp.currentEbc.affiliatedNonAsset) || decide (0 < inp.openingCarryforward.affiliatedNonAsset)
+  if !hasAssoc && hasAffiliatedCosts then
+    .blocked (.conflict 4002 4002)
+  else
+    evalAtadBorrowingCosts inp
+
+/-- Validated `Art. 40^3` ATAD exit-tax calculation enforcing arrears consistency (`oldestArrearsInDays > 0`
+    requires positive `otherArrearsExclExitTax`) before delegating to `evalExitTaxAndInstalments`. -/
+def evalArt40s3ExitTax (inp : ExitTaxFacts) : Verdict ExitTaxResult :=
+  if decide (0 < inp.oldestArrearsInDays) && decide (inp.otherArrearsExclExitTax ≤ 0) then
+    .blocked (.conflict 4003 4003)
+  else
+    .value (evalExitTaxAndInstalments inp)
+
+/-- Validated `Art. 40^5` ATAD CFC calculation enforcing revenue-component ordering
+    (`listedFromTaxpayerAndAssoc ≤ totalListed ≤ totalEntity`, `undistributedListed ≤ totalListed`)
+    and aggregate control `≥` taxpayer participation before delegating to `evalCfcInclusion`. -/
+def evalArt40s5Cfc (inp : CfcFacts) : Verdict CfcResult :=
+  let totalListed := inp.totalListedRevenue.total
+  let undistListed := inp.undistributedListedIncome.total
+  let badRevenueHierarchy : Bool :=
+    decide (totalListed < RatUtil.clampNonneg inp.listedRevenueFromTaxpayerAndAssoc) ||
+    decide (RatUtil.clampNonneg inp.totalEntityRevenues < totalListed) ||
+    decide (totalListed < undistListed)
+  let badControlShare : Bool :=
+    match inp.subject with
+    | .company r partPct =>
+        let maxCtrl := RatUtil.maxRat r.votesPct (RatUtil.maxRat r.capitalPct r.profitsPct)
+        decide (maxCtrl < partPct)
+    | .ownForeignPermanentEstablishment _ => false
+  if badRevenueHierarchy then
+    .blocked (.conflict 4005 4005)
+  else if badControlShare then
+    .blocked (.conflict 4005 4001)
+  else
+    evalCfcInclusion inp
+
+theorem art28_and_atad_combined_sanity :
+    evalArt28Depreciation {
+      fiscalYearStartYear := 2026, entryValue := 10000, assetCategory := .techEquipmentSub21,
+      method := .accelerated, usefulLifeYears := some 5, electedYearOneRate := some (50 / 100),
+      usedInBusiness := true, isNewCommissionedInWindow := none
+    } = .value {
+      recoveryYears := 5, entryThresholdLei := some 5000, isDepreciableFixedAsset := true,
+      methodPermitted := true, fullYearSchedule := [5000, 1250, 1250, 1250, 1250],
+      yearOneDepreciation := 5000, subsequentAnnual := some 1250
+    } ∧
+    evalArt28Depreciation {
+      fiscalYearStartYear := 2026, entryValue := 10000, assetCategory := .techEquipmentSub21,
+      method := .accelerated, usefulLifeYears := some 5, electedYearOneRate := some (60 / 100),
+      usedInBusiness := true, isNewCommissionedInWindow := none
+    } = .blocked (.conflict 2808 2808) ∧
+    evalArt28VehicleMonthlyCap { isM1 := none, seats := none, activity := none, isExtraManagementCar := none } =
+      .value 1500 ∧
+    evalArt28VehicleMonthlyCap { isM1 := some false, seats := none, activity := none, isExtraManagementCar := none } =
+      .blocked (.conflict 2814 2814) ∧
+    evalArt28VehicleDepreciation {
+      monthlyBasis := .straightLineAsset 120000 5 2026 true
+      isM1 := true, seats := 5, activity := .ordinary, isExtraManagementCar := false
+      exclusiveServiceUse := none, exclusiveBusinessUse := none
+    } = .value { deductible := 1500, nonDeductible := 500 } ∧
+    evalArt28VehicleDisposal {
+      remainingUnamortized := 30000, remainingMonths := 10, isM1 := true, seats := 5,
+      activity := .ordinary, isExtraManagementCar := false,
+      exclusiveServiceUse := none, exclusiveBusinessUse := none
+    } = .value 15000 ∧
+    evalArt40s3ExitTax {
+      route := .residenceAbroad false, destination := .euMemberState,
+      marketValue := 100000, taxValue := 50000, offsettableCpfArt167 := 0,
+      electInstalments := true, inBankruptcyOrLiquidation := false,
+      oldestArrearsInDays := 30, otherArrearsExclExitTax := 0,
+      jointLiabilityArt42_sup10 := false, guaranteeProvidedWithin10Days := false
+    } = .blocked (.conflict 4003 4003) := by
+  decide +kernel
+
 end RoFiscal.Articles.ProfitDeep

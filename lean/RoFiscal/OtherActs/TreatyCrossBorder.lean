@@ -8062,4 +8062,126 @@ theorem reciprocal_protocols_and_artificial_dividends :
   repeat' apply And.intro
   all_goals decide +kernel
 
+/-! ## 7. Combined Treaty Withholding Quote & Validated EU A1 Entrypoints -/
+
+/-- Certified output combining `TreatyWithholdingResult` with exact `withholdingDueExactBani` (`withholdingDueMinor`). -/
+structure TreatyWithholdingQuoteResult where
+  withholding : TreatyWithholdingResult
+  withholdingDueExactBani : Rat
+deriving DecidableEq, Repr
+
+/-- Combined bilateral DTT + EU Directive withholding quote calculation:
+    enforces shared withholding consistency guards, branches on `Art. 11(2)` artificiality when unresolved,
+    and certifies exact `withholdingDueExactBani` inside the same `Verdict`. -/
+def evalTreatyWithholdingQuote (req : TreatyWithholdingRequest) : Verdict TreatyWithholdingQuoteResult :=
+  if req.asOfDay < ymd 2025 1 1 || req.paymentDate.serial < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else if req.chapterVInterest && req.incomeCategory != .interest then
+    .blocked (.conflict 255 224)
+  else if req.incomeCategory != .dividends && req.dividendTiming.isSome then
+    .blocked (.conflict 2245 224)
+  else if (match req.armsLength with
+      | some (.cappedAt lim) => decide (req.grossAmountMinor < lim)
+      | _ => false) then
+    .blocked (.conflict 259 255)
+  else if req.effectivelyConnectedToRomanianPermanentEstablishment == some true &&
+      !req.hasRomanianPermanentEstablishment then
+    .blocked (.conflict 223 800)
+  else if req.deductibleProfitParticipation == some true &&
+      req.germanReciprocityDeclaration == some true then
+    .blocked (.conflict 230 1102)
+  else if req.qualifyingCompany == some false &&
+      (match req.directiveClaim with | .parentSubEU _ | .parentSubEEA _ => true | _ => false) then
+    .blocked (.conflict 229 230)
+  else
+    let badDirective : Option Blocker :=
+      match req.directiveClaim with
+      | .none => none
+      | .parentSubEU _ | .parentSubEEA _ =>
+          if req.beneficiaryKind != .legalPerson || req.incomeCategory != .dividends then
+            some (.conflict 229 224)
+          else none
+      | .interestRoyaltiesEU ir =>
+          if req.beneficiaryKind != .legalPerson ||
+              (req.incomeCategory != .interest && req.incomeCategory != .royalties) then
+            some (.conflict 255 229)
+          else match ir.armsLength with
+            | .cappedAt lim =>
+                if req.grossAmountMinor < lim then some (.conflict 259 255) else none
+            | _ => none
+    match badDirective with
+    | some b => .blocked b
+    | none =>
+        let resolved : Verdict TreatyWithholdingResult :=
+          match evalEffectiveWithholding req with
+          | .blocked (.missing [.historicalText 11 2]) =>
+              (Verdict.ask (.artificialTransaction req.txnId)
+                (evalEffectiveWithholding { req with isArtificialTxn := some true })
+                (evalEffectiveWithholding { req with isArtificialTxn := some false })).collapse
+          | other => other
+        resolved.map fun r =>
+          { withholding := r, withholdingDueExactBani := withholdingDueMinor req r }
+
+/-- Single-record input for EU Reg. 883/2004 + 987/2009 A1 social-security linkage (zero defaults). -/
+structure EuA1SocialSecurityFacts where
+  scenario : Eu883Scenario
+  a1Evidence : A1Evidence
+  institutionalDetermination : Option InstitutionalDetermination
+  physicalWorkInRomania : Bool
+  employerOutsideRomania : Bool
+  asOfDay : Day
+deriving DecidableEq, Repr
+
+/-- Single-record EU Reg. 883/2004 + 987/2009 A1 social-security linkage calculation enforcing
+    non-inverted A1 and institutional-determination validity windows before delegating to `evalRoSocialSecurityLinkage`. -/
+def evalEuA1SocialSecurity (f : EuA1SocialSecurityFacts) : Verdict RoSocialObligations :=
+  if f.asOfDay < ymd 2025 1 1 then
+    .blocked (.beforeCoverage (ymd 2025 1 1))
+  else
+    let badA1Range : Bool :=
+      match f.a1Evidence with
+      | .issued _ validFrom (some validTo) _ => decide (validTo < validFrom)
+      | _ => false
+    let badDetRange : Bool :=
+      match f.institutionalDetermination with
+      | some d =>
+          match d.validUntil with
+          | some validTo => decide (validTo < d.validFrom)
+          | none => false
+      | none => false
+    if badA1Range then
+      .blocked (.conflict 98705 98705)
+    else if badDetRange then
+      .blocked (.conflict 98716 98716)
+    else
+      evalRoSocialSecurityLinkage f.scenario f.a1Evidence f.institutionalDetermination
+        f.physicalWorkInRomania f.employerOutsideRomania f.asOfDay
+
+theorem treatyQuote_and_euA1_wrappers_sanity :
+    let d : Core.Date := ⟨2026, 6, 15⟩
+    let q := mkWithholdingReq "AT" .interest d testCertSecondYearFeb1 (some true)
+    evalTreatyWithholdingQuote { q with chapterVInterest := true, incomeCategory := .royalties } =
+      .blocked (.conflict 255 224) ∧
+    evalTreatyWithholdingQuote { q with
+      hasRomanianPermanentEstablishment := false,
+      effectivelyConnectedToRomanianPermanentEstablishment := some true } =
+      .blocked (.conflict 223 800) ∧
+    evalTreatyWithholdingQuote { q with isArtificialTxn := some false } =
+      .value {
+        withholding := mkWithholdingResult 0 1600 (some 0) (.treatyCapApplied "AT") 10000
+        withholdingDueExactBani := 0 } ∧
+    (match evalTreatyWithholdingQuote { q with isArtificialTxn := none } with
+     | .ask (.artificialTransaction 100) (.value _) (.value _) => true
+     | _ => false) = true ∧
+    evalEuA1SocialSecurity {
+      scenario := .singleState (.employed .RO) none
+      a1Evidence := .issued .RO (ymd 2026 6 1) (some (ymd 2026 5 1)) false
+      institutionalDetermination := none
+      physicalWorkInRomania := true
+      employerOutsideRomania := false
+      asOfDay := ymd 2026 6 15
+    } = .blocked (.conflict 98705 98705) := by
+  repeat' apply And.intro
+  all_goals decide +kernel
+
 end RoFiscal.OtherActs.TreatyCrossBorder

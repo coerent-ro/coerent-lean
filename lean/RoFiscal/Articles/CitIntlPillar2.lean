@@ -2748,4 +2748,52 @@ theorem fgik_G2_to_G9_closed :
   dsimp only
   repeat' (first | (apply And.intro) | decide +kernel)
 
+/-! ## 8. Single-Record Pillar 2 Charge-Order Wrapper (`Legea nr. 431/2023`) -/
+
+/-- Input record for the narrow Pillar 2 QDMTT -> IIR -> UTPR charge-order calculation (`Arts. 12-18, 31, 33, 57(2)`). -/
+structure Pillar2ChargeWaterfallFacts where
+  fiscalYearStart : Core.Date
+  ordinaryPool : JurisdictionPool
+  qualifiedDomesticTopUp : Rat
+  qdmttSafeHarbour : Bool
+  uncollectedAdditionalArt33 : Option Rat
+  netIirRatio : Rat
+  allUpeInterestUnderQualifiedIir : Bool
+  utprAppliesToGroup : Bool
+deriving DecidableEq, Repr
+
+/-- Single-record Pillar 2 charging-order calculation enforcing full-IIR-vs-zero-ratio consistency
+    and mandatory `uncollectedAdditionalArt33` disclosure under the QDMTT safe harbour (`Art. 17(5)`). -/
+def evalPillar2ChargeWaterfall (f : Pillar2ChargeWaterfallFacts) : Verdict ChargeWaterfall :=
+  if !validCivilDate f.fiscalYearStart || f.fiscalYearStart.serial < pillar2IirQdmttStartDay then
+    .blocked (.outOfScope 5701)
+  else if f.allUpeInterestUnderQualifiedIir && f.netIirRatio == 0 then
+    .blocked (.conflict 12 16)
+  else if f.qdmttSafeHarbour && decide (0 < f.ordinaryPool.additionalCurrentTopUpArt33) &&
+      f.uncollectedAdditionalArt33.isNone then
+    .blocked (.missing [.transitionalAct 4311705])
+  else
+    evalPillar2ChargeOrder f.fiscalYearStart f.ordinaryPool f.qualifiedDomesticTopUp f.qdmttSafeHarbour
+      (f.uncollectedAdditionalArt33.getD 0) f.netIirRatio f.allUpeInterestUnderQualifiedIir f.utprAppliesToGroup
+
+theorem pillar2ChargeWaterfall_guards_sanity :
+    let pool : JurisdictionPool := {
+      adjustedCoveredTaxes := 100, netQualifiedIncome := 1000, sbieAmount := 0, additionalCurrentTopUpArt33 := 20 }
+    evalPillar2ChargeWaterfall {
+      fiscalYearStart := ⟨2025, 1, 1⟩, ordinaryPool := pool, qualifiedDomesticTopUp := 0,
+      qdmttSafeHarbour := false, uncollectedAdditionalArt33 := none,
+      netIirRatio := 0, allUpeInterestUnderQualifiedIir := true, utprAppliesToGroup := true
+    } = .blocked (.conflict 12 16) ∧
+    evalPillar2ChargeWaterfall {
+      fiscalYearStart := ⟨2025, 1, 1⟩, ordinaryPool := pool, qualifiedDomesticTopUp := 50,
+      qdmttSafeHarbour := true, uncollectedAdditionalArt33 := none,
+      netIirRatio := 1, allUpeInterestUnderQualifiedIir := true, utprAppliesToGroup := true
+    } = .blocked (.missing [.transitionalAct 4311705]) ∧
+    evalPillar2ChargeWaterfall {
+      fiscalYearStart := ⟨2025, 1, 1⟩, ordinaryPool := pool, qualifiedDomesticTopUp := 50,
+      qdmttSafeHarbour := true, uncollectedAdditionalArt33 := some 10,
+      netIirRatio := 1, allUpeInterestUnderQualifiedIir := true, utprAppliesToGroup := true
+    } = .value { qdmtt := 50, iir := 10, utprPool := 0, unallocated := 0 } := by
+  decide +kernel
+
 end RoFiscal.Articles.CitIntlPillar2
