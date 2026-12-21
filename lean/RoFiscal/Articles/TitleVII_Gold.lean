@@ -180,19 +180,19 @@ deriving DecidableEq, Repr
 
 /-- Last calendar day of the fiscal period FOLLOWING the period containing `cross`
     (`Art. 282(5)` & `HG 1/2016 Titlul VII pct. 26`). -/
-def endOfFollowingFiscalPeriod (cross : CivilDate) (fp : FiscalPeriod) : CivilDate :=
+def endOfFollowingFiscalPeriod (cross : Core.Date) (fp : FiscalPeriod) : Core.Date :=
   match fp with
   | .monthly =>
-      if cross.m < 12 then
-        let nm := cross.m + 1
-        ⟨cross.y, nm, daysInMonth cross.y nm⟩
+      if cross.month < 12 then
+        let nm := cross.month + 1
+        ⟨cross.year, nm, daysInMonth cross.year nm⟩
       else
-        ⟨cross.y + 1, 1, 31⟩
+        ⟨cross.year + 1, 1, 31⟩
   | .quarterly =>
-      if cross.m ≤ 3 then ⟨cross.y, 6, 30⟩
-      else if cross.m ≤ 6 then ⟨cross.y, 9, 30⟩
-      else if cross.m ≤ 9 then ⟨cross.y, 12, 31⟩
-      else ⟨cross.y + 1, 3, 31⟩
+      if cross.month ≤ 3 then ⟨cross.year, 6, 30⟩
+      else if cross.month ≤ 6 then ⟨cross.year, 9, 30⟩
+      else if cross.month ≤ 9 then ⟨cross.year, 12, 31⟩
+      else ⟨cross.year + 1, 3, 31⟩
 
 /-- First day of the dated text of Title VII that the corpus holds. An earlier day is before coverage. -/
 def firstCoveredDay : Day := RoFiscal.L3.VATDirectiveBridge.vatRateMinValidDay
@@ -588,7 +588,7 @@ structure CashAccountingEligibilityFacts where
   currentYearTurnoverBani : Nat   -- Art. 282(3^1)(a) & (4)(d) & (5)
   entryRoute : CashAccountingEntryRoute := .existingRegistrantArt282_3s1a
   fiscalPeriod : FiscalPeriod := .monthly
-  crossingDate : Option CivilDate := none -- Art. 282(5): date when ceiling was first crossed
+  crossingDate : Option Core.Date := none -- Art. 282(5): date when ceiling was first crossed
 deriving DecidableEq, Repr
 
 /-- Gold `TVA la încasare` status evaluator (`Art. 282(3),(3^1)(a)-(b),(4),(5)`, `HG Titlul VII pct. 26`,
@@ -599,11 +599,11 @@ deriving DecidableEq, Repr
     - Never drops an existing cash-accounting filer immediately to `false` on the crossing day:
       if `crossingDate` is supplied, the filer stays active through `endOfFollowingFiscalPeriod`;
       if `crossingDate` is missing while `currentYearTurnoverBani > curCap`, blocks `[fkCashCrossingDate]`! -/
-def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibilityFacts) :
+def evalCashAccountingStatus (evalDate : Core.Date) (f : CashAccountingEligibilityFacts) :
     Verdict CashAccountingStatus :=
-  if !evalDate.valid then .blocked (.outOfScope BlockId.invalidDate)
+  if !evalDate.isValid then .blocked (.outOfScope BlockId.invalidDate)
   else
-    match cashAccountingCurrentYearCapOn evalDate.day f.alreadyApplyingCash with
+    match cashAccountingCurrentYearCapOn evalDate.serial f.alreadyApplyingCash with
     | .blocked b => .blocked b
     | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
     | .value curCap =>
@@ -612,36 +612,36 @@ def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibili
         else if f.alreadyApplyingCash then
           match f.crossingDate with
           | some cross =>
-              if cross.y + 1 < evalDate.y then .blocked (.outOfScope 2825)
-              else if !cross.valid then .blocked (.outOfScope BlockId.invalidDate)
-              else if evalDate.day < cross.day then
+              if cross.year + 1 < evalDate.year then .blocked (.outOfScope 2825)
+              else if !cross.isValid then .blocked (.outOfScope BlockId.invalidDate)
+              else if evalDate.serial < cross.serial then
                 .blocked (.conflict 2825 2825)
-              else if cross.y == evalDate.y - 1 then
+              else if cross.year == evalDate.year - 1 then
                 -- Prior-year rollover crossing (e.g. Dec 15, 2026 crossing evaluated in Jan/Feb 2027):
                 -- check consistency against the crossing year's turnover (`priorYearTurnoverBani`)
                 -- and the crossing year's ceiling (`priorCap`), per ANAF Art. 282(5) rollover rules.
-                match cashAccountingPriorYearCapOn evalDate.day with
+                match cashAccountingPriorYearCapOn evalDate.serial with
                 | .blocked b => .blocked b
                 | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
                 | .value priorCap =>
                     if f.priorYearTurnoverBani ≤ priorCap then
-                      if cross.y == 2026 &&
-                         ymd 2026 1 1 ≤ cross.day &&
-                         cross.day ≤ ymd 2026 2 28 &&
+                      if cross.year == 2026 &&
+                         ymd 2026 1 1 ≤ cross.serial &&
+                         cross.serial ≤ ymd 2026 2 28 &&
                          f.priorYearTurnoverBani ≤ cashCapMar2026Bani then
                         .value .activeContinuing
                       else
                         .blocked (.conflict 2825 2825)
                     else
-                      let lastDay : Day := (endOfFollowingFiscalPeriod cross f.fiscalPeriod).day
-                      if evalDate.day ≤ lastDay then
-                        .value (.activeUntilExitDay cross.day lastDay)
+                      let lastDay : Day := (endOfFollowingFiscalPeriod cross f.fiscalPeriod).serial
+                      if evalDate.serial ≤ lastDay then
+                        .value (.activeUntilExitDay cross.serial lastDay)
                       else
-                        .value (.exitedAfterPeriodEnd cross.day lastDay)
+                        .value (.exitedAfterPeriodEnd cross.serial lastDay)
               else if f.currentYearTurnoverBani ≤ curCap then
-                if evalDate.y == 2026 &&
-                   ymd 2026 1 1 ≤ cross.day &&
-                   cross.day ≤ ymd 2026 2 28 &&
+                if evalDate.year == 2026 &&
+                   ymd 2026 1 1 ≤ cross.serial &&
+                   cross.serial ≤ ymd 2026 2 28 &&
                    f.currentYearTurnoverBani ≤ cashCapMar2026Bani then
                   -- OUG nr. 8/2026 Art. 9(1)-(2): crossing the old 4.5M ceiling in Jan–Feb 2026
                   -- without exceeding 5.0M does NOT trigger exit from the cash-accounting register.
@@ -651,13 +651,13 @@ def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibili
                   -- while cumulative current-year turnover does not exceed the applicable ceiling.
                   .blocked (.conflict 2825 2825)
               else
-                let lastDay : Day := (endOfFollowingFiscalPeriod cross f.fiscalPeriod).day
-                if evalDate.day ≤ lastDay then
-                  .value (.activeUntilExitDay cross.day lastDay)
+                let lastDay : Day := (endOfFollowingFiscalPeriod cross f.fiscalPeriod).serial
+                if evalDate.serial ≤ lastDay then
+                  .value (.activeUntilExitDay cross.serial lastDay)
                 else
-                  .value (.exitedAfterPeriodEnd cross.day lastDay)
+                  .value (.exitedAfterPeriodEnd cross.serial lastDay)
           | none =>
-              match cashAccountingPriorYearCapOn evalDate.day with
+              match cashAccountingPriorYearCapOn evalDate.serial with
               | .value priorCap =>
                   if f.priorYearTurnoverBani > priorCap || f.currentYearTurnoverBani > curCap then
                     .blocked (.missing [fkCashCrossingDate])
@@ -671,7 +671,7 @@ def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibili
           if curCap < f.currentYearTurnoverBani then
             .value .ineligible
           else
-            match cashAccountingPriorYearCapOn evalDate.day with
+            match cashAccountingPriorYearCapOn evalDate.serial with
             | .blocked b => .blocked b
             | .ask q _ _ => .ask q (.blocked (.disputed 0)) (.blocked (.disputed 0))
             | .value priorCap =>
@@ -685,7 +685,7 @@ def evalCashAccountingStatus (evalDate : CivilDate) (f : CashAccountingEligibili
 /-- Boolean projection of `evalCashAccountingStatus`: returns `true` for eligible new entrants,
     continuing filers, and mid-year crossers still within the grace period through the end of the
     following fiscal period (`Art. 282(5)`), and `false` only when ineligible or already exited. -/
-def evalCashAccountingEligible (evalDate : CivilDate) (f : CashAccountingEligibilityFacts) : Verdict Bool :=
+def evalCashAccountingEligible (evalDate : Core.Date) (f : CashAccountingEligibilityFacts) : Verdict Bool :=
   match evalCashAccountingStatus evalDate f with
   | .value (.eligibleNewEntrant _) => .value true
   | .value s => .value s.isOnCashAccounting
@@ -835,16 +835,16 @@ deriving DecidableEq, Repr
 
 structure InsolvencyFacts where
   kind : InsolvencyKind
-  judgment : CivilDate
+  judgment : Core.Date
   closedBefore2019 : Option Bool
 deriving DecidableEq, Repr
 
 inductive BadDebtTermStart where
-  | agreedPaymentTerm (d : CivilDate)
-  | invoiceIssued (d : CivilDate)
+  | agreedPaymentTerm (d : Core.Date)
+  | invoiceIssued (d : Core.Date)
 deriving DecidableEq, Repr
 
-def BadDebtTermStart.date : BadDebtTermStart → CivilDate
+def BadDebtTermStart.date : BadDebtTermStart → Core.Date
   | .agreedPaymentTerm d | .invoiceIssued d => d
 
 def art287BadDebtIndividualThresholdBani : Nat := 100000 -- 1,000.00 lei
@@ -869,21 +869,21 @@ deriving DecidableEq, Repr
 def fiveYearWindowEnd (y : Int) : Day := ymd (y + 6) 1 1
 
 /-- Gold `Art. 287(a)-(f)` base reduction eligibility on `adjustmentDate`. -/
-def evalBaseReduction287 (adjustment : CivilDate) (ev : BaseReductionEvent) : Verdict Bool :=
-  if !adjustment.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if adjustment.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+def evalBaseReduction287 (adjustment : Core.Date) (ev : BaseReductionEvent) : Verdict Bool :=
+  if !adjustment.isValid then .blocked (.outOfScope BlockId.invalidDate)
+  else if adjustment.serial < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
   else
-    let a := adjustment.day
+    let a := adjustment.serial
     match ev with
     | .cancelledAfterAdvanceInvoice | .refusalOrCancellation
     | .priceReductionAfterSupply | .packagingReturned => .value true
     | .customerInsolvency f =>
-        if !f.judgment.valid then .blocked (.outOfScope BlockId.invalidDate)
+        if !f.judgment.isValid then .blocked (.outOfScope BlockId.invalidDate)
         else
-          let opened := decide (f.judgment.day ≤ a)
-          let inNormal := decide (a < fiveYearWindowEnd f.judgment.y)
+          let opened := decide (f.judgment.serial ≤ a)
+          let inNormal := decide (a < fiveYearWindowEnd f.judgment.year)
           let inSpecial := decide (a < ymd 2024 1 1)
-          if f.kind == .bankruptcyOpened && decide (f.judgment.day < ymd 2019 1 1) then
+          if f.kind == .bankruptcyOpened && decide (f.judgment.serial < ymd 2019 1 1) then
             if inNormal == inSpecial then .value (opened && inNormal)
             else match f.closedBefore2019 with
               | none => .blocked (.missing [.historicalText 287 0])
@@ -892,9 +892,9 @@ def evalBaseReduction287 (adjustment : CivilDate) (ev : BaseReductionEvent) : Ve
           else .value (opened && inNormal)
     | .unpaidByIndividual f =>
         let s := f.termStart.date
-        let anniversary : CivilDate := ⟨s.y + 1, s.m, s.d⟩
-        if !s.valid then .blocked (.outOfScope BlockId.invalidDate)
-        else if !anniversary.valid then .blocked (.outOfScope BlockId.termWithoutCorrespondingDay)
+        let anniversary : Core.Date := ⟨s.year + 1, s.month, s.day⟩
+        if !s.isValid then .blocked (.outOfScope BlockId.invalidDate)
+        else if !anniversary.isValid then .blocked (.outOfScope BlockId.termWithoutCorrespondingDay)
         else
           -- Art. 287(f): <= 1,000 lei strictly requires proof of commercial recovery measures;
           -- > 1,000 lei strictly requires active (non-abandoned) judicial proceedings!
@@ -904,8 +904,8 @@ def evalBaseReduction287 (adjustment : CivilDate) (ev : BaseReductionEvent) : Ve
             else
               f.activeJudicialProceedings
           let k := FactKey.historicalText 287 0
-          allOfFacts [(some (decide (anniversary.day < a)), k),
-                      (some (decide (a < fiveYearWindowEnd s.y)), k),
+          allOfFacts [(some (decide (anniversary.serial < a)), k),
+                      (some (decide (a < fiveYearWindowEnd s.year)), k),
                       (f.affiliated.map (!·), k),
                       (proof, k)]
 
@@ -1516,34 +1516,34 @@ def capitalGoodLumpSumAdjustment (kind : CapitalGoodKind) (startYear eventYear :
         | none => raw
         | some cap => RatUtil.minRat raw cap
 
-def evalCapitalGoodLumpSumAdjustment (eventDate : CivilDate) (kind : CapitalGoodKind)
+def evalCapitalGoodLumpSumAdjustment (eventDate : Core.Date) (kind : CapitalGoodKind)
     (startYear : Nat) (initialVatBani : Bani) (direction : CapitalAdjDirection)
     (saleCollectedVatCap : Option Rat := none) (isTaxableSale : Bool := false) : Verdict Rat :=
-  if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
-  else if eventDate.y < 0 then .value 0
+  if !eventDate.isValid then .blocked (.outOfScope BlockId.invalidDate)
+  else if eventDate.serial < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if eventDate.year < 0 then .value 0
   else
     match saleCollectedVatCap with
     | some cap =>
         if cap < 0 then .blocked (.conflict 30504 30505)
         else
           let n := capitalGoodPeriodYears kind
-          let rem := remainingAdjustmentYears startYear eventDate.y.toNat n
+          let rem := remainingAdjustmentYears startYear eventDate.year.toNat n
           if n == 0 || rem == 0 then .value 0
-          else .value (applyArt305DeMinimis eventDate.day
-                (capitalGoodLumpSumAdjustment kind startYear eventDate.y.toNat
+          else .value (applyArt305DeMinimis eventDate.serial
+                (capitalGoodLumpSumAdjustment kind startYear eventDate.year.toNat
                   initialVatBani direction (some cap)))
     | none =>
         let n := capitalGoodPeriodYears kind
-        let rem := remainingAdjustmentYears startYear eventDate.y.toNat n
+        let rem := remainingAdjustmentYears startYear eventDate.year.toNat n
         if n == 0 || rem == 0 then .value 0
         else if direction == .positiveRecovery && isTaxableSale && initialVatBani == 0 then .value 0
         else if direction == .positiveRecovery && isTaxableSale then
           -- Art. 305(4)(c) second sentence: on a taxable sale within the adjustment period with
           -- positive undeducted VAT, positive adjustment is mandatorily capped at output VAT collected.
           .blocked (.missing [fkArt305SaleOutputVat])
-        else .value (applyArt305DeMinimis eventDate.day
-              (capitalGoodLumpSumAdjustment kind startYear eventDate.y.toNat
+        else .value (applyArt305DeMinimis eventDate.serial
+              (capitalGoodLumpSumAdjustment kind startYear eventDate.year.toNat
                 initialVatBani direction none))
 
 def capitalGoodSingleYearAdjustment (kind : CapitalGoodKind) (startYear eventYear : Nat)
@@ -1559,14 +1559,14 @@ def capitalGoodSingleYearAdjustment (kind : CapitalGoodKind) (startYear eventYea
 
 /-- Dated `Art. 305(4)(a),(c),(5)(a),(c)` single-year capital-good adjustment evaluator with former `Art. 305(9)`
     (`1,000 lei` / `100,000 bani` pre-`2024-07-01` de minimis suppression, matching `VATSpecial_Gold` — F6!). -/
-def evalCapitalGoodSingleYearAdjustment (eventDate : CivilDate) (kind : CapitalGoodKind)
+def evalCapitalGoodSingleYearAdjustment (eventDate : Core.Date) (kind : CapitalGoodKind)
     (startYear : Nat) (initialVatBani : Bani) (direction : CapitalAdjDirection) : Verdict Rat :=
-  if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
-  else if eventDate.y < 0 then .value 0
+  if !eventDate.isValid then .blocked (.outOfScope BlockId.invalidDate)
+  else if eventDate.serial < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if eventDate.year < 0 then .value 0
   else
-    .value (applyArt305DeMinimis eventDate.day
-      (capitalGoodSingleYearAdjustment kind startYear eventDate.y.toNat initialVatBani direction))
+    .value (applyArt305DeMinimis eventDate.serial
+      (capitalGoodSingleYearAdjustment kind startYear eventDate.year.toNat initialVatBani direction))
 
 def capitalGoodAnnualProRataAdjustment (kind : CapitalGoodKind) (startYear eventYear : Nat)
     (initialDeductibleVatBani : Bani) (initialProRataPct currentProRataPct : Nat) : Rat :=
@@ -1579,14 +1579,14 @@ def capitalGoodAnnualProRataAdjustment (kind : CapitalGoodKind) (startYear event
 
 /-- Dated `Art. 305(4)(b),(5)(b)` annual pro-rata adjustment evaluator with former `Art. 305(9)` pre-`2024-07-01`
     `1,000 lei` (`100,000 bani`) de minimis suppression (`HG VII pct. 79(4)` — F6!). -/
-def evalCapitalGoodAnnualProRataAdjustment (eventDate : CivilDate) (kind : CapitalGoodKind)
+def evalCapitalGoodAnnualProRataAdjustment (eventDate : Core.Date) (kind : CapitalGoodKind)
     (startYear : Nat) (initialDeductibleVatBani : Bani) (initialProRataPct currentProRataPct : Nat) : Verdict Rat :=
-  if !eventDate.valid then .blocked (.outOfScope BlockId.invalidDate)
-  else if eventDate.day < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
-  else if eventDate.y < 0 then .value 0
+  if !eventDate.isValid then .blocked (.outOfScope BlockId.invalidDate)
+  else if eventDate.serial < firstCoveredDay then .blocked (.beforeCoverage firstCoveredDay)
+  else if eventDate.year < 0 then .value 0
   else
-    .value (applyArt305DeMinimis eventDate.day
-      (capitalGoodAnnualProRataAdjustment kind startYear eventDate.y.toNat
+    .value (applyArt305DeMinimis eventDate.serial
+      (capitalGoodAnnualProRataAdjustment kind startYear eventDate.year.toNat
         initialDeductibleVatBani initialProRataPct currentProRataPct))
 
 /-- Universal `Art. 305(3),(5)` remaining-years & `Art. 305(5)` lump-sum = `rem * singleYear` theorem. -/

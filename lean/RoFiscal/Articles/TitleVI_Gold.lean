@@ -145,36 +145,23 @@ theorem titleVI_gold_repealed_sentinels :
 ## 2. Exact `Rat` Helpers, Calendar Primitives, Statutory Rates, and Missing-Evidence Keys
 -/
 
-/-- Validated civil calendar date (prevents impossible dates such as Feb 30). -/
-structure CivilDate where
-  year : Nat
-  month : Nat
-  day : Nat
-  valid : Core.Date.isValid { year := (year : Int), month := month, day := day } = true
-deriving DecidableEq, Repr
-
-def CivilDate.serial (d : CivilDate) : Day :=
-  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
-
 /-- Exact last calendar day of the fiscal year immediately preceding `nextFYStart` (when `nextFYStart.day == 1`). -/
-def prevCivilDateOfMonthStart (nextFYStart : CivilDate) : Option CivilDate :=
-  if nextFYStart.day != 1 || nextFYStart.year == 0 then none
+def prevCivilDateOfMonthStart (nextFYStart : Core.Date) : Option Core.Date :=
+  if nextFYStart.day != 1 || nextFYStart.year ≤ 0 then none
   else
     let (py, pm, pd) :=
       if nextFYStart.month == 1 then (nextFYStart.year - 1, 12, 31)
       else
         let m' := nextFYStart.month - 1
-        (nextFYStart.year, m', daysInMonth (nextFYStart.year : Int) m')
-    if h : Core.Date.isValid { year := (py : Int), month := pm, day := pd } = true then
-      some ⟨py, pm, pd, h⟩
-    else
-      none
+        (nextFYStart.year, m', daysInMonth nextFYStart.year m')
+    let cand : Core.Date := { year := py, month := pm, day := pd }
+    if cand.isValid then some cand else none
 
 /-- Exact calendar anniversary per Civil Code Art. 2552 (clamping Feb 29 to Feb 28 in non-leap years).
     Fixes SpecA's leap-year off-by-one bug (`365`/`730` fixed days vs exact 1-year/2-year anniversary — D6). -/
-def anniversary (d : CivilDate) (years : Nat) : Day :=
-  let targetY : Nat := d.year + years
-  ymd (targetY : Int) d.month (Nat.min d.day (daysInMonth (targetY : Int) d.month))
+def anniversary (d : Core.Date) (years : Nat) : Day :=
+  let targetY : Int := d.year + (years : Int)
+  ymd targetY d.month (Nat.min d.day (daysInMonth targetY d.month))
 
 /-- Named `FactKey` aliases for Title VI missing-evidence blockers. -/
 def fkTaxResidencyCert              : FactKey := .historicalText 230 2
@@ -407,7 +394,7 @@ def liquidationTaxableExcessMinor (distributionMinor contributionMinor : Nat) : 
 structure ResidentCertDoc where
   formalitiesMet : Bool := false
   covered : Window
-  presented : CivilDate
+  presented : Core.Date
   residencyUnchangedNextYear : Bool := false
 deriving DecidableEq, Repr
 
@@ -420,17 +407,17 @@ inductive CertEvidence where
 deriving DecidableEq, Repr
 
 /-- Exact validity of `doc` for `(payment, asOf)` under `Art. 230(2)` (fixes D7 presentation-date check!). -/
-def ResidentCertDoc.validFor (doc : ResidentCertDoc) (payment : CivilDate) (asOf : Day) : Bool :=
+def ResidentCertDoc.validFor (doc : ResidentCertDoc) (payment : Core.Date) (asOf : Day) : Bool :=
   let y := doc.presented.year
-  let janNext := ymd ((y + 1 : Nat) : Int) 1 1
+  let janNext := ymd (y + 1) 1 1
   doc.formalitiesMet && doc.covered.wellFormed && decide (doc.presented.serial ≤ asOf) &&
     (doc.covered.contains payment.serial ||
       (doc.residencyUnchangedNextYear &&
-       doc.covered.contains (ymd (y : Int) 12 31) &&
+       doc.covered.contains (ymd y 12 31) &&
        payment.year == y + 1 &&
        decide (payment.serial < janNext + 60)))
 
-def CertEvidence.validFor (ev : CertEvidence) (payment : CivilDate) (asOf : Day) : Option Bool :=
+def CertEvidence.validFor (ev : CertEvidence) (payment : Core.Date) (asOf : Day) : Option Bool :=
   match ev with
   | .unknown => none
   | .absent => some false
@@ -460,7 +447,7 @@ structure HoldingLeg where
   shareNum : Nat
   shareDen : Nat
   shareDen_pos : 0 < shareDen := by omega
-  heldSince : CivilDate
+  heldSince : Core.Date
 deriving Repr
 
 /-- Exact fraction test `shareNum / shareDen ≥ minNum / minDen` without integer truncation. -/
@@ -472,7 +459,7 @@ def HoldingLeg.meetsYearsOnDay (leg : HoldingLeg) (years : Nat) (asOf : Day) : B
   decide (anniversary leg.heldSince years ≤ asOf)
 
 /-- Exact calendar anniversary test `anniversary heldSince years ≤ atDay.serial`. -/
-def HoldingLeg.meetsYears (leg : HoldingLeg) (years : Nat) (atDay : CivilDate) : Bool :=
+def HoldingLeg.meetsYears (leg : HoldingLeg) (years : Nat) (atDay : Core.Date) : Bool :=
   leg.meetsYearsOnDay years atDay.serial
 
 /-- Combined exact participation + calendar-anniversary check on day `asOf`. -/
@@ -480,7 +467,7 @@ def HoldingLeg.qualifiesOnDay (leg : HoldingLeg) (minNum minDen years : Nat) (as
   leg.meetsPct minNum minDen && leg.meetsYearsOnDay years asOf
 
 /-- Combined exact participation + calendar-anniversary check. -/
-def HoldingLeg.qualifies (leg : HoldingLeg) (minNum minDen years : Nat) (atDay : CivilDate) : Bool :=
+def HoldingLeg.qualifies (leg : HoldingLeg) (minNum minDen years : Nat) (atDay : Core.Date) : Bool :=
   leg.qualifiesOnDay minNum minDen years atDay.serial
 
 /-- EU Parent-Subsidiary Dividend Exemption (`Art. 229(1)(c)` & `Art. 229(2)`).
@@ -538,7 +525,7 @@ def AssociationLegs.meets2YearsOnDay (asOf : Day) : AssociationLegs → Bool
   | .payerHoldsBeneficiary l | .beneficiaryHoldsPayer l => l.meetsYearsOnDay 2 asOf
   | .thirdEUCompanyHoldsBoth a b => a.meetsYearsOnDay 2 asOf && b.meetsYearsOnDay 2 asOf
 
-def AssociationLegs.meets2Years (atDay : CivilDate) (assoc : AssociationLegs) : Bool :=
+def AssociationLegs.meets2Years (atDay : Core.Date) (assoc : AssociationLegs) : Bool :=
   assoc.meets2YearsOnDay atDay.serial
 
 /-- Arm's-length valuation status under `Art. 259(2)` (unifies D8: exact partial split when known, blocks when unknown!). -/
@@ -613,7 +600,7 @@ def SpecificArt229Exemption.applies (ex : SpecificArt229Exemption)
     Uses exact calendar anniversary at `holdingAsOf` (payment date at source, reassessment date on refund — fixes D6 & T6-01!)
     and `Verdict.ask` for open-textured `Art. 229(2)` GAAR (D13!). -/
 def evalParentSubEU (kind : IncomeKind) (bKind : BeneficiaryKind) (zone : ResidencyZone)
-    (payment : CivilDate) (certValid : Option Bool) (ps : ParentSubEUInfo) (txnId : Nat)
+    (payment : Core.Date) (certValid : Option Bool) (ps : ParentSubEUInfo) (txnId : Nat)
     (holdingAsOf : Day := payment.serial) : Verdict Bool :=
   if kind != .dividends || bKind != .legalPerson || zone != .euMemberState then
     .value false
@@ -649,7 +636,7 @@ def evalParentSubEU (kind : IncomeKind) (bKind : BeneficiaryKind) (zone : Reside
 
 /-- Evaluate EEA non-EU Dividend Exemption (`Art. 229(1)(c^1)` -> `Art. 43(4)`). -/
 def evalParentSubEEA (kind : IncomeKind) (bKind : BeneficiaryKind) (zone : ResidencyZone)
-    (payment : CivilDate) (certValid : Option Bool) (eea : ParentSubEEAInfo)
+    (payment : Core.Date) (certValid : Option Bool) (eea : ParentSubEEAInfo)
     (holdingAsOf : Day := payment.serial) : Verdict Bool :=
   if kind != .dividends || bKind != .legalPerson || zone != .eeaNonEU then
     .value false
@@ -689,7 +676,7 @@ def evalParentSubEEA (kind : IncomeKind) (bKind : BeneficiaryKind) (zone : Resid
     - `Art. 255(11)-(12)` contract attestation + Tax Residency Certificate suffices (fixes D14!).
     - Open-textured `Art. 260` fraud/abuse emits `Verdict.ask` (preserves D13!). -/
 def evalInterestRoyaltiesEU (kind : IncomeKind) (bKind : BeneficiaryKind) (zone : ResidencyZone)
-    (payment : CivilDate) (certValid : Option Bool) (ir : InterestRoyaltiesInfo) (txnId : Nat)
+    (payment : Core.Date) (certValid : Option Bool) (ir : InterestRoyaltiesInfo) (txnId : Nat)
     (holdingAsOf : Day := payment.serial) : Verdict Bool :=
   if !kind.isInterestOrRoyalty || bKind != .legalPerson || zone != .euMemberState then
     .value false
@@ -762,14 +749,14 @@ def convertFcyMinorToRonBani (amountFcyMinor : Rat) (fix : BnrFixing) : Rat :=
     - November payments (`month = 11`): pulled backward from 25 Dec to 21 Dec (or preceding working day via `CPFBridge.prevWorkingDay`).
     - December payments (`month = 12`): 25 January of `year + 1` rolled forward to next working day (`CPFBridge.nextWorkingDay`).
     - Months `1..10`: 25th of the following month rolled forward to next working day (`CPFBridge.nextWorkingDay`). -/
-def d100DeadlinePaid (payment : CivilDate)
+def d100DeadlinePaid (payment : Core.Date)
     (holidays : List Day := RoFiscal.L3.CPFBridge.roHolidays2025_2032) : Day :=
   if payment.month == 11 then
-    RoFiscal.L3.CPFBridge.prevWorkingDay (ymd (payment.year : Int) 12 21) holidays
+    RoFiscal.L3.CPFBridge.prevWorkingDay (ymd payment.year 12 21) holidays
   else if payment.month == 12 then
-    RoFiscal.L3.CPFBridge.nextWorkingDay (ymd ((payment.year + 1 : Nat) : Int) 1 25) holidays
+    RoFiscal.L3.CPFBridge.nextWorkingDay (ymd (payment.year + 1) 1 25) holidays
   else
-    RoFiscal.L3.CPFBridge.nextWorkingDay (ymd (payment.year : Int) (payment.month + 1) 25) holidays
+    RoFiscal.L3.CPFBridge.nextWorkingDay (ymd payment.year (payment.month + 1) 25) holidays
 
 /-- `Art. 224(5)` sentence 3 unpaid year-end dividend declaration & payment deadline (`CPF Art. 75`,
     `CPF Art. 155(2)`, `CPC Art. 181(2)`): 25 January of the following calendar year, or 25th of the
@@ -813,7 +800,7 @@ def evalAnnualD207Disclosure (incomeYear beneficiaryId : Nat) (agent : Withholdi
 
 /-- `Art. 255(15)` 1-year refund deadline for EU Interest & Royalties upon receipt of complete request + proof.
     A request before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def interestRoyaltyRefundDeadline (completeRequest : CivilDate) : Verdict Day :=
+def interestRoyaltyRefundDeadline (completeRequest : Core.Date) : Verdict Day :=
   if completeRequest.serial < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
   else .value (anniversary completeRequest 1)
 
@@ -855,7 +842,7 @@ structure TitleVIGoldFacts where
   paymentAccountHasEOI : Option Bool := none          -- Receiving BANK ACCOUNT state EOI (`Art. 224(4)(c)` — D3 & G08!)
   isArtificialTxn : Option Bool := none               -- Art. 11(3) (`none` -> `Verdict.ask` — G08!)
   isNegativeInterest : Bool := false                  -- HG 1/2016 Titlul VI pct. 8
-  paymentDate : CivilDate := ⟨2026, 7, 1, by decide⟩
+  paymentDate : Core.Date := ⟨2026, 7, 1⟩
   paymentCurrency : PaymentCurrency := .RON
   agreedAmountMinor : Nat                             -- Gross if `payerBearsTax = false`, net if `payerBearsTax = true`
   payerBearsTax : Bool := false                       -- Gross-up ("suta mărită"); disallows Art. 230(1) DTT per HG 1/2016 pct. 18(5) (D1!), preserving Art. 225(1)/226(1) (T6-03!)
@@ -870,7 +857,7 @@ deriving Repr
 /-- Strict-audit constructor for `TitleVIGoldFacts` leaving EOI, artificiality, residency certificate,
     and treaty terms explicitly unknown so unverified inputs block or emit `Verdict.ask` (`T6-05`). -/
 def TitleVIGoldFacts.mkStrict (kind : IncomeKind) (bKind : BeneficiaryKind) (zone : ResidencyZone)
-    (paymentDate : CivilDate) (agreedAmountMinor : Nat) : TitleVIGoldFacts := {
+    (paymentDate : Core.Date) (agreedAmountMinor : Nat) : TitleVIGoldFacts := {
   incomeKind := kind
   beneficiaryKind := bKind
   residencyZone := zone
@@ -960,8 +947,8 @@ def buildResult (f : TitleVIGoldFacts) (regime : AppliedRegime) (rate : Rat)
       | .dividends, some dt =>
           if dt.payerFY.endDayExcl ≤ f.paymentDate.serial then
             (civilYmdOfDay dt.distributionDay).1.toNat
-          else f.paymentDate.year
-      | _, _ => f.paymentDate.year
+          else f.paymentDate.year.toNat
+      | _, _ => f.paymentDate.year.toNat
     let d207 := d207AnnualDeadline filingYear
     let canReg := isCapIScope &&
       canOptForNetRegularization f.incomeKind f.beneficiaryKind f.residencyZone
@@ -1182,14 +1169,11 @@ def evalTitleVI (f : TitleVIGoldFacts) (phase : AssessmentPhase := .atSource) : 
 
 /-- Art. 224(5) fixes the first tax point at the close of the distribution fiscal year
     if the dividend is then still unpaid. This is separate from any later refund claim. -/
-def initialWithholdingDate (payment : CivilDate) (timing : Option DividendTiming) : CivilDate :=
+def initialWithholdingDate (payment : Core.Date) (timing : Option DividendTiming) : Core.Date :=
   match timing with
   | some dt =>
       if dt.payerFY.endDayExcl ≤ payment.serial then
-        let c := Core.Date.ofDay (dt.payerFY.endDayExcl - 1)
-        if h : Core.Date.isValid { year := (c.year.toNat : Int), month := c.month, day := c.day } = true then
-          ⟨c.year.toNat, c.month, c.day, h⟩
-        else payment
+        Core.Date.ofDay (dt.payerFY.endDayExcl - 1)
       else payment
   | none => payment
 
@@ -1284,7 +1268,7 @@ def evalNetRegularization (e : NetRegularizationFacts) (finalTitle : NetTitle)
     - Otherwise computes year-end WHT as of `fyEndDate` (keeping any later post-holding-completion refund
       under `HG 1/2016 pct. 15(2)` separate!) and returns `.value (some (taxRonExactBani, due))` with CPF/CPC roll applied.
     - A fiscal year that ends, or a distribution made, before `2025-01-01` answers `beforeCoverage 2025-01-01` first. -/
-def evalUnpaidDividendYearEnd (f : TitleVIGoldFacts) (nextFYStart : CivilDate) : Verdict (Option (Rat × Day)) :=
+def evalUnpaidDividendYearEnd (f : TitleVIGoldFacts) (nextFYStart : Core.Date) : Verdict (Option (Rat × Day)) :=
   if nextFYStart.serial ≤ ymd 2025 1 1 || f.dividendTiming.any (·.distributionDay < ymd 2025 1 1) then
     .blocked (.beforeCoverage (ymd 2025 1 1))
   else if f.incomeKind != .dividends || nextFYStart.day != 1 then
@@ -1334,7 +1318,7 @@ def repOfficeAnnualDeadline (taxYear : Nat) : Verdict Day :=
     30 free days excluding both start day and completion day (`eventDate.serial + 31`), rolled forward to
     next working day if weekend/holiday (`2026-07-01 -> 2026-08-01 Sat -> 2026-08-03 Mon`).
     An event before 2025 answers `beforeCoverage 2025-01-01`; past the holiday table it blocks. -/
-def repOfficeChangeDeadline (eventDate : CivilDate) : Verdict Day :=
+def repOfficeChangeDeadline (eventDate : Core.Date) : Verdict Day :=
   if eventDate.serial < ymd 2025 1 1 then .blocked (.beforeCoverage (ymd 2025 1 1))
   else RoFiscal.L3.CPFBridge.nextWorkingDayVerdict (eventDate.serial + 31)
 
@@ -1685,7 +1669,7 @@ theorem unknown_cert_blocks_dtt_universal (f : TitleVIGoldFacts) (domReg : Appli
     a Parent-Subsidiary shareholding strictly below 10% (`shareNum * 10 < shareDen`)
     ALWAYS returns `.value false` even when Tax Residency Certificate and self-declaration are unknown (`none`)! -/
 theorem parentSub_below_10pct_short_circuits_missing (bKind : BeneficiaryKind) (zone : ResidencyZone)
-    (payment : CivilDate) (ps : ParentSubEUInfo) (leg : HoldingLeg) (txnId : Nat)
+    (payment : Core.Date) (ps : ParentSubEUInfo) (leg : HoldingLeg) (txnId : Nat)
     (hStake : ps.stake = some leg) (hlt : leg.shareNum * 10 < leg.shareDen) :
     evalParentSubEU .dividends bKind zone payment none ps txnId = .value false := by
   unfold evalParentSubEU
@@ -1822,8 +1806,8 @@ theorem repOffice_full_year_and_bounds :
 ## 10. Regression Proofs for ALL 15 Adjudicated Divergences (`D1`–`D15`)
 -/
 
-private def jul2026 : CivilDate := ⟨2026, 7, 1, by decide⟩
-private def jan2026 : CivilDate := ⟨2026, 1, 1, by decide⟩
+private def jul2026 : Core.Date := ⟨2026, 7, 1⟩
+private def jan2026 : Core.Date := ⟨2026, 1, 1⟩
 private def validCert2026 : ResidentCertDoc :=
   ⟨true, ⟨jan2026.serial, some (ymd 2027 1 1)⟩, jan2026, false⟩
 
@@ -1893,11 +1877,11 @@ theorem reg_D4_individual_10pct_cert_gate :
 theorem reg_D5_dividend_multiyear_interim_and_modFY :
     let mod25 := modifiedFY 2025 7 1 2026 7 1
     let mod26 := modifiedFY 2026 7 1 2027 7 1
-    let d24 : CivilDate := ⟨2024, 12, 31, by decide⟩
-    let d25 : CivilDate := ⟨2025, 6, 15, by decide⟩
-    let d26jun : CivilDate := ⟨2026, 6, 30, by decide⟩
-    let d26jul : CivilDate := ⟨2026, 7, 1, by decide⟩
-    let mkDiv (dt : DividendTiming) (pDate : CivilDate) : TitleVIGoldFacts := {
+    let d24 : Core.Date := ⟨2024, 12, 31⟩
+    let d25 : Core.Date := ⟨2025, 6, 15⟩
+    let d26jun : Core.Date := ⟨2026, 6, 30⟩
+    let d26jul : Core.Date := ⟨2026, 7, 1⟩
+    let mkDiv (dt : DividendTiming) (pDate : Core.Date) : TitleVIGoldFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentDate := pDate, agreedAmountMinor := 10000, dividendTiming := some dt
     }
@@ -1921,12 +1905,12 @@ theorem reg_D5_dividend_multiyear_interim_and_modFY :
       while `2024-02-01` -> `2026-02-01` (exact 2-year calendar anniversary) EXEMPT (0%)!
     - Common EU parent (`Art. 258(b)(iii)`): BOTH legs must independently satisfy ≥25% and ≥2 calendar years! -/
 theorem reg_D6_calendar_anniversary_and_two_leg_sister_companies :
-    let acq : CivilDate := ⟨2024, 2, 1, by decide⟩
-    let dayBefore : CivilDate := ⟨2026, 1, 31, by decide⟩
-    let exactAnniv : CivilDate := ⟨2026, 2, 1, by decide⟩
+    let acq : Core.Date := ⟨2024, 2, 1⟩
+    let dayBefore : Core.Date := ⟨2026, 1, 31⟩
+    let exactAnniv : Core.Date := ⟨2026, 2, 1⟩
     let goodLeg : HoldingLeg := ⟨25, 100, by omega, acq⟩
     let shortLeg : HoldingLeg := ⟨2499, 10000, by omega, acq⟩
-    let mkIR (pay : CivilDate) (assoc : AssociationLegs) : TitleVIGoldFacts := {
+    let mkIR (pay : Core.Date) (assoc : AssociationLegs) : TitleVIGoldFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentAccountHasEOI := some true, isArtificialTxn := some false
       paymentDate := pay, agreedAmountMinor := 10000
@@ -1954,7 +1938,7 @@ theorem reg_D6_calendar_anniversary_and_two_leg_sister_companies :
     late certificate presentation withholds 16% at source, refunds `-1100` bani on timely reassessment,
     blocks outside prescription, AND respects exact 60-day calendar carryover in leap & non-leap years! -/
 theorem reg_D7_late_cert_reassessment_and_60day_carryover :
-    let aug2026 : CivilDate := ⟨2026, 8, 1, by decide⟩
+    let aug2026 : Core.Date := ⟨2026, 8, 1⟩
     let lateCert : ResidentCertDoc := { validCert2026 with presented := aug2026 }
     let f : TitleVIGoldFacts := {
       incomeKind := .interestResident, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
@@ -1963,13 +1947,13 @@ theorem reg_D7_late_cert_reassessment_and_60day_carryover :
       taxResidencyCert := .document lateCert, treatyClaim := .verifiedCap ((5 : Rat) / 100)
     }
     let cert2025 : ResidentCertDoc :=
-      ⟨true, ⟨ymd 2025 1 1, some (ymd 2026 1 1)⟩, ⟨2025, 12, 10, by decide⟩, true⟩
+      ⟨true, ⟨ymd 2025 1 1, some (ymd 2026 1 1)⟩, ⟨2025, 12, 10⟩, true⟩
     let cert2027 : ResidentCertDoc :=
-      ⟨true, ⟨ymd 2027 1 1, some (ymd 2028 1 1)⟩, ⟨2027, 12, 10, by decide⟩, true⟩
-    let d60_26 : CivilDate := ⟨2026, 3, 1, by decide⟩
-    let d61_26 : CivilDate := ⟨2026, 3, 2, by decide⟩
-    let d60_28 : CivilDate := ⟨2028, 2, 29, by decide⟩
-    let d61_28 : CivilDate := ⟨2028, 3, 1, by decide⟩
+      ⟨true, ⟨ymd 2027 1 1, some (ymd 2028 1 1)⟩, ⟨2027, 12, 10⟩, true⟩
+    let d60_26 : Core.Date := ⟨2026, 3, 1⟩
+    let d61_26 : Core.Date := ⟨2026, 3, 2⟩
+    let d60_28 : Core.Date := ⟨2028, 2, 29⟩
+    let d61_28 : Core.Date := ⟨2028, 3, 1⟩
     (match evalTitleVI f .atSource with | .value r => r.effectiveRate == rate16Pct && r.taxRonExactBani == 1600 | _ => false) = true ∧
     evalTreatyRegularization f aug2026.serial (some true) 1600 = .value (-1100) ∧
     evalTreatyRegularization f aug2026.serial (some false) 1600 = .blocked (.outOfScope 2304) ∧
@@ -1987,8 +1971,8 @@ theorem reg_D7_late_cert_reassessment_and_60day_carryover :
     - D13: `Art. 229(2)` unknown genuineness emits `Verdict.ask (.artificialTransaction 55)`!
     - D14: `Art. 255(12)` attestation + cert suffices for Cap. V 0% without extra declaration! -/
 theorem reg_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
-    let twoYrsAgo : CivilDate := ⟨2024, 7, 1, by decide⟩
-    let oneYrAgo : CivilDate := ⟨2025, 7, 1, by decide⟩
+    let twoYrsAgo : Core.Date := ⟨2024, 7, 1⟩
+    let oneYrAgo : Core.Date := ⟨2025, 7, 1⟩
     let goodIR : InterestRoyaltiesInfo := {
       association := some (.beneficiaryHoldsPayer ⟨25, 100, by omega, twoYrsAgo⟩)
       isBeneficialOwner := true, bothEUCompaniesAnnexFormAndTax := true
@@ -2058,8 +2042,8 @@ theorem reg_D8_D9_D10_D13_D14_directives_treaty_and_gaar :
     - D15: Exempt unpaid dividend at FY-end returns `.value none` (no tax/due date), non-exempt returns `(tax, Jan 25)`,
       and Cap. II rep office tax + Art. 255(15) 1-year refund deadline work! -/
 theorem reg_D11_D12_D15_regularization_fx_unpaid_and_repOffice :
-    let oneYrAgo : CivilDate := ⟨2025, 7, 1, by decide⟩
-    let nextFY : CivilDate := ⟨2027, 1, 1, by decide⟩
+    let oneYrAgo : Core.Date := ⟨2025, 7, 1⟩
+    let nextFY : Core.Date := ⟨2027, 1, 1⟩
     let eCapV : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .euMemberState, true, true, some true, true, true⟩
     let eNoHomeEOI : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .eeaNonEU, false, false, some true, false, true⟩
     let eGoodEEA : NetRegularizationFacts := ⟨.interestResident, .legalPerson, .eeaNonEU, false, true, some true, false, true⟩
@@ -2143,8 +2127,8 @@ theorem reg_source_routing_art228_art229_and_negative_interest :
     - EU Cap. V Interest/Royalties (`≥ 25%`, held since `2024-07-02`, paid `2026-07-01` = 1 day short of 2-yr anniversary):
       `16,000` withheld at source, `0` refund on `2026-07-01`, `-16,000` refund on `2026-08-01`! -/
 theorem reg_T6_01_post_payment_holding_completion_refund :
-    let held1YrShort : CivilDate := ⟨2025, 7, 2, by decide⟩
-    let held2YrShort : CivilDate := ⟨2024, 7, 2, by decide⟩
+    let held1YrShort : Core.Date := ⟨2025, 7, 2⟩
+    let held2YrShort : Core.Date := ⟨2024, 7, 2⟩
     let fDivEU : TitleVIGoldFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
       hasDTTWithRomania := true, paymentDate := jul2026, agreedAmountMinor := 100000
@@ -2192,9 +2176,9 @@ theorem reg_T6_01_post_payment_holding_completion_refund :
     - Representative Office annual deadline 2026 -> `2026-03-02` (Mon, Feb 28 Sat rolled forward)
     - Representative Office annual deadline 2027 -> `2027-03-01` (Mon, Feb 28 Sun rolled forward). -/
 theorem reg_T6_02_cpf_deadlines_dec21_and_working_day_roll :
-    let nov2026 : CivilDate := ⟨2026, 11, 10, by decide⟩
-    let nov2025 : CivilDate := ⟨2025, 11, 10, by decide⟩
-    let sep2026 : CivilDate := ⟨2026, 9, 15, by decide⟩
+    let nov2026 : Core.Date := ⟨2026, 11, 10⟩
+    let nov2025 : Core.Date := ⟨2025, 11, 10⟩
+    let sep2026 : Core.Date := ⟨2026, 9, 15⟩
     let fNov26 : TitleVIGoldFacts := {
       incomeKind := .royaltiesResident, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentAccountHasEOI := some true, isArtificialTxn := some false
@@ -2257,14 +2241,14 @@ theorem reg_T6_03_art225_art226_statutory_treaty_rate_with_grossUp :
     silently substituting `paymentDate`; explicit `dividendTiming` selects `10%` (2025) and `16%` (2026),
     and a 2024 payment answers `beforeCoverage 2025-01-01`. -/
 theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
-    let d2024 : CivilDate := ⟨2024, 5, 15, by decide⟩
-    let d2025 : CivilDate := ⟨2025, 5, 15, by decide⟩
-    let d2026 : CivilDate := ⟨2026, 5, 15, by decide⟩
-    let mkDivOmitted (p : CivilDate) : TitleVIGoldFacts := {
+    let d2024 : Core.Date := ⟨2024, 5, 15⟩
+    let d2025 : Core.Date := ⟨2025, 5, 15⟩
+    let d2026 : Core.Date := ⟨2026, 5, 15⟩
+    let mkDivOmitted (p : Core.Date) : TitleVIGoldFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentDate := p, agreedAmountMinor := 100000
     }
-    let mkDivExplicit (p : CivilDate) (fy : FiscalYear) : TitleVIGoldFacts := {
+    let mkDivExplicit (p : Core.Date) (fy : FiscalYear) : TitleVIGoldFacts := {
       mkDivOmitted p with dividendTiming := some { distributionDay := p.serial, payerFY := fy }
     }
     evalTitleVI (mkDivOmitted d2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
@@ -2281,7 +2265,7 @@ theorem reg_T6_04_default_dividend_timing_tracks_paymentDate :
 /-- A 2024 payment answers `beforeCoverage 2025-01-01` on the routed entry point before a source conflict,
     a title II/IV route or a zero-tax answer for income outside Romanian source. -/
 theorem routed_payment_before_coverage_first :
-    let d2024 : CivilDate := ⟨2024, 12, 31, by decide⟩
+    let d2024 : Core.Date := ⟨2024, 12, 31⟩
     let f : TitleVIGoldFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
       paymentDate := d2024, agreedAmountMinor := 100000
@@ -2299,8 +2283,8 @@ theorem routed_payment_before_coverage_first :
     - `ParentSubEUInfo.mkStrict` with valid stake/forms/cert/decl emits `.ask (.artificialTransaction 1)` for GAAR.
     - `InterestRoyaltiesInfo.mkStrict` with valid assoc/forms/cert/att/noFraud blocks `.missing [fkArmsLengthSplit]`. -/
 theorem reg_T6_05_strict_constructors_block_and_ask :
-    let oneYrAgo : CivilDate := ⟨2025, 7, 1, by decide⟩
-    let twoYrsAgo : CivilDate := ⟨2024, 7, 1, by decide⟩
+    let oneYrAgo : Core.Date := ⟨2025, 7, 1⟩
+    let twoYrsAgo : Core.Date := ⟨2024, 7, 1⟩
     let fStrictRoy := TitleVIGoldFacts.mkStrict .royaltiesResident .legalPerson .thirdCountry jul2026 100000
     let fStrictDiv : TitleVIGoldFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .euMemberState
@@ -2413,21 +2397,21 @@ theorem reg_T6_09_equivalent_eu_agreement_state_blocks :
 theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
     let nr : TitleVIGoldFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
-      agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10, by decide⟩
+      agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10⟩
       dividendTiming := some { distributionDay := ymd 2025 12 20, payerFY := calendarFY 2025 }
     }
     let cert2025Carry : ResidentCertDoc := {
       formalitiesMet := true
       covered := ⟨ymd 2025 1 1, some (ymd 2026 1 1)⟩
-      presented := ⟨2025, 12, 20, by decide⟩
+      presented := ⟨2025, 12, 20⟩
       residencyUnchangedNextYear := true
     }
     let parentNotHeldAtFyEnd : TitleVIGoldFacts := {
       nr with
-      residencyZone := .euMemberState, paymentDate := ⟨2026, 2, 10, by decide⟩
+      residencyZone := .euMemberState, paymentDate := ⟨2026, 2, 10⟩
       taxResidencyCert := .document cert2025Carry
       directiveClaim := .parentSubEU {
-        stake := some ⟨10, 100, by omega, ⟨2025, 2, 5, by decide⟩⟩
+        stake := some ⟨10, 100, by omega, ⟨2025, 2, 5⟩⟩
         qualifyingLegalForm := true, beneficiarySubjectToCorpTax := true
         beneficiaryNotThirdStateResident := true, recipientOrTaxedEUPE := true
         payerQualifyingFormAndProfitTax := true, beneficiarySelfDeclaration := some true
@@ -2437,7 +2421,7 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
     let parentHeldAtFyEnd : TitleVIGoldFacts := {
       parentNotHeldAtFyEnd with
       directiveClaim := .parentSubEU {
-        stake := some ⟨10, 100, by omega, ⟨2024, 12, 31, by decide⟩⟩
+        stake := some ⟨10, 100, by omega, ⟨2024, 12, 31⟩⟩
         qualifyingLegalForm := true, beneficiarySubjectToCorpTax := true
         beneficiaryNotThirdStateResident := true, recipientOrTaxedEUPE := true
         payerQualifyingFormAndProfitTax := true, beneficiarySelfDeclaration := some true
@@ -2448,9 +2432,9 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
       distributionDay := ymd 2026 6 30
       firstDayOfModifiedFYStarting2026 := some (ymd 2026 7 1)
     }
-    let julPayBad : TitleVIGoldFacts := { nr with paymentDate := ⟨2026, 7, 10, by decide⟩, dividendTiming := some junTiming }
+    let julPayBad : TitleVIGoldFacts := { nr with paymentDate := ⟨2026, 7, 10⟩, dividendTiming := some junTiming }
     let julPayGood : TitleVIGoldFacts := {
-      nr with paymentDate := ⟨2026, 7, 10, by decide⟩
+      nr with paymentDate := ⟨2026, 7, 10⟩
               dividendTiming := some { junTiming with payerFY := modifiedFY 2025 7 1 2026 7 1 }
     }
     let euBadYear : TitleVIGoldFacts := {
@@ -2463,17 +2447,17 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
     (match evalTitleVI nr with
      | .value r => r.effectiveRate == rate10Pct && r.taxRonExactBani == 100000 && r.d100Deadline == ymd 2026 1 26 && r.d207Deadline == ymd 2026 3 2
      | _ => false) = true ∧
-    evalUnpaidDividendYearEnd nr ⟨2026, 1, 1, by decide⟩ = .value (some (100000, ymd 2026 1 26)) ∧
+    evalUnpaidDividendYearEnd nr ⟨2026, 1, 1⟩ = .value (some (100000, ymd 2026 1 26)) ∧
     -- B3 part 2: evalUnpaidDividendYearEnd tests holding on 2025-12-31 even when paymentDate is 2026-02-10
-    evalUnpaidDividendYearEnd parentNotHeldAtFyEnd ⟨2026, 1, 1, by decide⟩ = .value (some (100000, ymd 2026 1 26)) ∧
+    evalUnpaidDividendYearEnd parentNotHeldAtFyEnd ⟨2026, 1, 1⟩ = .value (some (100000, ymd 2026 1 26)) ∧
     (match evalTitleVIInitial parentNotHeldAtFyEnd with
      | .value r => r.taxRonExactBani == 100000 && r.d207Deadline == ymd 2026 3 2
      | _ => false) = true ∧
     -- Separate post-holding-completion refund on 2026-02-10 recovers -100,000 bani
-    evalTreatyRegularization { parentNotHeldAtFyEnd with paymentDate := ⟨2025, 12, 31, by decide⟩ }
+    evalTreatyRegularization { parentNotHeldAtFyEnd with paymentDate := ⟨2025, 12, 31⟩ }
       (ymd 2026 2 10) (some true) 100000 = .value (-100000) ∧
     -- Control: 1-year holding already complete on 2025-12-31 -> .value none (no tax, no deadline)
-    evalUnpaidDividendYearEnd parentHeldAtFyEnd ⟨2026, 1, 1, by decide⟩ = .value none ∧
+    evalUnpaidDividendYearEnd parentHeldAtFyEnd ⟨2026, 1, 1⟩ = .value none ∧
     -- B3 V2 closure: mismatched distributionDay vs default calendarFY 2026 conflicts (NEVER silently Feb 25!),
     -- and contradictory nextFYStart (2027-01-01 for calendarFY 2025) conflicts!
     evalTitleVI { nr with dividendTiming := some { distributionDay := ymd 2025 12 20 } } =
@@ -2481,21 +2465,21 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
     (match evalTitleVI { nr with dividendTiming := some { distributionDay := ymd 2026 1 5 } } with
      | .value r => r.effectiveRate == rate16Pct && r.taxRonExactBani == 160000 && r.d100Deadline == ymd 2026 2 25
      | _ => false) = true ∧
-    evalUnpaidDividendYearEnd nr ⟨2027, 1, 1, by decide⟩ = .blocked (.conflict 2245 2245) ∧
+    evalUnpaidDividendYearEnd nr ⟨2027, 1, 1⟩ = .blocked (.conflict 2245 2245) ∧
     -- B3 V3 closure: modified-FY cutoff paired with omitted calendarFY 2026 conflicts on both evalTitleVI & evalUnpaidDividendYearEnd;
     -- explicit modifiedFY 2025-07-01..2026-07-01 gives 10% (100,000 bani) due 2026-07-27; EU exemption path ALSO rejects bad dividendTiming!
     evalTitleVI julPayBad = .blocked (.conflict 2245 2245) ∧
-    evalUnpaidDividendYearEnd julPayBad ⟨2026, 7, 1, by decide⟩ = .blocked (.conflict 2245 2245) ∧
+    evalUnpaidDividendYearEnd julPayBad ⟨2026, 7, 1⟩ = .blocked (.conflict 2245 2245) ∧
     (match evalTitleVI julPayGood with
      | .value r => r.effectiveRate == rate10Pct && r.taxRonExactBani == 100000 && r.d100Deadline == ymd 2026 7 27
      | _ => false) = true ∧
-    evalUnpaidDividendYearEnd julPayGood ⟨2026, 7, 1, by decide⟩ = .value (some (100000, ymd 2026 7 27)) ∧
+    evalUnpaidDividendYearEnd julPayGood ⟨2026, 7, 1⟩ = .value (some (100000, ymd 2026 7 27)) ∧
     evalTitleVI euBadYear = .blocked (.conflict 2245 2245) ∧
-    evalUnpaidDividendYearEnd euBadYear ⟨2026, 1, 1, by decide⟩ = .blocked (.conflict 2245 2245) ∧
+    evalUnpaidDividendYearEnd euBadYear ⟨2026, 1, 1⟩ = .blocked (.conflict 2245 2245) ∧
     -- B3 V4 closure: corrupt calendarFY endDayExcl, payment before distribution, and future interimFYStartYear all conflict!
     validateDividendTiming decBad = .blocked (.conflict 2245 2245) ∧
     evalTitleVI { nr with dividendTiming := some decBad } = .blocked (.conflict 2245 2245) ∧
-    evalUnpaidDividendYearEnd { nr with dividendTiming := some decBad } ⟨2026, 7, 1, by decide⟩ =
+    evalUnpaidDividendYearEnd { nr with dividendTiming := some decBad } ⟨2026, 7, 1⟩ =
       .blocked (.conflict 2245 2245) ∧
     (match evalTitleVI { nr with dividendTiming := some { distributionDay := ymd 2026 1 10 } } with
      | .value r => r.effectiveRate == rate16Pct && r.taxRonExactBani == 160000 && r.d100Deadline == ymd 2026 2 25
@@ -2525,14 +2509,14 @@ theorem reg_audit_B3_unpaid_dividend_deadline_and_fy_end_holding :
 theorem reg_audit_G07_G08_no_silent_dividend_substitution_and_no_positive_defaults :
     let nrOmittedTiming : TitleVIGoldFacts := {
       incomeKind := .dividends, beneficiaryKind := .legalPerson, residencyZone := .thirdCountry
-      agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10, by decide⟩
+      agreedAmountMinor := 1000000, paymentDate := ⟨2026, 1, 10⟩
     }
     let royaltyDefault : TitleVIGoldFacts := {
       nrOmittedTiming with incomeKind := .royaltiesResident
     }
     let certOmittedFormalities : ResidentCertDoc := {
       covered := ⟨ymd 2025 1 1, some (ymd 2026 1 1)⟩
-      presented := ⟨2025, 12, 20, by decide⟩
+      presented := ⟨2025, 12, 20⟩
     }
     let psDefault : ParentSubEUInfo := {}
     let irDefault : InterestRoyaltiesInfo := {}
@@ -2546,7 +2530,7 @@ theorem reg_audit_G07_G08_no_silent_dividend_substitution_and_no_positive_defaul
      | _ => false) = true ∧
     certOmittedFormalities.formalitiesMet = false ∧
     certOmittedFormalities.residencyUnchangedNextYear = false ∧
-    certOmittedFormalities.validFor ⟨2025, 12, 20, by decide⟩ (ymd 2025 12 20) = false ∧
+    certOmittedFormalities.validFor ⟨2025, 12, 20⟩ (ymd 2025 12 20) = false ∧
     psDefault.beneficiaryNotThirdStateResident = false ∧
     psDefault.recipientOrTaxedEUPE = false ∧
     psDefault.beneficiarySelfDeclaration = none ∧

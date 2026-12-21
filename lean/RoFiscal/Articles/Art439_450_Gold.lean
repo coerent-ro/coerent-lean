@@ -8,23 +8,6 @@ import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
 import RoFiscal.Procedure.CPFBridge
 
-namespace RoFiscal.L2.TitleVIII_Gold
-
-open RoFiscal.Core
-
-/-- Validated civil calendar date (prevents invalid calendar dates such as Feb 30). -/
-structure CivilDate where
-  year : Nat
-  month : Nat
-  day : Nat
-  valid : Core.Date.isValid { year := (year : Int), month := month, day := day } = true
-deriving DecidableEq, Repr
-
-def CivilDate.serial (d : CivilDate) : Day :=
-  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
-
-end RoFiscal.L2.TitleVIII_Gold
-
 namespace RoFiscal.L2.Art439_450_Gold
 
 open RoFiscal.Core
@@ -273,7 +256,7 @@ deriving DecidableEq, Repr
 
 structure Art445And447Facts where
   operationRole : Art445OperationRole
-  chargeabilityDate : RoFiscal.L2.TitleVIII_Gold.CivilDate
+  chargeabilityDate : Core.Date
   hasArt319InvoicingObligation : Art439TriState
 deriving DecidableEq, Repr
 
@@ -354,11 +337,11 @@ def evalArt445And447ObligationsAndDeadlines (f : Art445And447Facts) : Verdict Ar
         | .importReleasedForFreeCirculationArt441_b =>
             .dueOnChargeabilityDayImportArt447_2 f.chargeabilityDate.serial
         | _ =>
-            match following25WorkingDay f.chargeabilityDate.year f.chargeabilityDate.month with
+            match following25WorkingDay f.chargeabilityDate.year.toNat f.chargeabilityDate.month with
             | .value d => .dueOnWorkingDayArt447_1 d
             | _ => .calendarOutOf2025_2032RangeNeedsVerification
       let retOutcome : Art445AnnualReturnOutcome :=
-        match nextWorkingDayVerdict (ymd ((f.chargeabilityDate.year + 1 : Nat) : Int) 4 30) with
+        match nextWorkingDayVerdict (ymd (f.chargeabilityDate.year + 1) 4 30) with
         | .value d => .dueOnWorkingDayFollowingApril30 d
         | _ => .calendarOutOf2025_2032RangeNeedsVerification
       let invOutcome : Art445InvoiceDisclosureOutcome :=
@@ -1145,7 +1128,7 @@ theorem art439_restaurant_catering_excluded (ing : Art439AddedSugarIngredient)
 
 /-- Art. 445(d) separate excise invoice disclosure is NEVER required for intra-EU acquirers or importers
     (only for operators that both produce and sell Art. 439 products in Romania). -/
-theorem art445_d_not_required_for_intra_eu_acquirer (d : RoFiscal.L2.TitleVIII_Gold.CivilDate) (h : ¬ d.year < 2025) (inv : Art439TriState) :
+theorem art445_d_not_required_for_intra_eu_acquirer (d : Core.Date) (h : ¬ d.year < 2025) (inv : Art439TriState) :
     Core.Verdict.map (·.invoiceDisclosureArt445_d) (evalArt445And447ObligationsAndDeadlines
       { operationRole := .intraEUAcquisitionInRomaniaArt441_a
         chargeabilityDate := d
@@ -1370,7 +1353,7 @@ theorem art439_450_kernel_regressions :
     --    annual return due 2026-04-30, and Art. 445(d) separate invoice line required under Art. 319
     (evalArt445And447ObligationsAndDeadlines
       { operationRole := .domesticProducerSellingInRomaniaArt441_c
-        chargeabilityDate := ⟨2025, 11, 10, by decide⟩
+        chargeabilityDate := ⟨2025, 11, 10⟩
         hasArt319InvoicingObligation := .yes } =
       .value {
         complianceStatus := .chapterIITaxpayerObligationsApplyArt445

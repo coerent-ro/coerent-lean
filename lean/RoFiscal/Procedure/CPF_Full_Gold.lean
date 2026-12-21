@@ -268,31 +268,18 @@ def blockerInsolvencyInterestRegimeArt209_7_6 : Blocker := .outOfScope 209706
 
 /-! ### Statutory Calendar & Verdict Helpers (CPF Art. 75 + CPC Art. 181 + CPF Art. 205) -/
 
-/-- Explicit civil calendar date record (zero defaults). -/
-structure CivilDate where
-  y : Int
-  m : Nat
-  d : Nat
-deriving DecidableEq, Repr
-
-def CivilDate.isValid (c : CivilDate) : Bool :=
-  Core.Date.isValid { year := c.y, month := c.m, day := c.d }
-
-def CivilDate.toDay (c : CivilDate) : Day :=
-  Core.Date.serial { year := c.y, month := c.m, day := c.d }
-
 /-- Civil calendar date of `Legea nr. 239/2025` entry into force (`2025-12-18`). -/
-def legea239_2025_effCivilDate : CivilDate := ⟨2025, 12, 18⟩
+def legea239_2025_effCivilDate : Core.Date := ⟨2025, 12, 18⟩
 
 def vmap (f : α → β) : Verdict α → Verdict β := Core.Verdict.map f
 
 /-- `CPC Art. 181(1) pct. 3`: adds signed `k` months to a civil date, clamping to `daysInMonth y' m'`. -/
-def addMonthsClamped (c : CivilDate) (k : Int) : Day :=
-  let idx : Int := c.y * 12 + ((c.m : Int) - 1) + k
+def addMonthsClamped (c : Core.Date) (k : Int) : Day :=
+  let idx : Int := c.year * 12 + ((c.month : Int) - 1) + k
   let y' : Int := idx / 12
   let m' : Nat := (idx % 12).toNat + 1
   let maxD := daysInMonth y' m'
-  ymd y' m' (if c.d ≤ maxD then c.d else maxD)
+  ymd y' m' (if c.day ≤ maxD then c.day else maxD)
 
 /-- `CPF Art. 75` + `CPC Art. 181(1) pct. 2 & (2)`: free-day deadline (`commDay + freeDays + 1`),
     rolled forward past weekends & Romanian statutory public holidays. -/
@@ -305,9 +292,9 @@ export RoFiscal.L3.CPFBridge (cpcFreeDaysDeadlineVerdict)
 
 /-- Holiday-table-guarded `Verdict` month-based deadline (`CPC Art. 181(1) pct. 3 & (2)`),
     rejecting invalid civil dates explicitly with `blockerInvalidCivilDate`. -/
-def cpcMonthsDeadlineVerdict (comm : CivilDate) (months : Nat) : Verdict Day :=
+def cpcMonthsDeadlineVerdict (comm : Core.Date) (months : Nat) : Verdict Day :=
   if !comm.isValid then .blocked blockerInvalidCivilDate
-  else if comm.toDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if comm.serial < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else nextWorkingDayVerdict (addMonthsClamped comm (months : Int))
 
 /-- `CPF Art. 205(1)-(2)` calendar-day deadline (special rule for Title VII Ch. IV & IV^1 rescheduling):
@@ -476,7 +463,7 @@ deriving DecidableEq, Repr
 
 /-- Fact record for `Art. 92(4^1)–(4^3)` and `Legea 239/2025 Arts. VII(2)-(7), VIII` dissolution duty (zero defaults). -/
 structure Art92DissolutionFacts where
-  declaredInactiveOn : CivilDate
+  declaredInactiveOn : Core.Date
   evalDay : Day
   reactivatedOn : Option Day
   hasCriminalReferral : Bool
@@ -519,10 +506,10 @@ private def evalTempInactivityDissolution (expDay evalDay : Day)
 def art92DissolutionRouteVerdict (f : Art92DissolutionFacts) : Verdict Art92DissolutionRoute :=
   if f.evalDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else if !f.declaredInactiveOn.isValid then .blocked blockerInvalidCivilDate
-  else if f.evalDay < f.declaredInactiveOn.toDay || f.evalDay < legea239_2025_effDay || f.hasCriminalReferral then
+  else if f.evalDay < f.declaredInactiveOn.serial || f.evalDay < legea239_2025_effDay || f.hasCriminalReferral then
     .value .none
   else
-    let declDay : Day := f.declaredInactiveOn.toDay
+    let declDay : Day := f.declaredInactiveOn.serial
     let evalAfterGraceCutoff (cutoff : Day) : Bool :=
       let notTimelyReactivated : Bool :=
         match f.reactivatedOn with
@@ -909,9 +896,9 @@ def classicRequiredGuaranteeBaniRatVerdict
 
 /-- `Art. 193(17)`: bank guarantee letter / insurance policy must remain valid at least `3` months
     past the last scheduled instalment date. A day before `2025-01-01` answers `beforeCoverage 2025-01-01`. -/
-def art193LetterValidityOk (lastInstalment : CivilDate) (validUntil : Day) : Verdict Bool :=
+def art193LetterValidityOk (lastInstalment : Core.Date) (validUntil : Day) : Verdict Bool :=
   if !lastInstalment.isValid then .blocked blockerInvalidCivilDate
-  else if lastInstalment.toDay < holidayTableMinDay || validUntil < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if lastInstalment.serial < holidayTableMinDay || validUntil < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else .value (decide (addMonthsClamped lastInstalment 3 ≤ validUntil))
 
 /-- Date-aware `Art. 193(2)-(4)` guarantee exemption verdict (**U05**):
@@ -1217,7 +1204,7 @@ def eligibleDebtLinesBani (filedOn : Day) (ls : List SimplifiedDebtLine) : Nat :
 
 /-- Fact record for simplified rescheduling grant (`Arts. 209^1, 209^3(4)`, zero defaults, **U07**). -/
 structure SimplifiedApplicationFacts where
-  filedOn : CivilDate
+  filedOn : Core.Date
   resolutionDay : Day
   debtorKind : ReschedulingDebtorKind
   debtLines : List SimplifiedDebtLine
@@ -1228,7 +1215,7 @@ structure SimplifiedApplicationFacts where
   inDissolution : Bool
   inInsolvencyPrevention : Bool
   hasOpenSolidarityOrInsolvencyLiability : Bool
-  incorporatedOn : Option CivilDate
+  incorporatedOn : Option Core.Date
   allReturnsFiledOrAssessed : Bool
   excludedObligationsPaidArt209_1_6_1 : Bool
   mustPayInTermToKeepAuthorizationArt209_1_6_g : Bool
@@ -1237,14 +1224,14 @@ deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 209^1(2),(8)(f)` 12-month incorporation seniority (applies to PJ and associations from `2026-01-14`). -/
 def simplifiedSeniorityVerdict (f : SimplifiedApplicationFacts) : Verdict Bool :=
-  if !(decide (legea239_2025_simplifiedEffDay ≤ f.filedOn.toDay)) then .value true
+  if !(decide (legea239_2025_simplifiedEffDay ≤ f.filedOn.serial)) then .value true
   else
     match f.debtorKind, f.incorporatedOn with
     | .naturalPerson, _ => .value true
     | _, none => .value false
     | _, some inc =>
         if !inc.isValid then .blocked blockerInvalidCivilDate
-        else .value (decide (inc.toDay ≤ addMonthsClamped f.filedOn (-12)))
+        else .value (decide (inc.serial ≤ addMonthsClamped f.filedOn (-12)))
 
 /-- Evaluates simplified rescheduling grant `(grantedBani, grantedMonths)` under consolidated `Art. 209^1`.
     Resolves **Div 8, 10, 11, 12, J04, J05, J15, R10, R11, S01 & T01**:
@@ -1261,9 +1248,9 @@ def simplifiedSeniorityVerdict (f : SimplifiedApplicationFacts) : Verdict Bool :
       (`legea170_2026_effDay ≤ resolutionDay`) per `Legea 170/2026 Art. VI(2)` (J04). -/
 def simplifiedGrantVerdict (f : SimplifiedApplicationFacts) : Verdict (Option (Nat × Nat)) :=
   if !f.filedOn.isValid then .blocked blockerInvalidCivilDate
-  else if f.resolutionDay < f.filedOn.toDay then .blocked blockerInvertedInterval
+  else if f.resolutionDay < f.filedOn.serial then .blocked blockerInvertedInterval
   else
-    let asOf : Day := f.filedOn.toDay
+    let asOf : Day := f.filedOn.serial
     let ageOk : Bool := decide (addMonthsClamped f.filedOn (-12) ≤ f.oldestOverdueDueDay ∧
       f.oldestOverdueDueDay < asOf)
     let insPrevOk : Bool :=
@@ -2054,9 +2041,9 @@ def seizureAssetCapRat (claimsPlusCostsBani : Bani) : Rat :=
     Resolves **Div 15**: requires strictly positive contested debt (`0 < contestedUnpaidBani`), full coverage,
     valid issue date, AND exact 6-month calendar validity (`addMonthsClamped issuedOn 6 ≤ validUntil`). -/
 def art235SuspensionGuaranteeValidVerdict (contestedUnpaidBani guaranteeBani : Nat)
-    (issuedOn : CivilDate) (validUntil : Day) : Verdict Bool :=
+    (issuedOn : Core.Date) (validUntil : Day) : Verdict Bool :=
   if !issuedOn.isValid then .blocked blockerInvalidCivilDate
-  else if issuedOn.toDay < holidayTableMinDay || validUntil < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
+  else if issuedOn.serial < holidayTableMinDay || validUntil < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
   else
     .value (decide (0 < contestedUnpaidBani) &&
             decide (contestedUnpaidBani ≤ guaranteeBani) &&
@@ -2133,18 +2120,18 @@ def appealFallbackMonths : Nat := 3
 
 /-- `Art. 270(1)/(4)` administrative appeal deadline (`45` free days or `3` months fallback),
     holiday-guarded and rejecting invalid civil dates with `blockerInvalidCivilDate` (resolves **Div 16**). -/
-def appealDeadlineVerdict (commDate : CivilDate) (hasArt46AppealInstructions : Bool) : Verdict Day :=
+def appealDeadlineVerdict (commDate : Core.Date) (hasArt46AppealInstructions : Bool) : Verdict Day :=
   if !commDate.isValid then .blocked blockerInvalidCivilDate
   else if hasArt46AppealInstructions then
-    cpcFreeDaysDeadlineVerdict commDate.toDay appealStandardDays
+    cpcFreeDaysDeadlineVerdict commDate.serial appealStandardDays
   else
     cpcMonthsDeadlineVerdict commDate appealFallbackMonths
 
 /-- Evaluates whether an administrative appeal filed on `filingDay` is timely under `Art. 270(1)/(4)`.
-    Resolves **Div 16**: rejects invalid dates AND pre-communication filings (`filingDay < commDate.toDay`). -/
-def isAppealTimelyVerdict (commDate : CivilDate) (hasArt46AppealInstructions : Bool)
+    Resolves **Div 16**: rejects invalid dates AND pre-communication filings (`filingDay < commDate.serial`). -/
+def isAppealTimelyVerdict (commDate : Core.Date) (hasArt46AppealInstructions : Bool)
     (filingDay : Day) : Verdict Bool :=
-  Core.Verdict.map (fun dl => decide (commDate.toDay ≤ filingDay && filingDay ≤ dl))
+  Core.Verdict.map (fun dl => decide (commDate.serial ≤ filingDay && filingDay ≤ dl))
     (appealDeadlineVerdict commDate hasArt46AppealInstructions)
 
 inductive IssuingTaxAuthority where
@@ -2239,9 +2226,9 @@ def desfiintareExecutionMaxDays (size : TaxpayerSize) (isPersonalFiscalVerificat
 /-- `Art. 281(5)` + `Art. 75` (`CPC Art. 181(1) pct. 3 & (2)`): direct court access if appeal remains
     unresolved past `6` months (+ excluded `Art. 77(2)`/`Art. 277` suspension days), rolling weekends/holidays
     forward via `cpcMonthsDeadlineVerdict` / `nextWorkingDayVerdict` (resolves **J17**). -/
-def canBypassAppealAfter6MonthsVerdict (filingDate : CivilDate)
+def canBypassAppealAfter6MonthsVerdict (filingDate : Core.Date)
     (excludedSuspensionDays : Nat) (evalDay : Day) : Verdict Bool :=
-  if evalDay < holidayTableMinDay || (filingDate.isValid && filingDate.toDay < holidayTableMinDay) then .blocked (.beforeCoverage holidayTableMinDay)
+  if evalDay < holidayTableMinDay || (filingDate.isValid && filingDate.serial < holidayTableMinDay) then .blocked (.beforeCoverage holidayTableMinDay)
   else if excludedSuspensionDays == 0 then
     Core.Verdict.map (fun deadline => decide (deadline < evalDay)) (cpcMonthsDeadlineVerdict filingDate 6)
   else if !filingDate.isValid then .blocked blockerInvalidCivilDate
@@ -2524,8 +2511,8 @@ private theorem eligibleDebtLinesBani_le_total (filedOn : Day) (ls : List Simpli
 theorem art209_1_simplified_grant_bounded (f : SimplifiedApplicationFacts) (amt m : Nat)
     (h : simplifiedGrantVerdict f = .value (some (amt, m))) :
     1 ≤ m ∧ m ≤ 12 ∧ m ≤ f.requestedMonths ∧ amt ≤ totalDebtLinesBani f.debtLines := by
-  have heligLe : eligibleDebtLinesBani f.filedOn.toDay f.debtLines ≤ totalDebtLinesBani f.debtLines :=
-    eligibleDebtLinesBani_le_total f.filedOn.toDay f.debtLines
+  have heligLe : eligibleDebtLinesBani f.filedOn.serial f.debtLines ≤ totalDebtLinesBani f.debtLines :=
+    eligibleDebtLinesBani_le_total f.filedOn.serial f.debtLines
   unfold simplifiedGrantVerdict at h
   split at h
   · cases h
@@ -2543,7 +2530,7 @@ theorem art209_1_simplified_grant_bounded (f : SimplifiedApplicationFacts) (amt 
             | succ _ => omega
           generalize (if legea170_2026_effDay ≤ f.resolutionDay then !f.inInsolvencyPrevention else true) = insPrevOk at h
           generalize (if og31_2022_effDay ≤ f.resolutionDay then !f.mustPayInTermToKeepAuthorizationArt209_1_6_g else true) = authBarOk at h
-          generalize (if legea239_2025_simplifiedEffDay < f.filedOn.toDay then
+          generalize (if legea239_2025_simplifiedEffDay < f.filedOn.serial then
               f.excludedObligationsPaidArt209_1_6_1 &&
               !(f.debtLines.any (fun l => l.amountBani > 0 && (l.isPriorRevoked_a || l.isStateAid_f)))
             else true) = art61Ok at h
@@ -3651,7 +3638,7 @@ theorem gold_audit_astra_J01_to_J18_closed :
     let small : TaxpayerInspectionProfile := ⟨.other, false, false⟩
     let cleanLine (amt : Nat) : SimplifiedDebtLine :=
       ⟨amt, false, false, false, false, false, false⟩
-    let mkSimp (filed : CivilDate) (resDay : Day) : SimplifiedApplicationFacts :=
+    let mkSimp (filed : Core.Date) (resDay : Day) : SimplifiedApplicationFacts :=
       { filedOn := filed, resolutionDay := resDay,
         debtorKind := .legalPerson, debtLines := [cleanLine 1000000],
         oldestOverdueDueDay := ymd 2025 12 1, certifiedUndisputedPublicReceivablesBani := 0,
@@ -3801,10 +3788,10 @@ theorem gold_audit_astra_R01_to_R13_closed :
       ⟨⟨2023, 12, 1⟩, evalD, none, false, none, .unknown, taxDebt, otherClaim, some false⟩
     let cleanLine (amt : Nat) : SimplifiedDebtLine :=
       ⟨amt, false, false, false, false, false, false⟩
-    let mkSimp (filed : CivilDate) : SimplifiedApplicationFacts :=
-      { filedOn := filed, resolutionDay := filed.toDay,
+    let mkSimp (filed : Core.Date) : SimplifiedApplicationFacts :=
+      { filedOn := filed, resolutionDay := filed.serial,
         debtorKind := .legalPerson, debtLines := [cleanLine 1000000],
-        oldestOverdueDueDay := if filed.y < 2025 then filed.toDay - 30 else ymd 2025 12 1,
+        oldestOverdueDueDay := if filed.year < 2025 then filed.serial - 30 else ymd 2025 12 1,
         certifiedUndisputedPublicReceivablesBani := 0,
         requestedMonths := 12, inBankruptcy := false, inDissolution := false,
         inInsolvencyPrevention := false, hasOpenSolidarityOrInsolvencyLiability := false,
@@ -3972,8 +3959,8 @@ theorem gold_audit_astra_S01_to_S05_closed :
 /-- Comprehensive Wave 3 V4 recheck-closure theorem proving EVERY SINGLE ONE of findings `T01–T05`
     from `discussion/recheck_lane_j_astra_v4.md` now yields its exact statutory outcome (`decide +kernel`). -/
 theorem gold_audit_astra_T01_to_T05_closed :
-    let mkSimpLines (filed : CivilDate) (ls : List SimplifiedDebtLine) : SimplifiedApplicationFacts :=
-      { filedOn := filed, resolutionDay := filed.toDay,
+    let mkSimpLines (filed : Core.Date) (ls : List SimplifiedDebtLine) : SimplifiedApplicationFacts :=
+      { filedOn := filed, resolutionDay := filed.serial,
         debtorKind := .legalPerson, debtLines := ls,
         oldestOverdueDueDay := ymd 2025 12 1, certifiedUndisputedPublicReceivablesBani := 0,
         requestedMonths := 12, inBankruptcy := false, inDissolution := false,

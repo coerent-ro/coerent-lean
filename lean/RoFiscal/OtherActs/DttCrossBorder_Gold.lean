@@ -3876,7 +3876,7 @@ deriving DecidableEq, Repr
 
 structure ConsultingTreatyFacts where
   iso2 : String
-  paymentDate : TitleVI_Gold.CivilDate
+  paymentDate : Core.Date
   grossBani : Nat
   ordinaryConsultancy : Bool
   performedInRomania : Bool
@@ -4203,7 +4203,7 @@ structure DttWhtRequest where
   partnerIso2 : String
   incomeCategory : DttIncomeCategory
   beneficiaryKind : TitleVI_Gold.BeneficiaryKind
-  paymentDate : TitleVI_Gold.CivilDate
+  paymentDate : Core.Date
   asOfDay : Day
   grossAmountMinor : Nat
   dividendTiming : Option TitleVI_Gold.DividendTiming
@@ -6741,22 +6741,22 @@ theorem ro_social_exclusivity_universal (sc : Eu883Scenario) (a1 : A1Evidence)
 ## 7. Kernel-Verified Regressions, Engine #21 End-to-End, & Wave 3 Astra V1 + V2 Audit Closures
 -/
 
-private def certForDate (pres : TitleVI_Gold.CivilDate) : TitleVI_Gold.CertEvidence :=
+private def certForDate (pres : Core.Date) : TitleVI_Gold.CertEvidence :=
   .document
     { formalitiesMet := true
       covered := ⟨ymd pres.year 1 1, some (ymd (pres.year + 1) 1 1)⟩
       presented := pres
       residencyUnchangedNextYear := true }
 
-private def cert2027Jan1 : TitleVI_Gold.CertEvidence := certForDate ⟨2027, 1, 1, by decide⟩
-private def cert2026Jan1 : TitleVI_Gold.CertEvidence := certForDate ⟨2026, 1, 1, by decide⟩
-private def cert2025Jan1 : TitleVI_Gold.CertEvidence := certForDate ⟨2025, 1, 1, by decide⟩
-private def cert2026 : TitleVI_Gold.CertEvidence := certForDate ⟨2026, 2, 1, by decide⟩
-private def cert2025Jan15 : TitleVI_Gold.CertEvidence := certForDate ⟨2025, 1, 15, by decide⟩
-private def cert2024 : TitleVI_Gold.CertEvidence := certForDate ⟨2024, 1, 15, by decide⟩
-private def cert2015 : TitleVI_Gold.CertEvidence := certForDate ⟨2015, 1, 15, by decide⟩
-private def cert2013 : TitleVI_Gold.CertEvidence := certForDate ⟨2013, 1, 1, by decide⟩
-private def cert2012 : TitleVI_Gold.CertEvidence := certForDate ⟨2012, 1, 15, by decide⟩
+private def cert2027Jan1 : TitleVI_Gold.CertEvidence := certForDate ⟨2027, 1, 1⟩
+private def cert2026Jan1 : TitleVI_Gold.CertEvidence := certForDate ⟨2026, 1, 1⟩
+private def cert2025Jan1 : TitleVI_Gold.CertEvidence := certForDate ⟨2025, 1, 1⟩
+private def cert2026 : TitleVI_Gold.CertEvidence := certForDate ⟨2026, 2, 1⟩
+private def cert2025Jan15 : TitleVI_Gold.CertEvidence := certForDate ⟨2025, 1, 15⟩
+private def cert2024 : TitleVI_Gold.CertEvidence := certForDate ⟨2024, 1, 15⟩
+private def cert2015 : TitleVI_Gold.CertEvidence := certForDate ⟨2015, 1, 15⟩
+private def cert2013 : TitleVI_Gold.CertEvidence := certForDate ⟨2013, 1, 1⟩
+private def cert2012 : TitleVI_Gold.CertEvidence := certForDate ⟨2012, 1, 15⟩
 
 private def mkDivTiming (d : Day) (y : Nat) : TitleVI_Gold.DividendTiming :=
   { distributionDay := d
@@ -6766,7 +6766,7 @@ private def mkDivTiming (d : Day) (y : Nat) : TitleVI_Gold.DividendTiming :=
     firstDayOfModifiedFYStarting2026 := none }
 
 private def mkWhtReq (iso2 : String) (cat : DttIncomeCategory)
-    (payDate : TitleVI_Gold.CivilDate) (cert : TitleVI_Gold.CertEvidence)
+    (payDate : Core.Date) (cert : TitleVI_Gold.CertEvidence)
     (ppt : Option Bool) : DttWhtRequest :=
   { txnId := 100
     partnerIso2 := iso2
@@ -6777,7 +6777,7 @@ private def mkWhtReq (iso2 : String) (cat : DttIncomeCategory)
     grossAmountMinor := 10000
     dividendTiming :=
       match cat with
-      | .dividends => some (mkDivTiming payDate.serial payDate.year)
+      | .dividends => some (mkDivTiming payDate.serial payDate.year.toNat)
       | _ => none
     payerPriorTaxYear := .unknown
     taxResidencyCert := cert
@@ -6815,9 +6815,9 @@ private def mkWhtReq (iso2 : String) (cat : DttIncomeCategory)
 
 /-- **D1–D6 Regression Suite (`decide +kernel`)**. -/
 theorem gold_regressions_div01_to_div06 :
-    let d2026 : TitleVI_Gold.CivilDate := ⟨2026, 6, 1, by decide⟩
-    let dRuPre : TitleVI_Gold.CivilDate := ⟨2024, 10, 13, by decide⟩
-    let leg10 : TitleVI_Gold.HoldingLeg := ⟨10, 100, by omega, ⟨2024, 1, 1, by decide⟩⟩
+    let d2026 : Core.Date := ⟨2026, 6, 1⟩
+    let dRuPre : Core.Date := ⟨2024, 10, 13⟩
+    let leg10 : TitleVI_Gold.HoldingLeg := ⟨10, 100, by omega, ⟨2024, 1, 1⟩⟩
     let psEu : TitleVI_Gold.ParentSubEUInfo :=
       { stake := some leg10, qualifyingLegalForm := true, beneficiarySubjectToCorpTax := true,
         beneficiaryNotThirdStateResident := true, recipientOrTaxedEUPE := true,
@@ -6869,7 +6869,7 @@ theorem gold_regressions_div01_to_div06 :
 
 /-- **D7–D12 Regression Suite & Engine #21 End-to-End Verification (`decide +kernel`)**. -/
 theorem gold_regressions_div07_to_div12_and_engine21 :
-    let d2026 : TitleVI_Gold.CivilDate := ⟨2026, 6, 1, by decide⟩
+    let d2026 : Core.Date := ⟨2026, 6, 1⟩
     let d2029 : Day := ymd 2029 12 1
     let inboundDe25 : Eu883Scenario := .postedEmployed
       ⟨.DE, .RO, some (ymd 2026 1 1), 25, false, some true, some true, none, none, .notReplacing, some true, none⟩
@@ -6931,7 +6931,7 @@ theorem gold_regressions_div07_to_div12_and_engine21 :
      | _ => false) = true ∧
     (match evalDttAndEuA1
       { whtRequest := some { mkWhtReq "DE" .dividends d2026 cert2026 none with
-          holdingLeg := some ⟨10, 100, by omega, ⟨2024, 1, 1, by decide⟩⟩ }
+          holdingLeg := some ⟨10, 100, by omega, ⟨2024, 1, 1⟩⟩ }
         eu883Scenario := some inboundDe18
         a1Evidence := validDeA1
         institutionalDetermination := none
@@ -6963,10 +6963,10 @@ theorem gold_regressions_div07_to_div12_and_engine21 :
       produce IDENTICAL `RO` determination (`evalEu883Coordination` & `evalDttAndEuA1`)!
     - **D1–D10**: All 10 V1 statutory bug reproducers & controls verified! -/
 theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
-    let d2026 : TitleVI_Gold.CivilDate := ⟨2026, 6, 1, by decide⟩
-    let d2025Dec31 : TitleVI_Gold.CivilDate := ⟨2025, 12, 31, by decide⟩
-    let d2012Dec31 : TitleVI_Gold.CivilDate := ⟨2012, 12, 31, by decide⟩
-    let d2013Jan01 : TitleVI_Gold.CivilDate := ⟨2013, 1, 1, by decide⟩
+    let d2026 : Core.Date := ⟨2026, 6, 1⟩
+    let d2025Dec31 : Core.Date := ⟨2025, 12, 31⟩
+    let d2012Dec31 : Core.Date := ⟨2012, 12, 31⟩
+    let d2013Jan01 : Core.Date := ⟨2013, 1, 1⟩
     let cert2025 := cert2025Jan15
     let cert2012 := cert2012
     let cert2013 := cert2013
@@ -6978,7 +6978,7 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
       ⟨none, some b1Sc2026, .noneIssued, none, false, false, ymd 2026 12 1⟩
     let b1Req2029 : DttAndEuA1Request :=
       ⟨none, some b1Sc2029, .noneIssued, none, false, false, ymd 2029 12 1⟩
-    let assocLeg25 : TitleVI_Gold.HoldingLeg := ⟨25, 100, by omega, ⟨2024, 1, 1, by decide⟩⟩
+    let assocLeg25 : TitleVI_Gold.HoldingLeg := ⟨25, 100, by omega, ⟨2024, 1, 1⟩⟩
     let mkFrIr (al : TitleVI_Gold.ArmsLengthStatus) : TitleVI_Gold.InterestRoyaltiesInfo :=
       { association := some (.beneficiaryHoldsPayer assocLeg25)
         isBeneficialOwner := true
@@ -7057,10 +7057,10 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
         isPensionScheme := some true, holdingLeg := some ⟨1, 100, by omega, d2026⟩ } =
       .value (mkWhtResult 500 bps1600 (some 500) (.dttCapApplied "GB") 10000) ∧
     evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with
-        holdingLeg := some ⟨10, 100, by omega, ⟨2025, 6, 1, by decide⟩⟩ } =
+        holdingLeg := some ⟨10, 100, by omega, ⟨2025, 6, 1⟩⟩ } =
       .value (mkWhtResult bps0 bps1600 (some bps0) (.dttCapApplied "GB") 10000) ∧
     evalEffectiveWht { mkWhtReq "GB" .dividends d2026 cert2026 (some true) with
-        isPensionScheme := some true, holdingLeg := some ⟨1, 100, by omega, ⟨2025, 6, 1, by decide⟩⟩ } =
+        isPensionScheme := some true, holdingLeg := some ⟨1, 100, by omega, ⟨2025, 6, 1⟩⟩ } =
       .value (mkWhtResult bps0 bps1600 (some bps0) (.dttCapApplied "GB") 10000) ∧
     -- === B5 ===
     evalEu883Coordination b5Single (ymd 2026 6 1) = evalEu883Coordination b5Split (ymd 2026 6 1) ∧
@@ -7087,7 +7087,7 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
     evalEffectiveWht { mkWhtReq "GB" .interest d2026 cert2026 (some true) with isPensionScheme := some true } =
       .value (mkWhtResult bps0 bps1600 (some bps0) (.dttCapApplied "GB") 10000) ∧
     evalEffectiveWht { mkWhtReq "CH" .interest d2026 cert2026 none with
-        holdingLeg := some ⟨25, 100, by omega, ⟨2025, 1, 1, by decide⟩⟩ } =
+        holdingLeg := some ⟨25, 100, by omega, ⟨2025, 1, 1⟩⟩ } =
       .value (mkWhtResult bps0 bps1600 (some bps0) (.dttCapApplied "CH") 10000) ∧
     -- === D3 ===
     evalEffectiveWht { mkWhtReq "PH" .royalties d2026 cert2026 none with qualifiesMidTierRoyalty := some true } =
@@ -7099,13 +7099,13 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
         asOfDay := ymd 2028 6 1, holdingLeg := some ⟨25, 100, by omega, d2026⟩ } =
       .value (mkWhtResult 1500 bps1600 (some 1500) (.dttCapApplied "PT") 10000) ∧
     evalEffectiveWht { mkWhtReq "PT" .dividends d2026 cert2026 (some true) with
-        holdingLeg := some ⟨25, 100, by omega, ⟨2024, 6, 1, by decide⟩⟩ } =
+        holdingLeg := some ⟨25, 100, by omega, ⟨2024, 6, 1⟩⟩ } =
       .value (mkWhtResult 1000 bps1600 (some 1000) (.dttCapApplied "PT") 10000) ∧
     evalEffectiveWht { mkWhtReq "NL" .dividends d2026 cert2026 (some true) with
-        asOfDay := ymd 2027 6 1, holdingLeg := some ⟨25, 100, by omega, ⟨2027, 6, 1, by decide⟩⟩ } =
+        asOfDay := ymd 2027 6 1, holdingLeg := some ⟨25, 100, by omega, ⟨2027, 6, 1⟩⟩ } =
       .value (mkWhtResult 1500 bps1600 (some 1500) (.dttCapApplied "NL") 10000) ∧
     evalEffectiveWht { mkWhtReq "NL" .dividends d2026 cert2026 (some true) with
-        holdingLeg := some ⟨25, 100, by omega, ⟨2025, 6, 1, by decide⟩⟩ } =
+        holdingLeg := some ⟨25, 100, by omega, ⟨2025, 6, 1⟩⟩ } =
       .value (mkWhtResult bps0 bps1600 (some bps0) (.dttCapApplied "NL") 10000) ∧
     -- === D5 ===
     evalEffectiveWht { mkWhtReq "GB" .royalties d2026 cert2026 (some true) with
@@ -7194,10 +7194,10 @@ theorem gold_audit_astra_B1_to_B5_and_D1_to_D10_closed :
       - Definitive `Art. 16(3)` residence determination returns `.art16_3_definitiveResidenceDetermination`,
         while `Art. 16(4)` common agreement returns `.art16_4_commonAgreement`! -/
 theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
-    let d2026 : TitleVI_Gold.CivilDate := ⟨2026, 6, 1, by decide⟩
-    let d2025Dec31 : TitleVI_Gold.CivilDate := ⟨2025, 12, 31, by decide⟩
-    let d2015Jun01 : TitleVI_Gold.CivilDate := ⟨2015, 6, 1, by decide⟩
-    let assocLeg25 : TitleVI_Gold.HoldingLeg := ⟨25, 100, by omega, ⟨2024, 1, 1, by decide⟩⟩
+    let d2026 : Core.Date := ⟨2026, 6, 1⟩
+    let d2025Dec31 : Core.Date := ⟨2025, 12, 31⟩
+    let d2015Jun01 : Core.Date := ⟨2015, 6, 1⟩
+    let assocLeg25 : TitleVI_Gold.HoldingLeg := ⟨25, 100, by omega, ⟨2024, 1, 1⟩⟩
     let mkFrIr (al : TitleVI_Gold.ArmsLengthStatus) : TitleVI_Gold.InterestRoyaltiesInfo :=
       { association := some (.beneficiaryHoldsPayer assocLeg25)
         isBeneficialOwner := true
@@ -7396,15 +7396,15 @@ theorem gold_audit_astra_v2_B1_to_B4_and_D1_to_D7_closed :
     - **V3 D5 (`Fractional government ownership in basis points`)**:
       - `CN Art. 10(3)` (`> 5000 bps`): `5050` (`50.5%`) & `5001` (`50.01%`) -> `0%`; `5000` (`50.0%`) -> `3%`; `10001` -> `.conflict`! -/
 theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
-    let d2024Dec31 : TitleVI_Gold.CivilDate := ⟨2024, 12, 31, by decide⟩
-    let d2025Jan01 : TitleVI_Gold.CivilDate := ⟨2025, 1, 1, by decide⟩
-    let d2025Jun01 : TitleVI_Gold.CivilDate := ⟨2025, 6, 1, by decide⟩
-    let d2025Dec31 : TitleVI_Gold.CivilDate := ⟨2025, 12, 31, by decide⟩
-    let d2026Jan01 : TitleVI_Gold.CivilDate := ⟨2026, 1, 1, by decide⟩
-    let d2026Jun01 : TitleVI_Gold.CivilDate := ⟨2026, 6, 1, by decide⟩
-    let d2026Dec31 : TitleVI_Gold.CivilDate := ⟨2026, 12, 31, by decide⟩
-    let d2027Jan01 : TitleVI_Gold.CivilDate := ⟨2027, 1, 1, by decide⟩
-    let assocLeg25 : TitleVI_Gold.HoldingLeg := ⟨25, 100, by omega, ⟨2024, 1, 1, by decide⟩⟩
+    let d2024Dec31 : Core.Date := ⟨2024, 12, 31⟩
+    let d2025Jan01 : Core.Date := ⟨2025, 1, 1⟩
+    let d2025Jun01 : Core.Date := ⟨2025, 6, 1⟩
+    let d2025Dec31 : Core.Date := ⟨2025, 12, 31⟩
+    let d2026Jan01 : Core.Date := ⟨2026, 1, 1⟩
+    let d2026Jun01 : Core.Date := ⟨2026, 6, 1⟩
+    let d2026Dec31 : Core.Date := ⟨2026, 12, 31⟩
+    let d2027Jan01 : Core.Date := ⟨2027, 1, 1⟩
+    let assocLeg25 : TitleVI_Gold.HoldingLeg := ⟨25, 100, by omega, ⟨2024, 1, 1⟩⟩
     let mkNonEuFrIr (al : TitleVI_Gold.ArmsLengthStatus) : TitleVI_Gold.InterestRoyaltiesInfo :=
       { association := some (.beneficiaryHoldsPayer assocLeg25)
         isBeneficialOwner := true
@@ -7531,11 +7531,11 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
       .blocked (.disputed 9871412) ∧
     -- === V3 D2: Holding evidence chronological bounds ===
     evalEffectiveWht { mkWhtReq "PT" .dividends d2026Jun01 cert2026 (some true) with
-        holdingLeg := some ⟨25, 100, by omega, ⟨2022, 1, 1, by decide⟩⟩
+        holdingLeg := some ⟨25, 100, by omega, ⟨2022, 1, 1⟩⟩
         holdingRetainedUntilDay := some (ymd 2025 12 31) } =
       .value (mkWhtResult 1500 bps1600 (some 1500) (.dttCapApplied "PT") 10000) ∧
     evalEffectiveWht { mkWhtReq "NL" .dividends d2026Jun01 cert2026 (some true) with
-        holdingLeg := some ⟨25, 100, by omega, ⟨2022, 1, 1, by decide⟩⟩
+        holdingLeg := some ⟨25, 100, by omega, ⟨2022, 1, 1⟩⟩
         holdingRetainedUntilDay := some (ymd 2025 12 31) } =
       .value (mkWhtResult 1500 bps1600 (some 1500) (.dttCapApplied "NL") 10000) ∧
     evalEffectiveWht { mkWhtReq "IT" .dividends d2026Jun01 cert2026 (some true) with
@@ -7626,10 +7626,10 @@ theorem gold_audit_astra_v3_B1_to_B3_and_D1_to_D5_closed :
     - **V4 Joint Evaluator Date Contract**:
       - `evalDttAndEuA1` with outer `asOfDay = 2026-06-01` and nested `whtRequest.asOfDay = 2028-06-10` blocks `.conflict 2302 98719`! -/
 theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
-    let d2022Jan01 : TitleVI_Gold.CivilDate := ⟨2022, 1, 1, by decide⟩
-    let d2024Jan01 : TitleVI_Gold.CivilDate := ⟨2024, 1, 1, by decide⟩
-    let d2026Jun01 : TitleVI_Gold.CivilDate := ⟨2026, 6, 1, by decide⟩
-    let d2026Jun05 : TitleVI_Gold.CivilDate := ⟨2026, 6, 5, by decide⟩
+    let d2022Jan01 : Core.Date := ⟨2022, 1, 1⟩
+    let d2024Jan01 : Core.Date := ⟨2024, 1, 1⟩
+    let d2026Jun01 : Core.Date := ⟨2026, 6, 1⟩
+    let d2026Jun05 : Core.Date := ⟨2026, 6, 5⟩
     let leg25OnPay : TitleVI_Gold.HoldingLeg := ⟨25, 100, by omega, d2026Jun01⟩
     let leg25PostPay : TitleVI_Gold.HoldingLeg := ⟨25, 100, by omega, d2026Jun05⟩
     let mkPsEu (leg : TitleVI_Gold.HoldingLeg) : TitleVI_Gold.ParentSubEUInfo :=
@@ -7812,10 +7812,10 @@ theorem gold_audit_astra63_v4_B1_to_B3_and_D1_to_D6_closed :
         on `BE`, `GB`, `ES`; `some 0` returns `15%`/`5%`/`5%`; `some 2000`/`some 500`/`some 500` returns `5%`/`0%`/`0%`;
         directly sufficient `25%`/`10%`/`10%` with `indirectCapitalBps := none` passes directly! -/
 theorem gold_audit_astra63_v5_B1_B2_D1_D2_closed :
-    let d2022Jan01 : TitleVI_Gold.CivilDate := ⟨2022, 1, 1, by decide⟩
-    let d2025Jan01 : TitleVI_Gold.CivilDate := ⟨2025, 1, 1, by decide⟩
-    let d2025Jun01 : TitleVI_Gold.CivilDate := ⟨2025, 6, 1, by decide⟩
-    let d2026Jun01 : TitleVI_Gold.CivilDate := ⟨2026, 6, 1, by decide⟩
+    let d2022Jan01 : Core.Date := ⟨2022, 1, 1⟩
+    let d2025Jan01 : Core.Date := ⟨2025, 1, 1⟩
+    let d2025Jun01 : Core.Date := ⟨2025, 6, 1⟩
+    let d2026Jun01 : Core.Date := ⟨2026, 6, 1⟩
     let b2EmpNoStart : Eu883Scenario := .postedEmployed
       ⟨.RO, .DE, none, 24, false, some true, some true, none, none, .notReplacing, some true, none⟩
     let b2SelfNoStart : Eu883Scenario := .postedSelfEmployed
@@ -7922,10 +7922,10 @@ theorem gold_audit_astra63_v5_B1_B2_D1_D2_closed :
       - Mismatched `payerFY` (`calendarFY 2026` on a `2027-02-01` payment) -> blocks
         `.missing [TitleVI_Gold.fkDividendTransitionalRule]`. -/
 theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
-    let d2025Jul01 : TitleVI_Gold.CivilDate := ⟨2025, 7, 1, by decide⟩
-    let d2026Jan01 : TitleVI_Gold.CivilDate := ⟨2026, 1, 1, by decide⟩
-    let d2026Oct01 : TitleVI_Gold.CivilDate := ⟨2026, 10, 1, by decide⟩
-    let d2027Feb01 : TitleVI_Gold.CivilDate := ⟨2027, 2, 1, by decide⟩
+    let d2025Jul01 : Core.Date := ⟨2025, 7, 1⟩
+    let d2026Jan01 : Core.Date := ⟨2026, 1, 1⟩
+    let d2026Oct01 : Core.Date := ⟨2026, 10, 1⟩
+    let d2027Feb01 : Core.Date := ⟨2027, 2, 1⟩
     let fyModJul : FiscalYear := modifiedFY 2026 7 1 2027 7 1
     let fyShort6m : FiscalYear := modifiedFY 2026 1 1 2026 7 1
     let dtModOct : TitleVI_Gold.DividendTiming :=
@@ -7967,7 +7967,7 @@ theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
         holdingLeg := some ⟨25, 100, by omega, d2026Jan01⟩, votingPowerBps := some 2500 } =
       .value (mkWhtResult 1000 bps1600 (some 1000) (.dttCapApplied "PH") 10000) ∧
     -- Unknown prior FY & prior-FY distribution block for missing prior tax-year boundary; conflicting distribution/FY blocks .conflict 2245 2245
-    evalEffectiveWht { mkWhtReq "PH" .dividends ⟨2026, 6, 1, by decide⟩ cert2026 none with
+    evalEffectiveWht { mkWhtReq "PH" .dividends ⟨2026, 6, 1⟩ cert2026 none with
         dividendTiming := some dtShortJun, payerPriorTaxYear := .unknown
         holdingLeg := some ⟨25, 100, by omega, d2025Jul01⟩, votingPowerBps := some 2500 } =
       .blocked (.missing [TitleVI_Gold.fkDividendTransitionalRule]) ∧
@@ -7991,9 +7991,9 @@ theorem gold_audit_astra63_v6_D1_ph_modified_fy_closed :
       - Invalid prior FY starting on/after current FY (`.startedOn (ymd 2026 7 1)`) -> **`.blocked (.conflict 1605 1002)`**;
       - Acquired mid-current-FY `2026-08-01` with `.unknown` -> **`15%`** immediately without blocking! -/
 theorem gold_audit_astra63_v7_D1_ph_prior_fy_evidence_closed :
-    let d2025Apr01 : TitleVI_Gold.CivilDate := ⟨2025, 4, 1, by decide⟩
-    let d2026Aug01 : TitleVI_Gold.CivilDate := ⟨2026, 8, 1, by decide⟩
-    let d2026Oct01 : TitleVI_Gold.CivilDate := ⟨2026, 10, 1, by decide⟩
+    let d2025Apr01 : Core.Date := ⟨2025, 4, 1⟩
+    let d2026Aug01 : Core.Date := ⟨2026, 8, 1⟩
+    let d2026Oct01 : Core.Date := ⟨2026, 10, 1⟩
     let fyModJul : FiscalYear := modifiedFY 2026 7 1 2027 7 1
     let dtModOct : TitleVI_Gold.DividendTiming :=
       { distributionDay := d2026Oct01.serial, payerFY := fyModJul,
@@ -8030,7 +8030,7 @@ theorem gold_audit_astra63_v7_D1_ph_prior_fy_evidence_closed :
     `evalEffectiveWht` runs `TitleVI_Gold.validateDividendTimingForPayment` before applying the domestic
     dividend rate, matching `TitleVI_Gold.evalTitleVI` on conflicting distribution/FY dates and valid controls. -/
 theorem gold_audit_merged_bug1_dividend_timing_closed :
-    let pay : TitleVI_Gold.CivilDate := ⟨2026, 1, 15, by decide⟩
+    let pay : Core.Date := ⟨2026, 1, 15⟩
     let badDist := mkDivTiming (ymd 2026 1 16) 2026
     let staleFY := mkDivTiming (ymd 2025 12 31) 2026
     let okSameDay := mkDivTiming pay.serial 2026
@@ -8048,7 +8048,7 @@ theorem gold_audit_merged_bug1_dividend_timing_closed :
 
 /-- 2026 reciprocal relief is distinct from the ordinary treaty ceiling and art. 11 denial. -/
 theorem reciprocal_protocols_and_artificial_dividends :
-    let d : TitleVI_Gold.CivilDate := ⟨2026, 12, 14, by decide⟩
+    let d : Core.Date := ⟨2026, 12, 14⟩
     let q (iso : String) (cat : DttIncomeCategory) := mkWhtReq iso cat d cert2026 (some true)
     let exempt (iso : String) := Verdict.value (mkWhtResult 0 1600 (some 0) (.dttCapApplied iso) 10000)
     evalEffectiveWht (q "AT" .interest) = exempt "AT" ∧

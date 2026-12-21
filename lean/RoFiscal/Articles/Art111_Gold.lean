@@ -15,19 +15,12 @@ open RoFiscal.Core
 
 def fkNotaryMarketGrid : FactKey := .historicalText 111 401
 
-/-- Civil-calendar date tuple `(year, month, day)` for exact multi-year anniversary checks (`Art. 111(1),(3)`). -/
-structure CalDate where
-  year : Nat
-  month : Nat
-  day : Nat
-deriving DecidableEq, Repr
-
 /-- True iff `d` is a valid civil Gregorian calendar date (`year ≥ 1`, `month ∈ 1..12`, `1 ≤ day ≤ daysInMonth`). -/
-def validCalDate (d : CalDate) : Bool :=
-  decide (1 ≤ d.year) && Core.Date.isValid { year := (d.year : Int), month := d.month, day := d.day }
+def validCalDate (d : Core.Date) : Bool :=
+  decide (1 ≤ d.year) && d.isValid
 
 /-- Exact lexicographic civil-calendar comparison `a ≤ b`. -/
-def calDateLe (a b : CalDate) : Bool :=
+def calDateLe (a b : Core.Date) : Bool :=
   if a.year < b.year then true
   else if b.year < a.year then false
   else if a.month < b.month then true
@@ -36,44 +29,43 @@ def calDateLe (a b : CalDate) : Bool :=
 
 /-- Exact civil-calendar anniversary date (`startDate + years`), clamping leap day `Feb 29` to `Feb 28`
     in non-leap years per Romanian Civil Code `Art. 2.552(2)`. -/
-def addYearsCivil (d : CalDate) (years : Nat) : CalDate :=
-  let y := d.year + years
-  let maxD := daysInMonth (y : Int) d.month
+def addYearsCivil (d : Core.Date) (years : Nat) : Core.Date :=
+  let y : Int := d.year + (years : Int)
+  let maxD := daysInMonth y d.month
   { year := y, month := d.month, day := min d.day maxD }
 
 /-- Standalone derogation from `Art. 111(3)` under `Legea nr. 170/2026 Art. III`:
     no inheritance tax is due for successions finalized on or before `2026-09-30` inclusive whose
     two-year statutory deadline from `deathDate` falls in `2026-07-14 .. 2026-09-30` inclusive. -/
-def isLegea170_2026ArtIIIExempt (deathDate finalizationDate : CalDate) : Bool :=
+def isLegea170_2026ArtIIIExempt (deathDate finalizationDate : Core.Date) : Bool :=
   let deadline := addYearsCivil deathDate 2
-  let winStart : CalDate := { year := 2026, month := 7, day := 14 }
-  let winEnd   : CalDate := { year := 2026, month := 9, day := 30 }
+  let winStart : Core.Date := { year := 2026, month := 7, day := 14 }
+  let winEnd   : Core.Date := { year := 2026, month := 9, day := 30 }
   calDateLe winStart deadline && calDateLe deadline winEnd && calDateLe finalizationDate winEnd
 
 /-- Exact civil-calendar anniversary predicate (`endDate ≤ startDate + years` inclusive),
     respecting Romanian Civil Code `Art. 2.552(2)` (e.g. `2024-02-29 + 3y` expires on `2027-02-28`,
     so `2027-03-01` is strictly `> 3` years). -/
-def withinYearsInclusive (startDate endDate : CalDate) (years : Nat) : Bool :=
-  let annivY := startDate.year + years
+def withinYearsInclusive (startDate endDate : Core.Date) (years : Nat) : Bool :=
+  let annivY : Int := startDate.year + (years : Int)
   if endDate.year < annivY then true
   else if annivY < endDate.year then false
   else if endDate.month < startDate.month then true
   else if startDate.month < endDate.month then false
   else decide (endDate.day ≤ startDate.day)
 
-/-- Convert a `CalDate` to civil `Day` count since `1970-01-01`. -/
-def calDateToDay (d : CalDate) : Day :=
-  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
+/-- Convert a `Core.Date` to civil `Day` count since `1970-01-01`. -/
+def calDateToDay (d : Core.Date) : Day :=
+  d.serial
 
-/-- Exact inverse of `ymd` mapping a civil `Day` (year ≥ 1) to `CalDate`. -/
-def dayToCalDate (z : Day) : CalDate :=
-  let c := Core.Date.ofDay z
-  { year := c.year.toNat, month := c.month, day := c.day }
+/-- Exact inverse of `ymd` mapping a civil `Day` to `Core.Date`. -/
+def dayToCalDate (z : Day) : Core.Date :=
+  Core.Date.ofDay z
 
 /-- Shared `Art. 111(3)` + `CPF Art. 75` / `CPC Art. 181(1)(3), (2)` / `Codul civil Arts. 2552-2554`
     rolled two-year succession closing deadline (returns `some rolledDate` inside `2025-2032`,
     `none` when safely outside without boundary ambiguity). -/
-def successionRolledDeadlineVerdict (death : CalDate) : Verdict (Option CalDate) :=
+def successionRolledDeadlineVerdict (death : Core.Date) : Verdict (Option Core.Date) :=
   let nom := addYearsCivil death 2
   let nomDay := calDateToDay nom
   if ymd 2025 1 1 ≤ nomDay && nomDay ≤ ymd 2032 12 31 then
@@ -88,7 +80,7 @@ def successionRolledDeadlineVerdict (death : CalDate) : Verdict (Option CalDate)
     distinguishes the 2-year closing deadline (which rolls forward from Saturday, Sunday or a Romanian
     public holiday to the next working day) from elapsed inter-vivos holding. Blocks when a closing falls
     within 14 days after a nominal expiry outside the `2025-2032` holiday calendar. -/
-def successionWithinTwoYearsVerdict (death fin : CalDate) : Verdict Bool :=
+def successionWithinTwoYearsVerdict (death fin : Core.Date) : Verdict Bool :=
   if withinYearsInclusive death fin 2 then
     .value true
   else
@@ -413,11 +405,11 @@ deriving DecidableEq, Repr
 /-- Input facts for `evalArt111SuccessionTax` (integrating weekend/leap-day rollover, market-study floor,
     supplement debt allocation, `Legea 170/2026 Art. III`, and `Art. 60 pct. 1(e)`). -/
 structure Art111SuccessionInput where
-  deathDate : CapGains_Gold.CalDate
-  finalizationDate : CapGains_Gold.CalDate
+  deathDate : Core.Date
+  finalizationDate : Core.Date
   kind : Art111SuccessionKind
   heirHasSevereOrPronouncedDisability : Bool
-  disabilityClassificationDate : Option CapGains_Gold.CalDate
+  disabilityClassificationDate : Option Core.Date
   hasDisabilityProofDocuments : Option Bool
   realEstateGrossBani : Nat
   realEstateMarketStudyFloorBani : Option Nat
@@ -429,7 +421,7 @@ deriving DecidableEq
 /-- Result of `evalArt111SuccessionTax`. -/
 structure Art111SuccessionResult where
   status : Art111SuccessionStatus
-  twoYearDeadlineDate : Option CapGains_Gold.CalDate
+  twoYearDeadlineDate : Option Core.Date
   effectiveRealEstateGrossBani : Option Nat
   netRealEstateEstateBani : Option Rat
   heirTaxableBaseBani : Option Rat
@@ -440,7 +432,7 @@ structure Art111SuccessionResult where
   uatBudgetShareExactBani : Option Rat
 deriving DecidableEq, Repr
 
-private def openSuccessionResult (st : Art111SuccessionStatus) (dl : Option CapGains_Gold.CalDate) :
+private def openSuccessionResult (st : Art111SuccessionStatus) (dl : Option Core.Date) :
     Art111SuccessionResult :=
   { status := st
     twoYearDeadlineDate := dl

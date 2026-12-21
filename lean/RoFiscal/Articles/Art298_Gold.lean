@@ -876,7 +876,7 @@ deriving DecidableEq, Repr
 
 /-- One newly settled (not yet claimed in a prior VAT return) cash-VAT payment tranche (`Arts. 297(2)-(3), 301(3)`). -/
 structure CashVatPaymentTranche298 where
-  paymentDate : VatResidual_Gold.Date
+  paymentDate : Core.Date
   paidVatBani : Nat
 deriving DecidableEq, Repr
 
@@ -969,18 +969,18 @@ structure VehicleDeduction298Facts where
   /-- Invoice VAT base already exercised in earlier VAT returns (prevents double-counting across returns). -/
   previouslyClaimedVatBaseBani : Nat := 0
   /-- Date of the payment settling the newly claimed share (determines entitlement year for deferred cash VAT). -/
-  latestPaymentDate : Option VatResidual_Gold.Date := none
+  latestPaymentDate : Option Core.Date := none
   /-- Confirmation that ALL newly claimed cash-VAT was settled in `latestPaymentDate`'s calendar year
       (required when `vatExigibleDate.year + 3 < returnFilingDate.year` and `unclaimedPaymentTranches` is empty). -/
   allNewlyClaimedSettledInLatestPaymentYear : Option Bool := none
   /-- Optional per-payment breakdown of newly settled (not yet claimed) cash-VAT tranches by payment date,
       allowing multi-year settlement histories to deny `> 3`-year tranches while preserving timely tranches. -/
   unclaimedPaymentTranches : Option (List CashVatPaymentTranche298) := none
-  vatExigibleDate : VatResidual_Gold.Date
+  vatExigibleDate : Core.Date
   formalitiesMetDay : Option Day := none
-  returnFilingDate : VatResidual_Gold.Date
+  returnFilingDate : Core.Date
   prescriptionEndDay : Day
-  correctionInvoiceReceived : Option VatResidual_Gold.Date := none
+  correctionInvoiceReceived : Option Core.Date := none
   /-- `HG 1/2016 pct. 71(3)`: registered-mail notification sent to ANAF for > 3-year late deduction. -/
   hg71_3RegisteredMailNotificationSent : Option Bool := none
   /-- `HG 1/2016 pct. 71(3)`: copies of invoices/supporting documents attached to the notification. -/
@@ -1015,14 +1015,14 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
   let corrInvalid :=
     match f.correctionInvoiceReceived with
     | none => false
-    | some d => !d.valid
+    | some d => !d.isValid
   let payDateInvalid :=
     match f.latestPaymentDate with
     | none => false
-    | some d => !d.valid
+    | some d => !d.isValid
   let tranches : List CashVatPaymentTranche298 := f.unclaimedPaymentTranches.getD []
   let trancheDateInvalid :=
-    tranches.any (fun t => !t.paymentDate.valid)
+    tranches.any (fun t => !t.paymentDate.isValid)
   let totalAllTranches :=
     tranches.foldl (fun acc t => acc + t.paidVatBani) 0
   let tranchesByReturn :=
@@ -1060,9 +1060,9 @@ def evalArt298VehicleDeduction (f : VehicleDeduction298Facts) : Verdict VehicleD
            else false
      latestDateMismatch || singleYearFlagMismatch)
   -- `Art. 298` is tested on the day the tax becomes chargeable, before any other date or fact.
-  if f.vatExigibleDate.valid && f.vatExigibleDate.serial < vatRateMinValidDay then
+  if f.vatExigibleDate.isValid && f.vatExigibleDate.serial < vatRateMinValidDay then
     .blocked (.beforeCoverage vatRateMinValidDay)
-  else if !f.vatExigibleDate.valid || !f.returnFilingDate.valid || corrInvalid || payDateInvalid || trancheDateInvalid then
+  else if !f.vatExigibleDate.isValid || !f.returnFilingDate.isValid || corrInvalid || payDateInvalid || trancheDateInvalid then
     .value ⟨.invalidDates, capRes.status, cashDeferred, none, none, none⟩
   else if f.allocation == .mixedUseProRata &&
           (match f.proRataPct with | some p => decide (100 < p) | none => false) then
@@ -1352,9 +1352,9 @@ theorem art298_3a_hg68_5_universal (f : VehicleCap298Facts)
        `Art. 297(8)` fraud refusal, `HG 67(12)` post-cancellation, `Art. 312(10),(12)` margin-scheme bar/conflict,
        and `HG 71(3)` empty-claim + multi-year tranche preservation (`400` in 2026 denied, `600` in 2030 preserved). -/
 theorem art298_review_counterexamples_verified :
-    let exDate : VatResidual_Gold.Date := ⟨2026, 6, 15⟩
-    let filJune : VatResidual_Gold.Date := ⟨2026, 6, 30⟩
-    let filJuly : VatResidual_Gold.Date := ⟨2026, 7, 31⟩
+    let exDate : Core.Date := ⟨2026, 6, 15⟩
+    let filJune : Core.Date := ⟨2026, 6, 30⟩
+    let filJuly : Core.Date := ⟨2026, 7, 31⟩
     let prescEnd : Day := ymd 2031 12 31
     let taxiCap : VehicleCap298Facts := {
       maxAuthorizedMassKg := 3500, seatCountInclDriver := 9, category := .paidPassengerOrTaxi

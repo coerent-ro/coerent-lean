@@ -262,17 +262,6 @@ def Ev.toVerdict : Ev → Verdict Bool
   | .unknown a p      => .blocked (blockerMissingFact a p)
   | .unresolvedRef id => .blocked (.unresolvedRef id)
 
-/-- Validated civil calendar date (year, month, day with `Core.Date.isValid = true`). Zero defaults. -/
-structure CivilDate where
-  year  : Nat
-  month : Nat
-  day   : Nat
-  valid : Core.Date.isValid { year := (year : Int), month := month, day := day } = true
-deriving Repr
-
-def CivilDate.serial (d : CivilDate) : Day :=
-  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
-
 /-- Co-ownership partition for domicile exemptions/reductions (`Arts. 456(2^7), 456(5), 464(2^7), 464(5)`).
     Zero defaults. All shares must be nonnegative and sum to `1`. -/
 structure CoOwnershipShares where
@@ -338,7 +327,7 @@ deriving DecidableEq, Repr
     Zero fact-asserting struct defaults; missing evidentiary facts are `Option`. -/
 structure LocalCouncilGrant where
   hclAdopted                     : Option Bool
-  adoptionDate                   : Option CivilDate
+  adoptionDate                   : Option Core.Date
   firstApplicableYear            : Nat
   grantDurationYears             : Nat          -- Art. 489^1(1): 1 or 2 fiscal years
   taxYear                        : Nat
@@ -409,7 +398,7 @@ def evalLocalCouncilReduction (scope : CouncilReliefScope) (maxRate : Rat)
                   if g.taxYear < g.firstApplicableYear ||
                      g.taxYear ≥ g.firstApplicableYear + g.grantDurationYears then
                     .value 0
-                  else if g.firstApplicableYear != ad.year + 1 then
+                  else if (g.firstApplicableYear : Int) != ad.year + 1 then
                     -- Art. 489^1(1): the decision is adopted by 31 December of the year before.
                     .value 0
                   else if g.firstApplicableYear < g.taxYear then
@@ -622,8 +611,8 @@ inductive BuildingDiscretionary456_2 where
   /-- `o)` Covers `Legea 168/2020 art. 2 lit. c)–f) și j)` (`DIV-17`). -/
   | o_militaryPersonnelL168_2020 (usedAsDomicile ownedOrCoowned : Option Bool) (cat : Law168Category)
   /-- `r)` Unrenovated monument: active from building-permit date through final reception + 2 years (`DIV-18`). -/
-  | r_historicalMonumentUnrenovated (assessmentDate : CivilDate) (permitDate : Option CivilDate)
-      (completionDate : Option CivilDate) (stateAidCompliant : Option Bool)
+  | r_historicalMonumentUnrenovated (assessmentDate : Core.Date) (permitDate : Option Core.Date)
+      (completionDate : Option Core.Date) (stateAidCompliant : Option Bool)
   | s_historicalMonumentRenovated (completionYear : Nat) (econArea : AreaCarveOut)
   | sComma_protectedZoneBuilding (completionYear : Nat) (otherEconArea : AreaCarveOut)
 deriving Repr
@@ -679,7 +668,7 @@ def evalBuildingDiscretionary456_2 (g : LocalCouncilGrant)
                 else match optComp with
                   | none => .yes -- permit issued, works ongoing
                   | some c =>
-                      Ev.ofBool (assessDate.serial ≤ c.serial || inTwoYearWindowAfter c.year g.taxYear)
+                      Ev.ofBool (assessDate.serial ≤ c.serial || inTwoYearWindowAfter c.year.toNat g.taxYear)
           Core.Verdict.bind (winEv.and (Ev.ofOption 45600 200 aid)).toVerdict
             fun b => .value (if b then 1 - red else 1)
       | .s_historicalMonumentRenovated cy area | .sComma_protectedZoneBuilding cy area =>
@@ -1118,7 +1107,7 @@ inductive DisabilityPointProof where
   | unknown
   | unfiled
   | previouslyExempt (validOnPriorDec31 : Option Bool)
-  | firstClaim (filedDate : CivilDate) (validOnAssessmentDate : Option Bool)
+  | firstClaim (filedDate : Core.Date) (validOnAssessmentDate : Option Bool)
 deriving Repr
 
 /-- Annual fiscal-year supporting-document timing for annual proration (`DIV-06`). -/
@@ -1130,9 +1119,9 @@ inductive DisabilityAnnualTiming where
 deriving DecidableEq, Repr
 
 /-- Point-in-time `OUG 9/2026 Art. XIII` disability reduction (taxable multiplier `1 - d ∈ [0, 1]`, `DIV-06`). -/
-def evalDisabilityPointInTime (assessDate : CivilDate) (who : DisabilityBeneficiary)
+def evalDisabilityPointInTime (assessDate : Core.Date) (who : DisabilityBeneficiary)
     (asset : DisabilityReliefAsset) (proof : DisabilityPointProof) : Verdict Rat :=
-  if assessDate.year < TitleIX_X_Gold.firstCoveredTaxYear then .blocked (.beforeCoverage TitleIX_X_Gold.firstCoveredDay)
+  if assessDate.year < (TitleIX_X_Gold.firstCoveredTaxYear : Int) then .blocked (.beforeCoverage TitleIX_X_Gold.firstCoveredDay)
   else
     Core.Verdict.bind (evalDisabilityAssetShare asset) fun share =>
       if share == 0 then .value 1
@@ -1145,7 +1134,7 @@ def evalDisabilityPointInTime (assessDate : CivilDate) (who : DisabilityBenefici
               | .unfiled => .no
               | .previouslyExempt ok => Ev.ofOption 45600 208 ok
               | .firstClaim filed valid =>
-                  (Ev.ofBool (filed.year * 12 + filed.month < assessDate.year * 12 + assessDate.month)).and
+                  (Ev.ofBool (filed.year * 12 + (filed.month : Int) < assessDate.year * 12 + (assessDate.month : Int))).and
                     (Ev.ofOption 45600 208 valid)
             Core.Verdict.bind proofEv.toVerdict fun ok =>
               .value (if ok then 1 - share * rate else 1)
@@ -1224,7 +1213,7 @@ def evalGreenhouseSilo456_3 (taxYear : Nat) (kind : FarmBuilding456_3)
 
 /-- `Art. 457(6^2)` major renovation record (`OUG 9/2026 Art. VII pct. 3`). Zero defaults. -/
 structure MajorRenovation457 where
-  acceptanceDate        : CivilDate
+  acceptanceDate        : Core.Date
   hasStructuralWorks    : Bool
   meetsStatutoryWorksDef : Bool
   valueAtStart          : Rat
@@ -1237,13 +1226,13 @@ def foldRenovations457 (fiscalYear originalCompletionYear effYear : Nat) :
   | [] => .value effYear
   | r :: rs =>
       if r.valueAtStart ≤ 0 || r.valueAtCompletion < 0 ||
-         r.acceptanceDate.year < originalCompletionYear then
+         r.acceptanceDate.year < (originalCompletionYear : Int) then
         .blocked (.conflict 45762 45762)
       else
         let effNext :=
           if r.acceptanceDate.serial < ymd fiscalYear 1 1 && r.hasStructuralWorks &&
              r.meetsStatutoryWorksDef && 2 * r.valueAtCompletion ≥ 3 * r.valueAtStart then
-            max effYear r.acceptanceDate.year
+            max effYear r.acceptanceDate.year.toNat
           else effYear
         foldRenovations457 fiscalYear originalCompletionYear effNext rs
 
@@ -1776,11 +1765,11 @@ theorem art489_1_4_apuseni_delta_exempt_universal (rev relief : Rat)
 
 /-- Universal invariant 5 (`DIV-11`): `Art. 469(2^1)–(2^2)` strict `< 2000 cmc` threshold rejects EVERY
     vehicle with `cmc ≥ 2000`, short-circuiting even when ownership/choice/proof are unknown! -/
-theorem vehicle_disability_ge_2000_short_circuits (date : CivilDate) (hYr : 2026 ≤ date.year)
+theorem vehicle_disability_ge_2000_short_circuits (date : Core.Date) (hYr : 2026 ≤ date.year)
     (who : DisabilityBeneficiary) (owned : Option Bool) (choice : Option (Option Nat)) (vid cmc : Nat)
     (hCmc : 2000 ≤ cmc) (proof : DisabilityPointProof) :
     evalDisabilityPointInTime date who (.vehicle owned choice vid (some cmc)) proof = .value 1 := by
-  have hNotLtYr : ¬(date.year < TitleIX_X_Gold.firstCoveredTaxYear) := by
+  have hNotLtYr : ¬(date.year < (TitleIX_X_Gold.firstCoveredTaxYear : Int)) := by
     simp only [TitleIX_X_Gold.firstCoveredTaxYear]; omega
   have hNotLt2000 : ¬(cmc < 2000) := by omega
   have hShare : evalDisabilityAssetShare (.vehicle owned choice vid (some cmc)) = .value 0 := by
@@ -1904,12 +1893,12 @@ theorem hp94_registered_land_outside_holding (earlier : List EarlierLandDeclarat
 
 /-! ### `decide +kernel` Divergence-Resolution Regression Suite (All `DIV-01`–`DIV-20`) -/
 
-private def dJan2026 : CivilDate := ⟨2026, 1, 1, by decide⟩
-private def dDec2025 : CivilDate := ⟨2025, 12, 31, by decide⟩
-private def dDec2026 : CivilDate := ⟨2026, 12, 31, by decide⟩
-private def dMar2026 : CivilDate := ⟨2026, 3, 31, by decide⟩
-private def dApr2026 : CivilDate := ⟨2026, 4, 1, by decide⟩
-private def dJun2026 : CivilDate := ⟨2026, 6, 15, by decide⟩
+private def dJan2026 : Core.Date := ⟨2026, 1, 1⟩
+private def dDec2025 : Core.Date := ⟨2025, 12, 31⟩
+private def dDec2026 : Core.Date := ⟨2026, 12, 31⟩
+private def dMar2026 : Core.Date := ⟨2026, 3, 31⟩
+private def dApr2026 : Core.Date := ⟨2026, 4, 1⟩
+private def dJun2026 : Core.Date := ⟨2026, 6, 15⟩
 
 private def mkGoldGrant (taxYear : Nat) (rate spend priorRev : Rat)
     (isApuseniDelta : Bool) : LocalCouncilGrant :=
@@ -2150,7 +2139,7 @@ theorem gold_audit_opus_BUG1_BUG2_closed :
     verified via `decide +kernel` with positive and negative controls. -/
 theorem gold_audit_tier2_fgik_I1_I2_I4_and_BUG12_closed :
     let hcl2026 : LocalCouncilGrant := {
-      hclAdopted := some true, adoptionDate := some ⟨2025, 12, 15, by decide⟩,
+      hclAdopted := some true, adoptionDate := some ⟨2025, 12, 15⟩,
       firstApplicableYear := 2026, grantDurationYears := 2, taxYear := 2026, reductionRate := 1,
       costBenefitAnalysisDone := some true, predefinedCriteriaSatisfied := some true,
       programmeSpendLei := 400, priorYearCollectedRevenueLei := 10000,
@@ -2200,13 +2189,13 @@ theorem gold_audit_tier2_fgik_I1_I2_I4_and_BUG12_closed :
       (.d_urbanRegenerationZoneL350_2001 (some true) (some true) none (some true)) = .value 0 ∧
     -- I2: the prior-year decision binds 2026. A later programme needs a separate assessment.
     evalSpecialTaxDiscretionary485_1
-      { hcl2026 with adoptionDate := some ⟨2026, 1, 1, by decide⟩ }
+      { hcl2026 with adoptionDate := some ⟨2026, 1, 1⟩ }
       (.a_warVeteransWidows (some true)) = .value 1 ∧
     evalSpecialTaxDiscretionary485_1
-      { hcl2026 with taxYear := 2027, firstApplicableYear := 2027, adoptionDate := some ⟨2026, 12, 15, by decide⟩ }
+      { hcl2026 with taxYear := 2027, firstApplicableYear := 2027, adoptionDate := some ⟨2026, 12, 15⟩ }
       (.a_warVeteransWidows (some true)) = .blocked (.outOfScope 2027) ∧
     evalPermitDiscretionary476_2
-      { hcl2026 with adoptionDate := some ⟨2026, 1, 1, by decide⟩ }
+      { hcl2026 with adoptionDate := some ⟨2026, 1, 1⟩ }
       (.c_seismicRiskReductionOG20_1994 (some true) (some false) none) = .value 1 ∧
     -- I4: mismatched grant year is blocked even on an in-scope 2026 assessment.
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)

@@ -597,18 +597,8 @@ theorem hg_oracle_043_ic_acquisition_safety_net :
 
 /-! ### Oracles #47 & #48 (Titlul VII pct. 28, Exemplele 1-2): IC Supply/Acquisition Chargeability (`Art. 283(1)`, `Art. 284(2)`) -/
 
-/-- Calendar date triple `(year, month, day)` for reporting-period and chargeability rules. -/
-structure CalDate where
-  year : Nat
-  month : Nat
-  day : Nat
-deriving DecidableEq, Repr
-
-def CalDate.toDay (d : CalDate) : Day :=
-  Core.Date.serial { year := (d.year : Int), month := d.month, day := d.day }
-
 /-- 15th day of the month following `d` (statutory fallback chargeability date under `Art. 283(1)` / `Art. 284(2)`). -/
-def fifteenthOfNextMonth (d : CalDate) : CalDate :=
+def fifteenthOfNextMonth (d : Core.Date) : Core.Date :=
   if d.month == 12 then { year := d.year + 1, month := 1, day := 15 }
   else { year := d.year, month := d.month + 1, day := 15 }
 
@@ -624,10 +614,10 @@ deriving DecidableEq, Repr
     invoice date if issued on or before the 15th of the month following delivery, else on that 15th day.
     Delegates chargeability calculation to `Art280_291_Gold.icsChargeabilityArt283` and enforces the same
     `2025-01-01` coverage floor (`beforeCoverage`) as `Art280_291_Gold`. -/
-def evalIcChargeability (delivery invoice : CalDate) : Verdict IcChargeabilityResult :=
+def evalIcChargeability (delivery invoice : Core.Date) : Verdict IcChargeabilityResult :=
   let firstCoveredDay : Day := RoFiscal.Parameters.Vat.standardVatRate.earliest.first
-  let deliveryDay := delivery.toDay
-  let invoiceDay := invoice.toDay
+  let deliveryDay := delivery.serial
+  let invoiceDay := invoice.serial
   if deliveryDay < firstCoveredDay || invoiceDay < firstCoveredDay then
     .blocked (.beforeCoverage firstCoveredDay)
   else
@@ -639,7 +629,7 @@ def evalIcChargeability (delivery invoice : CalDate) : Verdict IcChargeabilityRe
              reportMonth := rm }
 
 /-- The Art. 284(2) fallback applies when no invoice was issued by the statutory cut-off. -/
-def uninvoicedIcChargeability (delivery : CalDate) : Verdict IcChargeabilityResult :=
+def uninvoicedIcChargeability (delivery : Core.Date) : Verdict IcChargeabilityResult :=
   evalIcChargeability delivery (fifteenthOfNextMonth delivery)
 
 theorem uninvoicedIcChargeability_december :
