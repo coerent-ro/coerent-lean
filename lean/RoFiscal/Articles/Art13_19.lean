@@ -514,6 +514,12 @@ private def imcaSponsorship (f : Art18s1ImcaFacts) (cit : Rat) : Option Rat := d
   let turnover ← f.accountingTurnoverForImcaSponsorshipLei
   return RatUtil.minRat claimed (RatUtil.minRat (turnover * 75 / 10000) (cit / 5))
 
+private def annualRdCreditArt20s1Window : Window :=
+  { first := ymd 2026 1 1, stop := none }
+
+private def oug153ReductionWindow : Window :=
+  { first := ymd 2021 1 1, stop := some (ymd 2026 1 1) }
+
 /-- Art. 18^1(5),(9)-(11^1) and pct. 4^1(1)(e),(g),(h). After comparison,
     reductions never reopen it. The separate annual Art. 20^1 credit is applied last. -/
 private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
@@ -535,7 +541,8 @@ private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
   let some foreign := f.foreignTaxCreditArt39Lei | return pending
   -- OUG 8/2026 Art. 6 pct. 2, Art. 10(2) and Art. 20^1(1),(3): annual election starting with FY 2026.
   let annual := f.paymentMode != .quarterlySystemArt18s1_1_8_a
-  let rdAvailable := annual && 2026 ≤ f.fiscalYearStartYear
+  let fyFirstDay := ymd (f.fiscalYearStartYear : Int) 1 1
+  let rdAvailable := annual && annualRdCreditArt20s1Window.contains fyFirstDay
   let rdClaim := if f.isFiscalGroup then some (members.map (·.annualRdCreditLei)).sum
                  else f.annualRdCreditArt20s1Lei
   if !rdAvailable && rdClaim.any (· != 0) then return invalid
@@ -545,8 +552,8 @@ private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
   if !binding then
     let some reinvested := f.reinvestedProfitExemptionArt22Lei | return pending
     let some coop := f.agriculturalExemptionLaw566Lei | return pending
-    -- OUG 153/2020 Art. I(11)-(12) ends with 2025 or the modified year ending in 2026.
-    let ougAvailable := annual && f.fiscalYearStartYear ≤ 2025
+    -- OUG 153/2020 Art. I(11)-(12), Art. VI: applies through FY 2025 (or modified FY ending in 2026).
+    let ougAvailable := annual && oug153ReductionWindow.contains fyFirstDay
     if !ougAvailable && f.oug153ReductionLeiArt18s1_9.any (· != 0) then return invalid
     let some reduction := if ougAvailable then f.oug153ReductionLeiArt18s1_9 else some 0 | return pending
     if reinvested < 0 || coop < 0 || reduction < 0 then return invalid
@@ -617,26 +624,26 @@ def evalArt18s1ImcaRateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art
     .blocked (.beforeCoverage (ymd imcaFirstCoveredYear 1 1))
   else if f.fiscalYearEndYear != f.fiscalYearStartYear + (if f.isModifiedFiscalYear then 1 else 0) then
     .value { status := .invalidInput }
-  else if f.fiscalYearStartYear > 2026 then .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17)
-  else if f.isArt15ExcludedEntity then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
   else
     let firstDay := ymd f.fiscalYearStartYear 1 1
     match Parameters.Companies.minimumTurnoverTaxRate.on firstDay,
       Parameters.Companies.minimumTurnoverTaxScopeTurnover.on firstDay with
     | .inForce (some rate) _, .inForce (some scopeEur) _ =>
-        let closingFx : Verdict (Option Rat) :=
-          if f.isModifiedFiscalYear then .value f.priorFiscalYearClosingEurRate
-          else (Parameters.ExchangeRates.bnrYearEndEurRate.eval (firstDay - 1)).map
-            fun (ron4 : Nat) => some ((ron4 : Rat) / 10000)
-        closingFx.bind fun fx? =>
-        match f.priorYearTurnoverVtMinusVsLei, fx? with
-        | some prior, some fx =>
-            if prior < 0 || fx ≤ 0 then .value { status := .invalidInput }
-            else if prior ≤ (scopeEur : Rat) * fx then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
-            else .value (inScopeImca f prior (rate.toRat * 100))
-        | _, _ =>
-            .value { status := .needsEvidence, grossImcaBeforeCreditsLei := .pendingEvidence
-                     comparisonTaxOrAdvancesLei := .pendingEvidence, netTaxDueAfterImcaCreditsLei := .pendingEvidence }
+        if f.isArt15ExcludedEntity then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
+        else
+          let closingFx : Verdict (Option Rat) :=
+            if f.isModifiedFiscalYear then .value f.priorFiscalYearClosingEurRate
+            else (Parameters.ExchangeRates.bnrYearEndEurRate.eval (firstDay - 1)).map
+              fun (ron4 : Nat) => some ((ron4 : Rat) / 10000)
+          closingFx.bind fun fx? =>
+          match f.priorYearTurnoverVtMinusVsLei, fx? with
+          | some prior, some fx =>
+              if prior < 0 || fx ≤ 0 then .value { status := .invalidInput }
+              else if prior ≤ (scopeEur : Rat) * fx then .value (outsideImca .outsideImcaTurnoverBelow50MEurOrArt15)
+              else .value (inScopeImca f prior (rate.toRat * 100))
+          | _, _ =>
+              .value { status := .needsEvidence, grossImcaBeforeCreditsLei := .pendingEvidence
+                       comparisonTaxOrAdvancesLei := .pendingEvidence, netTaxDueAfterImcaCreditsLei := .pendingEvidence }
     | _, _ => .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17)
 
 /-!
@@ -953,7 +960,12 @@ theorem art18s1_17_repealed_after_sunset
     (hGt : f.fiscalYearStartYear > 2026) :
     evalArt18s1ImcaRateScopeCreditsAndGroup f = .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17) := by
   have hCovered : ¬ f.fiscalYearStartYear < imcaFirstCoveredYear := by unfold imcaFirstCoveredYear; omega
-  simp [evalArt18s1ImcaRateScopeCreditsAndGroup, hCovered, hEq, hGt]
+  have h2027 : ymd 2027 1 1 ≤ ymd (f.fiscalYearStartYear : Int) 1 1 := ymd_jan1_le (by omega)
+  have h2026 : ymd 2026 1 1 ≤ ymd (f.fiscalYearStartYear : Int) 1 1 := ymd_jan1_le (by omega)
+  have h2025 : ¬ ymd (f.fiscalYearStartYear : Int) 1 1 < ymd 2025 1 1 := Int.not_lt.mpr (ymd_jan1_le (by omega))
+  simp [evalArt18s1ImcaRateScopeCreditsAndGroup, hCovered, hEq,
+    Parameters.Companies.minimumTurnoverTaxRate, Schedule.on, Schedule.stepOn,
+    h2025, h2026, h2027]
 
 /-- A fiscal year that starts before 2025 is before coverage, whatever the other facts say. -/
 theorem art18s1_before_2025_is_before_coverage (f : Art18s1ImcaFacts) (hBefore : f.fiscalYearStartYear < 2025) :

@@ -561,9 +561,11 @@ def evalArt60DisabilityExemption (inp : Art60DisabilityFacts) : Verdict Art60Dis
     for severe or pronounced disability across eligible `Art. 60 pct. 1 lit. a), a^1), d)` categories
     under `Art. 122(5)`, intersected strictly with active income-generating periods.
     Leaves tax figures `none` on ineligible categories rather than fabricating a 10% rate. -/
+private def firstCoveredYear60 : Nat := 2025
+
 def evalArt60DisabilityAnnualProration (inp : Art60AnnualProrationFacts) : Verdict Art60AnnualProrationResult :=
-  if inp.fiscalYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if inp.fiscalYear < firstCoveredYear60 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear60 1 1))
   else if !inp.disabilityIntervals.all validateDisabilityPeriod then
     .blocked (.conflict scopeIdArt60InvalidDisabilityPeriod 1225)
   else
@@ -786,8 +788,8 @@ private def prosumerFold (formElig : Bool) (sites : List ProsumerSiteSpec)
     Rejects `0 kW` plants with positive electricity sales as inconsistent. Sales outside `Art. 60 pct. 6`
     must be evaluated separately against `Energy Law 123/2012 Art. 73^1`. -/
 def evalArt60ProsumerExemption (inp : Art60ProsumerFacts) : Verdict Art60ProsumerResult :=
-  if inp.fiscalYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if inp.fiscalYear < firstCoveredYear60 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear60 1 1))
   else if !listUnique (inp.consumptionSites.map (·.siteId)) then
     .blocked (.outOfScope scopeIdArt60DuplicateProsumerSite)
   else if inp.consumptionSites.any (fun s => s.electricitySalesIncomeBani > 0 && s.installedPowerHundredthsKw == 0) then

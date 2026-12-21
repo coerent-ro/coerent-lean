@@ -668,7 +668,7 @@ def d100DueDateForRegime (regime : D100Regime) (taxYear : Int) (period : Nat) (h
       | 2 => some (nextWorkingDay (ymd taxYear 7 25) holidays)
       | 3 => some (nextWorkingDay (ymd taxYear 10 25) holidays)
       | 4 =>
-          if 2021 ≤ taxYear && taxYear ≤ 2025 then
+          if 2021 ≤ taxYear && taxYear ≤ 2025 then -- statutory-date: OUG nr. 153/2020 Art. I(13), Art. VI
             some (nextWorkingDay (ymd (taxYear + 1) 6 25) holidays)
           else
             some (nextWorkingDay (ymd (taxYear + 1) 1 25) holidays)
@@ -726,7 +726,7 @@ def d100QuarterlyDueDate (taxYear : Int) (quarter : Nat) (holidays : List Day) :
 def d101AnnualDueDate (taxYear : Int) (underOug153 : Bool := true)
     (holidays : List Day := roHolidaysFullSpan) : Day :=
   let nominal :=
-    if 2026 ≤ taxYear then
+    if 2026 ≤ taxYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 12, Art. 10(2) (Art. 42(1))
       ymd (taxYear + 1) 6 25
     else if underOug153 then
       ymd (taxYear + 1) 6 25
@@ -788,7 +788,7 @@ def d100DueDateForRegimeVerdict (regime : D100Regime) (taxYear : Int) (period : 
       | 2 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 7 25) holidays)
       | 3 => Core.Verdict.map some (evalNextWorkingDayVerdict (ymd taxYear 10 25) holidays)
       | 4 =>
-          if 2021 ≤ taxYear && taxYear ≤ 2025 then
+          if 2021 ≤ taxYear && taxYear ≤ 2025 then -- statutory-date: OUG nr. 153/2020 Art. I(13), Art. VI
             Core.Verdict.map some (evalNextWorkingDayVerdict (ymd (taxYear + 1) 6 25) holidays)
           else
             Core.Verdict.map some (evalNextWorkingDayVerdict (ymd (taxYear + 1) 1 25) holidays)
@@ -838,7 +838,7 @@ def d100DueDateVerdict (taxYear : Int) (period : Nat)
 def d101DueDateVerdict (taxYear : Int) (underOug153 : Bool := true)
     (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
   let nominal :=
-    if 2026 ≤ taxYear then
+    if 2026 ≤ taxYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 12, Art. 10(2) (Art. 42(1))
       ymd (taxYear + 1) 6 25
     else if underOug153 then
       ymd (taxYear + 1) 6 25
@@ -1097,7 +1097,7 @@ def delayDays (dueDay payDay : Day) : Nat :=
     holiday table (`roHolidaysFullSpan`) ends on `2032-12-31`. -/
 def guardAccrualVerdict (dueDay payDay : Day) : Verdict Day :=
   if dueDay + 1 < holidayTableMinDay || payDay < holidayTableMinDay then .blocked (.beforeCoverage holidayTableMinDay)
-  else if holidayTableMaxDay < payDay then .blocked (.outOfScope 2032)
+  else if holidayTableMaxDay < payDay then .blocked (.outOfScope 2032) -- statutory-date: Legea nr. 53/2003 Art. 139(1)
   else .value payDay
 
 /-- Range-guarded delay-day counter (`t66 m3` fix): blocks `.outOfScope 2032` whenever `payDay > 2032-12-31`,
@@ -2890,7 +2890,7 @@ def evalCpfDeadlineAndAccessories (facts : CpfDeadlineAndAccessoriesFacts) :
     | .d101 taxYear underOug153 =>
         (d101DueDateVerdict taxYear underOug153).map some
     | .d101Modified closeYear closeMonth underOug153 =>
-        if closeYear ≤ 2026 && !underOug153 then
+        if closeYear ≤ 2026 && !underOug153 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 14 (Art. 45(21^4))
           .blocked (.disputed 45214)
         else
           d101ModifiedYearDueDateVerdict closeYear closeMonth

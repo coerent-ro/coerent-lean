@@ -268,7 +268,7 @@ def evalArt342CpiIndexation (f : Art342CpiIndexationFacts) : Art342CpiIndexation
       mfUsualDeadlineMet := .notApplicable
       mfLatestDeadlineMet := .notApplicable
       proceduralTimingStatus := .notApplicable }
-  else if f.applicationYear < 2026 then
+  else if (match RoFiscal.Parameters.Excise.exciseCpiFactor.on (ymd (f.applicationYear : Int) 1 1) with | .beforeCoverage _ => true | _ => false) then
     { status := .historicalScheduleOutsideScope
       nominalScheduleEffectiveDay := .notApplicable
       insCommunicationDeadline := .notApplicable

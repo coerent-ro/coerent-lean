@@ -278,7 +278,7 @@ def evalArt300MixedAndInvestment (f : MixedInvestment300Facts) : Verdict MixedIn
                           let finalAdjOpt : Option Rat :=
                             if ey ≤ 2023 then
                               some (TitleVII.applyArt305DeMinimis (ymd (ey : Int) 12 31) rawAdj)
-                            else if 2025 ≤ ey then
+                            else if 2025 ≤ ey then -- statutory-date: OUG nr. 78/2024 Art. I pct. 3 (Art. 305(9))
                               some rawAdj
                             else
                               -- ey == 2024 straddles the 2024-07-01 OUG 78/2024 repeal boundary

@@ -2121,9 +2121,11 @@ private def depreciationScheduleAtThreshold (cat : DepreciationAssetCategory) (m
     (`≥ 2` years for non-linear methods, fixed 3-year software life), and statutory year-one rate ceilings
     (`≤ 50%` accelerated, `≤ 65%` super-accelerated), then certifies threshold, eligibility, permitted method,
     and full-year schedule. -/
+private def firstCoveredYear28 : Nat := 2025
+
 def evalArt28Depreciation (f : Art28DepreciationFacts) : Verdict Art28DepreciationResult :=
-  if f.fiscalYearStartYear < 2025 then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.fiscalYearStartYear < firstCoveredYear28 then
+    .blocked (.beforeCoverage (ymd firstCoveredYear28 1 1))
   else if f.entryValue < 0 then
     .blocked (.conflict 2802 2802)
   else
@@ -2236,8 +2238,8 @@ def evalArt28VehicleDepreciation (f : Art28VehicleDepreciationFacts) : Verdict M
         if !usedInBiz then .blocked (.conflict 2802 2814)
         else evalM1CarDepreciation raw f.isM1 f.seats f.activity f.isExtraManagementCar f.exclusiveServiceUse
     | .straightLineAsset entryVal life fiscalYearStart usedInBiz indexedThr =>
-        if fiscalYearStart < 2025 then
-          .blocked (.beforeCoverage (ymd 2025 1 1))
+        if fiscalYearStart < firstCoveredYear28 then
+          .blocked (.beforeCoverage (ymd firstCoveredYear28 1 1))
         else if entryVal < 0 || life == 0 then
           .blocked (.conflict 2802 2802)
         else

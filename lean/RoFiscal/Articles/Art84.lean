@@ -861,7 +861,7 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingFacts) : Verdict Art8
     else
       match f.arrangement with
       | .shortTermRooms1To7Art85 =>
-          if f.incomeYear < 2026 then
+          if f.incomeYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 10, Art. XIII(2)(b) (Art. 85)
             .blocked (.missing [.historicalText 85 1])
           else
             Core.Verdict.bind (d212AnnualDueDateVerdict (f.incomeYear : Int)) fun d212Due =>
@@ -877,7 +877,7 @@ def evalArt84RentalRecordsAndFiling (f : Art84RecordsFilingFacts) : Verdict Art8
                 payerAnnualArt132s2DueDay := none
                 payerMustIssueCertificateOnRequest := some false }
       | .shortTermOver7OrTourismArt68s3 =>
-          if f.incomeYear < 2026 then
+          if f.incomeYear < 2026 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 5, Art. XIII(2)(b) (Art. 68^3)
             .blocked (.missing [.historicalText 85 1])
           else
             Core.Verdict.bind (d212AnnualDueDateVerdict (f.incomeYear : Int)) fun d212Due =>

@@ -311,7 +311,7 @@ private def art42s2_42s3Outcome
         -- Earliest initial 5-year cycle under Art. 45(6) is 2022..2026 -> earliest renewal starts in 2027!
         let pre2027Renewal : Bool :=
           match f.targetConsolidationStartDay with
-          | some d => civilYearFromDay d < 2027
+          | some d => civilYearFromDay d < 2027 -- statutory-date: Codul fiscal Art. 45(6) (Legea nr. 296/2020)
           | none => false
         if badYrs then
           { status := .invalidInput
@@ -530,7 +530,7 @@ private def sortVintagesFifo : List Art42s7LossVintage → List Art42s7LossVinta
 private def allocateFifoVintages (recYr : Nat) (remCap : Rat) : List Art42s7LossVintage → Rat × Rat × Bool
   | [] => (0, 0, false)
   | v :: rest =>
-      let maxSpan : Nat := if v.originYear < 2024 then 7 else 5
+      let maxSpan : Nat := if v.originYear < 2024 then 7 else 5 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(1),(7))
       let elapsed : Nat := recYr - v.originYear
       if elapsed > maxSpan then
         allocateFifoVintages recYr remCap rest
@@ -596,7 +596,7 @@ private def art42s5_42s7Outcome
     match f.recoveryYear with
     | none => pending
     | some recYr =>
-        if badProfit || (isPostDiss && recYr < 2027) then invalid
+        if badProfit || (isPostDiss && recYr < 2027) then invalid -- statutory-date: Codul fiscal Art. 45(6) (Legea nr. 296/2020)
         else
           let cap70 : Option Rat := f.positiveTaxableProfitBaseLei.map fun prof => prof * (70 : Rat) / 100
           match f.lossVintagesFifo with
@@ -629,7 +629,7 @@ private def art42s5_42s7Outcome
               | some loss, some origYr =>
                   if decide (loss < 0) || origYr < 2022 || recYr ≤ origYr then invalid
                   else
-                    let maxSpan : Nat := if origYr < 2024 then 7 else 5
+                    let maxSpan : Nat := if origYr < 2024 then 7 else 5 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(1),(7))
                     let elapsed : Nat := recYr - origYr
                     if elapsed > maxSpan then expired
                     else
@@ -1111,7 +1111,7 @@ private def art42s6_9_10Outcome
       match periodKind with
       | .specialPeriodDissolutionOrLiquidationArt41_16_17 => .error (some .referSpecialPeriodArt41_16_17)
       | .ordinaryCalendarYear =>
-          if 2026 ≤ f.taxYear then
+          if 2026 ≤ f.taxYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 13-14 (Art. 42^9(4), Art. 45(21^4))
             .ok (cpfCentralDeadline (y + 1) 6 25)
           else match f.usesOug153June25AnnualDeadline with
           | some true => .ok (cpfCentralDeadline (y + 1) 6 25)
@@ -1124,7 +1124,7 @@ private def art42s6_9_10Outcome
               if !modFyEndValid endD then .error (some .invalidInput)
               else
                 let (ey, em, _) := Core.dayToYmd endD
-                if 2026 ≤ f.taxYear then
+                if 2026 ≤ f.taxYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 13-14 (Art. 42^9(4), Art. 45(21^4))
                   let (ty, tm) := addMonthsYM ey em 6
                   .ok (cpfCentralDeadline ty tm 25)
                 else match f.usesOug153June25AnnualDeadline with
@@ -1232,10 +1232,10 @@ private def art42s6_9_10Outcome
                 | .ok (dl, _) =>
                     let isQ1AccProfit : Bool :=
                       q == .q1 &&
-                      (decide (2026 ≤ f.taxYear) ||
-                       (f.usesOug153June25AnnualDeadline == some true && decide (2022 ≤ f.taxYear && f.taxYear ≤ 2026)))
+                      (decide (2026 ≤ f.taxYear) || -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 11, Art. 10(2) (Art. 41(10^1))
+                       (f.usesOug153June25AnnualDeadline == some true && decide (2022 ≤ f.taxYear && f.taxYear ≤ 2026))) -- statutory-date: OUG nr. 153/2020 Art. I, Codul fiscal Art. 45(8)
                     let needsOug153ForQ1 : Bool :=
-                      q == .q1 && decide (2022 ≤ f.taxYear && f.taxYear ≤ 2025) && f.usesOug153June25AnnualDeadline == none
+                      q == .q1 && decide (2022 ≤ f.taxYear && f.taxYear ≤ 2025) && f.usesOug153June25AnnualDeadline == none -- statutory-date: OUG nr. 153/2020 Art. I, Art. VI
                     -- F1: Keep Art. 41(10^1) / Art. 45(8) 16% Q1 accounting-profit shortcut BEFORE requiring prior CIT or CPI!
                     if isQ1AccProfit then
                       match f.q1ConsolidatedAccountingProfitLeiArt41_10_1 with
@@ -1382,7 +1382,7 @@ private def art42s6_9_10DueDay (f : Art42s6_9_10ComplianceFacts) : Day :=
     | _, _ => (y, 12)
   let monthsAfterEnd (k : Int) : Day := let (dy, dm) := addMonthsYM endY endM k; ymd dy dm 25
   let annual : Day :=
-    monthsAfterEnd (if 2026 ≤ f.taxYear || f.usesOug153June25AnnualDeadline != some false then 6 else 3)
+    monthsAfterEnd (if 2026 ≤ f.taxYear || f.usesOug153June25AnnualDeadline != some false then 6 else 3) -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 13-14 (Art. 42^9(4), Art. 45(21^4))
   let settledWithAnnual : Bool :=
     f.priorYearAggregatedMembersCitLei.all (· == 0) && f.art41ZeroPriorCitBasis != some .art41_11_expiredExemptionBase
   match f.checkKind, f.quarterArt42s9 with

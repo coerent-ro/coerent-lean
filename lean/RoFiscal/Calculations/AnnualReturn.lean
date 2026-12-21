@@ -355,7 +355,7 @@ def hasMissingInterimDividendFiscalYear (divs : List DividendDistribution) : Boo
     No rate is stored for such a distribution, so the annual return answers it with `beforeCoverage`. -/
 def hasHistoricalPreCoverageDividendMissingEvidence (divs : List DividendDistribution) : Bool :=
   divs.any (fun d =>
-    decide (d.distributedYear < 2025) &&
+    decide (d.distributedYear < 2025) && -- statutory-date: OUG nr. 156/2024 Art. LXIV pct. 9, Art. LXV(4)
     decide (0 < d.grossBani) &&
     d.explicitWithheldBani.isNone)
 

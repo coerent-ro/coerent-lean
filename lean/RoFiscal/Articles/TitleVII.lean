@@ -460,7 +460,6 @@ def evalServicePlaceOfSupply (d : Day) (f : ServiceSupplyFacts) : Verdict Territ
         | none => .blocked (.missing [.historicalText 278 2, .historicalText 278 5])
         | some cs =>
             if cs.isB2B then .value f.beneficiaryLoc
-            else if d < ymd 2025 9 1 then .blocked (.missing [.historicalText 278 5]) -- statutory-date: OG nr. 22/2025 Art. I pct. 4-5, Art. II
             else
               let crossBorderEU : Bool :=
                 f.supplierLoc.isEU && f.beneficiaryLoc.isEU && (f.supplierLoc != f.beneficiaryLoc)

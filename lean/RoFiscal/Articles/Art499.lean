@@ -429,7 +429,7 @@ def evalArt499ModifiedFiscalYearEligibility
     Verdict Art499ModifiedFiscalYearResult :=
   if startYear < constructionTaxFirstCoveredYear then
     .blocked constructionTaxBeforeCoverage
-  else if startYear ≥ 2027 then
+  else if startYear ≥ 2027 then -- statutory-date: OUG nr. 89/2025 Art. I pct. 52 (Titlul X)
     .blocked (.outOfScope 4962027)
   else
     let calStart := ymd (startYear : Int) 1 1
@@ -586,7 +586,7 @@ def evalArt499EarlyPaymentBonus
     Verdict Art499BonusResult :=
   if startYear < constructionTaxFirstCoveredYear then
     .blocked constructionTaxBeforeCoverage
-  else if startYear ≥ 2027 then
+  else if startYear ≥ 2027 then -- statutory-date: OUG nr. 89/2025 Art. I pct. 52 (Titlul X)
     .blocked (.outOfScope 4962027)
   else if startMonth < 1 || 12 < startMonth then
     .blocked (.conflict 49921 165)
@@ -835,7 +835,7 @@ def evalArt499ConstructionTaxSchedule
     Verdict Art499ScheduleResult :=
   if startYear < constructionTaxFirstCoveredYear then
     .blocked constructionTaxBeforeCoverage
-  else if startYear ≥ 2027 then
+  else if startYear ≥ 2027 then -- statutory-date: OUG nr. 89/2025 Art. I pct. 52 (Titlul X)
     .blocked (.outOfScope 4962027)
   else
     -- Short-circuit Art. 496 scope BEFORE requiring Art. 16(5) modified-FY elections.

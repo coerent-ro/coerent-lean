@@ -18,6 +18,7 @@ RULE_AREAS = ("Articles", "Calculations", "Procedure", "OtherActs")
 NON_RUNTIME_AREAS = ("CrossCheck", "Corpus")
 EM_DASH = "\u2014"
 MAX_LEGACY_STRUCT_DEFAULTS = 204
+ALLOWLIST_REL_PATH = Path("scripts/law_lint_allowlist.txt")
 ALL_CHECKS = (
     "time-discipline",
     "blocker-coverage",
@@ -26,10 +27,13 @@ ALL_CHECKS = (
     "corpus-sha-freshness",
 )
 STATUTORY_DATE_RE = re.compile(
-    r"^--\s*statutory-date:\s*"
-    r"(?=.*\b(?:Legea|OUG|OG|OMF|OMFP|HG|OPANAF|Codul fiscal|ÎCCJ|ANAF)\b)"
-    r"(?=.*\b(?:\d+/\d{4}|Art\.\s*\d+|art\.\s*\d+)\b)"
-    r".+$"
+    r"^--\s*statutory-date:\s*(?:"
+    r"(?:Legea|OUG|OG|OMF|OMFP|HG|OPANAF)\s+(?:nr\.\s*)?[1-9]\d*/(?:199\d|20[0-3]\d)\b"
+    r".*(?:\b[Aa]rt\.\s*(?:[1-9]\d*|[IVXLCDM]+\b|unic\b)|\bpct\.\s*[1-9]\d*)"
+    r"|(?:Codul fiscal|Codul de procedură fiscală|CPF|Codul muncii)\s+[Aa]rt\.\s*[1-9]\d*"
+    r"|ANAF\s+[\wĂÂÎȘȚăâîșț -]+\s+20[0-3]\d\s*\((?:Codul fiscal|CPF)\s+[Aa]rt\.\s*[1-9]\d*"
+    r"|ÎCCJ\s+(?:HP|RIL|Decizia)\s+(?:nr\.\s*)?[1-9]\d*/20[0-3]\d\b"
+    r")"
 )
 
 OUTER_TOK_RE = re.compile(r'/-|--[^\n]*|"(?:\\[\s\S]|[^"\\])*"')
@@ -38,10 +42,15 @@ TOP_DECL_RE = re.compile(
     r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|local|scoped)\s+)*"
     r"(theorem|lemma|example|def|abbrev|structure|inductive|instance|class|section|namespace|end|open|variable|universe|set_option)\b"
 )
+_CMP_OP = r"(?:==|!=|≠|<=|>=|≤|≥|(?<![-=<|>])<(?![-=>|<])|(?<![-=<|>])>(?![-=>|<]))"
+_YEAR_LIT = r"\b(?:202[4-9]|203\d)\b"
 TIME_SMELL_RE = re.compile(
-    r"(?:!=|≠)\s*2026\b|==\s*202[56]\b|\b(?:2099|9999)\b"
-    r"|(?:historicalText|outOfScope).*\b20(?:2[4-9]|30)\b|\b20(?:2[4-9]|30)\b.*(?:historicalText|outOfScope)"
+    rf"{_CMP_OP}\s*\(?\s*{_YEAR_LIT}"
+    rf"|{_YEAR_LIT}(?:\s*:\s*[A-Za-z_][A-Za-z0-9_.]*)?\s*\)?\s*{_CMP_OP}"
+    r"|\b(?:2099|9999)\b"
+    r"|(?:historicalText|outOfScope).*\b20(?:2[4-9]|3\d)\b|\b20(?:2[4-9]|3\d)\b.*(?:historicalText|outOfScope)"
 )
+PROP_TYPE_RE = re.compile(r"\bProp\b|[<≤>≥=≠∧∨¬↔∀∃]")
 FORBIDDEN_RE = re.compile(r"\b(sorry|admit|axiom|unsafe)\b")
 YMD_DEF_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?def\s+(lawKnownThrough|snapshotDay)\b[^\n]*:=\s*ymd\s+(\d+)\s+(\d+)\s+(\d+)", re.M)
 STRUCT_HDR_RE = re.compile(r"^(?:(private|protected)\s+)?structure\s+([A-Za-z0-9_.']+)(?:\s+extends\s+[^\n]+?)?\s+where\s*$")
@@ -107,7 +116,8 @@ def _load_lean_files(root: Path) -> list[tuple[str, list[str], list[str]]]:
 def non_proof_lines(raw_lines: list[str], clean_lines: list[str]) -> list[tuple[int, str, str]]:
     out, in_proof = [], False
     for idx, clean in enumerate(clean_lines, 1):
-        if clean and not clean[0].isspace() and (m := TOP_DECL_RE.match(clean)):
+        stripped = clean.lstrip(" \t")
+        if stripped and (m := TOP_DECL_RE.match(stripped)):
             in_proof = m.group(1) in ("theorem", "lemma", "example")
         if not in_proof:
             out.append((idx, clean, raw_lines[idx - 1]))
@@ -149,29 +159,56 @@ def _iter_param_steps(root: Path):
         ]
 
 
-def _trailing_line_comment(line: str) -> str:
-    """Return the trailing Lean `-- ...` comment outside string literals, or ''."""
-    in_str, esc, i, n = False, False, 0, len(line)
-    while i < n:
-        ch = line[i]
-        if in_str:
-            if esc:
-                esc = False
-            elif ch == "\\":
-                esc = True
+def _trailing_line_comments(raw_lines: list[str]) -> list[str]:
+    """Return each line's trailing Lean `-- ...` comment outside strings and nested `/- ... -/` block comments."""
+    out: list[str] = []
+    block_depth = 0
+    for line in raw_lines:
+        in_str, esc, i, n = False, False, 0, len(line)
+        comment = ""
+        while i < n:
+            ch = line[i]
+            nxt = line[i + 1] if i + 1 < n else ""
+            if block_depth > 0:
+                if ch == "/" and nxt == "-":
+                    block_depth += 1
+                    i += 2
+                    continue
+                if ch == "-" and nxt == "/":
+                    block_depth -= 1
+                    i += 2
+                    continue
+                i += 1
+                continue
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
             elif ch == '"':
-                in_str = False
-        elif ch == '"':
-            in_str = True
-        elif ch == "-" and i + 1 < n and line[i + 1] == "-":
-            return line[i:]
-        i += 1
-    return ""
+                in_str = True
+            elif ch == "/" and nxt == "-":
+                block_depth += 1
+                i += 2
+                continue
+            elif ch == "-" and nxt == "-":
+                comment = line[i:]
+                break
+            i += 1
+        out.append(comment)
+    return out
 
 
-def has_valid_statutory_date_citation(raw_line: str) -> bool:
-    """Return True iff the line ends with `-- statutory-date: <Act citation>` naming an act and provision/number."""
-    comment = _trailing_line_comment(raw_line).strip()
+def _trailing_line_comment(line: str) -> str:
+    """Return the trailing Lean `-- ...` comment outside string literals and block comments, or ''."""
+    return _trailing_line_comments([line])[0]
+
+
+def has_valid_statutory_date_citation(raw_line: str, trailing_comment: str | None = None) -> bool:
+    """Return True iff the line ends with `-- statutory-date: <Act citation>` naming a real act and provision."""
+    comment = (_trailing_line_comment(raw_line) if trailing_comment is None else trailing_comment).strip()
     return bool(comment and STATUTORY_DATE_RE.match(comment))
 
 
@@ -182,8 +219,9 @@ def check_time_discipline(root: Path, lean_files: list[tuple[str, list[str], lis
 
     for rel, raw_lines, clean_lines in files:
         if rel.split("/", 1)[0] in RULE_AREAS:
+            comments = _trailing_line_comments(raw_lines)
             for lineno, clean, raw in non_proof_lines(raw_lines, clean_lines):
-                if TIME_SMELL_RE.search(clean) and not has_valid_statutory_date_citation(raw):
+                if TIME_SMELL_RE.search(clean) and not has_valid_statutory_date_citation(raw, comments[lineno - 1]):
                     findings.append(f"{rel}:{lineno}: {raw.strip()}")
 
     for fname, dups, steps in _iter_param_steps(root):
@@ -311,11 +349,30 @@ def check_blocker_coverage(root: Path, lean_files: list[tuple[str, list[str], li
     return {"status": "findings" if findings else "ok", "count": len(findings), "static_blocker_count": len(ids), "findings": findings}
 
 
+def _find_json_em_dashes(node: Any, prefix: str) -> list[str]:
+    """Recursively check all parsed JSON string values and dict keys for em dashes (catches escaped \\u2014)."""
+    hits: list[str] = []
+    if isinstance(node, str):
+        if EM_DASH in node:
+            hits.append(f"{prefix}: contains em dash")
+    elif isinstance(node, dict):
+        for k, v in sorted(node.items()):
+            child = f"{prefix}:{k}" if ":" not in prefix else f"{prefix}.{k}"
+            if EM_DASH in k:
+                hits.append(f"{child}: key contains em dash")
+            hits.extend(_find_json_em_dashes(v, child))
+    elif isinstance(node, list):
+        for idx, v in enumerate(node):
+            hits.extend(_find_json_em_dashes(v, f"{prefix}[{idx}]"))
+    return hits
+
+
 def check_catalog_metadata(root: Path) -> dict[str, Any]:
     rules_dir = root / "app" / "backend" / "rules"
     if not rules_dir.is_dir():
         return {"status": "skipped", "count": 0, "findings": []}
     findings: list[str] = []
+    parsed_json: dict[str, Any] = {}
     catalog_decls: set[str] = set()
     for fn in ("entries.tsv", "exports.tsv"):
         if (p := rules_dir / fn).is_file():
@@ -331,6 +388,7 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
 
     if (p := rules_dir / "cards.json").is_file():
         cards, dups = load_json_checked(p)
+        parsed_json["cards.json"] = cards
         findings += [f"cards.json: duplicate key {k!r}" for k in dups]
         findings += [f"cards.json: orphan key {k}" for k in sorted(set(cards) - catalog_ids)]
         findings += [f"cards.json: missing catalog rule {k}" for k in sorted(catalog_ids - set(cards))]
@@ -345,6 +403,7 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
 
     if (p := rules_dir / "terms.json").is_file():
         terms, dups = load_json_checked(p)
+        parsed_json["terms.json"] = terms
         findings += [f"terms.json: duplicate key {k!r}" for k in dups]
         for k, entry in sorted(terms.items()):
             if not isinstance(entry, list) or len(entry) < 2:
@@ -355,10 +414,12 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
 
     if (p := rules_dir / "defaults.json").is_file():
         defaults, dups = load_json_checked(p)
+        parsed_json["defaults.json"] = defaults
         findings += [f"defaults.json: duplicate key {k!r}" for k in dups]
         valid_keys: set[str] | None = None
         if (tp := rules_dir / "types.json").is_file():
             types, tdups = load_json_checked(tp)
+            parsed_json["types.json"] = types
             findings += [f"types.json: duplicate key {k!r}" for k in tdups]
             valid_keys = {f"{r}.{a}" for r, s in types.get("rules", {}).items() for a, _ in s.get("args", ())}
             for tname, ctors in types.get("constructors", {}).items():
@@ -373,20 +434,39 @@ def check_catalog_metadata(root: Path) -> dict[str, Any]:
     for opt_name in ("sources.json", "summaries.json"):
         if (p := rules_dir / opt_name).is_file():
             data, dups = load_json_checked(p)
+            parsed_json[opt_name] = data
             findings += [f"{opt_name}: duplicate key {k!r}" for k in dups]
             if isinstance(data, dict):
                 findings += [f"{opt_name}: orphan key {k}" for k in sorted(set(data) - catalog_ids)]
 
-    field_checked_em_dash = {"blockers.json", "cards.json", "terms.json"}
+    existing = set(findings)
     for jp in sorted(rules_dir.glob("*.json")):
-        if jp.name not in field_checked_em_dash and EM_DASH in jp.read_text(encoding="utf-8"):
-            findings.append(f"{jp.name}: contains em dash")
+        if jp.name in parsed_json:
+            obj = parsed_json[jp.name]
+        else:
+            obj, dups = load_json_checked(jp)
+            if jp.name != "blockers.json":
+                findings += [f"{jp.name}: duplicate key {k!r}" for k in dups]
+        for hit in _find_json_em_dashes(obj, jp.name):
+            # Avoid duplicating cards.json leaf messages already emitted by check_text, or terms[0]/[1].
+            if hit in existing:
+                continue
+            if jp.name == "terms.json" and (hit.endswith("[0]: contains em dash") or hit.endswith("[1]: contains em dash")):
+                continue
+            findings.append(hit)
+            existing.add(hit)
 
     return {"status": "findings" if findings else "ok", "count": len(findings), "findings": findings}
 
 
-def _fact_asserting_defaults(clean_lines: list[str], rel: str) -> list[str]:
-    out, i, n = [], 0, len(clean_lines)
+def _is_prop_type(field_type: str) -> bool:
+    """Return True when a struct field type is a Lean Prop invariant (e.g. `0 < shareDen`), not a data type."""
+    return bool(PROP_TYPE_RE.search(field_type))
+
+
+def _fact_asserting_defaults(clean_lines: list[str], rel: str) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    i, n = 0, len(clean_lines)
     while i < n:
         line = clean_lines[i]
         m = STRUCT_HDR_RE.match(line.strip())
@@ -435,22 +515,43 @@ def _fact_asserting_defaults(clean_lines: list[str], rel: str) -> list[str]:
                 continue
             ft, ex = " ".join(rest[:split_at].split()), " ".join(rest[split_at + 2 :].split())
             safe = (
-                ex.startswith("by ")
+                (ex.startswith("by ") and _is_prop_type(ft))
                 or ((ft.startswith("Option ") or ft.startswith("Option(")) and ex == "none")
                 or ex in ("[]", "0", "(0 : Rat)", "(0 : Nat)", "(0 : Int)", "⟨0, 0⟩", "{}")
                 or bool(ZERO_STRUCT_RE.fullmatch(ex))
             )
             if not safe:
-                out.append(f"{rel}:{ln}: {sname}.{fm.group(1)} : {ft} := {ex}")
+                key = f"{rel}\t{sname}.{fm.group(1)}"
+                out.append((key, f"{rel}:{ln}: {sname}.{fm.group(1)} : {ft} := {ex}"))
     return out
+
+
+def load_legacy_default_allowlist(root: Path) -> set[str]:
+    """Load the ratchet-only allowlist of legacy `(module, Struct.field)` defaults, if present."""
+    path = root / ALLOWLIST_REL_PATH
+    if not path.is_file():
+        return set()
+    return {
+        ln.strip()
+        for ln in path.read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.lstrip().startswith("#")
+    }
 
 
 def check_lean_hygiene(root: Path, lean_files: list[tuple[str, list[str], list[str]]] | None = None) -> dict[str, Any]:
     files = _load_lean_files(root) if lean_files is None else lean_files
     if not files and not (root / "lean" / "RoFiscal").is_dir():
-        return {"status": "skipped", "count": 0, "hygiene_count": 0, "legacy_default_count": 0, "findings": []}
+        return {
+            "status": "skipped",
+            "count": 0,
+            "hygiene_count": 0,
+            "legacy_default_count": 0,
+            "legacy_default_keys": [],
+            "findings": [],
+        }
     hygiene_findings: list[str] = []
     legacy_default_findings: list[str] = []
+    legacy_default_keys: list[str] = []
     for rel, raw_lines, clean_lines in files:
         if not (len(raw_lines) >= 2 and raw_lines[0].startswith("-- ABOUTME:") and raw_lines[0][11:].strip()
                 and raw_lines[1].startswith("-- ABOUTME:") and raw_lines[1][11:].strip()):
@@ -458,13 +559,16 @@ def check_lean_hygiene(root: Path, lean_files: list[tuple[str, list[str], list[s
         for lineno, clean in enumerate(clean_lines, 1):
             hygiene_findings += [f"{rel}:{lineno}: forbidden token {m.group(1)!r}" for m in FORBIDDEN_RE.finditer(clean)]
         if rel.split("/", 1)[0] in RULE_AREAS:
-            legacy_default_findings.extend(_fact_asserting_defaults(clean_lines, rel))
+            for key, finding in _fact_asserting_defaults(clean_lines, rel):
+                legacy_default_keys.append(key)
+                legacy_default_findings.append(finding)
     findings = hygiene_findings + legacy_default_findings
     return {
         "status": "findings" if findings else "ok",
         "count": len(findings),
         "hygiene_count": len(hygiene_findings),
         "legacy_default_count": len(legacy_default_findings),
+        "legacy_default_keys": legacy_default_keys,
         "findings": findings,
     }
 
@@ -538,7 +642,11 @@ def run_all(root: Path) -> dict[str, Any]:
     return run_checks(root)
 
 
-def evaluate_ci(report: dict[str, Any], max_legacy_defaults: int = MAX_LEGACY_STRUCT_DEFAULTS) -> tuple[bool, list[str]]:
+def evaluate_ci(
+    report: dict[str, Any],
+    root: Path | None = None,
+    max_legacy_defaults: int = MAX_LEGACY_STRUCT_DEFAULTS,
+) -> tuple[bool, list[str]]:
     checks = report["checks"]
     failures: list[str] = []
     for name in ("time-discipline", "catalog-metadata-integrity", "corpus-sha-freshness"):
@@ -551,11 +659,21 @@ def evaluate_ci(report: dict[str, Any], max_legacy_defaults: int = MAX_LEGACY_ST
     lh = checks["lean-hygiene-and-defaults"]
     hygiene_cnt = lh.get("hygiene_count", 0)
     legacy_cnt = lh.get("legacy_default_count", lh["count"])
+    legacy_keys = lh.get("legacy_default_keys", [])
     if hygiene_cnt > 0:
         failures.append(f"lean-hygiene-and-defaults: {hygiene_cnt} ABOUTME/forbidden-token findings (expected 0)")
-    if legacy_cnt > max_legacy_defaults:
+    allowlist = load_legacy_default_allowlist(ROOT if root is None else root)
+    unallowed = sorted({k for k in legacy_keys if k not in allowlist})
+    if unallowed:
+        sample = ", ".join(k.replace("\t", ":") for k in unallowed[:5])
+        extra = f" (+{len(unallowed) - 5} more)" if len(unallowed) > 5 else ""
         failures.append(
-            f"lean-hygiene-and-defaults: {legacy_cnt} legacy struct defaults exceeds ratchet ceiling {max_legacy_defaults}"
+            f"lean-hygiene-and-defaults: {len(unallowed)} new legacy struct default(s) not in {ALLOWLIST_REL_PATH}: {sample}{extra}"
+        )
+    ceiling = min(max_legacy_defaults, len(allowlist)) if allowlist else max_legacy_defaults
+    if legacy_cnt > ceiling:
+        failures.append(
+            f"lean-hygiene-and-defaults: {legacy_cnt} legacy struct defaults exceeds ratchet ceiling {ceiling}"
         )
     return (not failures), failures
 
@@ -567,13 +685,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--all", action="store_true", help="Print all findings without truncation.")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--strict", action="store_true")
-    parser.add_argument("--ci", action="store_true", help="Enforce CI gates (0 findings on 4 checks + legacy defaults ratchet <= 204).")
+    parser.add_argument("--ci", action="store_true", help="Enforce CI gates (0 findings on 4 checks + allowlisted legacy defaults ratchet).")
     parser.add_argument("--examples", type=int, default=5)
     args = parser.parse_args(argv)
     if args.ci and args.check:
         parser.error("--ci runs all five checks and cannot be combined with --check")
     report = run_checks(args.root, args.check)
-    ci_ok, ci_failures = evaluate_ci(report) if args.ci else (True, [])
+    ci_ok, ci_failures = evaluate_ci(report, root=args.root) if args.ci else (True, [])
     if args.ci:
         report["ci"] = {"ok": ci_ok, "max_legacy_defaults": MAX_LEGACY_STRUCT_DEFAULTS, "failures": ci_failures}
     if args.json:

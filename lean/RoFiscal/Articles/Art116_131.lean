@@ -10,6 +10,7 @@ import RoFiscal.Corpus.CF.T05
 import RoFiscal.Articles.Art84
 import RoFiscal.Articles.Art94_97
 import RoFiscal.Articles.Art133
+import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
 import RoFiscal.Procedure.CpfBridge
@@ -846,16 +847,17 @@ def evalArt125AssociationRegime (inp : Art125AssociationFacts) : Verdict Art125A
           let microRateV : Verdict Rat :=
             match activeScope with
             | .withTitleIIIMicroLegalPersonArt125_9 =>
-                if inp.incomeYear < 2025 then
-                  .blocked (.beforeCoverage (ymd 2025 1 1))
-                else if 2026 ≤ inp.incomeYear then
-                  .value ((1 : Rat) / 100)
-                else
-                  match inp.microTaxRatePct2025 with
-                  | none => .blocked (.missing [factKeyArt125MicroRate])
-                  | some 1 => .value ((1 : Rat) / 100)
-                  | some 3 => .value ((3 : Rat) / 100)
-                  | some _ => .blocked (.conflict clauseIdArt125InvalidMicroRate clauseIdArt125InvalidMicroRate)
+                match RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate.on (ymd (inp.incomeYear : Int) 1 1) with
+                | .beforeCoverage d => .blocked (.beforeCoverage d)
+                | .pendingAct d => .blocked (.pendingAct "microEnterpriseHigherTaxRate" d)
+                | .inForce none _ => .value ((1 : Rat) / 100)
+                | .inForce (some hiRate) _ =>
+                    match inp.microTaxRatePct2025 with
+                    | none => .blocked (.missing [factKeyArt125MicroRate])
+                    | some 1 => .value ((1 : Rat) / 100)
+                    | some r =>
+                        if (r : Rat) / 100 == hiRate.toRat then .value hiRate.toRat
+                        else .blocked (.conflict clauseIdArt125InvalidMicroRate clauseIdArt125InvalidMicroRate)
             | _ => .value 0
           Core.Verdict.bind microRateV fun microRate =>
           -- F4: CPF Art. 75 + CPC Art. 181(1) pct. 2 excludes both endpoints -> signing + 31, rolled to next working day

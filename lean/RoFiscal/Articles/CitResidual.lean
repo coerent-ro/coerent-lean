@@ -994,7 +994,7 @@ def evalRdAnnualPortfolio (fiscalYearStartYear : Nat) (ownChoice : RdChoice)
     (target : RdCreditTarget) : Verdict RdResult :=
   if ownChoice == .bothArt20AndArt20s1 then
     .blocked (.conflict 2001 100)
-  else if (ownChoice == .taxCredit10PctArt20s1 || !otherMemberCredits.isEmpty) && fiscalYearStartYear < 2026 then
+  else if (ownChoice == .taxCredit10PctArt20s1 || !otherMemberCredits.isEmpty) && fiscalYearStartYear < 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 2, Art. 10(2) (Art. 20^1)
     .blocked (.outOfScope 2001)
   else if otherMemberCredits.any (fun c => decide (c < 0)) then
     .blocked (.conflict 2001 1000)
@@ -1385,8 +1385,8 @@ def vintagesAscending : List LossVintage → Bool
 
 /-- `Art. 31(1),(7)` domestic loss usability predicate (from `2024`: 5 yrs for `2024+`, 7 yrs for `< 2024`). -/
 def art31LossUsable (v : LossVintage) (y : Nat) : Bool :=
-  if 2024 ≤ v.year then decide (v.year < y ∧ y ≤ v.year + 5)
-  else decide (2024 ≤ y ∧ v.year < y ∧ y ≤ v.year + 7)
+  if 2024 ≤ v.year then decide (v.year < y ∧ y ≤ v.year + 5) -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(1))
+  else decide (2024 ≤ y ∧ v.year < y ∧ y ≤ v.year + 7) -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 15 (Art. 31(7))
 
 /-- Generic FIFO recovery with caller-supplied usability predicate `usable`. -/
 def recoverFifoWith (usable : LossVintage → Bool) :
@@ -1768,8 +1768,8 @@ def evalPrepayment (inp : PrepaymentFacts) : Verdict Rat :=
         else
           let q1AccProfit : Bool :=
             (inp.quarter == 1) &&
-            (decide (2026 ≤ inp.fiscalYearStartYear) ||
-             (inp.appliesOug153_2020 && decide (2022 ≤ inp.fiscalYearStartYear ∧ inp.fiscalYearStartYear ≤ 2026)))
+            (decide (2026 ≤ inp.fiscalYearStartYear) || -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 11, Art. 10(2) (Art. 41(10^1))
+             (inp.appliesOug153_2020 && decide (2022 ≤ inp.fiscalYearStartYear ∧ inp.fiscalYearStartYear ≤ 2026))) -- statutory-date: OUG nr. 153/2020 Art. I, Codul fiscal Art. 45(8)
           if q1AccProfit then
             Core.Verdict.bind (needCode 4100 1001 inp.periodAccountingProfit) fun prof =>
               .value (citRate16 * RatUtil.clampNonneg prof)
@@ -1858,8 +1858,8 @@ private def d101Deadline (fiscalYearFirst fiscalYearLast : Core.Date) (appliesOu
         else .value (.dueOnDate stop)
     | .continuing =>
         let sixMonthRule : Bool :=
-          decide (2026 ≤ fiscalYearFirst.year) ||
-          (appliesOug153 && decide (2021 ≤ fiscalYearFirst.year ∧ fiscalYearFirst.year ≤ 2025))
+          decide (2026 ≤ fiscalYearFirst.year) || -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 12, Art. 10(2) (Art. 42(1)-(2))
+          (appliesOug153 && decide (2021 ≤ fiscalYearFirst.year ∧ fiscalYearFirst.year ≤ 2025)) -- statutory-date: OUG nr. 153/2020 Art. I(13), Art. VI
         let offset : Nat := if sixMonthRule then 6 else 3
         .value (.dueOnDate (CDate.dayOfMonthAfter fiscalYearLast.year fiscalYearLast.month offset 25))
 
@@ -2086,7 +2086,7 @@ def evalArt45Para1InstalmentExpense (electionDate : Option Core.Date)
 
 /-- `Art. 45(8)` OUG 153/2020 Q1 accounting-profit window (`2022..2026`). -/
 def isArt45Para8Oug153Active (fiscalYearStartYear : Nat) : Bool :=
-  decide (2022 ≤ fiscalYearStartYear ∧ fiscalYearStartYear ≤ 2026)
+  decide (2022 ≤ fiscalYearStartYear ∧ fiscalYearStartYear ≤ 2026) -- statutory-date: Codul fiscal Art. 45(8), OUG nr. 153/2020 Art. I
 
 /-- `Art. 45(21^1)` IMCA/ICAS minimum asset retention period in exact months (**D14**):
     `min(economicLifeMonths / 2, 60)` (exact `Rat`, no floor truncation!). -/
@@ -2207,7 +2207,7 @@ def evalMicroTaxDueDate (year q : Nat) (appliesOug153Q4 : Bool) (ending : MicroE
   if q == 0 || 4 < q then .blocked (.conflict 5600 100)
   else
     let regularDue : Core.Date :=
-      if q == 4 && appliesOug153Q4 && decide (2021 ≤ year ∧ year ≤ 2025) then
+      if q == 4 && appliesOug153Q4 && decide (2021 ≤ year ∧ year ≤ 2025) then -- statutory-date: OUG nr. 153/2020 Art. I(13), Art. VI
         ⟨year + 1, 6, 25⟩
       else CDate.dayOfMonthAfter year 1 (3 * q) 25
     match ending with
@@ -2303,7 +2303,7 @@ def evalBonus3Pct (fiscalYearStartYear : Nat) (payer : BonusPayerProfile)
           match c2025.paidInFullOnTime, c2025.noOtherArrearsAtDeadline with
           | some true, some true => .value (bonusRate3Pct * eligibleBonusBase payer)
           | _, _ => .blocked (.missing [.transitionalAct 82026])
-  else if fiscalYearStartYear == 2024 then
+  else if fiscalYearStartYear == 2024 then -- statutory-date: OUG nr. 107/2024 Art. XVII, OMF nr. 540/2025 Art. 1
     match fiscalYear2024ConditionsMet with
     | some false => .value 0
     | some true => .value (bonusRate3Pct * eligibleBonusBase payer)
@@ -2369,7 +2369,7 @@ def evalBonusPostDecision (inp : BonusRevisionFacts) : Verdict BonusRevisionActi
       let newB := RatUtil.minRat inp.grantedBonus (bonusRate3Pct * inp.revisedEligibleBase)
       .value (.modifyDownward newB (inp.grantedBonus - newB))
     else .value (.keepGranted inp.grantedBonus)
-  else if inp.fiscalYearStartYear == 2024 then
+  else if inp.fiscalYearStartYear == 2024 then -- statutory-date: OUG nr. 107/2024 Art. XVII, OMF nr. 540/2025 Art. 1
     match inp.instrument with
     | .taxAuditAssessment =>
         if inp.revisedGrossObligation < inp.initialGrossObligation then

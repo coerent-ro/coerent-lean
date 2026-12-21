@@ -355,7 +355,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
     Verdict Art498AssessmentResult :=
   if inp.startYear < titleXFirstCoveredYear then
     .blocked titleXBeforeCoverage
-  else if inp.startYear ≥ 2027 then
+  else if inp.startYear ≥ 2027 then -- statutory-date: OUG nr. 89/2025 Art. I pct. 52 (Titlul X)
     .blocked (.outOfScope 4962027)
   else if inp.startMonth < 1 || 12 < inp.startMonth then
     .blocked (.conflict 49840 49840)

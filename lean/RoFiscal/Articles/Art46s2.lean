@@ -223,7 +223,7 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
   else if (!f.isModifiedFiscalYear && ymd 2026 12 31 < f.fiscalYearCloseDay) ||
           (f.isModifiedFiscalYear && ymd 2027 12 31 < f.fiscalYearCloseDay) then
     ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
-  else if f.isModifiedFiscalYear && sy == 2024 then
+  else if f.isModifiedFiscalYear && sy == 2024 then -- statutory-date: OG nr. 3/2025 Art. III(2), Art. IV (Art. 46^2)
     -- Law 290/2024 & OG 3/2025 Art. III(2): modified FYs enter Art. 46^2 starting with modified FYs
     -- beginning in 2025. OG 3/2025 Art. IV preserves Art. 18^3 for prior Art. 18^3 payers (including
     -- extended 2024-start modified FYs such as 2024-10-01..2026-08-31) without ever forcing any
@@ -232,7 +232,7 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
     | none => ⟨.needsEvidence, none, none, none⟩
     | some true => ⟨.governedByLegacyArt18s3ThroughModFiscalYearEndOg3, some false, none, some true⟩
     | some false => ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
-  else if f.isModifiedFiscalYear && sy < 2024 then
+  else if f.isModifiedFiscalYear && sy < 2024 then -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
     ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false⟩
   else
     -- Standard 2025-2026 calendar FY (full or Art. 16(2)-(3) partial) or modified FY starting 2025-2027 ending <= 2027-12-31
@@ -753,8 +753,8 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
      f.quarterNumber == 0 || 4 < f.quarterNumber || !geometryOk || badFyClose || badSpecialDeadline then
     ⟨.invalidInput, none, none, none⟩
   else if f.quarterEndDay < ymd 2025 1 1 ||
-          (f.isModifiedFiscalYear && f.fiscalYearStartYear < 2025) ||
-          (!f.isModifiedFiscalYear && 2026 < f.fiscalYearStartYear) ||
+          (f.isModifiedFiscalYear && f.fiscalYearStartYear < 2025) || -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
+          (!f.isModifiedFiscalYear && 2026 < f.fiscalYearStartYear) || -- statutory-date: OUG nr. 89/2025 Art. I pct. 3 (Art. 46^2(10))
           (f.isModifiedFiscalYear && ymd 2027 12 31 < f.quarterEndDay) then
     ⟨.outsideArt46s2Sunset, none, none, none⟩
   else if f.isModifiedFiscalYear && !isClosingQuarter && f.fiscalYearCloseDay.isNone then
@@ -786,7 +786,7 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
     | some .ordinaryContinuingYear =>
         if f.isModifiedFiscalYear && (qy == f.fiscalYearStartYear || (qm == 12 && qd == 31)) then
           ⟨.invalidInput, none, none, none⟩
-        else if 2026 ≤ f.fiscalYearStartYear then
+        else if 2026 ≤ f.fiscalYearStartYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 12, Art. 10(2) (Art. 42(1))
           finish (dayOf25thAfterMonths46 f.quarterEndDay 6)
         else
           match f.qualifiesOug153ForFiscalYear2025 with
@@ -859,7 +859,7 @@ private def checkStandaloneTemporalScope46 (eventYear : Nat)
          | some y => cy < y || y + 2 < cy)
   if badStart || badClose then
     (true, none)
-  else if eventYear < 2025 || 2027 < eventYear then
+  else if eventYear < 2025 || 2027 < eventYear then -- statutory-date: Legea nr. 290/2024 Art. I pct. 5, OUG nr. 89/2025 Art. I pct. 3 (Art. 46^2(10))
     (false, some false)
   else match isModOpt with
     | some false =>
@@ -869,13 +869,13 @@ private def checkStandaloneTemporalScope46 (eventYear : Nat)
            | none => false
            | some cd => (Core.dayToYmd cd).1 != eventYear)
         if badCal then (true, none)
-        else if eventYear ≤ 2026 then (false, some true)
+        else if eventYear ≤ 2026 then (false, some true) -- statutory-date: OUG nr. 89/2025 Art. I pct. 3 (Art. 46^2(10))
         else (false, some false) -- calendar 2027 is outside Art. 46^2(10)!
     | some true =>
         match fiscalYearStartOpt with
         | none => (false, none)
         | some fyS =>
-            if fyS < 2025 then
+            if fyS < 2025 then -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
               (false, some false) -- 2024-start modified FY outside Art. 46^2 (OG 3/2025 Art. III(2))!
             else match fiscalYearCloseDayOpt with
             | none => (false, none) -- require fiscalYearCloseDay to enforce Art. 46^2(10) <= 2027-12-31!
@@ -885,7 +885,7 @@ private def checkStandaloneTemporalScope46 (eventYear : Nat)
                 else
                   (false, some true)
     | none =>
-        let outsideByStart : Bool := match fiscalYearStartOpt with | some fyS => decide (fyS < 2025) | none => false
+        let outsideByStart : Bool := match fiscalYearStartOpt with | some fyS => decide (fyS < 2025) | none => false -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
         let outsideByClose : Bool := match fiscalYearCloseDayOpt with | some cd => decide (ymd 2027 12 31 < cd) | none => false
         if outsideByStart || outsideByClose then (false, some false)
         else (false, none)
@@ -1490,7 +1490,7 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
         ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none⟩
       else
         let (ry, _, _) := Core.dayToYmd regD
-        let effectiveEventYear : Nat := if ry < 2025 then 2025 else ry.toNat
+        let effectiveEventYear : Nat := if ry < 2025 then 2025 else ry.toNat -- statutory-date: Legea nr. 290/2024 Art. I pct. 5 (Art. 46^2)
         let (badScope, inScopeOpt) := checkStandaloneTemporalScope46 effectiveEventYear isModOpt fyStartOpt fyCloseOpt
         if badScope then
           ⟨.invalidInput, none, none, none, none, none, none, none, none⟩

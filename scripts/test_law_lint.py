@@ -439,25 +439,76 @@ def test_statutory_date_annotation_enforces_real_act_citations(tmp_path: Path) -
     _make_clean_repo(tmp_path)
     _write(
         tmp_path / "lean/RoFiscal/Articles/StatutoryDates.lean",
-        "-- ABOUTME: Verifies -- statutory-date: act citation validation.\n"
-        "-- ABOUTME: Properly cited transitions pass; unannotated, empty, placeholder, or string-hidden ones fail.\n"
+        "-- ABOUTME: Verifies -- statutory-date: act citation validation and bypass hardening.\n"
+        "-- ABOUTME: Properly cited transitions pass; unannotated, reversed, inequality, block-comment, indented-post-proof, and fictitious citations fail.\n"
         "def okLaw (y : Nat) : Bool := y == 2026 -- statutory-date: Legea nr. 141/2025 Art. V(1)\n"
         "def okOug (y : Nat) : Bool := y != 2026 -- statutory-date: OUG nr. 9/2026 Art. IX\n"
         "def okCf (y : Nat) : Bool := y == 2025 -- statutory-date: Codul fiscal Art. 220^8(3)\n"
         "def okAnaf (y : Nat) : Bool := y == 2026 -- statutory-date: ANAF InformareCEDI 2026 (Codul fiscal Art. 230)\n"
+        "def okReversed (y : Nat) : Bool := 2026 ≤ y -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 2\n"
+        "def okBlockThenLine (y : Nat) : Bool := y == 2026 /- note -/ -- statutory-date: OUG nr. 8/2026 Art. 9(1)\n"
         "def badUnannotated (y : Nat) : Bool := y == 2026\n"
+        "def badYear2027 (y : Nat) : Bool := y == 2027\n"
+        "def badReversedLe (fiscalYearStartYear : Nat) : Bool := 2026 ≤ fiscalYearStartYear\n"
+        "def badInequalityGe (yr : Nat) : Bool := yr >= 2028\n"
         "def badEmpty (y : Nat) : Bool := y == 2026 -- statutory-date:\n"
         "def badPlaceholder (y : Nat) : Bool := y == 2026 -- statutory-date: legacy hack\n"
+        "def badFictitiousNoNum (y : Nat) : Bool := y == 2026 -- statutory-date: fake OUG Art. 1\n"
+        "def badFictitiousNoArt (y : Nat) : Bool := y == 2026 -- statutory-date: OUG nr. 8/2026\n"
+        "def badFictitiousYear (y : Nat) : Bool := y == 2026 -- statutory-date: OUG nr. 99/9999 Art. 1\n"
         "def badOldTag (y : Nat) : Bool := y == 2026 -- law-lint: allow-year\n"
-        'def badInString (y : Nat) : Bool := let _s := "-- statutory-date: OUG nr. 8/2026 Art. 9(1)"; y == 2026\n',
+        'def badInString (y : Nat) : Bool := let _s := "-- statutory-date: OUG nr. 8/2026 Art. 9(1)"; y == 2026\n'
+        "def badInBlockComment (y : Nat) : Bool := y == 2026 /- -- statutory-date: OUG nr. 8/2026 Art. 9(1) -/\n"
+        "def badMultiLineBlock (y : Nat) : Bool := y == 2026 /-\n"
+        "  -- statutory-date: OUG nr. 8/2026 Art. 9(1)\n"
+        "-/\n"
+        "theorem ok_proof_above : (2027 == 2027) = true := by decide\n"
+        "  private def badIndentedAfterProof (y : Nat) : Bool := y == 2027\n",
     )
     res = law_lint.check_time_discipline(tmp_path)
     joined = "\n".join(res["findings"])
-    assert res["count"] == 5, joined
-    for good in ("okLaw", "okOug", "okCf", "okAnaf"):
+    for good in ("okLaw", "okOug", "okCf", "okAnaf", "okReversed", "okBlockThenLine", "ok_proof_above"):
         assert good not in joined, joined
-    for bad in ("badUnannotated", "badEmpty", "badPlaceholder", "badOldTag", "badInString"):
+    expected_bad = (
+        "badUnannotated",
+        "badYear2027",
+        "badReversedLe",
+        "badInequalityGe",
+        "badEmpty",
+        "badPlaceholder",
+        "badFictitiousNoNum",
+        "badFictitiousNoArt",
+        "badFictitiousYear",
+        "badOldTag",
+        "badInString",
+        "badInBlockComment",
+        "badMultiLineBlock",
+        "badIndentedAfterProof",
+    )
+    assert res["count"] == len(expected_bad), joined
+    for bad in expected_bad:
         assert bad in joined, joined
+
+
+def test_lean_hygiene_catches_by_tactic_data_defaults_while_allowing_prop_proofs(tmp_path: Path) -> None:
+    _make_clean_repo(tmp_path)
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/ByDefault.lean",
+        "-- ABOUTME: Verifies `:= by ...` data defaults are caught while Prop proof fields stay allowed.\n"
+        "-- ABOUTME: Regression guard against `Bool := by exact true` bypassing legacy-default counting.\n"
+        "structure ByDefaultFacts where\n"
+        "  den : Nat\n"
+        "  den_pos : 0 < den := by omega\n"
+        "  flag : Bool := by exact true\n"
+        "  year : Nat := by decide\n",
+    )
+    res = law_lint.check_lean_hygiene(tmp_path)
+    joined = "\n".join(res["findings"])
+    assert "den_pos" not in joined, joined
+    assert "ByDefaultFacts.flag : Bool := by exact true" in joined, joined
+    assert "ByDefaultFacts.year : Nat := by decide" in joined, joined
+    assert res["legacy_default_count"] == 2
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
 
 def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
@@ -465,30 +516,58 @@ def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
     assert law_lint.main(["--root", str(tmp_path), "--check", "time-discipline", "--all", "--strict"]) == 0
 
-    # At exactly MAX_LEGACY_STRUCT_DEFAULTS (204) legacy struct defaults, --ci still passes.
-    fields_204 = "\n".join(f"  f{i} : Bool := false" for i in range(law_lint.MAX_LEGACY_STRUCT_DEFAULTS))
+    # Allowlisted legacy struct defaults pass --ci at exact count and when reduced (ratchet down).
+    allow_keys = [f"Articles/LegacyDefaults.lean\tLegacyFacts.f{i}" for i in range(3)]
+    _write(tmp_path / "scripts/law_lint_allowlist.txt", "\n".join(allow_keys) + "\n")
     _write(
         tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
-        "-- ABOUTME: Synthetic legacy struct defaults at the ratchet ceiling.\n"
-        "-- ABOUTME: Ensures --ci permits <= 204 legacy defaults and blocks 205.\n"
+        "-- ABOUTME: Synthetic allowlisted legacy struct defaults.\n"
+        "-- ABOUTME: Exercises exact allowlist match, ratchet down, addition failure, and swap failure.\n"
         "structure LegacyFacts where\n"
-        f"{fields_204}\n",
+        "  f0 : Bool := false\n"
+        "  f1 : Bool := false\n"
+        "  f2 : Bool := false\n",
     )
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
 
-    # Adding one more legacy struct default (205 > 204) must fail --ci.
+    # Removing one legacy default (ratchet down: 2 <= 3, all allowlisted) still passes --ci.
     _write(
         tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
-        "-- ABOUTME: Synthetic legacy struct defaults above the ratchet ceiling.\n"
-        "-- ABOUTME: Must trigger the --ci non-regression ratchet.\n"
+        "-- ABOUTME: Synthetic legacy struct defaults ratcheted down.\n"
+        "-- ABOUTME: Removing an allowlisted legacy default must keep --ci green.\n"
         "structure LegacyFacts where\n"
-        f"{fields_204}\n"
-        "  fExtra : Bool := true\n",
+        "  f0 : Bool := false\n"
+        "  f1 : Bool := false\n",
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 0
+
+    # Swapping one removed legacy default (f2) for a brand-new default (fNew) at the SAME count (3 == 3) MUST FAIL --ci!
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
+        "-- ABOUTME: Synthetic legacy struct default swap attempt.\n"
+        "-- ABOUTME: Swapping one old default for a new one at the same total count must fail --ci.\n"
+        "structure LegacyFacts where\n"
+        "  f0 : Bool := false\n"
+        "  f1 : Bool := false\n"
+        "  fNew : Bool := true\n",
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+
+    # Adding a new default via `:= by exact true` also fails --ci.
+    _write(
+        tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean",
+        "-- ABOUTME: Synthetic legacy struct default via tactic.\n"
+        "-- ABOUTME: Must fail --ci.\n"
+        "structure LegacyFacts where\n"
+        "  f0 : Bool := false\n"
+        "  f1 : Bool := false\n"
+        "  fBy : Bool := by exact true\n",
     )
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
 
     # Restore clean defaults, then verify a single forbidden token or missing ABOUTME fails --ci even at 0 defaults.
     (tmp_path / "lean/RoFiscal/Articles/LegacyDefaults.lean").unlink()
+    (tmp_path / "scripts/law_lint_allowlist.txt").unlink()
     _write(
         tmp_path / "lean/RoFiscal/Articles/SorryCheck.lean",
         "-- ABOUTME: Forbidden token regression.\n"
@@ -498,13 +577,21 @@ def test_ci_mode_gates_ratchet_hygiene_and_em_dashes(tmp_path: Path) -> None:
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
     (tmp_path / "lean/RoFiscal/Articles/SorryCheck.lean").unlink()
 
-    # Any em dash in any app/backend/rules/*.json file (including summaries/sources/other json) must fail --ci.
+    # Escaped JSON \u2014 in any app/backend/rules/*.json (including extra terms.json elements and summaries.json) MUST fail --ci.
     _write(
         tmp_path / "app/backend/rules/currencies.json",
-        json.dumps({"EUR": "Euro \u2014 European currency"}, ensure_ascii=False),
+        '{"EUR": "Euro \\u2014 European currency"}\n',
     )
     assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
     (tmp_path / "app/backend/rules/currencies.json").unlink()
+
+    orig_terms = (tmp_path / "app/backend/rules/terms.json").read_text(encoding="utf-8")
+    _write(
+        tmp_path / "app/backend/rules/terms.json",
+        '{"RoFiscal.Articles.Sample.SampleFacts.amountBani": ["Amount", "Sumă", "note \\u2014 extra"]}\n',
+    )
+    assert law_lint.main(["--root", str(tmp_path), "--ci"]) == 1
+    _write(tmp_path / "app/backend/rules/terms.json", orig_terms)
 
     # Missing blockers.json must fail --ci.
     (tmp_path / "app/backend/rules/blockers.json").unlink()

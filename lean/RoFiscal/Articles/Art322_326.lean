@@ -469,7 +469,7 @@ deriving DecidableEq, Repr
 /-- OUG 115/2023 Art. LXII suspends (4)-(6) for filings due from 1 Jan 2024 through 31 Dec 2026.
     https://static.anaf.ro/static/10/Brasov/Brasov/oug_115_tva.pdf (p. 3). -/
 private def annualFilingSuspended (refYear : Nat) : Bool :=
-  2024 ≤ refYear + 1 && refYear + 1 ≤ 2026
+  2024 ≤ refYear + 1 && refYear + 1 ≤ 2026 -- statutory-date: OUG nr. 115/2023 Art. LXII (Art. 324(4)-(6))
 
 private def noFiling : Verdict Art324FilingResult :=
   .value ⟨false, .noneNotRequired, .notApplicable, none, none, false, false⟩

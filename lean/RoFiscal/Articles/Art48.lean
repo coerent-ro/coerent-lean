@@ -313,8 +313,10 @@ deriving DecidableEq, Repr
     - Prohibits voluntary mid-year opt-out to corporate profit tax (except mandatory `Art. 52` exits).
     - Permits voluntary opt-out strictly starting with `currentMicroTaxYear + 1` (or later), computing
       the `31 March` notice date rolled over weekends and Romanian public holidays (`2025–2032`). -/
+private abbrev firstCoveredYear48 : Nat := 2025
+
 def evalArt48VoluntaryOptOut (f : Art48VoluntaryOptOutFacts) : Verdict Art48VoluntaryOptOutResult :=
-  if f.currentMicroTaxYear < 2025 then
+  if f.currentMicroTaxYear < firstCoveredYear48 then
     .blocked (.beforeCoverage firstCoveredDay)
   else if !credibleYear48 f.currentMicroTaxYear || !credibleYear48 f.requestedCitStartYear then
     .value ⟨.invalidTaxYears, none, none, none, none⟩
@@ -411,7 +413,7 @@ deriving DecidableEq, Repr
     - Keeps `OUG 8/2026 Art. 6 pct. 17` repeal of the prior-micro bar from FY `2026+`.
     - A target year before the year of `firstCoveredDay` is before coverage. This is tested first. -/
 def evalArt48HorecaPriorMicroRule (f : Art48HorecaPriorMicroFacts) : Verdict Art48HorecaPriorMicroResult :=
-  if f.targetApplicationYear < 2025 then
+  if f.targetApplicationYear < firstCoveredYear48 then
     .blocked (.beforeCoverage firstCoveredDay)
   else if !credibleYear48 f.targetApplicationYear then
     .value ⟨.invalidTaxYear, none⟩
@@ -424,7 +426,7 @@ def evalArt48HorecaPriorMicroRule (f : Art48HorecaPriorMicroFacts) : Verdict Art
         | none => .value ⟨.needsEvidence, none⟩
         | some false => .value ⟨.outsideArt48Para2s2NoPre2024HorecaActivity, none⟩
         | some true =>
-            if 2026 ≤ f.targetApplicationYear then
+            if 2026 ≤ f.targetApplicationYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 17, Art. 10(3) (Art. 48(2^2))
               .value ⟨.priorMicroRestrictionRepealedFrom2026ByOug8, some true⟩
             else
               -- targetApplicationYear == 2025

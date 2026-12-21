@@ -768,10 +768,12 @@ def icasFirstCoveredDay : Day := ymd 2025 1 1
     - Calendar FY `2025..2026` or modified FY starting `2025..2026` ending `≤ 2027` -> `.value .art46s2`.
     - Any other FY starting before `2025` -> `.blocked (.beforeCoverage icasFirstCoveredDay)`.
     - Post-sunset FYs (`Art. 46^2(10)`) -> `.blocked (.outOfScope 4602)`. -/
+private abbrev icasFirstCoveredYear : Nat := 2025
+
 def icasTemporalApplicability (fiscalYear : FiscalYear) : Verdict IcasTemporalRegime :=
   if fiscalYear.isModified && fiscalYear.startYear == 2024 && fiscalYear.endYear == 2025 then -- statutory-date: OG nr. 3/2025 Art. IV
     .ask .priorScopeOg3 (.value .art18s3ThroughFiscalYearEndOg3) (.value .art46s2)
-  else if fiscalYear.startYear < 2025 then
+  else if fiscalYear.startYear < icasFirstCoveredYear then
     .blocked (.beforeCoverage icasFirstCoveredDay)
   else if !icasApplicability.matches fiscalYear fiscalYear.startYear then
     .blocked (.outOfScope 4602)
@@ -906,8 +908,8 @@ def foreignNonPermanentEstablishmentVtBani (supplies : List ForeignSupplyRecord)
     - Modified FY starting in `2026` -> explicitly supplied `modFy2025StartDay` (blocking if omitted!). -/
 def icasIaCutoffDay (fiscalYear : FiscalYear) (modFiscalYear2025StartDay : Option Day := none) : Verdict Day :=
   if !fiscalYear.isModified then .value (ymd 2025 1 1)
-  else if fiscalYear.startYear == 2024 && fiscalYear.endYear == 2025 then .value (ymd 2025 1 1) -- statutory-date: OUG nr. 156/2024 Art. LXIV (Art. 46^2(2))
-  else if fiscalYear.startYear == 2025 then .value fiscalYear.startDay -- statutory-date: OUG nr. 156/2024 Art. LXIV (Art. 46^2(2))
+  else if fiscalYear.startYear == 2024 && fiscalYear.endYear == 2025 then .value (ymd 2025 1 1) -- statutory-date: Legea nr. 290/2024 Art. I pct. 5 (Art. 46^2(2))
+  else if fiscalYear.startYear == 2025 then .value fiscalYear.startDay -- statutory-date: Legea nr. 290/2024 Art. I pct. 5 (Art. 46^2(2))
   else match modFiscalYear2025StartDay with
     | some d => .value d
     | none => .blocked (.missing [.transitionalAct 460202])
@@ -1071,7 +1073,7 @@ def evalIcasFromItems (st : IcasEntityStatus) (prof : IcasQuarterProfile) (fisca
     - FY 2025: `2026-06-25` (`OUG nr. 153/2020 Art. I(13)`)
     - FY 2026+: `June 25` of `year + 1` (verbatim `Art. 42(1)` & `Art. 45(21^4)` in `fiscal_code_official.json`!). -/
 def calendarAnnualCitReturnDay (year : Nat) : Day :=
-  if 2025 ≤ year then ymd ((year + 1 : Nat) : Int) 6 25
+  if 2025 ≤ year then ymd ((year + 1 : Nat) : Int) 6 25 -- statutory-date: OUG nr. 153/2020 Art. I(13), OUG nr. 8/2026 Art. 6 pct. 12 (Art. 42(1))
   else ymd ((year + 1 : Nat) : Int) 3 25
 
 /-- Nominal ICAS quarterly filing & payment deadline (`Art. 46^2(3)` & `(3^1)`, Div 7 & B3 resolution):
@@ -1299,8 +1301,8 @@ def isExemptFromImcaArt45_21 (bank : BankEntityKind) (oilGasLiableInFiscalYear :
         icasApplicability.matches fiscalYear fiscalYear.startYear
       bankActive || icasActive
   | none =>
-      let bankActive := bank.inScope && bankTaxApplicability.matches fiscalYear fiscalYear.startYear && decide (2025 ≤ fiscalYear.startYear)
-      let icasActive := oilGasLiableInFiscalYear && icasApplicability.matches fiscalYear fiscalYear.startYear && decide (2025 ≤ fiscalYear.startYear)
+      let bankActive := bank.inScope && bankTaxApplicability.matches fiscalYear fiscalYear.startYear && decide (2025 ≤ fiscalYear.startYear) -- statutory-date: Legea nr. 227/2015 Art. 46^1(1)
+      let icasActive := oilGasLiableInFiscalYear && icasApplicability.matches fiscalYear fiscalYear.startYear && decide (2025 ≤ fiscalYear.startYear) -- statutory-date: Legea nr. 290/2024 Art. I pct. 5 (Art. 46^2)
       bankActive || icasActive
 
 /-- `Art. 45(21)` IMCA applicability filter: any taxpayer under `Art. 46^1` OR `Art. 46^2` is exempt from IMCA. -/
@@ -1322,7 +1324,7 @@ def evalFiscalGroupIndividual {α β : Type} (assess : α → β) (members : Lis
 /-- `Art. 45(23)` statutory redirection: from FY 2025 / modified FY starting in 2025, `Art. 40^2` references
     to `Art. 18^3(2)` and `(9)` redirect to `Art. 46^2(2)` and `Art. 46^2(7)` respectively (NOT `(9) -> (9)`!). -/
 def redirectArt18s3InArt40s2 (fiscalYear : FiscalYear) (refPara : Desig) : Option NodePath :=
-  if fiscalYear.startYear < 2025 then none
+  if fiscalYear.startYear < 2025 then none -- statutory-date: OUG nr. 138/2024 Art. VI pct. 2 (Art. 45(23))
   else if refPara == 200 then some { art := 4602, para := 200 }
   else if refPara == 900 then some { art := 4602, para := 700 }
   else none

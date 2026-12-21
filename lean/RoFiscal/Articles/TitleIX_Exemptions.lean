@@ -8,6 +8,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T10
 import RoFiscal.Resolve.Resolve
 import RoFiscal.Corpus.BatchCProvenance
+import RoFiscal.Parameters.LocalTaxes
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Articles.Art455_465
 import RoFiscal.Articles.Art489_495s2
@@ -1208,7 +1209,7 @@ def evalGreenhouseSilo456_3 (taxYear : Nat) (kind : FarmBuilding456_3)
   if taxYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then .blocked (.beforeCoverage RoFiscal.Articles.TitleIX_X.firstCoveredDay)
   else if kind == .other then .value 1
   else
-    let red : Rat := if taxYear ≤ 2027 then 1 else 1 / 2
+    let red : Rat := (RoFiscal.Parameters.LocalTaxes.greenhouseBuildingTaxReduction.stepOn (ymd (taxYear : Int) 1 1)).value.toRat
     Core.Verdict.bind (evalCarveOutExemptFraction otherEconArea) fun ex => .value (1 - ex * red)
 
 /-- `Art. 457(6^2)` major renovation record (`OUG 9/2026 Art. VII pct. 3`). Zero defaults. -/

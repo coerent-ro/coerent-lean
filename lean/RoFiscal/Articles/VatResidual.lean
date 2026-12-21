@@ -1087,9 +1087,9 @@ def isReducedRate291 (d : Core.Date) : RateItem291 → Bool
   | .standard => false
   | .food listed alcohol nc sugar baby supplement total =>
       listed && !alcohol && !nc && !supplement && (!sugar || decide (total < 10000) || baby)
-  | .listedChemical => decide (d.year ≤ 2031)
+  | .listedChemical => decide (d.year ≤ 2031) -- statutory-date: Codul fiscal Art. 291(3^3) (Legea nr. 141/2025)
   | .publication excluded => !excluded
-  | .listedFuel loose final decl => decide (d.year ≤ 2029) && (!loose || (final && decl))
+  | .listedFuel loose final decl => decide (d.year ≤ 2029) && (!loose || (final && decl)) -- statutory-date: Codul fiscal Art. 291(3^4) (Legea nr. 141/2025)
   | .districtHeat listed => listed && (decide (d.month ≥ 11) || decide (d.month ≤ 3))
   | .catering alcohol nc => !alcohol && !nc
   -- `Legea nr. 199/2026` added alin. (2) lit. o) from `2026-10-18`.
@@ -1112,12 +1112,12 @@ private def earlierRateClass291 (d : Core.Date) : RateItem291 → Verdict (Optio
       if !listed || alcohol || nc then .value none
       else if sugar && !decide (total < 10000) && !baby then .blocked (.disputed 291108)
       else .blocked (.missing [.historicalText 291 100])
-  | .listedChemical => .value (if d.year ≤ 2031 then some false else none)
+  | .listedChemical => .value (if d.year ≤ 2031 then some false else none) -- statutory-date: Codul fiscal Art. 291(3^3) (Legea nr. 141/2025)
   | .publication excluded => if excluded then .value none else .blocked (.missing [.historicalText 291 100])
   | .socialHomeForElderlyOrChildren => .blocked (.missing [.historicalText 291 100])
   | .culturalAdmission => .value (some true)
   | .listedFuel loose final decl =>
-      .value (if d.year ≤ 2029 && (!loose || (final && decl)) then some true else none)
+      .value (if d.year ≤ 2029 && (!loose || (final && decl)) then some true else none) -- statutory-date: Codul fiscal Art. 291(3^4) (Legea nr. 141/2025)
   | .districtHeat listed =>
       .value (if listed && (d.month ≥ 11 || d.month ≤ 3) then some true else none)
   | .catering alcohol nc => .value (if !alcohol && !nc then some false else none)

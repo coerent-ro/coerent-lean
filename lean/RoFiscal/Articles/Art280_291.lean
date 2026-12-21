@@ -2036,7 +2036,7 @@ def isReduced11Art291 (year : Int) (month day : Nat) : Art291ItemCategory → Ve
   | .waterAndSewerageArt291_2c => .value true
   | .irrigationWaterArt291_2d => .value true
   | .nonChemicalAgriculturalInputsOrServicesArt291_2e => .value true
-  | .chemicalFertilizersPesticidesArt291_2f => .value (decide (year ≤ 2031))
+  | .chemicalFertilizersPesticidesArt291_2f => .value (decide (year ≤ 2031)) -- statutory-date: Codul fiscal Art. 291(3^3) (Legea nr. 141/2025)
   | .booksNewspapersMagazinesArt291_2g vidMus adsHalf hasIdOpt =>
       if vidMus || adsHalf then .value false
       else match hasIdOpt with
@@ -2045,7 +2045,7 @@ def isReduced11Art291 (year : Int) (month day : Nat) : Art291ItemCategory → Ve
       | some true => .value true
   | .culturalSitesZoosBotanicalArt291_2h => .value true
   | .firewoodOrWoodPelletsArt291_2ij loose finalDecl =>
-      .value (decide (year ≤ 2029) && (!loose || finalDecl))
+      .value (decide (year ≤ 2029) && (!loose || finalDecl)) -- statutory-date: Codul fiscal Art. 291(3^4) (Legea nr. 141/2025)
   | .districtHeatingArt291_2k qual => .value (qual && (decide (month ≥ 11) || decide (month ≤ 3)))
   | .socialHousingElderlyOrChildrenArt291_2l hasNotarizedOpt =>
       match hasNotarizedOpt with
@@ -2081,12 +2081,12 @@ private def earlierRateClassArt291 (year : Int) (month : Nat) : Art291ItemCatego
   | .waterAndSewerageArt291_2c => .value (some false)
   | .irrigationWaterArt291_2d => .value (some false)
   | .nonChemicalAgriculturalInputsOrServicesArt291_2e => .value (some false)
-  | .chemicalFertilizersPesticidesArt291_2f => .value (if year ≤ 2031 then some false else none)
+  | .chemicalFertilizersPesticidesArt291_2f => .value (if year ≤ 2031 then some false else none) -- statutory-date: Codul fiscal Art. 291(3^3) (Legea nr. 141/2025)
   | .booksNewspapersMagazinesArt291_2g vidMus adsHalf _ =>
       if vidMus || adsHalf then .value none else .blocked (.missing [.historicalText 291 100])
   | .culturalSitesZoosBotanicalArt291_2h => .value (some true)
   | .firewoodOrWoodPelletsArt291_2ij loose finalDecl =>
-      .value (if year ≤ 2029 && (!loose || finalDecl) then some true else none)
+      .value (if year ≤ 2029 && (!loose || finalDecl) then some true else none) -- statutory-date: Codul fiscal Art. 291(3^4) (Legea nr. 141/2025)
   | .districtHeatingArt291_2k qual =>
       .value (if qual && (month ≥ 11 || month ≤ 3) then some true else none)
   | .socialHousingElderlyOrChildrenArt291_2l _ => .blocked (.missing [.historicalText 291 100])

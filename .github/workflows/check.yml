@@ -39,6 +39,8 @@ jobs:
         run: python -m scripts.build_owners --check
       - name: Check tooling, generators, import lint, and model inputs
         run: python -m unittest scripts.test_import_lint scripts.test_wave5_tooling scripts.test_wave5_generators scripts.test_model_inputs
+      - name: Run linter and metadata pytest suites
+        run: python -m pytest -p no:cacheprovider scripts/test_law_lint.py scripts/test_blockers.py scripts/test_summaries.py scripts/test_sources.py
       - name: Enforce NAMING.md rules
         run: python -m scripts.naming_lint --strict
       - name: Enforce law-change, blocker, catalog, hygiene, and corpus guardrails

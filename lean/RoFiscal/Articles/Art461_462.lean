@@ -473,7 +473,7 @@ def evalArt461OwnershipAndEventLiability
     (scenario : Art461LiabilityScenario) : Verdict Art461OwnershipLiabilityResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
-  else if 2032 < fiscalYear then
+  else if RoFiscal.Procedure.CpfBridge.holidayTableMaxDay < ymd (fiscalYear : Int) 1 1 then
     .blocked (.outOfScope fiscalYear)
   else
     let fy : Int := (fiscalYear : Int)
@@ -996,7 +996,7 @@ def evalArt462BuildingTaxSchedule
     (bonus : BuildingBonusContext) : Verdict Art462BuildingTaxScheduleResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
-  else if 2032 < fiscalYear then
+  else if RoFiscal.Procedure.CpfBridge.holidayTableMaxDay < ymd (fiscalYear : Int) 1 1 then
     .blocked (.outOfScope fiscalYear)
   else
     let auth := routeBuildingBonusAuthority targetTerritory
@@ -1248,7 +1248,7 @@ def evalArt462BuildingFeeContractSchedule
     Verdict Art462BuildingFeeContractResult :=
   if (fiscalYear : Int) < RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_X.instalmentsFirstCoveredYear 1 1))
-  else if 2032 < fiscalYear then
+  else if RoFiscal.Procedure.CpfBridge.holidayTableMaxDay < ymd (fiscalYear : Int) 1 1 then
     .blocked (.outOfScope fiscalYear)
   else if annualEquivalentBuildingFeeLei < 0 then
     .blocked (.conflict 46201 46205)

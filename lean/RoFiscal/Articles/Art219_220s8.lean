@@ -733,12 +733,12 @@ def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts)
   else
   match f.scenario with
   | .incomeRealizedIn2024Art220_8_1 =>
-      if f.incomeYear == 2024 then
+      if f.incomeYear == 2024 then -- statutory-date: OUG nr. 128/2024 Art. I pct. 29 (Art. 220^8(1))
         mk .historicalRulesAt2024RealizationDateArt220_8_1 (some true) (some 2024)
       else
         mk .outsideTransitionalRuleScope (some false)
   | .optionalCassElectedIn2024Art220_8_2 =>
-      if f.incomeYear == 2024 then
+      if f.incomeYear == 2024 then -- statutory-date: OUG nr. 128/2024 Art. I pct. 29 (Art. 220^8(2))
         mk .historicalRules2024OptionalCassArt220_8_2 (some true) (some 2024)
       else
         mk .outsideTransitionalRuleScope (some false)
@@ -760,7 +760,7 @@ def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts)
   | .pensionIncomeCassExemptionFrom2028Art220_8_4 =>
       match f.isPensioner, f.isPensionIncome with
       | some true, some true =>
-          if f.incomeYear ≥ 2028 then
+          if f.incomeYear ≥ 2028 then -- statutory-date: Legea nr. 141/2025 Art. II pct. 40 (Art. 220^8(4))
             mk .pensionCassExemptFrom2028Art220_8_4 none none (some true)
           else
             mk .pensionCassNotExemptBefore2028Art220_8_4 none none (some false)
@@ -768,7 +768,7 @@ def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts)
           mk .outsideTransitionalRuleScope none none (some false)
       | _, _ => mk .needsTransitionalEligibilityFact
   | .touristRentalIndependent2025Art220_8_5 =>
-      if f.incomeYear != 2025 then
+      if f.incomeYear != 2025 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 21 (Art. 220^8(5))
         mk .outsideTransitionalRuleScope (some false)
       else
         match f.netDeterminationMethod with
@@ -778,7 +778,7 @@ def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts)
         | some .otherNotCovered =>
             mk .outsideTransitionalRuleScope (some false)
   | .touristRentalPersonalHomeRooms2025Art220_8_6 =>
-      if f.incomeYear != 2025 then
+      if f.incomeYear != 2025 then -- statutory-date: Legea nr. 239/2025 Art. XII pct. 21 (Art. 220^8(6))
         mk .outsideTransitionalRuleScope (some false)
       else
         match f.isOwnerOfPersonalHomeRooms, f.isTouristAccommodationStructure, f.netDeterminationMethod with
@@ -1024,15 +1024,17 @@ Each rule answers an income year that the stored law text covers and blocks an e
 /-- Public rule of `evalArt219_220CrossBorderForeignIncomeDutiesForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
+private abbrev firstCoveredYear219 : Nat := 2025
+
 def evalArt219And220CrossBorderForeignIncomeDuties (f : Art219_220Facts) : Verdict Art219_220Result :=
-  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.incomeYear < firstCoveredYear219 then .blocked (.beforeCoverage (ymd firstCoveredYear219 1 1))
   else .value (evalArt219_220CrossBorderForeignIncomeDutiesForCoveredYear f)
 
 /-- Public rule of `evalArt220_6CamDutyBaseAndDistributionForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
 def evalArt220s6CamDutyBaseAndDistribution (f : Art220_6Facts) : Verdict Art220_6Result :=
-  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.incomeYear < firstCoveredYear219 then .blocked (.beforeCoverage (ymd firstCoveredYear219 1 1))
   else .value (evalArt220_6CamDutyBaseAndDistributionForCoveredYear f)
 
 /-- Public rule of `evalArt220_6_7RetroactiveCamAndRectifyingD112ForCoveredYear`.
@@ -1040,8 +1042,8 @@ def evalArt220s6CamDutyBaseAndDistribution (f : Art220_6Facts) : Verdict Art220_
     `beforeCoverage`. So is a reference month before 2025: `Art. 220^6(7)` computes it with "prevederile
     legale în vigoare în acea perioadă", which are not stored. -/
 def evalArt220s6And220s7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts) : Verdict Art220_6RetroResult :=
-  if f.paymentYear < 2025 || f.tranches.any (fun t => t.refYear < 2025) then
-    .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.paymentYear < firstCoveredYear219 || f.tranches.any (fun t => t.refYear < firstCoveredYear219) then
+    .blocked (.beforeCoverage (ymd firstCoveredYear219 1 1))
   else .value (evalArt220_6_7RetroactiveCamAndRectifyingD112ForCoveredYear f)
 
 /-- Public rule of `evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear`.
@@ -1057,10 +1059,10 @@ def evalArt220s6And220s7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts)
 def evalArt220s8TransitionalRegimeAndDeadlines (f : Art220_8Facts) : Verdict Art220_8Result :=
   match f.scenario with
   | .pensionIncomeCassExemptionFrom2028Art220_8_4 =>
-      if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+      if f.incomeYear < firstCoveredYear219 then .blocked (.beforeCoverage (ymd firstCoveredYear219 1 1))
       else .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
   | .optionalCassArt180ElectionDeadlineArt220_8_3 =>
-      if f.incomeYear < 2024 then .blocked (.beforeCoverage (ymd 2024 1 1))
+      if f.incomeYear < 2024 then .blocked (.beforeCoverage (ymd 2024 1 1)) -- statutory-date: Legea nr. 141/2025 Art. II pct. 40 (Art. 220^8(3))
       else .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
   | _ => .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
 

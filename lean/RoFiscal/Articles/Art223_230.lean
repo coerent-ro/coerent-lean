@@ -82,14 +82,15 @@ def dividendDomesticRate (dt : DividendTiming) : Verdict Rat :=
     match dt.interimFiscalYearStartYear with
     | none => .blocked (.missing [fkDividendTransitionalRule])
     | some y =>
-        if y < 2024 then .blocked (.outOfScope 22401) -- statutory-date: OUG nr. 156/2024 Art. LXV(5)
-        else nonresidentDividendRateOn (ymd y 1 1)
+        match nonresidentDividendRateOn (ymd y 1 1) with
+        | .blocked (.beforeCoverage _) => .blocked (.outOfScope 22401)
+        | other => other
   else
     let d2026 := ymd 2026 1 1
     if !dt.payerFiscalYear.isModified then
       nonresidentDividendRateOn dt.distributionDay
     else
-      if dt.payerFiscalYear.startYear ≥ 2026 then
+      if dt.payerFiscalYear.startYear ≥ 2026 then -- statutory-date: Legea nr. 141/2025 Art. VII(1)(h)
         nonresidentDividendRateOn (max dt.distributionDay d2026)
       else
         match dt.firstDayOfModifiedFiscalYearStarting2026 with
@@ -111,7 +112,10 @@ theorem dividendDomesticRate_value (dt : DividendTiming) (r : Rat) (h : dividend
   unfold dividendDomesticRate at h
   dsimp only at h
   repeat' split at h
-  all_goals first | exact step _ _ h | cases h
+  all_goals first
+    | exact step _ _ h
+    | (rename_i heq; exact step _ _ (heq.trans h))
+    | cases h
 
 /-- Validate internal consistency of `DividendTiming` (`Art. 16(1),(5)`, `Art. 224(5)`, `Legea 141/2025 Art. VII(1)(h),(2)` — `B3`):
     1. `dt.payerFiscalYear` must be well-formed (`startDay < endDayExcl`) with `startYear` matching `startDay`;

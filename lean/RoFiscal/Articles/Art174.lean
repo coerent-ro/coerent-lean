@@ -1012,7 +1012,7 @@ def evalArt174And174_1PaymentTitleBonusFrameworkForCoveredYear
   | (_, none) => noRes .outsideSupportedPaymentYear
   | (nomDay, some dueDay) =>
       let incomeYearStart : Day := ymd (f.incomeYear : Int) 1 1
-      if f.incomeYear < 2025 then
+      if f.incomeYear < 2025 then -- statutory-date: OUG nr. 128/2024 Art. I pct. 24, Art. II(2) (Art. 174)
         noRes .outsideSupportedPaymentYear
       else if f.paymentDay.any (fun pd => pd < incomeYearStart) then
         noRes .paymentDateBeforeIncomeYear
@@ -1319,8 +1319,10 @@ def evalArt174s1AnnualReconciliationAndFiling (f : Art174_1ReconciliationFacts) 
 /-- Public rule of `evalArt174And174_1PaymentTitleBonusFrameworkForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
     `beforeCoverage`. -/
+private abbrev firstCoveredYear174 : Nat := 2025
+
 def evalArt174And174_1PaymentTitleBonusFramework (f : Art174FrameworkFacts) : Verdict Art174FrameworkResult :=
-  if f.incomeYear < 2025 then .blocked (.beforeCoverage (ymd 2025 1 1))
+  if f.incomeYear < firstCoveredYear174 then .blocked (.beforeCoverage (ymd firstCoveredYear174 1 1))
   else .value (evalArt174And174_1PaymentTitleBonusFrameworkForCoveredYear f)
 
 /-- Income of 2024 is before the first stored minimum wage for the annual CASS of independent

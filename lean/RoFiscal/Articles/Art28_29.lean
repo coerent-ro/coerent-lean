@@ -426,14 +426,15 @@ def evalArt28AssetQualificationAndBasis (c : Art28AssetQualificationScenario) :
         ⟨.invalidInput, none, none, none, none⟩
       else
         let badIdx : Bool :=
-          2026 < fyStartY && match idxThr with | some t => decide (t ≤ 0) | none => false
+          (match fixedAssetEntryThresholdSchedule28.on (ymd (fyStartY : Int) 1 1) with | .pendingAct _ => true | _ => false) &&
+          match idxThr with | some t => decide (t ≤ 0) | none => false
         if badIdx then
           ⟨.invalidInput, none, none, none, none⟩
         else if isPreExisting45s21s3 then
           -- OUG 8/2026 Art. 6 / Art. 45(21^3): applies ONLY from FY 2026 onward to existing qualifying
           -- depreciable fixed assets (business use + original useful life > 12 months) whose net entry
           -- value fell in the 2,500..5,000 lei band before the 2026 threshold increase.
-          if fyStartY < 2026 || basis < 2500 || 5000 ≤ basis || lifeM ≤ 12 then
+          if fyStartY < 2026 || basis < 2500 || 5000 ≤ basis || lifeM ≤ 12 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 14, Art. 10(2) (Art. 45(21^3))
             ⟨.invalidInput, none, none, none, none⟩
           else match bizUse with
             | none => ⟨.needsEvidence, none, some basis, none, none⟩
