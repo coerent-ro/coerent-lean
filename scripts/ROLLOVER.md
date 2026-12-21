@@ -28,7 +28,7 @@ The bank publishes the year in one XML file. The rate of the last banking day of
    31 December, and writes nothing then.
 
 2. Pin the feed in Lean. Copy the `bnr_2024_annual_eur_xml` record of `fxOfficialFeedPins` in
-   `lean-poc/RoFiscal/BatchA/Provenance.lean`, set `feedId`, `label`, `relRawPath`, the two digests from the
+   `lean-poc/RoFiscal/Corpus/BatchAProvenance.lean`, set `feedId`, `label`, `relRawPath`, the two digests from the
    feed's `source.raw_sha256` and `source.text_sha256`, `rateRon4` and `rateDay`. Raise the count in
    `fxOfficialFeedPins_count` and in `scripts/verify_tier1_cross_lane.py` (`fxOfficialFeedPins.length`).
 
@@ -58,7 +58,7 @@ The bank publishes the year in one XML file. The rate of the last banking day of
 
 The building and land tax of the stored cities needs the council decision of each fiscal year.
 `councilSupplementaryRate` in `data/parameters/local.json` ends with `published_before` on 1 January of
-the first year without a stored decision. `assessProperty` (`lean-poc/RoFiscal/L2/LocalProperty.lean`)
+the first year without a stored decision. `assessProperty` (`lean-poc/RoFiscal/Articles/LocalProperty.lean`)
 answers that year with `pendingAct "councilSupplementaryRate"`.
 
 1. For each city in `data/local_tax/cities_2026.csv`, find the council decision (HCL) that sets the rates
@@ -67,7 +67,7 @@ answers that year with `pendingAct "councilSupplementaryRate"`.
 2. Add the `councilSupplementaryRate` step from 1 January `Y+1` with its evidence, and move
    `published_before` to 1 January `Y+2`. Regenerate with `python -m scripts.build_parameters`.
 3. Regenerate the city table: `python scripts/build_municipal_rates.py`. Correct result: no output, and
-   `lean-poc/RoFiscal/L2/MunicipalRates.lean` changes only in the rows whose decision changed. The script
+   `lean-poc/RoFiscal/Parameters/MunicipalRates.lean` changes only in the rows whose decision changed. The script
    stops on a rate outside 0.08% to 0.2% or below the prior year's rate.
 
 Today the table, `app/backend/municipal.py` (`YEAR = "2026"`) and `assessProperty` hold one fiscal year
@@ -89,8 +89,8 @@ decision needs nothing.
 2. Add the step to `minimumGrossWage` with the quote of the amount and the start day. Regenerate with
    `python -m scripts.build_parameters`.
 3. Build Lean (section 7). The build stops at `generalMinWageBani_eq`
-   (`lean-poc/RoFiscal/L2/Payroll_Gold.lean`), which states every stored wage and its start day. Add the
-   new step to that theorem and to the wage constants of `BatchA/Provenance.lean`.
+   (`lean-poc/RoFiscal/Calculations/Payslip.lean`), which states every stored wage and its start day. Add the
+   new step to that theorem and to the wage constants of `Corpus/BatchAProvenance.lean`.
 
 ## 4. The meal voucher order of each semester
 
@@ -112,7 +112,7 @@ The model answers a date after the snapshot with the law in force on the snapsho
 projected. Three places hold the snapshot date and must move together:
 
 - `snapshot_date` in `scripts/process_fiscal_code.py` (written into `data/processed/fiscal_code_official.json`);
-- `snapshotDay` in `lean-poc/RoFiscal/Generated/CF.lean`, which `scripts/gen_lean_corpus.py` writes from that file;
+- `snapshotDay` in `lean-poc/RoFiscal/Corpus/CF.lean`, which `scripts/gen_lean_corpus.py` writes from that file;
 - `FC_LOOKUP_KNOWLEDGE_CUT` in `app/backend/corpus.py`, the day the last stored amendment applies from.
 
 1. See what changed on the portal:

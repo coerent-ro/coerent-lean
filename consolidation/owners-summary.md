@@ -371,9 +371,9 @@ No declaration of an article module is placed on these articles.
 
 | Article | Owner | Modules |
 | --- | --- | --- |
-| 3 | ProcSanctions_Gold | Provenance, Compliance2026_Gold, ProcSanctions_Gold |
-| 17 | CitIntlPillar2_Gold | CitIntlPillar2_Gold, CitResidual_Gold, CompanyPayout_Gold, ProfitDeep_Gold, TitleII_III_Gold |
-| 27 | NormeBridge | D212_Gold, D212_SpecA, DttCrossBorder_Gold, NormeBridge |
+| 3 | ProcSanctions_Gold | BatchDProvenance, Compliance2026_Gold, ProcSanctions_Gold |
+| 17 | CitIntlPillar2_Gold | CitIntlPillar2_Gold, CitResidual_Gold, ProfitDeep_Gold, TitleII_III_Gold, CompanyPayout |
+| 27 | NormeBridge | AnnualReturn, D212_SpecA, NormeBridge, DttCrossBorder_Gold |
 | 40^8 | CitResidual_Gold | CitResidual_Gold |
 | 53 | CitIntlPillar2_Gold | CitIntlPillar2_Gold, TitleII_III_Gold, NormeBridge |
 | 54 | NormeBridge | NormeBridge |
@@ -382,9 +382,9 @@ No declaration of an article module is placed on these articles.
 | 87 | DttCrossBorder_Gold | DttCrossBorder_Gold |
 | 101^1 | CapGains_Gold | CapGains_Gold |
 | 120 | NormeBridge | NormeBridge |
-| 164 | CompanyPayout_Gold | CompanyPayout_Gold |
+| 164 | CompanyPayout | CompanyPayout |
 | 167 | ProcSanctions_Gold | CitResidual_Gold, ProcSanctions_Gold |
-| 173 | ProcSanctions_Gold | ProcSanctions_Gold, CPFBridge |
+| 173 | ProcSanctions_Gold | CPFBridge, ProcSanctions_Gold |
 | 175 | CPFBridge | CPFBridge |
 | 176 | CPFBridge | CPFBridge |
 | 236 | TitleVI_Gold | TitleVI_Gold |
@@ -412,22 +412,22 @@ No signal names an article for these declarations, so they have no row. Most are
 | Module | Unplaced |
 | --- | --- |
 | Compliance2026_Gold | 97 |
-| Provenance | 93 |
 | ProcSanctions_Gold | 89 |
 | DttCrossBorder_Gold | 75 |
-| CompanyPayout_Gold | 47 |
+| CompanyPayout | 47 |
 | TitleVIII_Gold | 37 |
 | TitleVII_Gold | 36 |
-| Payroll_Gold | 35 |
+| Payslip | 35 |
 | VATSpecial_Gold | 31 |
+| BatchBProvenance | 30 |
 | Art321s2_331_Gold | 29 |
 | Art83_98_Gold | 29 |
 | VATDirectiveBridge_SpecB_Opus | 28 |
 | VatResidual_Gold | 28 |
 | PitSscResidual_Gold | 27 |
+| BatchDProvenance | 26 |
 | CapGains_Gold | 25 |
+| BatchCProvenance | 24 |
 | Art99_134_Gold | 22 |
 | TitleVI_Gold | 21 |
 | Art94_97_Gold | 20 |
-| D212_Gold | 17 |
-| D212_SpecB_Opus | 17 |

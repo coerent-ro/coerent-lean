@@ -35,22 +35,22 @@ FORBIDDEN_TOKEN_RE = re.compile(
 )
 
 GOLD_STRUCT_AUDIT_MODULES = (
-    "RoFiscal/L2/Payroll_Gold.lean",
-    "RoFiscal/L2/CapGains_Gold.lean",
-    "RoFiscal/L2/ProfitDeep_Gold.lean",
-    "RoFiscal/L2/TitleIIs1_Xs1_Gold.lean",
-    "RoFiscal/L2/TitleIX_Rem_Gold.lean",
-    "RoFiscal/L2/TitleVIII_Gold.lean",
-    "RoFiscal/L2/VATSpecial_Gold.lean",
-    "RoFiscal/L2/CitIntlPillar2_Gold.lean",
-    "RoFiscal/L2/DttCrossBorder_Gold.lean",
-    "RoFiscal/L2/TitleIX_Exemptions_Gold.lean",
-    "RoFiscal/L2/CPF_Full_Gold.lean",
-    "RoFiscal/L2/Compliance2026_Gold.lean",
-    "RoFiscal/L2/VatResidual_Gold.lean",
-    "RoFiscal/L2/ProcSanctions_Gold.lean",
-    "RoFiscal/L2/CitResidual_Gold.lean",
-    "RoFiscal/L2/PitSscResidual_Gold.lean",
+    "RoFiscal/Calculations/Payslip.lean",
+    "RoFiscal/Articles/CapGains_Gold.lean",
+    "RoFiscal/Articles/ProfitDeep_Gold.lean",
+    "RoFiscal/Articles/TitleIIs1_Xs1_Gold.lean",
+    "RoFiscal/Articles/TitleIX_Rem_Gold.lean",
+    "RoFiscal/Articles/TitleVIII_Gold.lean",
+    "RoFiscal/Articles/VATSpecial_Gold.lean",
+    "RoFiscal/Articles/CitIntlPillar2_Gold.lean",
+    "RoFiscal/OtherActs/DttCrossBorder_Gold.lean",
+    "RoFiscal/Articles/TitleIX_Exemptions_Gold.lean",
+    "RoFiscal/Procedure/CPF_Full_Gold.lean",
+    "RoFiscal/OtherActs/Compliance2026_Gold.lean",
+    "RoFiscal/Articles/VatResidual_Gold.lean",
+    "RoFiscal/Procedure/ProcSanctions_Gold.lean",
+    "RoFiscal/Articles/CitResidual_Gold.lean",
+    "RoFiscal/Articles/PitSscResidual_Gold.lean",
 )
 
 OUTPUT_STRUCT_SUFFIXES = (

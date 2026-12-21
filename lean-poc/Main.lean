@@ -2,7 +2,7 @@
 -- ABOUTME: Supports default verification JSON summary and `--roundtrip` bit-for-bit JSONL corpus export.
 
 import RoFiscal
-import RoFiscal.Generated.CF.All
+import RoFiscal.Corpus.CF.All
 
 open RoFiscal.Core
 open RoFiscal.Corpus

@@ -683,6 +683,7 @@ RoFiscal.L2.DttCrossBorder_Gold.roMliEarliestWhtEffectiveDay	catalog
 RoFiscal.L2.DttCrossBorder_Gold.ruOmae2009Sha256	internal
 RoFiscal.L2.DttCrossBorder_Gold.ruSuspensionDay	catalog
 RoFiscal.L2.DttCrossBorder_Gold.whtDueMinor	adapter reference
+RoFiscal.L2.LocalProperty.assessProperty	dedicated
 RoFiscal.L2.Payroll_Gold.art77FormulaBps	catalog
 RoFiscal.L2.Payroll_Gold.artRepealedInTree	internal
 RoFiscal.L2.Payroll_Gold.citeMatchesPayrollTrees	internal

@@ -182,17 +182,17 @@ def audit_axioms() -> dict[str, list[str]]:
 
 
 def build_combined_cf_findings_source(cf_src: str, findings_src: str) -> str:
-    """Combine Generated/CF.lean and L1/Findings.lean into one isolated scratch Lean file."""
+    """Combine Corpus/CF.lean and Findings/L1Findings.lean into one isolated scratch Lean file."""
     cf_body = re.sub(r"^import\s+RoFiscal\.Corpus\.Model\s*$", "", cf_src, flags=re.MULTILINE)
     findings_body = re.sub(
-        r"^import\s+RoFiscal\.(Generated\.CF|L1\.Resolve)\s*$",
+        r"^import\s+RoFiscal\.(Corpus\.CF|Resolve\.Resolve)\s*$",
         "",
         findings_src,
         flags=re.MULTILINE,
     )
     return (
         "import RoFiscal.Corpus.Model\n"
-        "import RoFiscal.L1.Resolve\n\n"
+        "import RoFiscal.Resolve.Resolve\n\n"
         + cf_body.strip()
         + "\n\n"
         + findings_body.strip()
@@ -243,10 +243,10 @@ def run_mutant_in_tmpdir(
 
     mutated = orig.replace(old, new, 1)
     if mode == "combined_cf_findings":
-        findings_orig = (LEAN_DIR / "RoFiscal/L1/Findings.lean").read_text(encoding="utf-8")
+        findings_orig = (LEAN_DIR / "RoFiscal/Findings/L1Findings.lean").read_text(encoding="utf-8")
         run_src = build_combined_cf_findings_source(mutated, findings_orig)
     elif mode == "combined_money_rounding":
-        rounding_orig = (LEAN_DIR / "RoFiscal/L2/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
+        rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
         run_src = build_combined_money_rounding_source(mutated, rounding_orig)
     else:
         run_src = mutated
@@ -328,8 +328,8 @@ def main() -> None:
         tmp_path = Path(tmpdir)
 
         # Positive controls for combined scratch files (unmutated MUST compile cleanly)
-        cf_orig = (LEAN_DIR / "RoFiscal/Generated/CF.lean").read_text(encoding="utf-8")
-        findings_orig = (LEAN_DIR / "RoFiscal/L1/Findings.lean").read_text(encoding="utf-8")
+        cf_orig = (LEAN_DIR / "RoFiscal/Corpus/CF.lean").read_text(encoding="utf-8")
+        findings_orig = (LEAN_DIR / "RoFiscal/Findings/L1Findings.lean").read_text(encoding="utf-8")
         m1_ctrl_file = tmp_path / "M1_control_unmutated.lean"
         m1_ctrl_file.write_text(build_combined_cf_findings_source(cf_orig, findings_orig), encoding="utf-8")
         m1_ctrl_ok = (
@@ -344,7 +344,7 @@ def main() -> None:
         )
 
         money_orig = (LEAN_DIR / "RoFiscal/Core/Money.lean").read_text(encoding="utf-8")
-        rounding_orig = (LEAN_DIR / "RoFiscal/L2/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
+        rounding_orig = (LEAN_DIR / "RoFiscal/Articles/Art58_72s1_Gold.lean").read_text(encoding="utf-8")
         m3_ctrl_file = tmp_path / "M3_control_unmutated.lean"
         m3_ctrl_file.write_text(build_combined_money_rounding_source(money_orig, rounding_orig), encoding="utf-8")
         m3_ctrl_ok = (
@@ -363,19 +363,19 @@ def main() -> None:
             run_mutant_in_tmpdir(
                 tmp_path,
                 "M1_redirect_9_to_9",
-                "RoFiscal/Generated/CF.lean",
+                "RoFiscal/Corpus/CF.lean",
                 "(mkDesig 9, mkDesig 7)",
                 "(mkDesig 9, mkDesig 9)",
-                "RoFiscal.L1.Findings",
+                "RoFiscal.Findings.L1Findings",
                 mode="combined_cf_findings",
             ),
             run_mutant_in_tmpdir(
                 tmp_path,
                 "M2_cass_strict_at_six",
-                "RoFiscal/L2/Art153_183_Cass_Gold.lean",
+                "RoFiscal/Articles/Art153_183_Cass_Gold.lean",
                 "if x < 6 * mw then 0",
                 "if x ≤ 6 * mw then 0",
-                "RoFiscal.L2.Art153_183_Cass_Gold",
+                "RoFiscal.Articles.Art153_183_Cass_Gold",
                 mode="single_file",
             ),
             run_mutant_in_tmpdir(
@@ -384,7 +384,7 @@ def main() -> None:
                 "RoFiscal/Core/Money.lean",
                 "if 2 * rem ≤ scale then leu * 100 else (leu + 1) * 100",
                 "if 2 * rem < scale then leu * 100 else (leu + 1) * 100",
-                "RoFiscal.L2.Art58_72s1_Gold",
+                "RoFiscal.Articles.Art58_72s1_Gold",
                 mode="combined_money_rounding",
             ),
             run_mutant_in_tmpdir(

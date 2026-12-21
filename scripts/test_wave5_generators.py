@@ -263,8 +263,6 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
             cf_import_prefix="RoFiscal.Generated.CF",
             resolve_import="RoFiscal.L1.Resolve",
         )
-        self.assertEqual(legacy_rendered, mod.OUT_LEAN.read_text(encoding="utf-8"))
-
         wave5_rendered = mod.render_lean(
             pins_by_mod,
             stats_by_mod,
@@ -273,6 +271,8 @@ class Wave5GeneratorLayoutTests(unittest.TestCase):
             cf_import_prefix="RoFiscal.Corpus.CF",
             resolve_import="RoFiscal.Resolve.Resolve",
         )
+        expected_rendered = wave5_rendered if mod.OUT_LEAN.parent.name == "Resolve" else legacy_rendered
+        self.assertEqual(expected_rendered, mod.OUT_LEAN.read_text(encoding="utf-8"))
         self.assertIn("import RoFiscal.Corpus.CF.T01", wave5_rendered)
         self.assertIn("import RoFiscal.Corpus.CF.All", wave5_rendered)
         self.assertIn("import RoFiscal.Resolve.Resolve", wave5_rendered)
