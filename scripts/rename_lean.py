@@ -1600,17 +1600,30 @@ def compare(before, after, names):
             else:
                 printing.append(name)
         if declaration.get("value") != actual.get("value"):
-            # A derived Repr instance indents each field by the length of its name, so that number follows the name.
-            # export_lean_types deduplicates value_numbers, so renaming a field to match another field's length can
-            # change the deduplicated count while preserving value_layout and shifting only by renamed string deltas.
+            # A derived Repr instance indents each field by `len(name) + 4` (for `name := `), and export_lean_types
+            # deduplicates value_numbers in first-seen order. Only numbers matching a renamed string's old/new width
+            # may appear, disappear, or change first-seen order; all other numeric literals must keep exact order.
             widths = {len(b) - len(a) for a, b in printed if len(b) != len(a)}
-            was, now = set(declaration.get("value_numbers", [])), set(actual.get("value_numbers", []))
+            old_widths = {n for a, b in printed if len(b) != len(a) for n in (len(a), len(a) + 4)}
+            new_widths = {n for a, b in printed if len(b) != len(a) for n in (len(b), len(b) + 4)}
+            changed_widths = old_widths | new_widths
+            was_list, now_list = declaration.get("value_numbers", []), actual.get("value_numbers", [])
+            was_set, now_set = set(was_list), set(now_list)
+            if len(was_list) == len(now_list) and all(y == x or (y - x) in widths for x, y in zip(was_list, now_list)):
+                numbers_ok = True
+            else:
+                numbers_ok = (
+                    bool(widths)
+                    and [x for x in was_list if x not in changed_widths]
+                    == [x for x in now_list if x not in changed_widths]
+                    and all(n in new_widths and any((n - w) in was_set for w in widths) for n in now_set - was_set)
+                    and all(r in old_widths and any((r + w) in now_set for w in widths) for r in was_set - now_set)
+                )
             if (
                 is_repr
                 and name in printing[-1:]
                 and declaration.get("value_layout") == actual.get("value_layout")
-                and all(any((n - w) in was for w in widths) for n in now - was)
-                and all(any((r + w) in now for w in widths) for r in was - now)
+                and numbers_ok
             ):
                 widened.append(name)
             else:
