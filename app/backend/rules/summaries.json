@@ -282,6 +282,23 @@
       "total_current_year_losses_preserved_lei",
       "total_expired_definitive_loss_lei",
       "total_loss_offset_used_lei"
+    ],
+    "variants": [
+      {
+        "when": {
+          "field": "total_art118_taxable_income_lei",
+          "eq": "0.00"
+        },
+        "fields": [
+          "total_art118_taxable_income_lei",
+          "annualized_rental_net_for_art123_2_lei",
+          "foreign_recalculated_net_total_lei",
+          "total_expired_definitive_loss_lei",
+          "total_current_year_losses_preserved_lei",
+          "total_loss_offset_used_lei"
+        ],
+        "limit": 6
+      }
     ]
   },
   "art118_loss_carryforward_validated": {

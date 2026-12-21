@@ -71604,6 +71604,11 @@
     "Se califică drept întreprindere financiară",
     "plain"
   ],
+  "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s1Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
   "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s1Result.needsNonDualOffsetEvidence": [
     "Needs non-dual-inclusion offset evidence",
     "Necesită dovada compensarii fără dublă includere",
@@ -71833,6 +71838,11 @@
     "Excluded EU public infrastructure borrowing costs",
     "Costuri excluse aferente infrastructurii publice din UE",
     "lei"
+  ],
+  "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s2Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
   ],
   "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s2Result.needsBnrRate": [
     "Needs BNR end-of-period exchange rate",
@@ -72149,6 +72159,11 @@
     "Eșalonarea își pierde valabilitatea imediat",
     "plain"
   ],
+  "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s3Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
   "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s3Result.needsEeaAgreementEvidence": [
     "Needs EEA mutual recovery assistance agreement evidence",
     "Necesită dovada acordului SEE de asistenta la recuperare",
@@ -72323,6 +72338,11 @@
     "Final Title II corporate income tax due",
     "Impozit pe profit final datorat potrivit Titlului II",
     "lei"
+  ],
+  "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s4Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
   ],
   "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s4Result.needsGaarProngEvidence": [
     "Needs substantive GAAR prong assessment",
@@ -72629,6 +72649,11 @@
     "Îndeplinește testul impozitării reduse art. 40^5(1)(b)",
     "plain"
   ],
+  "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s5Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
   "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s5Result.needsArt39CreditEvidence": [
     "Needs Art. 39 treaty or foreign tax payment proof",
     "Necesită dovada convenției sau a plății impozitului extern art. 39",
@@ -72854,6 +72879,11 @@
     "Venit impozabil suplimentar inclus în România",
     "lei"
   ],
+  "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s6Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
+  ],
   "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s6Result.needsChainOrExclusionEvidence": [
     "Needs financing-chain, banking-exclusion or hybrid-transfer evidence",
     "Necesită dovezi privind lantul de finanțare, exceptarea bancară sau transferul hibrid",
@@ -72958,6 +72988,11 @@
     "Estimated Romanian corporate income tax at 16%",
     "Impozit pe profit estimat în România la cota de 16%",
     "lei"
+  ],
+  "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s7_9_10Result.missingFacts": [
+    "Facts still needed",
+    "Date încă necesare",
+    "plain"
   ],
   "RoFiscal.Articles.Art40s1_40s10_Atad.Art40s7_9_10Result.needsCivEvidence": [
     "Needs collective investment vehicle carve-out evidence",
