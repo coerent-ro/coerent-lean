@@ -8,6 +8,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T06
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Articles.Art146
+import RoFiscal.Articles.Art168
 
 namespace RoFiscal.Articles.Art219_220s8
 
@@ -74,7 +75,7 @@ def art219_220s8_cites : List Cite := [
   { art := 22008, para := 100, textSha := 0xc7910005b7493cf2ee86b03f9ec9bab2d9ea0a4a4c4e8830c8dd03493f20ff6e }, -- Art. 220^8(1)
   { art := 22008, para := 200, textSha := 0x29e51cc5abfa269821e7fe0b538600ff8d81dd44157f42cefea411650d0f4619 }, -- Art. 220^8(2)
   { art := 22008, para := 300, textSha := 0x8fe37ca2d112f316405df99b5d5b996bf379d1f5a78f4cad127e43d3ad08ff8c }, -- Art. 220^8(3)
-  { art := 22008, para := 400, textSha := 0xf5e42678c05206ad64ed3a20b2eba0321945f3dbfe23dbeff7f2c6c7a4906250 }, -- Art. 220^8(4)
+  { art := 22008, para := 400, textSha := 0xf5e42678c05206ad64ed3a20b2eba0321945f3dbfe23dbeff7f2c6c7a4906250 }, -- Art. 220^8(4), repealed from 2028-01-01 by OUG 54/2026 Art. 10(1) pct. 6
   { art := 22008, para := 500, textSha := 0xfd8f21308614d34a8402413bbdc476c74f6edd8bcc8392bc0c05ef84c801e5e0 }, -- Art. 220^8(5)
   { art := 22008, para := 600, textSha := 0xac19dda5d5d9b8cba34ce8c02d4487c819a35ebfa706d8eb8d6649ca4ba27215 }, -- Art. 220^8(6)
   { art := 22008, para := 700, textSha := 0x6e61a3e67d1bba0ee03057fec4e80300a08ea03bb8c1c107e1119e501847c831 }  -- Art. 220^8(7)
@@ -774,8 +775,8 @@ private def art220_8MissingFacts (f : Art220_8Facts) (st : Art220_8Status) : Lis
   | _ => []
 
 /-- `Art. 220^8(1)-(7)`: Determine Title V transitional obligations across 2024 income `(1)`, 2024 optional
-    CASS elections `(2)`, pre-Aug-2025 Art. 180 payment deadline (`2026-05-25`) `(3)`, pensioner CASS exemption
-    from `2028-01-01` `(4)`, 2025 tourist independent rentals `(5)`, 2025 personal-home tourist room rentals
+    CASS elections `(2)`, pre-Aug-2025 Art. 180 payment deadline (`2026-05-25`) `(3)`, the pensioner CASS
+    exemption from `2028-01-01` `(4)`, repealed from that day by `OUG nr. 54/2026 Art. 10(1) pct. 6`, 2025 tourist independent rentals `(5)`, 2025 personal-home tourist room rentals
     excluding official tourist structures `(6)`, and 2025 independent-activity CASS historical rules `(7)`.
     A supplied event date must fall in the stated year. -/
 def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts) : Art220_8Result :=
@@ -820,8 +821,8 @@ def evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear (f : Art220_8Facts)
   | .pensionIncomeCassExemptionFrom2028Art220_8_4 =>
       match f.isPensioner, f.isPensionIncome with
       | some true, some true =>
-          if f.incomeYear ≥ 2028 then -- statutory-date: Legea nr. 141/2025 Art. II pct. 40 (Art. 220^8(4))
-            mk .pensionCassExemptFrom2028Art220_8_4 none none (some true)
+          if f.incomeYear ≥ 2028 then -- statutory-date: OUG nr. 54/2026 Art. 10(1) pct. 6, Art. 69(3)
+            mk .outsideTransitionalRuleScope none none (some false)
           else
             mk .pensionCassNotExemptBefore2028Art220_8_4 none none (some false)
       | some false, _ | _, some false =>
@@ -949,16 +950,18 @@ theorem art220_6_7_non_prior_month_never_calculated (f : Art220_6RetroFacts)
               simp only [ht, ite_true]
               split <;> rfl
 
-/-- Universal `Art. 220^8(4)` invariant: confirmed pensioner pension income of 2028 or later is ALWAYS CASS-exempt. -/
-theorem art220_8_4_pension_exempt_from_2028 (f : Art220_8Facts)
+/-- Universal `Art. 220^8(4)` invariant: the repealed paragraph exempts confirmed pensioner pension income of no
+    year. Income of 2028 or later is outside it (`OUG nr. 54/2026 Art. 10(1) pct. 6`). -/
+theorem art220_8_4_exempts_no_pension_year (f : Art220_8Facts)
     (hs : f.scenario = .pensionIncomeCassExemptionFrom2028Art220_8_4)
     (hp : f.isPensioner = some true)
     (hi : f.isPensionIncome = some true)
-    (hd : f.eventDay = none)
-    (hge : 2028 ≤ f.incomeYear) :
-    (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f).status = .pensionCassExemptFrom2028Art220_8_4 ∧
-    (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f).pensionCassExemptArt220_8_4 = some true := by
-  simp [evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear, hs, hp, hi, hd, hge]
+    (hd : f.eventDay = none) :
+    (2028 ≤ f.incomeYear →
+      (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f).status = .outsideTransitionalRuleScope) ∧
+    (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f).pensionCassExemptArt220_8_4 = some false := by
+  by_cases hge : 2028 ≤ f.incomeYear <;>
+    simp [evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear, hs, hp, hi, hd, hge]
 
 /-- Universal `Art. 220^8` invariant: an event date outside the stated year is always refused, in every scenario. -/
 theorem art220_8_contradictory_event_date_refused (f : Art220_8Facts) (d : Day)
@@ -1112,7 +1115,9 @@ def evalArt220s6And220s7RetroactiveCamAndRectifyingD112 (f : Art220_6RetroFacts)
     venitului". Those paragraphs answer 2024, and the paragraphs on income of 2025 answer that an
     earlier year is outside them. The pension paragraph `(4)` says nothing of a year before 2025, whose
     contribution rules are not stored, so there an income year before 2025 is blocked with
-    `beforeCoverage`. The payment deadline of an election answers options of 2024 ("au optat ... în
+    `beforeCoverage`. Its repeal leaves the CASS on a pensioner's pension of 2028 (`OUG nr. 54/2026
+    Art. 69(4)`), and a pension year whose CASS no stored act settles waits for one
+    (`Art168.evalPensionCassApplies`). The payment deadline of an election answers options of 2024 ("au optat ... în
     cursul anului 2024", paragraph (2)) and options exercised "până la data de 31 iulie 2025 inclusiv"
     (paragraph (3)), so an election year before 2024 is blocked with `beforeCoverage` from 1 January 2024
     before the election day is asked. -/
@@ -1120,11 +1125,31 @@ def evalArt220s8TransitionalRegimeAndDeadlines (f : Art220_8Facts) : Verdict Art
   match f.scenario with
   | .pensionIncomeCassExemptionFrom2028Art220_8_4 =>
       if f.incomeYear < firstCoveredYear219 then .blocked (.beforeCoverage (ymd firstCoveredYear219 1 1))
-      else .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
+      else
+        let r := evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f
+        let isPensionerPension := r.status == .outsideTransitionalRuleScope &&
+          f.isPensioner == some true && f.isPensionIncome == some true
+        (RoFiscal.Articles.Art168.evalPensionCassApplies (ymd f.incomeYear 12 1) (!isPensionerPension)).map fun _ => r
   | .optionalCassArt180ElectionDeadlineArt220_8_3 =>
       if f.incomeYear < 2024 then .blocked (.beforeCoverage (ymd 2024 1 1)) -- statutory-date: Legea nr. 141/2025 Art. II pct. 40 (Art. 220^8(3))
       else .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
   | _ => .value (evalArt220_8TransitionalRegimeAndDeadlinesForCoveredYear f)
+
+/-- Pension income of a pensioner by year (`Art. 220^8(4)`, `OUG nr. 54/2026 Art. 10(1) pct. 6, Art. 69(3)-(4)`): not
+    exempt in 2027, not exempt in 2028 after the repeal, and waiting for an act from 2029. A person who is no
+    pensioner is outside the paragraph in every year, and a year without the facts asks for them. -/
+theorem art220_8_4_answers_by_income_year :
+    let pension (year : Nat) (isPensioner : Option Bool) :=
+      (evalArt220s8TransitionalRegimeAndDeadlines
+        ⟨.pensionIncomeCassExemptionFrom2028Art220_8_4, none, year, isPensioner, some true, none, none, none⟩).map
+        fun r => (r.status, r.pensionCassExemptArt220_8_4)
+    pension 2027 (some true) = .value (.pensionCassNotExemptBefore2028Art220_8_4, some false) ∧
+    pension 2028 (some true) = .value (.outsideTransitionalRuleScope, some false) ∧
+    pension 2029 (some true) =
+      .blocked (.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)) ∧
+    pension 2029 (some false) = .value (.outsideTransitionalRuleScope, some false) ∧
+    pension 2029 none = .value (.needsTransitionalEligibilityFact, none) := by
+  decide +kernel
 
 /-- The payment deadline of an election of 2023 is before coverage from 1 January 2024, whether or not
     the election day is given: `Art. 220^8(2)-(3)` answer elections of 2024 and of 2025 only. -/
