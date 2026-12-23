@@ -2055,7 +2055,8 @@
     ["omf_377_2026", "page_1"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
-    ["codul_muncii", "139"]
+    ["codul_muncii", "139"],
+    ["oug_54_2026", "69"]
   ],
   "art345_advance_payment_and_fuel_density": [
     ["fiscal_code", "345"],
@@ -3057,7 +3058,8 @@
   "art435_alcohol_and_marking_restrictions": [
     ["fiscal_code", "435"],
     ["fiscal_code", "421"],
-    ["hg_norme", "Titlul VIII | pct. 160"]
+    ["hg_norme", "Titlul VIII | pct. 160"],
+    ["oug_54_2026", "69"]
   ],
   "art435_energy_residues_and_discrepancies": [
     ["fiscal_code", "435"],
@@ -3235,7 +3237,8 @@
     ["fiscal_code", "449"],
     ["fiscal_code", "340"],
     ["fiscal_code", "435"],
-    ["fiscal_code", "452"]
+    ["fiscal_code", "452"],
+    ["oug_54_2026", "69"]
   ],
   "art450_competence_and_addressee": [
     ["fiscal_code", "450"],
@@ -3546,7 +3549,8 @@
     ["hg_norme", "Titlul IX | pct. 102"],
     ["hg_norme", "Titlul IX | pct. 104"],
     ["hg_norme", "Titlul IX | pct. 110"],
-    ["oug_52_2026", "I"]
+    ["oug_52_2026", "I"],
+    ["oug_54_2026", "10"]
   ],
   "art46s1_bank_turnover_declaration_and_h1_rectification": [
     ["fiscal_code", "46^1"],
@@ -4797,7 +4801,8 @@
   "cigarette_excise": [
     ["fiscal_code", "343"],
     ["fiscal_code", "354"],
-    ["fiscal_code", "342"]
+    ["fiscal_code", "342"],
+    ["oug_54_2026", "69"]
   ],
   "cit_prepayment_and_d101": [
     ["fiscal_code", "41"],
@@ -4956,12 +4961,14 @@
     ["fiscal_code", "355"],
     ["fiscal_code", "394"],
     ["fiscal_code", "399"],
-    ["fiscal_code", "342"]
+    ["fiscal_code", "342"],
+    ["oug_54_2026", "10"]
   ],
   "energy_excise_unit_rate": [
     ["fiscal_code", "342"],
     ["fiscal_code", "342^1"],
-    ["fiscal_code", "355"]
+    ["fiscal_code", "355"],
+    ["oug_54_2026", "10"]
   ],
   "eu_a1_social_security": [
     ["fiscal_code", "136"],
@@ -4984,7 +4991,8 @@
   ],
   "fiscal_inactivity": [
     ["cpf", "92"],
-    ["legea_239_2025", "page_1"]
+    ["legea_239_2025", "page_1"],
+    ["oug_54_2026", "12"]
   ],
   "forced_execution_and_seizure": [
     ["cpf", "220"],
