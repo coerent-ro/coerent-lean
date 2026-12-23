@@ -103969,7 +103969,7 @@
     "Cota standard CAS de 25% se aplică intregii baze lunare, fără reduceri sectoriale (2019-2024)?",
     "plain"
   ],
-  "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.minimumWageExemptAmountBani": [
+  "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.minimumWageExemptAmountExactBani": [
     "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
     "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
     "bani"
@@ -105329,7 +105329,7 @@
     "Numărul total de zile lucrătoare din luna (1-23)",
     "plain"
   ],
-  "RoFiscal.Articles.Art157_220s5_CassCam.Art157SalaryCassFacts.minimumWageExemptAmountBani": [
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art157SalaryCassFacts.minimumWageExemptAmountExactBani": [
     "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
     "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
     "bani"
@@ -105774,7 +105774,7 @@
     "Numărul total de zile lucrătoare din luna (1-23)",
     "plain"
   ],
-  "RoFiscal.Articles.Art157_220s5_CassCam.Art220_4And220_5Facts.minimumWageExemptAmountBani": [
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art220_4And220_5Facts.minimumWageExemptAmountExactBani": [
     "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
     "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
     "bani"
@@ -162374,7 +162374,7 @@
     "Cotizația sindicală a fost plătită direct de salariat în această luna (HG IV pct. 14 alin. (8)); răspunde nu dacă nu ai plătit cotizații",
     ""
   ],
-  "RoFiscal.Articles.Art78_82.Art78MonthlyTaxFacts.minimumWageExemptAmountBani": [
+  "RoFiscal.Articles.Art78_82.Art78MonthlyTaxFacts.minimumWageExemptAmountExactBani": [
     "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
     "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
     "bani"
@@ -163064,7 +163064,12 @@
     "Cotizația sindicală a fost plătită direct de salariat (HG IV pct. 14 alin. (8))",
     ""
   ],
-  "RoFiscal.Articles.Art78_82.Art82DeductionEvidence.minimumWageExemptAmountBani": [
+  "RoFiscal.Articles.Art78_82.Art82RetroMonthEntry.minimumWageExemptAmountExactBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
+  ],
+  "RoFiscal.Articles.Art78_82.Art82ScenarioMode.monthlySalaryOrMission.minimumWageExemptAmountExactBani": [
     "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
     "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
     "bani"

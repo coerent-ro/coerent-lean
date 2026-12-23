@@ -641,7 +641,7 @@ def evalArt136And137CasTaxpayerAndScope (f : Art136_137Facts) : Verdict Art136_1
 
 /-- The exempt part of a minimum-wage salary, for a calculation that takes the amount as a stated fact. -/
 inductive StatedExemptAmount where
-  | applies (bani : Nat)
+  | applies (exactBani : Rat)
   | needsAmount
   | aboveMaximum
 deriving DecidableEq, Repr
@@ -649,19 +649,25 @@ deriving DecidableEq, Repr
 /-- `OUG 156/2024 Art. LXVI`, `OUG 89/2025 Art. III` and `OUG 54/2026 Art. 60` leave a fixed monthly part of a
     minimum-wage salary without income tax, CAS, CASS and CAM: "Prin derogare de la prevederile art. 78, art. 139
     alin. (1), art. 140, art. 157 alin. (1) și ale art. 220^4 alin. (1)". Its conditions are decided by the payslip
-    calculation (`Calculations.Payslip.evalNonTaxableSlice`), and the calculations of one charge take its result as
-    `statedBani`. On `days`, the days on which the salary month may begin:
-    - an unstated amount is asked while the gross pay is within the highest gross limit, and is `0` above it;
+    calculation (`Calculations.Payslip.evalNonTaxableSlice`), and the calculations of one charge take its exact result as
+    `statedExactBani`, a fraction of a ban for a part of the month. `grossExactBani` is the pay under the employment
+    contract, of which `uncountedExactBani` may be meal vouchers, holiday vouchers or the food allowance, which do not
+    count towards the gross limit. On `days`, the days on which the salary month may begin:
+    - an unstated amount is asked while the counted pay may be within the highest gross limit, and is `0` above it;
     - a stated amount is refused above the highest exempt amount or above the gross pay. Gross pay above the limit does
-      not refuse it, because meal vouchers, holiday vouchers and the food allowance do not count towards the limit;
+      not refuse it, because all of the excess may be uncounted pay;
     - without an exempt amount in force, as from `2028-01-01`, nothing is asked and only `0` is accepted. -/
-def statedExemptAmount (days : List Day) (statedBani : Option Nat) (grossExactBani : Rat) : StatedExemptAmount :=
+def statedExemptAmount (days : List Day) (statedExactBani : Option Rat) (grossExactBani : Rat)
+    (uncountedExactBani : Rat := 0) : StatedExemptAmount :=
   let highest (s : Schedule (Option Nat)) : Nat := (days.map fun d => ((s.stepOn d).value).getD 0).foldl max 0
   let maximum := highest RoFiscal.Parameters.Payroll.minimumWageExemptAmount
   let grossLimit := highest RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit
-  match statedBani with
-  | some bani => if bani ≤ maximum ∧ (bani : Rat) ≤ grossExactBani then .applies bani else .aboveMaximum
-  | none => if 0 < grossExactBani ∧ grossExactBani ≤ (grossLimit : Rat) then .needsAmount else .applies 0
+  match statedExactBani with
+  | some amount =>
+      if 0 ≤ amount ∧ amount ≤ (maximum : Rat) ∧ amount ≤ grossExactBani then .applies amount else .aboveMaximum
+  | none =>
+      if 0 < grossLimit ∧ 0 < grossExactBani ∧ grossExactBani - uncountedExactBani ≤ (grossLimit : Rat) then .needsAmount
+      else .applies 0
 
 /-- Every day on which the exempt amount changes, for a calculation that does not know the month of the salary. -/
 def exemptAmountStepDays : List Day := RoFiscal.Parameters.Payroll.minimumWageExemptAmount.steps.map (·.first)
@@ -669,7 +675,7 @@ def exemptAmountStepDays : List Day := RoFiscal.Parameters.Payroll.minimumWageEx
 set_option synthInstance.maxSize 1024 in
 /-- On both sides of each date and limit: `200 lei` and a gross of `4,600 lei` in June 2027, `100 lei` and `4,800 lei` in
     July 2027, nothing in January 2028. Without a month the highest amounts of all periods decide, `300 lei` and
-    `4,800 lei`. -/
+    `4,800 lei`. Pay outside the limit keeps the question open, and a fraction of a ban is accepted. -/
 theorem statedExemptAmount_by_day :
     let june := [ymd 2027 6 1]
     let july := [ymd 2027 7 1]
@@ -686,6 +692,11 @@ theorem statedExemptAmount_by_day :
     statedExemptAmount july none 480001 = .applies 0 ∧
     statedExemptAmount january none 432500 = .applies 0 ∧
     statedExemptAmount june none 0 = .applies 0 ∧
+    statedExemptAmount june none 500000 40000 = .needsAmount ∧
+    statedExemptAmount june none 500000 39999 = .applies 0 ∧
+    statedExemptAmount january none 432500 432500 = .applies 0 ∧
+    statedExemptAmount june (some (200000 / 23)) 188696 = .applies (200000 / 23) ∧
+    statedExemptAmount june (some (-1)) 432500 = .aboveMaximum ∧
     statedExemptAmount june (some 20000) 19999 = .aboveMaximum ∧
     statedExemptAmount exemptAmountStepDays (some 30000) 405000 = .applies 30000 ∧
     statedExemptAmount exemptAmountStepDays (some 30001) 405000 = .aboveMaximum ∧
@@ -767,8 +778,8 @@ structure Art139_140Facts where
   standardCasRateAppliesArt138a : Option Bool
   /-- The part of a minimum-wage salary that owes no contributions, as the payslip calculation shows it, `0` when the
       conditions are not met (`statedExemptAmount`). It leaves the individual base. The bases of the employer entries
-      are stated without it. -/
-  minimumWageExemptAmountBani : Option Nat := none
+      are stated without it. It belongs to the salary alone: "în baza aceluiași contract individual de muncă". -/
+  minimumWageExemptAmountExactBani : Option Rat := none
 deriving DecidableEq, Repr
 
 /-- Result for `evalArt139And140SalaryAndEmployerCasBase`. -/
@@ -909,11 +920,16 @@ def evalArt139And140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art
               let months := match f.incomeMonth with
                 | some m => [m]
                 | none => List.range' 1 12
-              match statedExemptAmount (months.map fun m => ymd f.taxYear m 1) f.minimumWageExemptAmountBani indBase with
+              -- Pay under a mandate is no part of the salary that carries the exempt amount.
+              let underMandate := match f.delegationKind with
+                | .adminDirectorDomesticLitL1 | .adminDirectorAbroadLitL2 | .foreignAdminDirectorInRomaniaLitM => delExcess
+                | _ => 0
+              let salary : Rat := indBase - (f.adminCensorCommitteeArt139_4Bani : Rat) - underMandate
+              match statedExemptAmount (months.map fun m => ymd f.taxYear m 1) f.minimumWageExemptAmountExactBani salary with
               | .needsAmount => employer .needsMinimumWageExemptAmount
               | .aboveMaximum => employer .invalidMinimumWageExemptAmount
-              | .applies exemptBani =>
-                  let owedBase : Rat := indBase - (exemptBani : Rat)
+              | .applies exempt =>
+                  let owedBase : Rat := indBase - exempt
                   { employer .calculated with
                     delegationNonTaxableCeilingBani := some delCeil
                     delegationTaxableExcessBani := some delExcess
@@ -1764,7 +1780,10 @@ theorem art139_4_invariant_to_affiliation_pensioner_employment_contract (y base 
       ⟨y, some true, false, base, adm, ext1, pen1, cim1, .none, 0, none, none, none, none, none, exc, entries, none, none, none⟩ =
     evalArt139And140SalaryAndEmployerCasBase
       ⟨y, some true, false, base, adm, ext2, pen2, cim2, .none, 0, none, none, none, none, none, exc, entries, none, none, none⟩ := by
-  rfl
+  have noAllowance (ext pen cim : Bool) : delegationAmounts
+      ⟨y, some true, false, base, adm, ext, pen, cim, .none, 0, none, none, none, none, none, exc, entries, none, none, none⟩ =
+        .ok (0, 0) := rfl
+  simp only [evalArt139And140SalaryAndEmployerCasBase, noAllowance, art139_140MissingFacts, Bool.false_eq_true, ite_false]
 
 /-- Universal Art. 144 + Art. 146(6) invariant: in every tax year with a stored CAS rate, CNAS sickness
     CAS base NEVER exceeds `5 * G`. -/
@@ -1989,12 +2008,14 @@ set_option synthInstance.maxSize 1024 in
 /-- The CAS of a minimum-wage salary of `4,325 lei` without its exempt part (`OUG 54/2026 Art. 60(1)`), as (status, base,
     CAS, missing facts): `1,031.25 lei` on `4,125 lei` in February 2027, `1,056.25 lei` on `4,225 lei` in July 2027, and
     `1,081.25 lei` on the whole salary in January 2028. The amount is asked while a salary may contain it. An amount above
-    the one in force is refused. -/
+    the one in force is refused. `500 lei` of administrator pay beside the salary enter the base in full and change
+    neither the question nor the amount: `1,156.25 lei` on `4,625 lei`. Administrator pay alone carries no exempt part:
+    `1,000 lei` on `4,000 lei`, and a stated amount is refused. -/
 theorem art139_minimum_wage_exempt_amount :
-    let cas (year month gross : Nat) (exempt : Option Nat) :=
+    let cas (year month gross : Nat) (exempt : Option Rat) (administrator : Nat := 0) :=
       (evalArt139And140SalaryAndEmployerCasBase
-        ⟨year, some true, false, gross, 0, false, false, true, .none, 0, none, none, none, none, none, 0, [],
-         some month, none, exempt⟩).map
+        ⟨year, some true, false, gross, administrator, false, false, decide (0 < gross), .none, 0, none, none, none, none,
+         none, 0, [], some month, none, exempt⟩).map
         fun r => (r.status, r.individualMonthlyCasBaseExactBani, r.individualCasDue25ExactBani, r.missingFacts)
     let asked := Verdict.value (Art139_140Status.needsMinimumWageExemptAmount, (none : Option Rat), (none : Option Rat),
       [FactKey.inputFact "f_minimum_wage_exempt_amount_lei" []])
@@ -2003,6 +2024,10 @@ theorem art139_minimum_wage_exempt_amount :
     cas 2027 2 432500 none = asked ∧
     cas 2027 2 460000 none = asked ∧
     cas 2027 2 460001 none = .value (.calculated, some 460001, some (460001 / 4), []) ∧
+    cas 2027 2 432500 none 50000 = asked ∧
+    cas 2027 2 432500 (some 20000) 50000 = .value (.calculated, some 462500, some 115625, []) ∧
+    cas 2027 2 0 none 400000 = .value (.calculated, some 400000, some 100000, []) ∧
+    cas 2027 2 0 (some 20000) 400000 = .value (.invalidMinimumWageExemptAmount, none, none, []) ∧
     cas 2027 7 432500 (some 10000) = .value (.calculated, some 422500, some 105625, []) ∧
     cas 2027 7 432500 (some 20000) = .value (.invalidMinimumWageExemptAmount, none, none, []) ∧
     cas 2028 1 432500 none = .value (.calculated, some 432500, some 108125, []) ∧
