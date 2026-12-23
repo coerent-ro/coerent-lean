@@ -58,10 +58,32 @@ PARA_VALID_FROM_BY_DOM: dict[str, str] = {
     "id_litA1000470739": "2020-08-01",
 }
 # Art. 460(1),(4), Law 239/2025 XII.32 and XIII(1)(c) as amended by OUG 52/2026 III.2 and XV(2).
-SCHEDULED_REPEALS = {"id_litA8627": "2028-01-01", "id_litA8632": "2028-01-01"}
+# Art. 220^8(4), OUG 54/2026 Art. 10(1) pct. 6 and Art. 69(3).
+SCHEDULED_REPEALS = {
+    "id_litA8627": "2028-01-01",
+    "id_litA8632": "2028-01-01",
+    "id_litA1000505669": "2028-01-01",
+}
 PARA_ELIMINATED_ON_OVERRIDE_BY_DOM: dict[str, str] = {
     "id_litA1000508401": "2026-01-01",
 }
+# Fiscal years an article applies to, for articles that stop without a repeal of their stored text:
+# - Art. 18^1 alin. (17): IMCA applies through 2026-12-31 / end of modified FY ending in 2027.
+# - Art. 46^1 alin. (1) lit. a)-c): bank turnover tax applies through 2028-12-31 inclusive (OUG 54/2026 Art. 10(1) pct. 1).
+# - Art. 46^2 alin. (10): ICAS applies through 2028-12-31 / end of modified FY ending in 2029 (OUG 54/2026 Art. 10(1) pct. 2).
+ARTICLE_APPLICABILITY: dict[str, str] = {
+    "18^1": ".untilEnd 2026 2027",
+    "46^1": ".untilEnd 2028 2028",
+    "46^2": ".untilEnd 2028 2029",
+}
+# Titlul X is repealed from calendar year 2029 and from a modified FY that starts in 2029
+# (OUG 89/2025 Art. I pct. 52, as changed by OUG 54/2026 Art. 11).
+TITLE_APPLICABILITY: dict[str, str] = {"Titlul X": ".fiscalYearsStartingUntil 2028"}
+
+
+def article_applicability(desig_str: str, title_label: str) -> str:
+    """Return the Lean `Applicability` of an article, which its internal references share as sources."""
+    return ARTICLE_APPLICABILITY.get(desig_str) or TITLE_APPLICABILITY.get(title_label, ".always")
 
 
 def dom_id_num(dom_id: str) -> int:
@@ -159,11 +181,7 @@ def build_art_def(a: dict[str, Any], manifest_para_status: dict[str, dict[str, A
     t_idx = TITLE_INDEX.get(a["title_label"], 0)
     rep = "true" if a["repealed"] else "false"
     rep_on = iso_to_ymd_expr(a["last_amended"]) if a["repealed"] else "none"
-    # Statutory applicability sunset (aligned with gen_lean_titles.py / corpus13):
-    # - Art. 18^1 alin. (17): IMCA applies through 2026-12-31 / end of modified FY ending in 2027.
-    # - Art. 46^1 alin. (1) lit. a)-c): bank turnover tax applies through 2028-12-31 inclusive (OUG 54/2026 Art. 10(1) pct. 1).
-    # - Art. 46^2 alin. (10): ICAS applies through 2028-12-31 / end of modified FY ending in 2029 (OUG 54/2026 Art. 10(1) pct. 2).
-    app = {"18^1": ".untilEnd 2026 2027", "46^1": ".untilEnd 2028 2028", "46^2": ".untilEnd 2028 2029"}.get(a["desig_str"], ".always")
+    app = article_applicability(a["desig_str"], a["title_label"])
     num_p = "true" if uniq_paras else "false"
 
     return (

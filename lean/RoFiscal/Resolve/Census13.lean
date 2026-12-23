@@ -1,5 +1,5 @@
--- ABOUTME: Kernel-verified 13-Title structural census, closed-world L1 resolution, and 2027 compound sunset proofs.
--- ABOUTME: Proves per-Title BST well-formedness, closed-world census with reviewed continuations, compound IMCA+ICAS sunset, and portal defects.
+-- ABOUTME: Kernel-verified 13-Title structural census, closed-world L1 resolution, and 2027 and 2029 sunset proofs.
+-- ABOUTME: Proves per-Title BST well-formedness, closed-world census with reviewed continuations, the ends of applicability, and portal defects.
 
 import RoFiscal.Corpus.Model
 import RoFiscal.Resolve.Resolve
@@ -61,12 +61,21 @@ def ctxFutureCal : EvalCtx :=
     incomeYear := 2028
     knowledgeCut := ymd 2026 12 19 }
 
-/-- Evaluation context for modified FY [2026-07-01, 2027-07-01) evaluated on 2027-03-01 (still inside sunset window). -/
+/-- Evaluation context for modified FY [2026-07-01, 2027-07-01) evaluated on 2027-03-01 (still inside sunset window).
+    The bank and ICAS periods it reads are those of `OUG 54/2026`, published on 19 December 2026. -/
 def ctxModifiedFiscalYear : EvalCtx :=
   { evalDay := ymd 2027 3 1
     fiscalYear := mkModifiedFiscalYear 2026 7 1 2027 7 1
     incomeYear := 2026
-    knowledgeCut := ymd 2026 12 10 }
+    knowledgeCut := ymd 2026 12 19 }
+
+/-- Evaluation context for 2029-01-01 calendar FY 2029, the first calendar year without Titlul X
+    (`OUG 89/2025 Art. I pct. 52`, as changed by `OUG 54/2026 Art. 11`). -/
+def ctxAfterConstructionTaxRepeal : EvalCtx :=
+  { evalDay := ymd 2029 1 1
+    fiscalYear := mkCalendarFiscalYear 2029
+    incomeYear := 2029
+    knowledgeCut := ymd 2026 12 19 }
 
 -- ============================================================================
 -- 1. Per-Title Article Counts & Sum = 645
@@ -141,7 +150,7 @@ theorem wellFormed_T13 : RoFiscal.Generated.CF.T13.tree.wellFormed = true := by 
 theorem wellFormed_corpus13 : corpus13.wellFormed = true := by decide +kernel
 
 -- ============================================================================
--- 3. Per-Title & Closed-World L1 Resolution Census (3,494 Extracted Refs and Two Reviewed Continuations)
+-- 3. Per-Title & Closed-World L1 Resolution Census (3,494 Extracted Refs and Twelve Reviewed Continuations)
 -- ============================================================================
 
 /-- Exact L1 resolution bucket totals over a reference slice. -/
@@ -248,7 +257,7 @@ theorem census_T01 :
 theorem census_T02 :
     summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal
       RoFiscal.Generated.CF.T02.internalRefs =
-      { total := 419, ok := 401, okViaRedirect := 6, okAnchored2018 := 2, okAnchored2027 := 9, outsideCohort := 1 } := by
+      { total := 429, ok := 408, okViaRedirect := 11, okAnchored2018 := 2, okAnchored2027 := 7, outsideCohort := 1 } := by
   decide +kernel
 
 theorem census_T03 :
@@ -309,28 +318,28 @@ theorem census_T13 :
 
 /-- Master 13-Title L1 resolution census on 2026-12-10 (aligned with `data/processed/l1_triaged_refs.json`,
     Carbon `R-2` / `C-BLK-04`, Carbon `R-5`, and Opus `R7` / `R24`):
-    - 3,494 extracted refs + 2 reviewed continuations = 3,425 retained + 71 tracked exclusions.
+    - 3,494 extracted refs + 12 reviewed continuations = 3,435 retained + 71 tracked exclusions.
     - Exclusions (never silently dropped): `5` range/self (`code 1`) + `1` flagged external (`code 2`) +
       `8` external unnumbered (`code 3`) + `52` external-act collisions (`code 4`, incl. OUG 158/2005,
       Directiva 112, TFUE, EU Regs 282/2011 / 389/2012 / 904/2010, CPF 207/2015, Decretul-lege 118/1990,
       and Art. 502 repeal schedule) + `1` repealed target `litera` (`code 5`: Ref `#1111`,
       `Art. 154(2) -> Art. 154(1) lit. d)` repealed `2025-08-01` by `Legea nr. 141/2025 Art. II pct. 14`;
       note that `Art. 154(2)` cites the range `lit. d)–ș)`, whose first endpoint d and several interior letters were repealed under Laws 141/2025 and 296/2023), and 4 missing point targets (code 6).
-    - 3,386 `.ok`, 6 `.okViaRedirect`, 2 `.okAnchoredHistorical (2018-01-01)`,
+    - 3,393 `.ok`, 11 `.okViaRedirect`, 2 `.okAnchoredHistorical (2018-01-01)`,
       1 anchor to 1 January 2021 (Art. 87), 1 repeal effective that day (Art. 86, Law 296/2020 I.55–56),
-      9 `.okAnchoredHistorical (2027-01-01)` (incl. self-anchored `S06` `Art. 45(21)` -> `Art. 18^1`/`46^1`/`46^2`),
+      7 `.okAnchoredHistorical (2027-01-01)` (incl. `S06` `Art. 45(21)` -> `Art. 18^1`),
       2 `.unverifiableHistorical` (`F27` `Art. 133(15^3) -> 85(8^1)` & `89(2)`, deleted/rewritten targets),
       17 `.outsideCohort` (`1` `Art. 45(20)` FY 2024 + `3` spent/rescued `<= FY 2023` `Art. 56(1^3),(2^3)` (`F15`–`F17`) +
       `9` Titlul IV FY 2018/2023 cohorts (`F10`–`F12`, `F18`–`F22`, `F28`) + `4` superseded pre-2024 `Art. 291(3^5)` (`F23`–`F26`)),
       and **exactly `1` firm `true_broken_live`** (`F09`: `Art. 68(5) lit. n) -> repealed Art. 27(7) lit. b)`), ZERO `other`. -/
 theorem closedWorld_census_2026 :
     summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal allInternalRefs =
-      { total := 3425
-        ok := 3386
-        okViaRedirect := 6
+      { total := 3435
+        ok := 3393
+        okViaRedirect := 11
         okAnchored2018 := 2
         okAnchored2021 := 1
-        okAnchored2027 := 9
+        okAnchored2027 := 7
         unverifiableHistorical := 2
         outsideCohort := 17
         brokenRepealedAncestor := 2
@@ -340,7 +349,7 @@ theorem closedWorld_census_2026 :
         sunset46_2 := 0
         other := 0 } ∧
     allParserExcludedRefs.length = 71 ∧
-    allInternalRefs.length + allParserExcludedRefs.length = 3496 := by
+    allInternalRefs.length + allParserExcludedRefs.length = 3506 := by
   refine ⟨?_, by decide +kernel, by decide +kernel⟩
   unfold allInternalRefs
   simp only [List.flatten_cons, List.flatten_nil, List.append_nil, summarizeRefs_append,
@@ -480,8 +489,8 @@ theorem repealedOn_manifest_fallback_and_art133_15_3_ge_2021 :
     (`OUG 54/2026 Art. 10(1) pct. 1-2`):
     1. Exactly **4** (NOT 5) unanchored live paragraphs citing `Art. 18^1` (`Art. 20^1(4)` [201], `Art. 25(4)` [202],
        `Art. 40^2(4)` [203], `Art. 40^2(7^1)` [204]) break on `2027-01-01` with `.sunsetForFiscalYear (mkDesig 18 1)`.
-    2. `S06` (`Art. 45(21)` [206]) is self-anchored to `Art. 46^1`/`Art. 46^2` (*"pe perioada aplicării acestor prevederi"*)
-       and stays `.okAnchoredHistorical (ymd 2027 1 1)` (**NO BREAK**), alongside `Art. 45(21^1)` [207] & `Art. 45(21^2)` [208],
+    2. `S06` (`Art. 45(21)` [206]), the exemption from `Art. 18^1`, ends with that article and stays
+       `.okAnchoredHistorical (ymd 2027 1 1)` (**NO BREAK**), alongside `Art. 45(21^1)` [207] & `Art. 45(21^2)` [208],
        while `Art. 45(20)` [205] (exhausted FY 2024 cohort) stays `.outsideCohort`.
     3. `Art. 40^2(4)` and `Art. 40^2(7^1)` keep their `Art. 45(23)` redirect target (`Art. 46^2(2),(7)`): the 4 redirected
        citations `[211, 212, 213, 214]` stay `.okViaRedirect 1 4602 ...` on `2027-01-01`.
@@ -522,51 +531,52 @@ theorem sunset_2027_compound_census :
   decide +kernel
 
 /-- Full Titlul II (`T02`) 2027-01-01 sunset census (`BUG-1` closure):
-    - `7` direct `Art. 18^1` occurrences (across the 4 unanchored live paragraphs)
+    - `12` direct `Art. 18^1` occurrences (across the 4 unanchored live paragraphs), five of which are the reviewed
+      continuations to `Art. 18^1(12)` in `Art. 40^2(4)` and `(7^1)`
     - `2` direct `Art. 46^1` occurrences (`Art. 25(4) lit. v)` `#146` & `Art. 45(22)` `#449`, Carbon `R-5`)
       plus the two reviewed Art. 46^2 continuations (#3495, #3496) in both sources. They resolve in 2027.
-    - `9` Art. 46^2 occurrences including the two continuations, five Art. 40^2 redirects,
-      the Art. 45(23) self-reference and direct #452.
+    - The ten Art. 40^2 citations of `Art. 18^3` redirect through `Art. 45(23)`: paragraph (2) to `Art. 46^2(2)` and
+      paragraph (9) to `Art. 46^2(7)`. The Art. 45(23) self-reference is the eleventh redirect.
     - **Modified FY `[2026-07-01, 2027-07-01)` on `2027-03-01` (`ctxModifiedFiscalYear`, `BUG-1(c)`)**:
       `Art. 18^1` has a modified-FY extension (`.untilEnd 2026 2027`), `Art. 46^1` and `Art. 46^2` apply through 2028,
       so the structural sweep returns no break.
-    - Meanwhile `Art. 45(21)` (`S06`, NO BREAK) stays `.okAnchoredHistorical (ymd 2027 1 1)` across
-      `Art. 18^1`/`46^1`/`46^2` alongside `Art. 45(21^1),(21^2)` (`9` total), and the `33` intra-article `Art. 18^1`
+    - Meanwhile `Art. 45(21)` (`S06`, NO BREAK) stays `.okAnchoredHistorical (ymd 2027 1 1)` for `Art. 18^1`, alongside
+      `Art. 45(21^1),(21^2)` (`7` total). Its references to `Art. 46^1` (#436) and `Art. 46^2` (#437) follow the periods of
+      the two taxes (*"pe perioada aplicării acestor prevederi"*) and resolve. The `33` intra-article `Art. 18^1`
       references transition cleanly to `.outsideCohort` (ZERO false breaks in `breaksOn`). -/
 theorem sunset_2027_T02_full_sweep :
     summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
       RoFiscal.Generated.CF.T02.internalRefs =
-      { total := 419
-        ok := 361
-        okViaRedirect := 6
+      { total := 429
+        ok := 363
+        okViaRedirect := 11
         okAnchored2018 := 2
-        okAnchored2027 := 9
+        okAnchored2027 := 7
         outsideCohort := 34
         brokenRepealedAncestor := 0
         brokenRepealedPara := 0
-        sunset18_1 := 7
+        sunset18_1 := 12
         sunset46_1 := 0
         sunset46_2 := 0
         other := 0 } ∧
     (breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxNextCal).length = 7 ∧
-    -- BUG-1(b): the 5 redirected Art. 40^2 -> Art. 45(23) -> Art. 46^2 refs resolve in 2027
-    (RoFiscal.Generated.CF.T02.internalRefs.filter (fun r =>
-      r.src.art == mkDesig 40 2 &&
-      evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal r ==
-        .value (.sunsetForFiscalYear (mkDesig 46 2)))).map (·.id) = [] ∧
+      RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxNextCal).length = 12 ∧
+    -- BUG-1(b): the ten Art. 40^2 -> Art. 18^3 refs resolve in 2027 through Art. 45(23), each to its own paragraph
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
+      (RoFiscal.Generated.CF.T02.internalRefs.filter (fun r => r.src.art == mkDesig 40 2 && r.dst.art == mkDesig 18 3)) =
+        [253, 259, 261, 263, 265].map (fun id => (id, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2)))) ++
+        [3498, 3500, 3502, 3504, 3506].map (fun id => (id, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7)))) ∧
     -- BUG-1(c): modified FY 2026-2027 on 2027-03-01 breaks on no reference
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
       RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxModifiedFiscalYear = [] := by
   decide +kernel
 
 /-- Titlul II^1 (`T03`, containing `Art. 46^1` and `Art. 46^2`) on 2027-01-01:
-    all intra-article `Art. 46^1` (`.untilEnd 2028 2028`) and `Art. 46^2` (`.untilEnd 2028 2029`) references
-    still apply, ZERO dangling live citations, and `breaksOn` reports `[]` (`C-BUG-03`, `R-5`). -/
+    all 45 intra-article `Art. 46^1` (`.untilEnd 2028 2028`) and `Art. 46^2` (`.untilEnd 2028 2029`) references
+    still apply and resolve, and `breaksOn` reports `[]` (`C-BUG-03`, `R-5`). -/
 theorem sunset_2027_T03_clean :
-    let s := summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
-      RoFiscal.Generated.CF.T03.internalRefs
-    s.sunset18_1 = 0 ∧ s.sunset46_1 = 0 ∧ s.sunset46_2 = 0 ∧ s.other = 0 ∧
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
+      RoFiscal.Generated.CF.T03.internalRefs = { total := 45, ok := 45 } ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
       RoFiscal.Generated.CF.T03.internalRefs ctxCurrentCal ctxNextCal = [] := by
   decide +kernel
@@ -574,13 +584,62 @@ theorem sunset_2027_T03_clean :
 /-- Carbon `R-5` closure theorem: `T03.a_4601` (`Art. 46^1` bank turnover tax) carries `.untilEnd 2028 2028`
     per `Art. 46^1(1) lit. a)-c)` ending `31 decembrie 2028 inclusiv` (`OUG 54/2026 Art. 10(1) pct. 1`), so `lookupLiteral` resolves `.ok` in
     FY 2026, FY 2027 and FY 2028 and `.sunsetForFiscalYear 4601` in FY 2029. -/
-theorem art46_1_sunset_2028_12_31_verified :
+theorem bankTurnoverTax_lookup_matches_applicability_window :
     (corpus13.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2028 2028) ∧
     lookupLiteral corpus13 ctxCurrentCal 4601 100 = .ok ∧
     lookupLiteral corpus13 ctxNextCal 4601 100 = .ok ∧
     lookupLiteral corpus13 ctxFutureCal 4601 100 = .ok ∧
     lookupLiteral corpus13 { ctxFutureCal with evalDay := ymd 2029 1 1, fiscalYear := mkCalendarFiscalYear 2029 } 4601 100 =
       .sunsetForFiscalYear 4601 := by
+  decide +kernel
+
+/-- `Art. 45(21)` exempts the taxpayers of `Art. 46^1` and `Art. 46^2` "pe perioada aplicării acestor prevederi": its
+    references #436 and #437 resolve in 2028, are retired with their tax in the calendar year 2029, and the ICAS one
+    still resolves in a modified fiscal year that ends in 2029. -/
+theorem art45_21_references_follow_the_sector_taxes :
+    let refs := RoFiscal.Generated.CF.T02.internalRefs.filter (fun r => r.id == 436 || r.id == 437)
+    let modifiedYearEnding2029 :=
+      { ctxAfterConstructionTaxRepeal with fiscalYear := mkModifiedFiscalYear 2028 7 1 2029 7 1, incomeYear := 2028 }
+    refs.map (fun r => (r.id, r.src.para, r.dst.art)) = [(436, 2100, 4601), (437, 2100, 4602)] ∧
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFutureCal refs =
+      [(436, .value .ok), (437, .value .ok)] ∧
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxAfterConstructionTaxRepeal refs =
+      [(436, .value .outsideCohort), (437, .value .outsideCohort)] ∧
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 modifiedYearEnding2029 refs =
+      [(436, .value .outsideCohort), (437, .value .ok)] := by
+  decide +kernel
+
+/-- Titlul X stops with the calendar year 2029 and with a modified fiscal year that starts in 2029 (`OUG 89/2025
+    Art. I pct. 52`, as changed by `OUG 54/2026 Art. 11`). Both trees and all 19 references of the title say so, and
+    a modified year that starts in 2028 stays covered on a day of 2029. -/
+theorem constructionTax_lookup_stops_with_years_that_start_after_the_repeal :
+    let refs := RoFiscal.Generated.CF.T11.internalRefs
+    let withFiscalYear := fun fy => { ctxAfterConstructionTaxRepeal with fiscalYear := fy }
+    let startedIn2028 := withFiscalYear (mkModifiedFiscalYear 2028 7 1 2029 7 1)
+    let startsIn2029 := withFiscalYear (mkModifiedFiscalYear 2029 7 1 2030 7 1)
+    (∀ art ∈ [49600, 49700, 49800, 49900],
+      lookupLiteral corpus13 ctxFutureCal art 0 = .ok ∧
+      lookupLiteral corpus13 ctxAfterConstructionTaxRepeal art 0 = .sunsetForFiscalYear art ∧
+      lookupLiteral RoFiscal.Generated.CF.corpus ctxFutureCal art 0 = .ok ∧
+      lookupLiteral RoFiscal.Generated.CF.corpus ctxAfterConstructionTaxRepeal art 0 = .sunsetForFiscalYear art) ∧
+    lookupLiteral corpus13 startedIn2028 49800 100 = .ok ∧
+    lookupLiteral corpus13 startsIn2029 49800 100 = .sunsetForFiscalYear 49800 ∧
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFutureCal refs = { total := 19, ok := 19 } ∧
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 startedIn2028 refs = { total := 19, ok := 19 } ∧
+    summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxAfterConstructionTaxRepeal refs =
+      { total := 19, outsideCohort := 19 } := by
+  decide +kernel
+
+/-- `Art. 220^8(4)` is repealed on 1 January 2028 (`OUG 54/2026 Art. 10(1) pct. 6` and `Art. 69(3)`): both trees resolve
+    it on 31 December 2027 and refuse it the day after, with and without the version pins. -/
+theorem pensioner_health_transition_paragraph_is_repealed_on_its_scheduled_day :
+    let lastDay := { ctxNextCal with evalDay := ymd 2027 12 31 }
+    lookupLiteral corpus13 lastDay 22008 400 = .ok ∧
+    lookupLiteral corpus13 ctxFutureCal 22008 400 = .brokenRepealedPara 22008 400 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus lastDay 22008 400 = .ok ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus ctxFutureCal 22008 400 = .brokenRepealedPara 22008 400 ∧
+    lookupLiteralWithPins corpus13 versionPins ctxFutureCal 22008 400 (ymd 2028 1 1) (ymd 2026 12 19) =
+      .brokenRepealedPara 22008 400 := by
   decide +kernel
 
 -- ============================================================================

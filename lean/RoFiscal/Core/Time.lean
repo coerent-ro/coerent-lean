@@ -558,17 +558,21 @@ def mkCalendarFiscalYear (y : Nat) : FiscalYear :=
     endYear := y
     isModified := false }
 
+/-- Modified fiscal year from the day `(sy, sm, sd)` up to, but not including, the day `(ey, em, ed)`. Its `endYear`
+    is the calendar year of its last day, so a year that runs up to 1 January closes on 31 December of the year
+    before (`Art. 16(5^1) lit. a)`). -/
 def mkModifiedFiscalYear (sy : Nat) (sm sd : Nat) (ey : Nat) (em ed : Nat) : FiscalYear :=
   { startDay := ymd (sy : Int) sm sd
     endDayExcl := ymd (ey : Int) em ed
     startYear := sy
-    endYear := ey
+    endYear := (yearOfDay (ymd (ey : Int) em ed - 1)).toNat
     isModified := true }
 
 /-- Rule applicability axis (distinct from text valid-time). -/
 inductive Applicability where
   | always
   | fiscalYearsStartingFrom (year : Nat)               -- Art. 45 alin. (23): FY 2025 or modified FY starting in 2025
+  | fiscalYearsStartingUntil (year : Nat)              -- OUG 89/2025 Art. I pct. 52: FY 2028 or modified FY starting in 2028
   | untilEnd (calendarStopYear : Nat) (modEndYear : Nat) -- Art. 18^1 alin. (17): 31.12.2026 or modified FY ending in 2027
   | cohortIncomeYear (year : Nat)                      -- Art. 133 alin. (28): 2023 income cohort
   | modifiedFiscalYearStartedIn (year : Nat)                   -- OG 3/2025 Art. IV: modified FY begun in 2024
@@ -578,10 +582,31 @@ def Applicability.matches (app : Applicability) (fiscalYear : FiscalYear) (incom
   match app with
   | .always => true
   | .fiscalYearsStartingFrom y => decide (y ≤ fiscalYear.startYear)
+  | .fiscalYearsStartingUntil y => decide (fiscalYear.startYear ≤ y)
   | .untilEnd calStop modStop =>
       if fiscalYear.isModified then decide (fiscalYear.endYear ≤ modStop)
       else decide (fiscalYear.endYear ≤ calStop)
   | .cohortIncomeYear y => decide (incomeYear == y)
   | .modifiedFiscalYearStartedIn y => fiscalYear.isModified && decide (fiscalYear.startYear == y)
+
+/-- The closing year of a modified fiscal year on both sides of 1 January: a year that closes on 31 December 2029 still
+    meets a limit set for years that end in 2029, and a year that closes on 1 January 2030 or later does not. The same
+    holds for 31 December 2027. -/
+theorem modifiedFiscalYear_endYear_is_year_of_last_day :
+    (mkModifiedFiscalYear 2028 7 1 2030 1 1).endYear = 2029 ∧
+    (mkModifiedFiscalYear 2028 7 1 2030 1 2).endYear = 2030 ∧
+    (Applicability.untilEnd 2028 2029).matches (mkModifiedFiscalYear 2028 7 1 2030 1 1) 2028 = true ∧
+    (Applicability.untilEnd 2028 2029).matches (mkModifiedFiscalYear 2028 7 1 2030 2 1) 2028 = false ∧
+    (Applicability.untilEnd 2026 2027).matches (mkModifiedFiscalYear 2026 7 1 2028 1 1) 2026 = true ∧
+    (Applicability.untilEnd 2026 2027).matches (mkModifiedFiscalYear 2026 7 1 2028 2 1) 2026 = false := by
+  decide +kernel
+
+/-- A rule for fiscal years that start until a given year covers the whole modified year that starts in it. -/
+theorem fiscalYearsStartingUntil_covers_the_year_that_starts_in_time :
+    (Applicability.fiscalYearsStartingUntil 2028).matches (mkCalendarFiscalYear 2028) 2028 = true ∧
+    (Applicability.fiscalYearsStartingUntil 2028).matches (mkModifiedFiscalYear 2028 7 1 2029 7 1) 2028 = true ∧
+    (Applicability.fiscalYearsStartingUntil 2028).matches (mkCalendarFiscalYear 2029) 2029 = false ∧
+    (Applicability.fiscalYearsStartingUntil 2028).matches (mkModifiedFiscalYear 2029 7 1 2030 7 1) 2029 = false := by
+  decide +kernel
 
 end RoFiscal.Core
