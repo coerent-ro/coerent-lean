@@ -1167,14 +1167,14 @@
     "en": {
       "name": "Inactive taxpayer reactivation Art. 92(5)-(8)",
       "purpose": "Check reactivation eligibility by insolvency status and original inactivity ground",
-      "evidence": "Insolvency, inactivity ground, filings, assessment, arrears lei, domicile, remedies, request",
+      "evidence": "Insolvency, inactivity ground, filings, assessment, arrears lei, domicile, remedies, request, reactivation date and invoices sent through RO e-Factura",
       "result": "Inactive taxpayer reactivation eligibility",
       "excludes": "Dissolution route for inactive taxpayers"
     },
     "ro": {
       "name": "Reactivarea contribuabilului inactiv art. 92(5)-(8)",
       "purpose": "Verifică eligibilitatea reactivării după situația insolvenței și motivul inițial de inactivitate",
-      "evidence": "Insolvență, motivul inactivitatii, declarații, impunere, restante lei, domiciliu, remedieri, cerere",
+      "evidence": "Insolvență, motivul inactivitatii, declarații, impunere, restante lei, domiciliu, remedieri, cerere, data reactivării și transmiterea facturilor în RO e-Factura",
       "result": "Eligibilitatea reactivării contribuabilului inactiv",
       "excludes": "Calea de dizolvare a contribuabililor inactivi"
     },
@@ -4896,14 +4896,14 @@
   "art342_cpi_indexation": {
     "en": {
       "name": "Art. 342(1),(3),(4) Annex 1 CPI indexation, rounding and deadlines",
-      "purpose": "Compute annual Annex 1 CPI excise indexation, enforce Law 141/2025 Art. V(1) 2026 fuel freeze on rows 10-12 and pinned official INS 2026 CPI, apply Art. 342(3) deflation freeze and Art. 342(4) half-up 2-decimal rounding, apply alcohol/tobacco CPI exemptions, and keep arithmetic and nominal schedule dates separate from INS 15 Oct and MF 20 Oct / 31 Dec procedural timing evidence",
+      "purpose": "Compute annual Annex 1 CPI excise indexation, enforce Law 141/2025 Art. V(1) 2026 fuel freeze on rows 10-12 and pinned official INS 2026 CPI, which also applies in 2027 under OUG 54/2026 Art. 10(2), keep rows 10-12 at the Annex 1 level from 2027 (Art. 342(1^12)), apply Art. 342(3) deflation freeze and Art. 342(4) half-up 2-decimal rounding, apply alcohol/tobacco CPI exemptions, and keep arithmetic and nominal schedule dates separate from INS 15 Oct and MF 20 Oct / 31 Dec procedural timing evidence",
       "evidence": "Application year (2026+), rate schedule group (rows 10-12 vs rows 13-18 vs alcohol/tobacco), Annex 1 base rate in lei, optional INS CPI ratio, optional INS communication and MF publication dates",
       "result": "Indexation outcome, nominal schedule date (1 Jan or 1 Apr), statutory deadlines, exact unrounded and final rounded excise rate in lei, deadline checks and INS/MF procedural timing evidence status",
       "excludes": "Pre-2026 historical replacement schedules and full product excise duty calculations"
     },
     "ro": {
       "name": "Art. 342 alin. (1),(3),(4) actualizare anuală IPC anexa nr. 1, rotunjire și termene",
-      "purpose": "Calculează actualizarea anuală cu IPC a anexei nr. 1, aplică inghetarea din 2026 pentru pozițiile 10-12 conform Legii nr. 141/2025 art. V alin. (1) și indicele oficial INS 2026, inghetarea la deflatie art. 342 alin. (3), rotunjirea art. 342 alin. (4), excepțiile alcool/tutun și separa calculul aritmetic și data nominală din calendar de dovezile procedurale privind termenele INS (15 octombrie) și MF (20 octombrie / 31 decembrie)",
+      "purpose": "Calculează actualizarea anuală cu IPC a anexei nr. 1, aplică inghetarea din 2026 pentru pozițiile 10-12 conform Legii nr. 141/2025 art. V alin. (1) și indicele oficial INS 2026, valabil și în 2027 conform OUG 54/2026 art. 10 alin. (2), menține pozițiile 10-12 la nivelul din anexa nr. 1 din 2027 (art. 342 alin. (1^12)), inghetarea la deflatie art. 342 alin. (3), rotunjirea art. 342 alin. (4), excepțiile alcool/tutun și separa calculul aritmetic și data nominală din calendar de dovezile procedurale privind termenele INS (15 octombrie) și MF (20 octombrie / 31 decembrie)",
       "evidence": "An de aplicare (2026+), grupa de aplicare (pozițiile 10-12 vs 13-18 vs alcool/tutun), nivel de baza anexa nr. 1 lei, indice IPC INS opțional, date comunicare INS și publicare MF optionale",
       "result": "Rezultatul actualizării, data nominală legală (1 ianuarie sau 1 aprilie), termenele legale, nivelul nerotunjit și nivelul final rotunjit în lei, verificări termene și starea dovezilor procedurale INS/MF",
       "excludes": "Grilele istorice anterioare anului 2026 și calculul integral al accizelor pe produse"
@@ -21021,15 +21021,15 @@
   "art449_excise_contravention_sanction": {
     "en": {
       "name": "Art. 449(1)-(5) excise contraventions, fines, ancillary & permit sanctions",
-      "purpose": "Classify all 13 minor contraventions (Art. 449(1), 2,000-5,000 lei) and 26 major contraventions (Art. 449(2)-(3), 20,000-100,000 lei), enforce criminal-law / Art. 452(1)(h),(m) exclusion (a quantity exactly at the limit is left for legal review), determine confiscation (separating Art. 435(3)-(4) from (13)-(14) under lit. o), vehicle confiscation, 1-3 month trading suspension, production sealing, exact Art. 449(3)(a^2) excess-cigarette excise difference, and Art. 449(4)-(5) competent-authority permit suspension/revocation upon control-body proposal",
-      "evidence": "Statutory contravention category, criminal/Art. 452 boundary, whether goods were sold, trader/producer role, prior and increased cigarette rates and excess thousands for lit. a^1, held authorization or attestation, and control-body proposal",
+      "purpose": "Classify all 13 minor contraventions (Art. 449(1), 2,000-5,000 lei) and 27 major contraventions (Art. 449(2)-(3), 20,000-100,000 lei, lit. u) on premium sales, cigarette lotteries and free cigarettes from 18 January 2027), enforce criminal-law / Art. 452(1)(h),(m) exclusion (a quantity exactly at the limit is left for legal review), determine confiscation (separating Art. 435(3)-(4) from (13)-(14) under lit. o, and the market price of goods given away under lit. u), vehicle confiscation, 1-3 month trading suspension, production sealing, exact Art. 449(3)(a^2) excess-cigarette excise difference, and Art. 449(4)-(5) competent-authority permit suspension/revocation upon control-body proposal",
+      "evidence": "Statutory contravention category, criminal/Art. 452 boundary, whether goods were sold or given away, the date of the deed for lit. u), trader/producer role, prior and increased cigarette rates and excess thousands for lit. a^1, held authorization or attestation, and control-body proposal",
       "result": "Contravention classification, fine band, product/proceeds and transport confiscation, trading suspension, production sealing, computed excise difference lei, and permit suspension/revocation status",
       "excludes": "Establishing the underlying factual breach or criminal intent, fine individualization within the statutory band under OG 2/2001, and discretionary suspension duration within 1-3 months"
     },
     "ro": {
       "name": "Art. 449 alin. (1)-(5) contravenții accize, amenzi, sancțiuni complementare și autorizații",
-      "purpose": "Încadrează cele 13 contravenții minore (art. 449 alin. (1), 2.000-5.000 lei) și 26 majore (art. 449 alin. (2)-(3), 20.000-100.000 lei), aplică excluderea penală / art. 452 alin. (1) lit. h), m) (cantitatea exact la limita rămâne pentru analiza juridică), determină confiscarea (separand art. 435 alin. (3)-(4) de (13)-(14) la lit. o), confiscarea vehiculelor, suspendarea comercializării 1-3 luni, sigilarea producției, calculul exact al diferenței de acciza țigarete art. 449 alin. (3) lit. a^2) și suspendarea/revocarea autorizației sau atestatului la propunerea organului de control (alin. (4)-(5))",
-      "evidence": "Fapta contravențională, pragul penal/art. 452, vânzarea produselor, calitatea de comerciant/producător, ratele și cantitatea excedentara țigarete pentru lit. a^1, autorizația/atestatul deținut și propunerea organului de control",
+      "purpose": "Încadrează cele 13 contravenții minore (art. 449 alin. (1), 2.000-5.000 lei) și 27 majore (art. 449 alin. (2)-(3), 20.000-100.000 lei, lit. u) privind vânzările cu prime, loteriile și țigaretele gratuite din 18 ianuarie 2027), aplică excluderea penală / art. 452 alin. (1) lit. h), m) (cantitatea exact la limita rămâne pentru analiza juridică), determină confiscarea (separand art. 435 alin. (3)-(4) de (13)-(14) la lit. o, și prețul pieței pentru produsele acordate gratuit la lit. u), confiscarea vehiculelor, suspendarea comercializării 1-3 luni, sigilarea producției, calculul exact al diferenței de acciza țigarete art. 449 alin. (3) lit. a^2) și suspendarea/revocarea autorizației sau atestatului la propunerea organului de control (alin. (4)-(5))",
+      "evidence": "Fapta contravențională, pragul penal/art. 452, vânzarea sau acordarea gratuită a produselor, data faptei pentru lit. u), calitatea de comerciant/producător, ratele și cantitatea excedentara țigarete pentru lit. a^1, autorizația/atestatul deținut și propunerea organului de control",
       "result": "Încadrarea faptei, limitele amenzii, confiscarea produselor/sumelor și vehiculelor, suspendarea comercializării, sigilarea producției, diferenta de acciza în lei și masura asupra autorizației/atestatului",
       "excludes": "Stabilirea faptica a încălcării sau răspunderii penale, individualizarea amenzii în limitele legale conform OG 2/2001 și durata exactă între 1 și 3 luni"
     },
@@ -22335,16 +22335,16 @@
   },
   "art435_alcohol_and_marking_restrictions": {
     "en": {
-      "name": "Art. 435(1), (2), (6), (7), (11) alcohol, packaging, provenance & premium-sales rules",
-      "purpose": "Enforce the domestic bulk sanitary alcohol ban for consumers (Art. 435(1), HG pt. 160(1)), the <96.00% ABV ethyl alcohol bulk/raw-material ban excluding distillates (Art. 435(2), HG pt. 160(1)), producer alcohol delivery trademark/license copy and packaging duties (Art. 435(6)), trader liability for illegal provenance (Art. 435(7)), and the ban on consumer premium sales of Art. 421 marked excisable products (Art. 435(11))",
-      "evidence": "Practice, ABV, distillate status, trademark or licence copy, packaging, wine analysis, producer quality evidence and Plato or fruit alcohol share, established illegal origin, marking regime and consumer status.",
+      "name": "Art. 435(1), (2), (6), (7), (11)-(11^2) alcohol, packaging, provenance, premium-sales, cigarette lottery & free cigarette rules",
+      "purpose": "Enforce the domestic bulk sanitary alcohol ban for consumers (Art. 435(1), HG pt. 160(1)), the <96.00% ABV ethyl alcohol bulk/raw-material ban excluding distillates (Art. 435(2), HG pt. 160(1)), producer alcohol delivery trademark/license copy and packaging duties (Art. 435(6)), trader liability for illegal provenance (Art. 435(7)), the ban on consumer premium sales of Art. 421 marked excisable products (Art. 435(11)), and from 18 January 2027 the bans on advertising lotteries for cigarettes (Art. 435(11^1)) and on free cigarettes for consumers (Art. 435(11^2))",
+      "evidence": "Practice, ABV, distillate status, trademark or licence copy, packaging, wine analysis, producer quality evidence and Plato or fruit alcohol share, established illegal origin, marking regime, consumer status and the date of the practice.",
       "result": "Compliance, prohibition or liability for the selected practice, including HG pt. 160(5)-(6) document checks",
       "excludes": "Laboratory testing, document authentication, consumer classification under OG 99/2000 and calculation of penalties"
     },
     "ro": {
-      "name": "Art. 435 alin. (1), (2), (6), (7), (11) interdictii alcool, marca, provenienta și vânzări cu prime",
-      "purpose": "Aplică interdictia alcoolului sanitar în vrac către consumatori (art. 435 alin. (1), HG pct. 160 alin. (1)), interdictia alcoolului etilic sub 96,00% vol. excluzând distilatele (alin. (2)), obligațiile producătorilor privind copia certificatului de marca/licenta și ambalajul (alin. (6)), răspunderea pentru provenienta nelegală (alin. (7)) și interdictia vânzărilor cu prime către consumatori la produsele marcate art. 421 (alin. (11))",
-      "evidence": "Practica, concentrația alcoolică, încadrarea ca distilat, copia marcii sau a licentei, ambalajul, analiza vinului, documentul de calitate și ponderea gradelor Plato sau a alcoolului din fructe, provenienta nelegală constatată, regimul de marcare și statutul de consumator.",
+      "name": "Art. 435 alin. (1), (2), (6), (7), (11)-(11^2) interdicții alcool, marcă, proveniență, vânzări cu prime, loterii și țigarete gratuite",
+      "purpose": "Aplică interdictia alcoolului sanitar în vrac către consumatori (art. 435 alin. (1), HG pct. 160 alin. (1)), interdictia alcoolului etilic sub 96,00% vol. excluzând distilatele (alin. (2)), obligațiile producătorilor privind copia certificatului de marca/licenta și ambalajul (alin. (6)), răspunderea pentru provenienta nelegală (alin. (7)), interdicția vânzărilor cu prime către consumatori la produsele marcate art. 421 (alin. (11)) și, din 18 ianuarie 2027, interdicția loteriilor publicitare pentru țigarete (alin. (11^1)) și a țigaretelor acordate gratuit consumatorilor (alin. (11^2))",
+      "evidence": "Practica, concentrația alcoolică, încadrarea ca distilat, copia marcii sau a licentei, ambalajul, analiza vinului, documentul de calitate și ponderea gradelor Plato sau a alcoolului din fructe, provenienta nelegală constatată, regimul de marcare, statutul de consumator și data practicii.",
       "result": "Conformitatea, interdictia sau răspunderea pentru practica selectata, inclusiv verificarea documentelor din HG pct. 160 alin. (5)-(6)",
       "excludes": "Testele de laborator, autentificarea documentelor, încadrarea consumatorului conform OG 99/2000 și calculul sancțiunilor"
     },
@@ -22360,14 +22360,14 @@
       "purpose": "Check territorial customs authorization for raw, unprocessed pre-fermentation leaf (Art. 435(9^1)) and partially processed tobacco (exempting authorized manufactured-tobacco production tax warehouses under HG pt. 162(2)), verify eligible Romanian recipients and direct transport (Art. 435(9)(b)), require authorization-numbered commercial transport documents (Art. 435(9)(c)), and compute Art. 435(10) sanction excise at bounded Annex 1 other-smoking-tobacco rates",
       "evidence": "Material and quantity in kg, customs authorization or warehouse exemption, recipient and direct transport, movement in Romania by an Art. 435(9)(a) trader, commercial document with authorization number and breach date.",
       "result": "Art. 435(9) compliance or breach classification and Art. 435(10) sanction excise in lei",
-      "excludes": "AVR authorization issuance procedures and Annex 1 rates outside 1 August 2025 through 31 March 2027"
+      "excludes": "AVR authorization issuance procedures and Annex 1 rates before 1 August 2025"
     },
     "ro": {
       "name": "Art. 435 alin. (9), (9^1), (10) tutun brut/parțial prelucrat și acciza sancțiune",
       "purpose": "Verifică autorizația vamală teritorială pentru tutun brut, frunza neprelucrata înainte de fermentare (art. 435 alin. (9^1)) și tutun parțial prelucrat (cu excepția antrepozitelor de producție tutun prelucrat HG pct. 162 alin. (2)), destinatarii eligibili/transportul direct (lit. b), documentul comercial cu numărul autorizației (lit. c) și calculează acciza sancțiune art. 435 alin. (10) la nivelul fixat pentru alte tutunuri de fumat",
       "evidence": "Materialul și cantitatea în kg, autorizația vamală sau excepția pentru antrepozit, destinatarul și transportul direct, deplasarea în România de către un operator de la art. 435 alin. (9) lit. a), documentul comercial cu numărul autorizației și data încălcării.",
       "result": "Conformitatea sau tipul încălcării art. 435 alin. (9) și acciza sancțiune în lei conform art. 435 alin. (10)",
-      "excludes": "Procedurile ordinului AVR de eliberare a autorizației și nivelurile anexei nr. 1 în afara 1 august 2025 - 31 martie 2027"
+      "excludes": "Procedurile ordinului AVR de eliberare a autorizației și nivelurile anexei nr. 1 anterioare datei de 1 august 2025"
     },
     "related": "art435_wholesale_retail_registration_and_exemptions",
     "articles": [
@@ -24128,15 +24128,15 @@
   "cigarette_excise": {
     "en": {
       "name": "Arts. 343, 354 cigarette total excise duty (specific, ad valorem, and minimum floor)",
-      "purpose": "Compute specific excise, ad valorem excise, minimum excise floor, and total excise due for a cigarette lot based on WAP, declared retail price, and roll length",
-      "evidence": "Chargeability date, operation kind, and cigarette lot (packs, rolls per pack, roll length, declared retail price, and optional specific-rate override)",
+      "purpose": "Compute specific excise, ad valorem excise, the Art. 343(6) minimum (total excise of Annex 1, minimum total tax from 1 April 2027), and total excise due for a cigarette lot based on WAP, declared retail price, and roll length",
+      "evidence": "Chargeability date, operation kind, and cigarette lot (packs, rolls per pack, roll length, declared retail price, weighted average retail price from 1 April 2027, and optional specific-rate override)",
       "result": "Specific, ad valorem, minimum floor, and total cigarette excise breakdown in lei",
       "excludes": "Fine-cut smoking tobacco, cigars, or heated tobacco products"
     },
     "ro": {
       "name": "Art. 343, 354 acciza totală pentru țigarete (specifică, ad valorem și minimă)",
-      "purpose": "Calculează acciza specifică, acciza ad valorem, acciza minimă și acciza totală datorată pentru un lot de țigarete în funcție de prețul mediu ponderat (WAP), prețul de vânzare declarat și lungimea ruloului",
-      "evidence": "Data exigibilității, tipul operațiunii și datele lotului (pachete, țigarete pe pachet, lungime, preț declarat de vânzare)",
+      "purpose": "Calculează acciza specifică, acciza ad valorem, minimul din art. 343 alin. (6) (acciza totală din anexa nr. 1, taxa minimă totală de la 1 aprilie 2027) și acciza totală datorată pentru un lot de țigarete în funcție de prețul mediu ponderat (WAP), prețul de vânzare declarat și lungimea ruloului",
+      "evidence": "Data exigibilității, tipul operațiunii și datele lotului (pachete, țigarete pe pachet, lungime, preț declarat de vânzare, preț mediu ponderat de la 1 aprilie 2027)",
       "result": "Detalierea accizei specifice, ad valorem, minime și totale pentru țigarete în lei",
       "excludes": "Tutunul de fumat fin tăiat, trabucurile sau tutunul încălzit"
     },
@@ -24648,14 +24648,14 @@
   "fiscal_inactivity": {
     "en": {
       "name": "CPF Art. 92 fiscal inactivity declaration eligibility",
-      "purpose": "Determine whether ANAF may declare a taxpayer fiscally inactive under CPF Art. 92 (unfiled returns, missing statutory headquarters, expired term, missing bank account), enforcing pre-declaration notice cure periods",
+      "purpose": "Determine whether ANAF may declare a taxpayer fiscally inactive under CPF Art. 92 (unfiled returns, missing statutory headquarters, expired term, missing bank account, no issued invoice sent through RO e-Factura for 3 consecutive months), enforcing pre-declaration notice cure periods",
       "evidence": "Assessment date, taxpayer kind, inactivity ground, pre-declaration notice communication status and date, and cure status",
       "result": "Whether ANAF may declare the taxpayer fiscally inactive and applicable notice cure days",
       "excludes": "Art. 11 Fiscal Code deductibility consequences of trading with an inactive taxpayer"
     },
     "ro": {
       "name": "CPF art. 92 declararea inactivității fiscale",
-      "purpose": "Determină dacă ANAF poate declara un contribuabil inactiv fiscal conform art. 92 CPF (nedepunere declarații, lipsă sediu, mandat expirat, lipsă cont bancar), verificând notificarea prealabilă și termenul de remediere",
+      "purpose": "Determină dacă ANAF poate declara un contribuabil inactiv fiscal conform art. 92 CPF (nedepunere declarații, lipsă sediu, mandat expirat, lipsă cont bancar, nicio factură emisă transmisă în RO e-Factura timp de 3 luni consecutive), verificând notificarea prealabilă și termenul de remediere",
       "evidence": "Data evaluării, tipul contribuabilului, motivul de inactivitate, comunicarea și data notificării prealabile și stadiul remedierii",
       "result": "Dacă organul fiscal poate declara inactivitatea fiscală și termenul de remediere",
       "excludes": "Efectele nedeductibilității conform art. 11 din Codul fiscal"

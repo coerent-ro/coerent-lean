@@ -16330,8 +16330,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art342.Art342CpiStatus.contradictsPinned2026Cpi": [
-    "Supplied 2026 CPI factor contradicts the official INS 2026 CPI series (1.6202)",
-    "Factorul IPC transmis pentru 2026 contrazice seria oficială INS pentru 2026 (1,6202)",
+    "Supplied CPI factor contradicts the September 2025 factor (1.6202), which applies in 2026 and, under OUG 54/2026 Art. 10(2), in 2027",
+    "Factorul IPC transmis contrazice factorul din septembrie 2025 (1,6202), care se aplică în 2026 și, conform OUG 54/2026 art. 10 alin. (2), în 2027",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342CpiStatus.deflationBaseUnchanged": [
@@ -16840,8 +16840,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342RateScheduleGroup.fuelRows10To12PetrolDiesel": [
-    "Petrol, diesel, and motor heavy fuel oil (Annex 1 rows 10 to 12, frozen in 2026 under Law 141/2025 Art. V(1))",
-    "Benzina, motorina și pacura utilizată drept carburant (pozițiile 10-12 din anexa nr. 1, inghetate în 2026 prin Legea nr. 141/2025 art. V alin. (1))",
+    "Petrol, diesel, and motor heavy fuel oil (Annex 1 rows 10 to 12, frozen in 2026 under Law 141/2025 Art. V(1), at the Annex 1 level from 2027 under Art. 342(1^12))",
+    "Benzina, motorina și păcura utilizată drept carburant (pozițiile 10-12 din anexa nr. 1, înghețate în 2026 prin Legea nr. 141/2025 art. V alin. (1), la nivelul din anexa nr. 1 din 2027 conform art. 342 alin. (1^12))",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342RateScheduleGroup.indexedEnergyRows13To18OrOther": [
@@ -23185,8 +23185,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460CorporateTax.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460CorporateTax.homeRate": [
@@ -23235,8 +23235,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460OwnerTaxDifference.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460OwnerTaxDifference.homeRate": [
@@ -23315,8 +23315,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460RevaluationObligation.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460RevaluationObligation.exemption": [
@@ -31144,6 +31144,11 @@
     "Nicio declarație depusă într-un semestru",
     "plain"
   ],
+  "RoFiscal.Procedure.Cpf_Full.InactivityGround.noEInvoiceSentFor3Months": [
+    "No issued invoice sent through RO e-Factura for 3 consecutive months, though required (from 19 December 2026)",
+    "Nicio factură emisă transmisă în RO e-Factura timp de 3 luni consecutive, deși era obligatoriu (din 19 decembrie 2026)",
+    "plain"
+  ],
   "RoFiscal.Procedure.Cpf_Full.InactivityGround.noRoOrTreasuryPaymentAccount": [
     "No payment account in Romania or at the Treasury",
     "Fără cont de plăți în România sau la Trezorerie",
@@ -31364,6 +31369,11 @@
     "Situația de insolvență",
     "plain"
   ],
+  "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.noLitHGround": [
+    "Not in the situation of Art. 92(1)(h): no issued invoice sent through RO e-Factura for 3 consecutive months",
+    "Nu se află în situația de la art. 92 alin. (1) lit. h): nicio factură emisă transmisă în RO e-Factura timp de 3 luni consecutive",
+    "plain"
+  ],
   "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.noOtherLitDToGGround": [
     "No other ground under Art. 92(1) lit. d) to g)",
     "Niciun alt motiv conform art. 92 alin. (1) lit. d)-g)",
@@ -31383,6 +31393,11 @@
     "Overdue tax obligations",
     "Obligații fiscale restante",
     "bani"
+  ],
+  "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.reactivationDay": [
+    "Date of the reactivation",
+    "Data reactivării",
+    "plain"
   ],
   "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.requestedByTaxpayer": [
     "Taxpayer requested reactivation",
@@ -46329,6 +46344,11 @@
     "Confiscarea bunurilor",
     "plain"
   ],
+  "RoFiscal.Procedure.ProcSanctions.ExciseForfeiture.marketPriceOfGoodsGivenAway": [
+    "Payment of the market price of the goods given away",
+    "Plata prețului pieței pentru bunurile acordate gratuit",
+    "plain"
+  ],
   "RoFiscal.Procedure.ProcSanctions.ExciseForfeiture.none": [
     "No forfeiture",
     "Fără confiscare",
@@ -46472,6 +46492,16 @@
   "RoFiscal.Procedure.ProcSanctions.ExciseMajor449.tComma": [
     "Excise offence under Art. 449(2) letter t with comma",
     "Contravenție la accize conform art. 449 alin. (2) literă t cu virgulă",
+    "plain"
+  ],
+  "RoFiscal.Procedure.ProcSanctions.ExciseMajor449.u": [
+    "Excise offence under Art. 449(2)(u), for deeds from 18 January 2027",
+    "Contravenție la accize conform art. 449 alin. (2) lit. u), pentru fapte din 18 ianuarie 2027",
+    "plain"
+  ],
+  "RoFiscal.Procedure.ProcSanctions.ExciseMajor449.uGoodsGivenAwayFree": [
+    "Excise offence under Art. 449(2)(u) with products given away free of charge, for deeds from 18 January 2027",
+    "Contravenție la accize conform art. 449 alin. (2) lit. u) cu produse acordate cu titlu gratuit, pentru fapte din 18 ianuarie 2027",
     "plain"
   ],
   "RoFiscal.Procedure.ProcSanctions.ExciseMinor449.a": [
@@ -53465,8 +53495,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.isFamilyMedicineCabinet": [
@@ -55090,8 +55120,8 @@
     "year"
   ],
   "RoFiscal.Articles.TitleIX_X.Building457Facts.exemptionDocuments": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.Building457Facts.fabric": [
@@ -55322,6 +55352,26 @@
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.lodged": [
     "Day the supporting documents were lodged with the local tax office",
     "Ziua în care documentele justificative au fost depuse la organul fiscal local",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.filing": [
+    "Whether the documents must be filed for the year (Arts. 456(1^1), 464(1^1), 469(1^1))",
+    "Dacă documentele trebuie depuse pentru anul fiscal (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.fileForTheYear": [
+    "Documents must be filed for the year",
+    "Documentele trebuie depuse pentru anul fiscal",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.coveredByEarlierExemption": [
+    "Already exempt on documents filed earlier: they are still valid and the conditions still hold",
+    "Scutire anterioară pe baza documentelor deja depuse: sunt încă valabile, iar condițiile se mențin",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.notRequiredByLaw": [
+    "The law grants this exemption without documents",
+    "Legea acordă această scutire fără depunerea de documente",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.FloorAreaFacts.builtSqm": [
@@ -55815,8 +55865,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalBuildingTaxNonResPF.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalBuildingTaxNonResPF.notice": [
@@ -55895,8 +55945,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalBuildingTaxResPFFromBase.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalBuildingTaxResPFFromBase.refYear": [
@@ -55985,8 +56035,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalLandTax.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalLandTax.extraCouncilLeiHa": [
@@ -115535,8 +115585,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.effectiveFloorPer1000Lei": [
-    "Applicable total excise floor per 1,000 cigarettes",
-    "Acciza totală minimă aplicabilă pe 1.000 de țigarete",
+    "Floor of Art. 343(6) per 1,000 cigarettes: total excise of Annex 1, minimum total tax from 1 April 2027",
+    "Pragul minim din art. 343 alin. (6) pe 1.000 de țigarete: acciza totală din anexa nr. 1, taxa minimă totală de la 1 aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.effectiveSpecificPer1000Lei": [
@@ -115545,13 +115595,13 @@
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.exciseDueLei": [
-    "Total cigarette excise due (max of specific plus ad valorem and Annex 1 floor)",
-    "Acciza totală datorată pentru țigarete (maximul dintre suma componentelor și minimul din Anexa 1)",
+    "Total cigarette excise due (the higher of specific plus ad valorem and the Art. 343(6) floor)",
+    "Acciza totală datorată pentru țigarete (maximul dintre suma componentelor și pragul din art. 343 alin. (6))",
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.minimumTotalExciseLei": [
-    "Minimum total excise floor under Art. 343(6)",
-    "Pragul minim al accizei totale conform art. 343 alin. (6)",
+    "Minimum amount under Art. 343(6): total excise of Annex 1, minimum total tax from 1 April 2027",
+    "Suma minimă conform art. 343 alin. (6): acciza totală din anexa nr. 1, taxa minimă totală de la 1 aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.netPayableAfterStampsLei": [
@@ -127924,6 +127974,11 @@
     "Gradul de handicap (grav vs accentuat)",
     "plain"
   ],
+  "RoFiscal.Articles.Art453_476.Art469VehicleExemptionFacts.documentFiling": [
+    "Public transport from 2027: whether the documents must be filed for the year (Art. 469(1^1))",
+    "Transport public din 2027: dacă documentele trebuie depuse pentru anul fiscal (art. 469 alin. (1^1))",
+    "plain"
+  ],
   "RoFiscal.Articles.Art453_476.Art469VehicleExemptionFacts.engineCapacityCmc": [
     "Engine cylinder capacity (cmc, 0 for an electric vehicle)",
     "Capacitatea cilindrică (cmc, 0 pentru un vehicul electric)",
@@ -129225,8 +129280,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art455_465.Art456BuildingExemptionFacts.exemptionDocuments": [
-    "Days the supporting documents of the domicile exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii pentru domiciliu au fost emise și depuse (din 2027)",
+    "Supporting documents of the domicile exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii pentru domiciliu: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art455_465.Art456BuildingExemptionFacts.beneficiaryPlusSpouseShareFraction": [
@@ -140389,6 +140444,11 @@
     "Confiscarea produselor accizabile (art. 449 alin. (3))",
     "plain"
   ],
+  "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.confiscateProductsOrPayMarketPriceIfGivenAwayArt449_3_a3": [
+    "Confiscation of the products, or payment of their market price if they were given away (Art. 449(3)(a^3), confirm which applies)",
+    "Confiscarea produselor sau plata prețului pieței dacă au fost acordate gratuit (art. 449 alin. (3) lit. a^3), confirmă situația)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.confiscateProductsOrProceedsIfSold": [
     "Confiscation of products, or of sale proceeds if already sold (confirm sale status)",
     "Confiscarea produselor, ori a sumelor din vânzare dacă au fost vândute (confirmati vânzarea)",
@@ -140407,6 +140467,11 @@
   "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.notApplicableCriminalOffence": [
     "Criminal offence: Art. 449 contravention confiscation does not apply (handled under criminal law)",
     "Infracțiune: confiscarea contravențională art. 449 nu se aplică (regim penal)",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.payMarketPriceOfGoodsGivenAwayArt449_3_a3": [
+    "Payment of the amounts a sale at market price would have brought (Art. 449(3)(a^3))",
+    "Plata sumelor care ar fi fost obținute din vânzarea la prețul pieței (art. 449 alin. (3) lit. a^3))",
     "plain"
   ],
   "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.undeterminedNeedsEvidence": [
@@ -140639,6 +140704,11 @@
     "Art. 449 alin. (2) lit. t-sedila: deținere/comercializare produse art. 444^1 alin. (1) nemarcate/fals marcate sub limitele art. 452 alin. (1) lit. m)",
     "plain"
   ],
+  "RoFiscal.Articles.Art439_450.Art449Offence.major_u": [
+    "Art. 449(2)(u): breach of Art. 435(11), (11^1) or (11^2), from 18 January 2027",
+    "Art. 449 alin. (2) lit. u): nerespectarea art. 435 alin. (11), (11^1) sau (11^2), din 18 ianuarie 2027",
+    "plain"
+  ],
   "RoFiscal.Articles.Art439_450.Art449Offence.minor_a": [
     "Art. 449(1)(a): unregistered small still-wine production under 1,000 hl/year (Art. 362(3))",
     "Art. 449 alin. (1) lit. a): producție vinuri liniștite sub 1.000 hl/an fără înregistrare (art. 362 alin. (3))",
@@ -140834,6 +140904,11 @@
     "Limita față de infracțiune / pragurile art. 452",
     "plain"
   ],
+  "RoFiscal.Articles.Art439_450.Art449SanctionFacts.goodsGivenAwayFree": [
+    "Products given away free of charge (Art. 449(3)(a^3))",
+    "Produsele au fost acordate cu titlu gratuit (art. 449 alin. (3) lit. a^3))",
+    "plain"
+  ],
   "RoFiscal.Articles.Art439_450.Art449SanctionFacts.goodsAlreadySold": [
     "Excisable products already sold",
     "Produsele accizabile au fost deja vândute",
@@ -140862,6 +140937,11 @@
   "RoFiscal.Articles.Art439_450.Art449SanctionFacts.offence": [
     "Statutory contravention category (Art. 449(1) or (2))",
     "Fapta contravențională (art. 449 alin. (1) sau (2))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art449SanctionFacts.offenceDay": [
+    "Date of the contravention (needed for Art. 449(2)(u))",
+    "Data faptei (necesară pentru art. 449 alin. (2) lit. u))",
     "plain"
   ],
   "RoFiscal.Articles.Art439_450.Art449SanctionResult.confiscation": [
@@ -154675,8 +154755,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.buyerIsConsumerOg99_2000": [
-    "Buyer is a consumer under OG 99/2000 Art. 4(a) (Art. 435(11))",
-    "Cumpărătorul este consumator în sensul OG 99/2000 art. 4 lit. a) (art. 435 alin. (11))",
+    "Buyer or recipient is a consumer under OG 99/2000 Art. 4(a) (Art. 435(11), (11^2))",
+    "Cumpărătorul sau primitorul este consumator în sensul OG 99/2000 art. 4 lit. a) (art. 435 alin. (11), (11^2))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.conductDay": [
+    "Date of the practice",
+    "Data practicii comerciale",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.hasTrademarkOrLicenceProofAndProducerOnPackaging": [
@@ -154695,8 +154780,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.practice": [
-    "Commercial practice evaluated (Art. 435(1), (2), (6), (7), (11))",
-    "Practica comercială evaluata (art. 435 alin. (1), (2), (6), (7), (11))",
+    "Commercial practice evaluated (Art. 435(1), (2), (6), (7), (11) to (11^2))",
+    "Practica comercială evaluată (art. 435 alin. (1), (2), (6), (7), (11)-(11^2))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.productSubjectToArt421Marking": [
@@ -154884,6 +154969,11 @@
     "Declarație sau certificat de calitate al producatorului care atestă ponderea gradelor Plato",
     "plain"
   ],
+  "RoFiscal.Articles.Art435.Art435CommercialPractice.cigaretteAdvertisingLotteryArt435_11_1": [
+    "Advertising lottery for cigarettes (Art. 435(11^1), from 18 January 2027)",
+    "Loterie publicitară pentru țigarete (art. 435 alin. (11^1), din 18 ianuarie 2027)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art435.Art435CommercialPractice.ethylAlcoholBulkSaleOrBeverageRawMaterialArt435_2": [
     "Bulk sale or raw-material use of ethyl alcohol for alcoholic beverages (Art. 435(2), HG pt. 160(1))",
     "Vânzare în vrac sau utilizare ca materie prima a alcoolului etilic la băuturi alcoolice (art. 435 alin. (2), HG pct. 160 alin. (1))",
@@ -154912,6 +155002,11 @@
   "RoFiscal.Articles.Art435.Art435CommercialPractice.fermentedBeverageReleaseHg160_6.hasProducerQualityEvidence": [
     "Producer quality declaration or certificate documenting the alcohol share",
     "Declarație sau certificat de calitate al producatorului care atestă ponderea alcoolului",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435CommercialPractice.freeCigarettesArt435_11_2": [
+    "Cigarettes given free of charge (Art. 435(11^2), from 18 January 2027)",
+    "Țigarete acordate cu titlu gratuit (art. 435 alin. (11^2), din 18 ianuarie 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435CommercialPractice.holdingAlcoholTobaccoOrEnergyByTraderArt435_7": [
@@ -155664,6 +155759,11 @@
     "Neconform art. 435 alin. (6): lipsește copia certificatului de marca/licenta sau datele producatorului (sanctionat art. 449 alin. (2) lit. s))",
     "plain"
   ],
+  "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.notProhibitedByArt435_11_1_or_11_2": [
+    "Not prohibited by Art. 435(11^1) or (11^2)",
+    "Neinterzis de art. 435 alin. (11^1) sau (11^2)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.permittedNotArt435_11ProhibitedPremiumSale": [
     "Not prohibited by Art. 435(11) (product not subject to Art. 421 marking or buyer is not an OG 99/2000 consumer)",
     "Neinterzis de art. 435 alin. (11) (produs nemarcat art. 421 sau cumpărător care nu este consumator OG 99/2000)",
@@ -155675,13 +155775,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedConsumerPremiumSaleMarkedGoodsArt435_11": [
-    "Prohibited under Art. 435(11): premium sales to OG 99/2000 consumers are banned for Art. 421 marked products",
-    "Interzis conform art. 435 alin. (11): vânzările cu prime către consumatori sunt interzise la produsele marcate art. 421",
+    "Prohibited under Art. 435(11): premium sales to OG 99/2000 consumers are banned for Art. 421 marked products (sanctioned under Art. 449(2)(u) from 18 January 2027)",
+    "Interzis conform art. 435 alin. (11): vânzările cu prime către consumatori sunt interzise la produsele marcate art. 421 (sancționat de art. 449 alin. (2) lit. u) din 18 ianuarie 2027)",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedCigaretteAdvertisingLotteryArt435_11_1": [
+    "Prohibited under Art. 435(11^1): advertising lotteries for cigarettes (sanctioned under Art. 449(2)(u))",
+    "Interzis conform art. 435 alin. (11^1): loteriile publicitare pentru țigarete (sancționat de art. 449 alin. (2) lit. u))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedEthylAlcoholBelow96AbvArt435_2": [
     "Prohibited under Art. 435(2): bulk sale or beverage raw-material use of ethyl alcohol below 96.00% ABV (sanctioned under Art. 449(2)(n))",
     "Interzis conform art. 435 alin. (2): comercializarea în vrac sau utilizarea alcoolului etilic sub 96,00% vol. (sanctionat art. 449 alin. (2) lit. n))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedFreeCigarettesToConsumersArt435_11_2": [
+    "Prohibited under Art. 435(11^2): free cigarettes for consumers (sanctioned under Art. 449(2)(u))",
+    "Interzis conform art. 435 alin. (11^2): acordarea de țigarete cu titlu gratuit consumatorilor (sancționat de art. 449 alin. (2) lit. u))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedSanitaryAlcoholBulkToConsumersArt435_1": [
@@ -155860,8 +155970,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art435.Art435RawTobaccoSanctionStatus.sanctionExciseDueRateNotPinnedOutsideAug2025ToMar2027": [
-    "Sanction excise triggered under Art. 435(10), but Annex 1 rate outside 1 Aug 2025 - 31 Mar 2027 is not pinned",
-    "Acciza sancțiune declansata conform art. 435 alin. (10), dar nivelul din anexa nr. 1 în afara 1 aug 2025 - 31 mar 2027 nu este fixat",
+    "Sanction excise triggered under Art. 435(10), but the Annex 1 rate before 1 August 2025 is not stored",
+    "Acciza sancțiune este declanșată conform art. 435 alin. (10), dar nivelul din anexa nr. 1 de dinainte de 1 august 2025 nu este înregistrat",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435RawTobaccoSanctionStatus.undeterminedNeedsEvidence": [
@@ -174270,8 +174380,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.ground": [
@@ -174660,8 +174770,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.ground": [
@@ -174990,8 +175100,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.VehicleMandatoryExemptionFacts.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.VehicleMandatoryExemptionFacts.ground": [
@@ -175740,8 +175850,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.CompanyBuildingTaxFacts.exemptionDocuments": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.CompanyBuildingTaxFacts.explicitStatus": [
@@ -176200,8 +176310,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.VehicleTaxAndInstalmentsFacts.exemptionDocuments": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.VehicleTaxAndInstalmentsFacts.fullAdvancePaidDay": [
@@ -177040,8 +177150,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.CigaretteBreakdown.minimumLei": [
-    "Minimum cigarette excise duty floor (Art. 354)",
-    "Acciza minimă pe țigarete (art. 354)",
+    "Minimum cigarette excise (Arts. 343(6), 354): total excise of Annex 1, minimum total tax from 1 April 2027",
+    "Acciza minimă pe țigarete (art. 343 alin. (6), art. 354): acciza totală din anexa nr. 1, taxa minimă totală de la 1 aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.CigaretteBreakdown.specificLei": [
@@ -177087,6 +177197,11 @@
   "RoFiscal.Articles.TitleVIII.CigaretteLot.specificPer1000Override": [
     "Specific per1000 override",
     "Specific la 1.000 suprascriere",
+    "lei"
+  ],
+  "RoFiscal.Articles.TitleVIII.CigaretteLot.weightedAverageRetailPricePer1000": [
+    "Weighted average retail price per 1,000 cigarettes (Art. 343(7)), for the minimum total tax from 1 April 2027",
+    "Prețul mediu ponderat de vânzare cu amănuntul pe 1.000 de țigarete (art. 343 alin. (7)), pentru taxa minimă totală de la 1 aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.CpiEvidence.comparisonSeptemberYear": [
