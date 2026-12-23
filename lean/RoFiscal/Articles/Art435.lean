@@ -662,7 +662,8 @@ deriving DecidableEq, Repr
 
 /-- `conductDay` is the day of the practice. Only the bans of Art. 435(11^1) and (11^2) depend on it.
     `cigaretteLotteryTargetsConsumers` says whether an advertising lottery promotes cigarettes to consumers
-    (Art. 435(11^1), "pentru promovarea către consumatori a țigaretelor"), whether or not anyone buys. -/
+    (Art. 435(11^1), "pentru promovarea către consumatori a țigaretelor"), whoever buys: a lottery for retailers can
+    draw on their sales to consumers. -/
 structure Art435AlcoholAndMarkingFacts where
   practice : Art435CommercialPractice
   hasTrademarkOrLicenceProofAndProducerOnPackaging : Art435TriStatus
@@ -699,12 +700,6 @@ structure Art435AlcoholAndMarkingResult where
   missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-/-- Whether a cigarette lottery promotes cigarettes to consumers: the stated audience, or a buyer or recipient who is a
-    consumer. One who is not says nothing about the audience of the promotion. -/
-private def cigaretteLotteryAudience (f : Art435AlcoholAndMarkingFacts) : Option Bool :=
-  if f.cigaretteLotteryTargetsConsumers.isNone && f.buyerIsConsumerOg99_2000 == .yes then some true
-  else f.cigaretteLotteryTargetsConsumers
-
 private def art435AlcoholMissingFacts (f : Art435AlcoholAndMarkingFacts)
     (outcome : Art435PracticeComplianceStatus) : List FactKey :=
   if outcome != .undeterminedNeedsEvidence then []
@@ -717,7 +712,7 @@ private def art435AlcoholMissingFacts (f : Art435AlcoholAndMarkingFacts)
     | .fermentedBeverageReleaseHg160_6 .yes none =>
         [.inputFact "f_practice_fermented_beverage_release_hg160_6_fruit_alcohol_percent" []]
     | .cigaretteAdvertisingLotteryArt435_11_1 =>
-        (if (cigaretteLotteryAudience f).isNone then [.inputFact "f_cigarette_lottery_targets_consumers" []] else []) ++
+        (if f.cigaretteLotteryTargetsConsumers.isNone then [.inputFact "f_cigarette_lottery_targets_consumers" []] else []) ++
         (if f.conductDay.isNone then [.inputFact "f_conduct_date" []] else [])
     | .freeCigarettesArt435_11_2 =>
         if f.conductDay.isNone then [.inputFact "f_conduct_date" []] else []
@@ -764,7 +759,7 @@ def evalArt435AlcoholAndMarkingRestrictions (f : Art435AlcoholAndMarkingFacts) :
         | .no, _ | _, .no => .value .permittedNotArt435_11ProhibitedPremiumSale
         | _, _ => .value .undeterminedNeedsEvidence
     | .cigaretteAdvertisingLotteryArt435_11_1 =>
-        .value (cigarettePromotion (cigaretteLotteryAudience f) .prohibitedCigaretteAdvertisingLotteryArt435_11_1)
+        .value (cigarettePromotion f.cigaretteLotteryTargetsConsumers .prohibitedCigaretteAdvertisingLotteryArt435_11_1)
     | .freeCigarettesArt435_11_2 =>
         let forConsumers := match f.buyerIsConsumerOg99_2000 with
           | .yes => some true
@@ -1238,7 +1233,8 @@ private def cigarettePromotionFacts (practice : Art435CommercialPractice) (consu
     18 January 2027 and on no earlier day. -/
 theorem art435_11_1_11_2_prohibited_exactly_from_first_day (day : Day) :
     let outcome (practice : Art435CommercialPractice) :=
-      evalArt435AlcoholAndMarkingRestrictions (cigarettePromotionFacts practice .yes (some day))
+      evalArt435AlcoholAndMarkingRestrictions
+        { cigarettePromotionFacts practice .yes (some day) with cigaretteLotteryTargetsConsumers := some true }
     outcome .cigaretteAdvertisingLotteryArt435_11_1 =
       .value ⟨if day < cigarettePromotionBanFirstDay then .notProhibitedByArt435_11_1_or_11_2
               else .prohibitedCigaretteAdvertisingLotteryArt435_11_1, []⟩ ∧
@@ -1247,11 +1243,11 @@ theorem art435_11_1_11_2_prohibited_exactly_from_first_day (day : Day) :
               else .prohibitedFreeCigarettesToConsumersArt435_11_2, []⟩ := by
   by_cases h : day < cigarettePromotionBanFirstDay <;>
     simp [evalArt435AlcoholAndMarkingRestrictions, evalArt435AlcoholAndMarkingRestrictions.cigarettePromotion,
-      cigarettePromotionFacts, cigaretteLotteryAudience, art435AlcoholMissingFacts, Core.Verdict.bind, h]
+      cigarettePromotionFacts, art435AlcoholMissingFacts, Core.Verdict.bind, h]
 
 /-- The bans start on 18 January 2027, need the day of the practice and do not cover persons who are not consumers.
-    A lottery is judged by its audience: one aimed at consumers is prohibited although nobody bought, and a buyer who is
-    not a consumer leaves the question of the audience open.
+    A lottery is judged by its audience: one aimed at consumers is prohibited although nobody bought, one for retailers
+    is not although consumers buy from them, and the buyer leaves the question of the audience open.
     A premium sale of marked products to consumers (Art. 435(11)) is prohibited without asking for the day. -/
 theorem art435_11_1_11_2_first_day_and_facts :
     let outcome (practice : Art435CommercialPractice) (consumer : Art435TriStatus) (day : Option Day) :=
@@ -1260,7 +1256,7 @@ theorem art435_11_1_11_2_first_day_and_facts :
     outcome .freeCigarettesArt435_11_2 .yes none =
       .value ⟨.undeterminedNeedsEvidence, [.inputFact "f_conduct_date" []]⟩ ∧
     outcome .freeCigarettesArt435_11_2 .no none = .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ ∧
-    [Art435TriStatus.no, .unknown].all (fun buyer =>
+    [Art435TriStatus.yes, .no, .unknown].all (fun buyer =>
       let lottery (targetsConsumers : Option Bool) (day : Option Day) :=
         evalArt435AlcoholAndMarkingRestrictions
           { cigarettePromotionFacts .cigaretteAdvertisingLotteryArt435_11_1 buyer day with
@@ -1269,6 +1265,8 @@ theorem art435_11_1_11_2_first_day_and_facts :
       lottery (some true) (some (ymd 2027 1 18)) ==
         .value ⟨.prohibitedCigaretteAdvertisingLotteryArt435_11_1, []⟩ &&
       lottery (some false) none == .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ &&
+      lottery (some false) (some (ymd 2027 1 18)) == .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ &&
+      lottery none (some (ymd 2027 1 17)) == .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ &&
       lottery none (some (ymd 2027 1 18)) ==
         .value ⟨.undeterminedNeedsEvidence, [.inputFact "f_cigarette_lottery_targets_consumers" []]⟩ &&
       lottery none none == .value ⟨.undeterminedNeedsEvidence,
