@@ -1992,7 +1992,8 @@ deriving DecidableEq, Repr
 /-- Evaluates annual motor vehicle tax and, when the rest of the local-budget vehicle tax is stated,
     the combined `Art. 472` payment schedule, early-payment bonus savings, and total payable in lei.
     Requires ownership and single-vehicle choice evidence before granting `Art. 469(2^1)-(2^2)`
-    disability relief, and requires a payment date whenever an early-payment bonus rate is given. -/
+    disability relief, also when an exemption of `Art. 469(1)` fails for want of documents (`Art. 469(1^1)`) and leaves
+    the ordinary tax, and requires a payment date whenever an early-payment bonus rate is given. -/
 def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
     Verdict VehicleTaxAndInstalmentsResult :=
   if facts.taxYear < firstCoveredTaxYear then
@@ -2008,8 +2009,11 @@ def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
           | none => false then
     .blocked (.conflict 462 467)
   else
+    let isExemptionLost : Bool :=
+      withExemptionDocuments facts.taxYear facts.exemptionDocuments (.value 0) == .value 1
     let disabilityV : Verdict VehicleDisabilityRelief :=
-      if facts.disability == .none || facts.exemptVehicle == some true || facts.propulsion == .electric then
+      if facts.disability == .none || (facts.exemptVehicle == some true && !isExemptionLost) ||
+          facts.propulsion == .electric then
         .value facts.disability
       else
         match facts.engineCmc with
@@ -2256,6 +2260,30 @@ def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict Constru
                       declareBy := some b.declareBy
                       payments := b.payments
                       rectifies := b.rectifies }
+
+/-- `Art. 469(1^1), (2^1)`: a vehicle whose exemption fails for want of documents has the 50% disability reduction only
+    when the person owns it and chose it (car of 1,600 cm³, Euro 6: `132`, reduced `66`). The rule asks for these facts
+    then, and not while the exemption holds or its own documents are still open. -/
+theorem lost_vehicle_exemption_checks_the_disability_choice :
+    let tax (taxYear : Nat) (filing : Option ExemptionDocumentFilingKind) (owned chosen : Option Bool) :=
+      (evalVehicleTaxAndInstalments
+        { taxYear := taxYear, vehicleClass := .car, engineCmc := some 1600, propulsion := .combustion (some .euro6)
+          exemptVehicle := some true, disability := .severe, disabilityTiming := some .fullYearPriorDec31
+          disabilityVehicleOwned := owned, disabilityVehicleChosen := chosen
+          councilSupplement := some ⟨0, 1, by decide⟩, exemptionDocuments := { filing := filing }
+          otherVehicleTaxLei := none, fullAdvancePaidDay := none, bonusRate := none }).map (·.annualTaxLei)
+    tax 2027 (some .noValidDocumentsFiled) (some true) (some false) = .value 132 ∧
+    tax 2027 (some .noValidDocumentsFiled) (some false) (some true) = .value 132 ∧
+    tax 2027 (some .noValidDocumentsFiled) (some true) (some true) = .value 66 ∧
+    tax 2027 (some .noValidDocumentsFiled) (some true) none =
+      .blocked (.missing [FactKey.inputFact "facts_disability_vehicle_chosen" []]) ∧
+    tax 2027 (some .coveredByEarlierExemption) none none = .value 0 ∧
+    tax 2027 none none none =
+      .blocked (.missing [FactKey.inputFact "facts_exemption_documents_filing" [],
+        FactKey.inputFact "facts_exemption_documents_issued_date" [],
+        FactKey.inputFact "facts_exemption_documents_lodged_date" []]) ∧
+    tax 2026 (some .noValidDocumentsFiled) none none = .value 0 := by
+  decide +kernel
 
 theorem vehicle_instalments_and_construction_bill_sanity :
     (evalVehicleTaxAndInstalments

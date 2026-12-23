@@ -1365,61 +1365,70 @@ def evalHP67HistoricalPrivateHealth (taxYear : Nat) (isPrivateHealthUnit : Optio
     - From `firstCoveredTaxYear`: family medicine cabinets keep the mandatory `Art. 456(1)(f)`, from
       `exemptionDocumentsFirstYear` with their `documents` (`withExemptionDocumentsFacts`); other private healthcare
       units move to discretionary `Art. 456(2)(n)` requiring HCL + state-aid compliance. Both letters keep their
-      wording in the version of 11 December 2026. -/
+      wording in the version of 11 December 2026.
+    - A family medicine cabinet that loses the mandatory exemption for want of documents can still have the relief of
+      a council decision, like any other unit: letter (n) covers "clădirile unităților sanitare private".
+    - The documents of a building charge under a contract for public property of at most one year are due by its first
+      monthly term (`evalFirstPaymentTerm`), counted from `publicPropertyContractStartDay`, otherwise by 31 March. -/
 def evalPrivateHealthcareBuilding (taxYear : Nat) (isPrivateHealthUnit : Option Bool)
     (isFamilyMedicineCabinet : Option Bool) (nonMedicalEconArea : AreaCarveOut)
     (stateAidCompliant : Option Bool) (councilGrant2026 : Option LocalCouncilGrant)
-    (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := {}) : Verdict Rat :=
+    (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := {})
+    (publicPropertyContractStartDay : Option Day := none) : Verdict Rat :=
   if taxYear < RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear then
     .blocked (.beforeCoverage (ymd RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear 1 1))
   else if taxYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then
     evalHP67HistoricalPrivateHealth taxYear isPrivateHealthUnit nonMedicalEconArea
   else
+    let councilRelief : Verdict Rat :=
+      match isPrivateHealthUnit with
+      | none => .blocked (.missing [FactKey.inputFact "is_private_health_unit" []])
+      | some false => .value 1
+      | some true =>
+          match councilGrant2026 with
+          | none =>
+              .blocked (.missing [
+                FactKey.inputFact "council_grant2026_hcl_adopted" [],
+                FactKey.inputFact "council_grant2026_first_applicable_year" [],
+                FactKey.inputFact "council_grant2026_grant_duration_years" [],
+                FactKey.inputFact "council_grant2026_tax_year" [],
+                FactKey.inputFact "council_grant2026_reduction_rate_pct" [],
+                FactKey.inputFact "council_grant2026_programme_spend_lei" [],
+                FactKey.inputFact "council_grant2026_prior_year_collected_revenue_lei" [],
+                FactKey.inputFact "council_grant2026_is_apuseni_or_danube_delta_uat" []])
+          | some g =>
+              -- I4 (`Arts. 456(2)(n),(4), 489^1(1)`): enforce outer assessment year at the grant boundary!
+              if g.taxYear != taxYear then
+                .blocked (.conflict 4564 4891)
+              else
+                Core.Verdict.bind
+                  (evalLocalCouncilReductionWithKeys
+                    (FactKey.inputFact "council_grant2026_hcl_adopted" [])
+                    (FactKey.inputFact "council_grant2026_cost_benefit_analysis_done" [])
+                    (FactKey.inputFact "council_grant2026_predefined_criteria_satisfied" [])
+                    (FactKey.inputFact "council_grant2026_adoption_date" [])
+                    (FactKey.inputFact "council_grant2026_docs_filed_within_deadline" [])
+                    (FactKey.inputFact "council_grant2026_paid_prior_year_tax_on_time" [])
+                    .building456_2 1 g) fun red =>
+                  if red == 0 then .value 1
+                  else match stateAidCompliant with
+                    | none => .blocked (.missing [FactKey.inputFact "state_aid_compliant" []])
+                    | some false => .value 1
+                    | some true =>
+                        Core.Verdict.bind (evalCarveOutExemptFraction nonMedicalEconArea) fun ex =>
+                          .value (1 - ex * red)
     match isFamilyMedicineCabinet with
     | some true =>
-        RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
-          (FactKey.inputFact "documents_filing" [])
-          (FactKey.inputFact "documents_issued_date" [])
-          (FactKey.inputFact "documents_lodged_date" [])
-          taxYear documents (evalCarveOutTaxableFraction nonMedicalEconArea)
+        Core.Verdict.bind (evalCarveOutTaxableFraction nonMedicalEconArea) fun ordinary =>
+          Core.Verdict.bind
+            (RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+              (FactKey.inputFact "documents_filing" [])
+              (FactKey.inputFact "documents_issued_date" [])
+              (FactKey.inputFact "documents_lodged_date" [])
+              taxYear documents (.value ordinary) publicPropertyContractStartDay) fun taxed =>
+            if taxed == ordinary then .value taxed else councilRelief
     | none => .blocked (.missing [FactKey.inputFact "is_family_medicine_cabinet" []])
-    | some false =>
-        match isPrivateHealthUnit with
-        | none => .blocked (.missing [FactKey.inputFact "is_private_health_unit" []])
-        | some false => .value 1
-        | some true =>
-            match councilGrant2026 with
-            | none =>
-                .blocked (.missing [
-                  FactKey.inputFact "council_grant2026_hcl_adopted" [],
-                  FactKey.inputFact "council_grant2026_first_applicable_year" [],
-                  FactKey.inputFact "council_grant2026_grant_duration_years" [],
-                  FactKey.inputFact "council_grant2026_tax_year" [],
-                  FactKey.inputFact "council_grant2026_reduction_rate_pct" [],
-                  FactKey.inputFact "council_grant2026_programme_spend_lei" [],
-                  FactKey.inputFact "council_grant2026_prior_year_collected_revenue_lei" [],
-                  FactKey.inputFact "council_grant2026_is_apuseni_or_danube_delta_uat" []])
-            | some g =>
-                -- I4 (`Arts. 456(2)(n),(4), 489^1(1)`): enforce outer assessment year at the grant boundary!
-                if g.taxYear != taxYear then
-                  .blocked (.conflict 4564 4891)
-                else
-                  Core.Verdict.bind
-                    (evalLocalCouncilReductionWithKeys
-                      (FactKey.inputFact "council_grant2026_hcl_adopted" [])
-                      (FactKey.inputFact "council_grant2026_cost_benefit_analysis_done" [])
-                      (FactKey.inputFact "council_grant2026_predefined_criteria_satisfied" [])
-                      (FactKey.inputFact "council_grant2026_adoption_date" [])
-                      (FactKey.inputFact "council_grant2026_docs_filed_within_deadline" [])
-                      (FactKey.inputFact "council_grant2026_paid_prior_year_tax_on_time" [])
-                      .building456_2 1 g) fun red =>
-                    if red == 0 then .value 1
-                    else match stateAidCompliant with
-                      | none => .blocked (.missing [FactKey.inputFact "state_aid_compliant" []])
-                      | some false => .value 1
-                      | some true =>
-                          Core.Verdict.bind (evalCarveOutExemptFraction nonMedicalEconArea) fun ex =>
-                            .value (1 - ex * red)
+    | some false => councilRelief
 
 /-- All 7 enumerated prior titleholder categories in binding `ÎCCJ HP 94/2026`, plus `.other` (`DIV-10`). -/
 inductive PriorLandDeclarantHP94 where
@@ -2298,13 +2307,43 @@ theorem fgik_I1_I2_I4_and_BUG12_closed :
         FactKey.inputFact "documents_lodged_date" []]) ∧
     evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none
       ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩ = .value 0 ∧
-    evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none
+    evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 100⟩ (some true) none
       { filing := some .noValidDocumentsFiled } = .value 1 ∧
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2026 }) = .value 0 ∧
     -- BUG-12 (`OUG 9/2026 Art. VIII`, `CPF Art. 75`, `CPC Art. 181(1) pct. 2 & (2)`): rolls over to Monday 2026-03-16!
     evalOug9_2026AddRateRevisionDeadline = ymd 2026 3 16 ∧
     RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict (evalOug9_2026PublicationDay + 16) = .value (ymd 2026 3 16) := by
+  decide +kernel
+
+/-- A family medicine cabinet without documents in time for 2027 (`Art. 456(1^1)`) has the relief of a council decision
+    under `Art. 456(2)(n)` like any other private unit: 50% leaves half of the tax, no decision leaves all of it, and the
+    rule asks for the decision when nobody stated it. With documents in time the decision does not matter. For a building
+    charge under a contract of 2027 for public property the documents are due by the first monthly term. -/
+theorem family_medicine_without_documents_keeps_the_council_relief :
+    let grant (adopted : Bool) : LocalCouncilGrant := {
+      hclAdopted := some adopted, adoptionDate := some ⟨2026, 12, 15⟩,
+      firstApplicableYear := 2027, grantDurationYears := 1, taxYear := 2027, reductionRate := 1 / 2,
+      costBenefitAnalysisDone := some true, predefinedCriteriaSatisfied := some true,
+      programmeSpendLei := 10, priorYearCollectedRevenueLei := 1000,
+      isApuseniOrDanubeDeltaUat := false,
+      docsFiledWithinDeadline := some true, paidPriorYearTaxOnTime := some true }
+    let taxed (family : Bool) (decision : Option LocalCouncilGrant)
+        (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments) (contractStart : Option Day) :=
+      evalPrivateHealthcareBuilding 2027 (some true) (some family) ⟨100, 0⟩ (some true) decision documents contractStart
+    let late : RoFiscal.Articles.TitleIX_X.ExemptionDocuments :=
+      ⟨some (ymd 2027 1 5), some (ymd 2027 3 1), some .fileForTheYear⟩
+    let inTime (lodged : Day) : RoFiscal.Articles.TitleIX_X.ExemptionDocuments :=
+      ⟨some (ymd 2026 12 31), some lodged, some .fileForTheYear⟩
+    taxed true (some (grant true)) late none = .value (1 / 2) ∧
+    taxed false (some (grant true)) {} none = .value (1 / 2) ∧
+    taxed true (some (grant false)) late none = .value 1 ∧
+    taxed true none late none = taxed false none {} none ∧
+    (taxed false none {} none matches .blocked (.missing _)) = true ∧
+    taxed true (some (grant true)) (inTime (ymd 2027 3 31)) none = .value 0 ∧
+    taxed true none (inTime (ymd 2027 2 25)) (some (ymd 2027 1 10)) = .value 0 ∧
+    taxed true (some (grant false)) (inTime (ymd 2027 2 26)) (some (ymd 2027 1 10)) = .value 1 ∧
+    taxed true none (inTime (ymd 2027 2 26)) none = .value 0 := by
   decide +kernel
 
 /-!

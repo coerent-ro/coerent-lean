@@ -227,32 +227,42 @@ def evalFirstPaymentTerm (taxYear : Nat) (publicPropertyContractStart : Option D
         RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict
           (if month == 12 then ymd (year + 1) 1 25 else ymd year (month + 1) 25)
 
-/-- A mandatory exemption of `Arts. 456(1), 464(1), 469(1)` in a fiscal year from `exemptionDocumentsFirstYear`
-    applies from 1 January to "persoanelor care dețin documente justificative emise până la data de 31 decembrie
+/-- Whether the documents keep a mandatory exemption in a fiscal year from `exemptionDocumentsFirstYear`. It applies from
+    1 January to "persoanelor care dețin documente justificative emise până la data de 31 decembrie
     a anului fiscal anterior și care sunt depuse ... până la primul termen de plată" (`Art. 456(1^1)`, and in the
     same words `464(1^1)`, `469(1^1)`), unless the person need not file for the year (`ExemptionDocumentFilingKind`).
-    `result` is the taxable multiplier the exemption leaves, and it is decided first: a multiplier of 1 grants
-    nothing, so it needs no documents. The term is `evalFirstPaymentTerm`. Documents in time are enough without
-    `filing`. Later documents are blocked by `whenUnstated` until `filing` is stated.
+    The term is `evalFirstPaymentTerm`. Documents in time are enough without `filing`. One late day decides on its own,
+    but only for a person who must file, so it is blocked by `whenUnstated` until `filing` is stated.
     A person who must file and has no such documents by that term is not one of the persons to whom the exemption
-    applies, so the year is taxed in full (multiplier 1). The paragraphs give a late filing no effect from a later
-    month, as `Arts. 456(2^8), 464(2^8), 469(2^3)` do for the disability reductions ("în funcție de luna în care
-    acestea au fost depuse"). A filing before the issue is `.outOfScope 45611`. -/
+    applies. The paragraphs give a late filing no effect from a later month, as `Arts. 456(2^8), 464(2^8), 469(2^3)` do
+    for the disability reductions ("în funcție de luna în care acestea au fost depuse"). A filing before the issue is `.outOfScope 45611`. -/
+private def evalDocumentsKeepExemption (whenUnstated : Blocker) (taxYear : Nat) (documents : ExemptionDocuments)
+    (publicPropertyContractStart : Option Day) : Verdict Bool :=
+  match documents.filing with
+  | some .coveredByEarlierExemption | some .notRequiredByLaw => .value true
+  | some .noValidDocumentsFiled => .value false
+  | filing =>
+      if documents.issued.isNone && documents.lodged.isNone then .blocked whenUnstated
+      else Core.Verdict.bind (evalFirstPaymentTerm taxYear publicPropertyContractStart) fun firstTerm =>
+        if documents.lodged.any (fun lodged => documents.issued.any (lodged < ·)) then .blocked (.outOfScope 45611)
+        else if documents.issued.any (ymd ((taxYear : Int) - 1) 12 31 < ·) || documents.lodged.any (firstTerm < ·) then
+          if filing.isNone then .blocked whenUnstated else .value false
+        else if documents.issued.isSome && documents.lodged.isSome then .value true
+        else .blocked whenUnstated
+
+/-- `result`, the taxable multiplier of a mandatory exemption, with its documents (`evalDocumentsKeepExemption`). A
+    multiplier of 1 grants nothing, so it needs no documents. An exemption lost for want of documents leaves the full tax
+    (multiplier 1), also while a fact of its ground is missing. -/
 private def exemptionWithDocuments (whenUnstated : Blocker) (taxYear : Nat) (documents : ExemptionDocuments)
     (result : Verdict Rat) (publicPropertyContractStart : Option Day := none) : Verdict Rat :=
   if taxYear < exemptionDocumentsFirstYear then result
-  else Core.Verdict.bind result fun mult =>
-    if mult == 1 then .value 1
-    else match documents.filing, documents.issued, documents.lodged with
-    | some .coveredByEarlierExemption, _, _ | some .notRequiredByLaw, _, _ => .value mult
-    | some .noValidDocumentsFiled, _, _ => .value 1
-    | filing, some issued, some lodged =>
-        Core.Verdict.bind (evalFirstPaymentTerm taxYear publicPropertyContractStart) fun firstTerm =>
-          if lodged < issued then .blocked (.outOfScope 45611)
-          else if issued ≤ ymd ((taxYear : Int) - 1) 12 31 && lodged ≤ firstTerm then .value mult
-          else if filing.isNone then .blocked whenUnstated
-          else .value 1
-    | _, _, _ => .blocked whenUnstated
+  else
+    let kept := evalDocumentsKeepExemption whenUnstated taxYear documents publicPropertyContractStart
+    match result with
+    | .value mult =>
+        if mult == 1 then .value 1 else Core.Verdict.bind kept fun isKept => .value (if isKept then mult else 1)
+    | .blocked (.missing facts) => if kept == .value false then .value 1 else .blocked (.missing facts)
+    | other => other
 
 /-- `exemptionWithDocuments` where an unstated fact is `.disputed 45611`. -/
 def withExemptionDocuments (taxYear : Nat) (documents : ExemptionDocuments) (result : Verdict Rat) :
@@ -1064,7 +1074,13 @@ def evalArt456BuildingExemptionsAndGreenhouse (f : Art456BuildingExemptionFacts)
           f.taxYear f.exemptionDocuments (.value m)).map fun multiplier =>
             if multiplier == m then result
             else ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, []⟩
-    | _ => .value result
+    | .pendingEvidence =>
+        -- Lost documents decide without the share of the beneficiary.
+        if RoFiscal.Articles.TitleIX_X.withExemptionDocuments f.taxYear f.exemptionDocuments
+            (.blocked (.missing result.missingFacts)) == .value 1 then
+          .value ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, []⟩
+        else .value result
+    | .notApplicable => .value result
   else .value result
 
 /-- `Art. 456(1^1)` from 2027: a veteran's domicile owned with the spouse is exempt with documents issued by
@@ -1097,6 +1113,16 @@ theorem art456_domicile_exemption_asks_for_its_documents_from_2027 :
         .value ⟨.reliefNotApplicableOrDenied, .determined 1, .notApplicable, []⟩) = true ∧
     (evalArt456BuildingExemptionsAndGreenhouse (domicile 2027 false {})).map (·.taxableMultiplier) =
       .value (.determined 1) ∧
+    -- Without the share of the beneficiary: asked with documents in time or none stated, not asked when they are lost.
+    (let withoutShare (year : Nat) (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments) :=
+      (evalArt456BuildingExemptionsAndGreenhouse
+        { domicile year true documents with beneficiaryPlusSpouseShareFraction := none }).map
+          fun r => (r.taxableMultiplier, r.missingFacts)
+     let share := [FactKey.inputFact "f_beneficiary_plus_spouse_share_fraction" []]
+     withoutShare 2027 { filing := some .noValidDocumentsFiled } = .value (.determined 1, []) ∧
+     withoutShare 2027 {} = .value (.pendingEvidence, share) ∧
+     withoutShare 2027 { filing := some .coveredByEarlierExemption } = .value (.pendingEvidence, share) ∧
+     withoutShare 2026 { filing := some .noValidDocumentsFiled } = .value (.pendingEvidence, share)) ∧
     (evalArt456BuildingExemptionsAndGreenhouse (domicile 2026 true {})).map (·.taxableMultiplier) =
       .value (.determined 0) := by
   decide +kernel
@@ -1110,19 +1136,25 @@ theorem exemption_kept_without_filing_for_the_year (taxYear : Nat) (issued lodge
       ⟨issued, lodged, some .notRequiredByLaw⟩ (.value mult) = .value mult := by
   constructor <;>
     simp only [RoFiscal.Articles.TitleIX_X.withExemptionDocuments,
-      RoFiscal.Articles.TitleIX_X.exemptionWithDocuments, Core.Verdict.bind] <;>
+      RoFiscal.Articles.TitleIX_X.exemptionWithDocuments,
+      RoFiscal.Articles.TitleIX_X.evalDocumentsKeepExemption, Core.Verdict.bind] <;>
     split <;> try rfl
   all_goals (split <;> simp_all)
 
 /-- `Arts. 456(1^1), 464(1^1), 469(1^1)`, first sentence: from 2027, a person who lodged no valid documents for the year
-    is taxed in full, whatever the days and the multiplier the exemption would leave. -/
+    is taxed in full, whatever the days and the multiplier the exemption would leave, and also while a fact of the
+    exemption itself is missing. -/
 theorem exemption_lost_without_valid_documents (taxYear : Nat) (issued lodged : Option Day) (mult : Rat)
+    (facts : List FactKey)
     (hyear : RoFiscal.Articles.TitleIX_X.exemptionDocumentsFirstYear ≤ taxYear) :
     RoFiscal.Articles.TitleIX_X.withExemptionDocuments taxYear
-      ⟨issued, lodged, some .noValidDocumentsFiled⟩ (.value mult) = .value 1 := by
+      ⟨issued, lodged, some .noValidDocumentsFiled⟩ (.value mult) = .value 1 ∧
+    RoFiscal.Articles.TitleIX_X.withExemptionDocuments taxYear
+      ⟨issued, lodged, some .noValidDocumentsFiled⟩ (.blocked (.missing facts)) = .value 1 := by
   have hcovered : ¬ taxYear < RoFiscal.Articles.TitleIX_X.exemptionDocumentsFirstYear := Nat.not_lt.mpr hyear
   simp [RoFiscal.Articles.TitleIX_X.withExemptionDocuments,
-    RoFiscal.Articles.TitleIX_X.exemptionWithDocuments, Core.Verdict.bind, hcovered]
+    RoFiscal.Articles.TitleIX_X.exemptionWithDocuments,
+    RoFiscal.Articles.TitleIX_X.evalDocumentsKeepExemption, Core.Verdict.bind, hcovered]
 
 /-- Late documents for 2027 (issued on 5 January 2027, or lodged on 1 April): the rule asks whether the person must
     file for the year, and a person who must is taxed in full. A filing before the issue is refused. -/
@@ -1136,6 +1168,21 @@ theorem late_exemption_documents_ask_for_the_filing_duty :
     exemption none (ymd 2026 12 31) (ymd 2027 3 31) = .value 0 ∧
     exemption (some .fileForTheYear) (ymd 2026 12 31) (ymd 2027 3 31) = .value 0 ∧
     exemption (some .fileForTheYear) (ymd 2026 12 31) (ymd 2026 12 30) = .blocked (.outOfScope 45611) := by
+  decide +kernel
+
+/-- One late day decides the year 2027 for a person who must file, without the other day. A day in time, or a late day
+    while the filing duty is open, still asks. -/
+theorem one_late_day_loses_the_exemption :
+    let exemption (filing : Option RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind) (issued lodged : Option Day) :=
+      RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 ⟨issued, lodged, filing⟩ (.value 0)
+    let mustFile := some RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.fileForTheYear
+    exemption mustFile none (some (ymd 2027 4 1)) = .value 1 ∧
+    exemption mustFile (some (ymd 2027 1 1)) none = .value 1 ∧
+    exemption mustFile none (some (ymd 2027 3 31)) = .blocked (.disputed 45611) ∧
+    exemption mustFile (some (ymd 2026 12 31)) none = .blocked (.disputed 45611) ∧
+    exemption none none (some (ymd 2027 4 1)) = .blocked (.disputed 45611) ∧
+    exemption none (some (ymd 2027 1 1)) none = .blocked (.disputed 45611) ∧
+    exemption mustFile none none = .blocked (.disputed 45611) := by
   decide +kernel
 
 /-- The first payment term of 2027: 31 March, and 25 February for the charge of public property under a contract of at
