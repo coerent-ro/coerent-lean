@@ -1185,7 +1185,10 @@ private def evalForeignStandardPensionSchedule (incomeYear : Nat)
     - When `hasDocs = false`, falls back to the `Art. 130(2^1)` gross-based annual ordinary PIT floor
       with per-month `Art. 157^6` CASS applicability.
     - When `hasDocs = true`, preserves monthly `Art. 100(3),(5)` instalment taxation (`base = max(0, gross - contrib)`)
-      with per-month `Art. 157^6` CASS applicability. -/
+      with per-month `Art. 157^6` CASS applicability. The contributions leave only the taxable income of `Art. 100(2)-(5)`
+      ("sumele care depășesc contribuțiile nete"). `Art. 157^6` deducts nothing but its monthly amount "din venitul din
+      pensie", and `Art. 99(2)` counts every right received from a fund as pension income, so CASS is computed on the
+      gross payment, as for a domestic fund (`CapitalGains.evalPrivatePensionPayoutTax`). -/
 private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
     (hasDocs isLumpSum : Bool) (entries : List Art130PrivatePensionMonth) :
     Verdict (Bool × Rat × Rat × Rat × Rat) :=
@@ -1233,7 +1236,7 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
           let al : Rat :=
             if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceExactBani incomeYear e.month else 0
           let preCass : Rat := RatUtil.clampNonneg (base - al)
-          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month base
+          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month g
           let potCassDed : Rat := RatUtil.minRat potCass preCass
           let addKnown : Rat := if e.subjectToRomanianPensionCassArt153_2 == some true then potCassDed else 0
           let addUnk : Rat := if e.subjectToRomanianPensionCassArt153_2.isNone then potCassDed else 0
@@ -1243,14 +1246,15 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
       let base : Rat := RatUtil.clampNonneg ((e.grossPaymentRonBani : Rat) - (e.documentedNetContributionsRonBani : Rat))
       let preCass : Rat := RatUtil.clampNonneg (base - monthlyPensionAllowanceExactBani incomeYear e.month)
       (e.month, if e.subjectToRomanianPensionCassArt153_2 == some true then
-        RatUtil.minRat (pensionCassIfSubjectExactBani incomeYear e.month base) preCass else 0))) fun _ =>
+        RatUtil.minRat (pensionCassIfSubjectExactBani incomeYear e.month (e.grossPaymentRonBani : Rat)) preCass
+        else 0))) fun _ =>
     if 0 < unkCassDedSum then
       let missingRows :=
         entries.zipIdx.filterMap fun (e, idx) =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let cDoc : Rat := (e.documentedNetContributionsRonBani : Rat)
-          let base : Rat := RatUtil.clampNonneg (g - cDoc)
-          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month base
+          let preCass : Rat := RatUtil.clampNonneg (g - cDoc - monthlyPensionAllowanceExactBani incomeYear e.month)
+          let potCass : Rat := RatUtil.minRat (pensionCassIfSubjectExactBani incomeYear e.month g) preCass
           if e.subjectToRomanianPensionCassArt153_2.isNone && 0 < potCass then
             some (factKeyArt130PrivatePensionCass idx)
           else none
@@ -2353,7 +2357,9 @@ theorem foreign_dividends_read_the_rate_of_their_distribution :
     (2^2)` with `Art. 100(1)` and `Art. 157^6`): a recipient under Romanian health cover owes `90 lei` for December 2027
     (`1,000 lei` above the allowance less `100 lei` CASS) and `45 lei` for January 2028 (`500 lei` less `50 lei`). From
     2029 that tax waits for an act, a recipient outside the cover owes `50 lei`, and an unknown cover is asked. A
-    documented private pension with `500 lei` contributions has a base of `3,500 lei`, so it owes nothing from 2028. -/
+    documented private pension with `500 lei` contributions pays CASS on the whole `4,000 lei`: `100 lei` in December 2027,
+    so `40 lei` tax on `400 lei`, and no taxable income from 2028. With `1,000 lei` contributions in a payment of
+    `5,000 lei`, January 2028 deducts `150 lei` CASS from `500 lei` and owes `35 lei`. -/
 theorem foreign_pension_tax_by_month :
     let tax (year : Nat) (kind : Art130ForeignIncomeKind) :=
       Core.Verdict.map (fun r => (r.cassDeductedForPitExactBani, r.netRoTaxPayableExactBani))
@@ -2369,8 +2375,12 @@ theorem foreign_pension_tax_by_month :
     tax 2027 (standard 12 (some true)) = .value (10000, 9000) ∧
     tax 2028 (standard 1 (some true)) = .value (5000, 4500) ∧
     tax 2028 (undocumented 12) = .value (5000, 4500) ∧
-    tax 2027 (documented 12 50000) = .value (5000, 4500) ∧
+    tax 2027 (documented 12 50000) = .value (10000, 4000) ∧
     tax 2028 (documented 1 50000) = .value (0, 0) ∧
+    tax 2028 (.comparablePrivateForeignPensionArt130_2s2 true true [⟨1, 500000, 100000, some true⟩]) =
+      .value (15000, 3500) ∧
+    tax 2028 (.comparablePrivateForeignPensionArt130_2s2 true true [⟨1, 500000, 100000, none⟩]) =
+      .blocked (.missing [factKeyArt130PrivatePensionCass 0]) ∧
     tax 2029 (standard 1 (some true)) = .blocked waits ∧
     tax 2029 (undocumented 1) = .blocked waits ∧
     tax 2029 (documented 1 0) = .blocked waits ∧
