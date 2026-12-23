@@ -37,6 +37,24 @@ OUG52_EDITS = [
     ("469", "1^1", 233), ("489^1", "1", 236), ("489^2", "1^1", 239),
     ("491", "1^1", 242), ("491", "4^1", 244),
 ]
+# OUG 54/2026 Art. 10(1), MO 1038 of 19 December 2026, with the first days of Art. 69(2)-(3). Each edit names its point, the
+# span of the new words in the stored Art. 10 and the span of the paragraph they replace (None for the whole paragraph).
+# The 30 days of Art. 69(2)(d) count from the day of publication, so points 9-11 apply from 18 January 2027.
+OUG54_ART10_SHA = "4911a41b53bafd54e43046b963319398cdf4d1d3577b0a5e3574d24722aa4069"
+OUG54_EDITS = [
+    ("46^1", "1", 1, (334, 1252), (435, None), "2026-12-19"),
+    ("46^2", "10", 2, (1337, 1507), None, "2026-12-19"),
+    ("456", "1^1", 14, (5265, 6040), None, "2026-12-19"),
+    ("464", "1^1", 15, (6127, 6900), None, "2026-12-19"),
+    ("469", "1^1", 16, (6987, 7772), None, "2026-12-19"),
+    ("435", "11^1", 9, (3520, 4124), None, "2027-01-18"),
+    ("435", "11^2", 9, (4132, 4363), None, "2027-01-18"),
+    ("449", "2", 10, (4474, 4557), (3847, 3847), "2027-01-18"),
+    ("449", "3", 11, (4672, 4890), (799, 799), "2027-01-18"),
+    ("100", "1", 3, (1589, 1855), None, "2028-01-01"),
+    ("154", "1", 4, (1945, 2148), (2049, 2252), "2028-01-01"),
+    ("157^6", "", 5, (2226, 2658), None, "2028-01-01"),
+]
 
 
 def sha(text: str) -> str:
@@ -82,6 +100,19 @@ def build_versions(articles: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     def fragment(dom: int, start: int) -> str:
         return notes[dom]["raw_note"][start:-515 if 1000543664 <= dom <= 1000543718 else None]
+
+    amending = json.loads((DATA / "law_texts/oug_54_2026.json").read_text(encoding="utf-8"))["sections"]["10"]["text"]
+    if sha(amending) != OUG54_ART10_SHA:
+        raise ValueError("Recheck OUG 54/2026 Art. 10 and 69 against the new source")
+
+    def oug54(points: list[int], effective: str) -> dict[str, Any]:
+        return {"effective": effective, "evidence": tuple(f"317336#art10-1-pct{n}" for n in points),
+                "acts": ("OUG 54/2026 Art. 10(1), 69(3)" if effective == "2028-01-01" else "OUG 54/2026 Art. 10(1), 69(2)",)}
+
+    # Point 8 applies before the 2031 text of Art. 343(12) and stays in that later article.
+    paras["343"]["6"] = amending[3055:3394]
+    record("343", "6", paras["343"]["6"], **oug54([8], "2027-04-01"))
+    record("343", "", assemble("343"), **oug54([8], "2027-04-01"))
 
     # L213/2026 I-II, L202/2026 Arts. 19-20 and OG4/2022.
     # Preserve the enacted punctuation. Absence of a prior paragraph marks a new insertion.
@@ -140,6 +171,28 @@ def build_versions(articles: list[dict[str, Any]]) -> list[dict[str, Any]]:
         record(a, "", assemble(a), effective="2026-12-11", evidence=(*evidence_ids, "317178#id_litA329"),
                acts=commencement)
 
+    changes = defaultdict(list)
+    for a, p, point, (start, end), replaced, effective in OUG54_EDITS:
+        text = amending[start:end]
+        if replaced:
+            text = " ".join(filter(None, (paras[a][p][:replaced[0]].strip(), text, paras[a][p][replaced[1] or len(paras[a][p]):].strip())))
+        if p:
+            paras[a][p] = text
+            record(a, p, text, **oug54([point], effective))
+            if point not in changes[a, effective]:
+                changes[a, effective].append(point)
+        else:
+            record(a, "", f"{arts[a]['heading']} {text}", **oug54([point], effective))
+    # Point 6 repeals Art. 220^8(4) and point 7 inserts Art. 342(1^12) after (1^11).
+    paras["220^8"]["4"] = "Abrogat."
+    record("220^8", "4", "Abrogat.", **oug54([6], "2028-01-01"))
+    changes["220^8", "2028-01-01"].append(6)
+    record("342", "1^12", amending[2822:2973], **oug54([7], "2027-01-01"))
+    record("342", "", f"{arts['342']['text'][:5971]}(1^12) {amending[2822:2973]} {arts['342']['text'][5971:]}", **oug54([7], "2027-01-01"))
+    for (a, effective), points in changes.items():
+        paras[a] = dict(sorted(paras[a].items(), key=lambda item: tuple(map(int, item[0].split("^")))))
+        record(a, "", assemble(a), **oug54(points, effective))
+
     # OUG 52 Art. III, in force 1 January 2027 per XV(2), repeals L239 XII.33 before it
     # can substitute Art. 460(10) and moves commencement of XII.32 to 1 January 2028.
     postponed = ("OUG 52/2026 Art. III, XV(2)",)
@@ -151,7 +204,7 @@ def build_versions(articles: list[dict[str, Any]]) -> list[dict[str, Any]]:
            evidence=("317178#id_litA221", "317178#id_litA329", "317178#id_pctA254", *anchors),
            acts=commencement + postponed)
     superseded = {notes[1000509214]["id"]}
-    used = {n for v in versions for n in v["notes"] if not n.startswith("317178#")}
+    used = {n for v in versions for n in v["notes"] if not n.startswith(("317178#", "317336#"))}
     if used != {e["id"] for e in notes.values()} - superseded:
         raise ValueError("Incomplete scheduled amendment coverage")
     return versions

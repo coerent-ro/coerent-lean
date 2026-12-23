@@ -46,19 +46,20 @@ def ctxCurrentCal : EvalCtx :=
     incomeYear := 2026
     knowledgeCut := ymd 2026 12 10 }
 
-/-- Evaluation context for 2027-01-01 calendar FY 2027 (post IMCA + ICAS sunset). -/
+/-- Evaluation context for 2027-01-01 calendar FY 2027 (after the IMCA sunset). The law known on it includes
+    `OUG 54/2026`, published on 19 December 2026. -/
 def ctxNextCal : EvalCtx :=
   { evalDay := ymd 2027 1 1
     fiscalYear := mkCalendarFiscalYear 2027
     incomeYear := 2027
-    knowledgeCut := ymd 2026 12 11 }
+    knowledgeCut := ymd 2026 12 19 }
 
-/-- Projection under OUG 52/2026 Art. III, enacted on 11 December 2026. -/
+/-- Projection to 2028 under `OUG 52/2026 Art. III` and `OUG 54/2026`. -/
 def ctxFutureCal : EvalCtx :=
   { evalDay := ymd 2028 1 1
     fiscalYear := mkCalendarFiscalYear 2028
     incomeYear := 2028
-    knowledgeCut := ymd 2026 12 11 }
+    knowledgeCut := ymd 2026 12 19 }
 
 /-- Evaluation context for modified FY [2026-07-01, 2027-07-01) evaluated on 2027-03-01 (still inside sunset window). -/
 def ctxModifiedFiscalYear : EvalCtx :=
@@ -105,18 +106,19 @@ theorem sum_of_13_titles_eq_645 :
   decide +kernel
 
 /-- The 13-Title unified BST `corpus13` covers the exact same 645 ordered article keys as `CF.corpus`,
-    and BOTH trees agree on `Art. 46^2` (ICAS) carrying `.untilEnd 2026 2027` applicability (`C-BUG-03`). -/
+    and BOTH trees agree on `Art. 46^2` (ICAS) carrying `.untilEnd 2028 2029` applicability (`C-BUG-03`,
+    extended by `OUG 54/2026 Art. 10(1) pct. 2`). -/
 theorem corpus13_matches_CF_desigs :
     corpus13.toList.map (·.desig) = RoFiscal.Generated.CF.corpus.toList.map (·.desig) ∧
-    (corpus13.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2026 2026) ∧
-    (RoFiscal.Generated.CF.corpus.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2026 2026) ∧
-    (corpus13.find (mkDesig 46 2)).map (·.app) = some (.untilEnd 2026 2027) ∧
-    (RoFiscal.Generated.CF.corpus.find (mkDesig 46 2)).map (·.app) = some (.untilEnd 2026 2027) ∧
+    (corpus13.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2028 2028) ∧
+    (RoFiscal.Generated.CF.corpus.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2028 2028) ∧
+    (corpus13.find (mkDesig 46 2)).map (·.app) = some (.untilEnd 2028 2029) ∧
+    (RoFiscal.Generated.CF.corpus.find (mkDesig 46 2)).map (·.app) = some (.untilEnd 2028 2029) ∧
     evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
-      RoFiscal.Generated.CF.ref_40_2_4_to_18_3_2 = .value (.sunsetForFiscalYear (mkDesig 46 2)) ∧
+      RoFiscal.Generated.CF.ref_40_2_4_to_18_3_2 = .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2)) ∧
     evalVerdict RoFiscal.Generated.CF.corpus RoFiscal.Generated.CF.reviewedSavingClauses
       RoFiscal.Generated.CF.unreviewedTransitionalRepeals ctxNextCal
-      RoFiscal.Generated.CF.ref_40_2_4_to_18_3_2 = .value (.sunsetForFiscalYear (mkDesig 46 2)) := by
+      RoFiscal.Generated.CF.ref_40_2_4_to_18_3_2 = .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2)) := by
   decide +kernel
 
 -- ============================================================================
@@ -469,20 +471,20 @@ theorem repealedOn_manifest_fallback_and_art133_15_3_ge_2021 :
   decide +kernel
 
 -- ============================================================================
--- 4. 2027-01-01 Compound Sunset Census (IMCA Art. 18^1(17) + ICAS Art. 46^2(10))
+-- 4. 2027-01-01 Sunset Census (IMCA Art. 18^1(17))
 -- ============================================================================
 
-/-- 2027-01-01 Compound Sunset Census (aligned with `l1_triaged_refs.json`, `reports/2027_sunset_and_l1_census.md`,
+/-- 2027-01-01 Sunset Census (aligned with `l1_triaged_refs.json`, `reports/2027_sunset_and_l1_census.md`,
     Opus `D-2`, and Carbon `C-BUG-03`):
-    When BOTH `Art. 18^1` (IMCA, `Art. 18^1(17)`) AND `Art. 46^2` (ICAS, `Art. 46^2(10)`) expire on `2026-12-31`:
+    `Art. 18^1` (IMCA, `Art. 18^1(17)`) expires on `2026-12-31`. `Art. 46^1` and `Art. 46^2` apply until `2028-12-31`
+    (`OUG 54/2026 Art. 10(1) pct. 1-2`):
     1. Exactly **4** (NOT 5) unanchored live paragraphs citing `Art. 18^1` (`Art. 20^1(4)` [201], `Art. 25(4)` [202],
        `Art. 40^2(4)` [203], `Art. 40^2(7^1)` [204]) break on `2027-01-01` with `.sunsetForFiscalYear (mkDesig 18 1)`.
     2. `S06` (`Art. 45(21)` [206]) is self-anchored to `Art. 46^1`/`Art. 46^2` (*"pe perioada aplicării acestor prevederi"*)
        and stays `.okAnchoredHistorical (ymd 2027 1 1)` (**NO BREAK**), alongside `Art. 45(21^1)` [207] & `Art. 45(21^2)` [208],
        while `Art. 45(20)` [205] (exhausted FY 2024 cohort) stays `.outsideCohort`.
-    3. `Art. 40^2(4)` and `Art. 40^2(7^1)` ALSO lose their `Art. 45(23)` redirect target (`Art. 46^2(2),(7)`):
-       `breaksOn` directly catches ALL 4 redirected citations `[211, 212, 213, 214]` transitioning from
-       `.okViaRedirect 1 4602 ...` on `2026-12-10` to `.sunsetForFiscalYear (mkDesig 46 2)` on `2027-01-01`.
+    3. `Art. 40^2(4)` and `Art. 40^2(7^1)` keep their `Art. 45(23)` redirect target (`Art. 46^2(2),(7)`): the 4 redirected
+       citations `[211, 212, 213, 214]` stay `.okViaRedirect 1 4602 ...` on `2027-01-01`.
     4. For modified FY `[2026-07-01, 2027-07-01)` (`ctxModifiedFiscalYear`), ZERO citations break. -/
 theorem sunset_2027_compound_census :
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
@@ -497,17 +499,17 @@ theorem sunset_2027_compound_census :
         (207, .value (.okAnchoredHistorical (ymd 2027 1 1))),
         (208, .value (.okAnchoredHistorical (ymd 2027 1 1))) ] ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      sunset40_2_redirectRefs ctxCurrentCal ctxNextCal = [211, 212, 213, 214] ∧
+      sunset40_2_redirectRefs ctxCurrentCal ctxNextCal = [] ∧
     census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxCurrentCal sunset40_2_redirectRefs =
       [ (211, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
         (212, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))),
         (213, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
         (214, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))) ] ∧
     census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal sunset40_2_redirectRefs =
-      [ (211, .value (.sunsetForFiscalYear (mkDesig 46 2))),
-        (212, .value (.sunsetForFiscalYear (mkDesig 46 2))),
-        (213, .value (.sunsetForFiscalYear (mkDesig 46 2))),
-        (214, .value (.sunsetForFiscalYear (mkDesig 46 2))) ] ∧
+      [ (211, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
+        (212, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))),
+        (213, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2))),
+        (214, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))) ] ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
       sunset18_1_triagedRefs ctxCurrentCal ctxModifiedFiscalYear = [] ∧
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
@@ -519,16 +521,15 @@ theorem sunset_2027_compound_census :
         (214, .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 7))) ] := by
   decide +kernel
 
-/-- Full Titlul II (`T02`) 2027-01-01 compound sunset census (`BUG-1` closure):
+/-- Full Titlul II (`T02`) 2027-01-01 sunset census (`BUG-1` closure):
     - `7` direct `Art. 18^1` occurrences (across the 4 unanchored live paragraphs)
     - `2` direct `Art. 46^1` occurrences (`Art. 25(4) lit. v)` `#146` & `Art. 45(22)` `#449`, Carbon `R-5`)
-      plus the two reviewed Art. 46^2 continuations (#3495, #3496) in both sources.
+      plus the two reviewed Art. 46^2 continuations (#3495, #3496) in both sources. They resolve in 2027.
     - `9` Art. 46^2 occurrences including the two continuations, five Art. 40^2 redirects,
       the Art. 45(23) self-reference and direct #452.
     - **Modified FY `[2026-07-01, 2027-07-01)` on `2027-03-01` (`ctxModifiedFiscalYear`, `BUG-1(c)`)**:
-      `Art. 18^1` and `Art. 46^2` have modified-FY extensions (`.untilEnd 2026 2027` -> 0 breaks on the `18^1` and
-      `40^2`-redirect subsets), **HOWEVER `Art. 46^1` has NO modified-FY extension** (`.untilEnd 2026 2026`),
-      so the structural sweep returns [146, 449]. Banks cannot elect a modified year (Law 82/1991 Art. 27).
+      `Art. 18^1` has a modified-FY extension (`.untilEnd 2026 2027`), `Art. 46^1` and `Art. 46^2` apply through 2028,
+      so the structural sweep returns no break.
     - Meanwhile `Art. 45(21)` (`S06`, NO BREAK) stays `.okAnchoredHistorical (ymd 2027 1 1)` across
       `Art. 18^1`/`46^1`/`46^2` alongside `Art. 45(21^1),(21^2)` (`9` total), and the `33` intra-article `Art. 18^1`
       references transition cleanly to `.outsideCohort` (ZERO false breaks in `breaksOn`). -/
@@ -536,32 +537,32 @@ theorem sunset_2027_T02_full_sweep :
     summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
       RoFiscal.Generated.CF.T02.internalRefs =
       { total := 419
-        ok := 356
-        okViaRedirect := 0
+        ok := 361
+        okViaRedirect := 6
         okAnchored2018 := 2
         okAnchored2027 := 9
         outsideCohort := 34
         brokenRepealedAncestor := 0
         brokenRepealedPara := 0
         sunset18_1 := 7
-        sunset46_1 := 2
-        sunset46_2 := 9
+        sunset46_1 := 0
+        sunset46_2 := 0
         other := 0 } ∧
     (breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxNextCal).length = 18 ∧
-    -- BUG-1(b): exact 5 redirected Art. 40^2 -> Art. 45(23) -> Art. 46^2 refs (+ 450, 452, 3495 and 3496 = 9 total Art. 46^2)
+      RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxNextCal).length = 7 ∧
+    -- BUG-1(b): the 5 redirected Art. 40^2 -> Art. 45(23) -> Art. 46^2 refs resolve in 2027
     (RoFiscal.Generated.CF.T02.internalRefs.filter (fun r =>
       r.src.art == mkDesig 40 2 &&
       evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal r ==
-        .value (.sunsetForFiscalYear (mkDesig 46 2)))).map (·.id) = [253, 259, 261, 263, 265] ∧
-    -- BUG-1(c): modified FY 2026-2027 on 2027-03-01 breaks on the 2 Art. 46^1 refs [146, 449] (no mod-FY extension!)
+        .value (.sunsetForFiscalYear (mkDesig 46 2)))).map (·.id) = [] ∧
+    -- BUG-1(c): modified FY 2026-2027 on 2027-03-01 breaks on no reference
     breaksOn corpus13 censusSavingClauses unreviewedTransitionalRepeals13
-      RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxModifiedFiscalYear = [146, 449] := by
+      RoFiscal.Generated.CF.T02.internalRefs ctxCurrentCal ctxModifiedFiscalYear = [] := by
   decide +kernel
 
 /-- Titlul II^1 (`T03`, containing `Art. 46^1` and `Art. 46^2`) on 2027-01-01:
-    all intra-article `Art. 46^1` (`.untilEnd 2026 2026`) and `Art. 46^2` (`.untilEnd 2026 2027`) references
-    expire cleanly as `.outsideCohort`, ZERO dangling live citations, and `breaksOn` reports `[]` (`C-BUG-03`, `R-5`). -/
+    all intra-article `Art. 46^1` (`.untilEnd 2028 2028`) and `Art. 46^2` (`.untilEnd 2028 2029`) references
+    still apply, ZERO dangling live citations, and `breaksOn` reports `[]` (`C-BUG-03`, `R-5`). -/
 theorem sunset_2027_T03_clean :
     let s := summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
       RoFiscal.Generated.CF.T03.internalRefs
@@ -570,14 +571,16 @@ theorem sunset_2027_T03_clean :
       RoFiscal.Generated.CF.T03.internalRefs ctxCurrentCal ctxNextCal = [] := by
   decide +kernel
 
-/-- Carbon `R-5` closure theorem: `T03.a_4601` (`Art. 46^1` bank turnover tax) carries `.untilEnd 2026 2026`
-    per `Art. 46^1(1) lit. a)-c)` ending `31 decembrie 2026 inclusiv`, so `lookupLiteral` resolves `.ok` in
-    FY 2026 and `.sunsetForFiscalYear 4601` (`≠ .ok`) in FY 2027. -/
-theorem art46_1_sunset_2026_12_31_verified :
-    (corpus13.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2026 2026) ∧
+/-- Carbon `R-5` closure theorem: `T03.a_4601` (`Art. 46^1` bank turnover tax) carries `.untilEnd 2028 2028`
+    per `Art. 46^1(1) lit. a)-c)` ending `31 decembrie 2028 inclusiv` (`OUG 54/2026 Art. 10(1) pct. 1`), so `lookupLiteral` resolves `.ok` in
+    FY 2026, FY 2027 and FY 2028 and `.sunsetForFiscalYear 4601` in FY 2029. -/
+theorem art46_1_sunset_2028_12_31_verified :
+    (corpus13.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2028 2028) ∧
     lookupLiteral corpus13 ctxCurrentCal 4601 100 = .ok ∧
-    lookupLiteral corpus13 ctxNextCal 4601 100 = .sunsetForFiscalYear 4601 ∧
-    lookupLiteral corpus13 ctxNextCal 4601 100 ≠ .ok := by
+    lookupLiteral corpus13 ctxNextCal 4601 100 = .ok ∧
+    lookupLiteral corpus13 ctxFutureCal 4601 100 = .ok ∧
+    lookupLiteral corpus13 { ctxFutureCal with evalDay := ymd 2029 1 1, fiscalYear := mkCalendarFiscalYear 2029 } 4601 100 =
+      .sunsetForFiscalYear 4601 := by
   decide +kernel
 
 -- ============================================================================

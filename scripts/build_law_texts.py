@@ -17,6 +17,7 @@ from typing import Any
 from lxml import html
 from pypdf import PdfReader
 
+from scripts.fetch_portal_act import acts
 from app.backend.law_sources import PROCESSED_DIR, RELATED_ACTS, ROOT, display_headings, related_acts
 
 OUTPUT = PROCESSED_DIR / "law_texts"
@@ -125,6 +126,40 @@ def _portal_sections(data: bytes, url: str) -> tuple[dict[str, dict], dict]:
     return sections, meta
 
 
+def _roman(number: int) -> str:
+    text = ""
+    for value, letters in ((50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        text += letters * (number // value)
+        number %= value
+    return text
+
+
+def _service_sections(data: bytes, url: str) -> tuple[dict[str, dict], dict]:
+    """The articles and annexes of one act in an answer of the portal's web service."""
+    (act,) = (act for act in acts(data) if act["LinkHtml"].rsplit("/", 1)[-1] == url.rsplit("/", 1)[-1])
+    text = act["Text"]
+    gazette = re.search(r"MONITORUL OFICIAL\s+(nr\. [\d.]+(?: bis)? din \d+ \w+ \d{4})", text)
+    meta = {"published_on": _published_on(_clean(gazette[1]))}
+    # The service puts a plus sign on the line above each heading.
+    mark = r"^\s*\xa0\+\xa0\n\s*"
+    headings = [(m[1], m.start()) for m in re.finditer(mark + r"Articolul (\d+|[IVXL]+)\s", text, re.M)]
+    annexes = [(f"annex_{m[1]}", m.start()) for m in re.finditer(mark + r"Anexa nr\. (\d+)\s", text, re.M)]
+    label = str if headings and headings[0][0].isdigit() else _roman
+    # An act that amends others quotes their articles under the same kind of heading. Its own articles count up from 1.
+    starts = [("_context_0", 0)]
+    for number, start in headings:
+        if number == label(len(starts)):
+            starts.append((number, start))
+        elif number == starts[-1][0]:
+            raise ValueError(f"Review which article {number} belongs to {url}")
+    starts += [annex for annex in annexes if annex[1] > starts[-1][1]]
+    if len({key for key, _ in starts}) != len(starts):
+        raise ValueError(f"Review the annexes of {url}")
+    ends = [start for _, start in starts[1:]] + [len(text)]
+    return {key: {"text": _clean(re.sub(r"\xa0(?:\+|\.\.\.)\xa0", " ", text[start:end]))}
+            for (key, start), end in zip(starts, ends)}, meta
+
+
 def _sections(act_id: str, data: bytes, url: str, act: dict) -> tuple[dict[str, dict], dict]:
     if data.startswith(b"%PDF"):
         pages = PdfReader(io.BytesIO(data)).pages
@@ -164,6 +199,8 @@ def _sections(act_id: str, data: bytes, url: str, act: dict) -> tuple[dict[str, 
             (node,) = page.xpath(f'//div[@data-analytics-asset-id="{ident}"]')
             sections[f"notice_{ident}"] = {"text": _clean(" ".join(node.itertext()))}
         return sections, {"coverage": "text_only"}
+    if data.lstrip().startswith(b"<s:Envelope"):
+        return _service_sections(data, url)
     return _portal_sections(data, url)
 
 

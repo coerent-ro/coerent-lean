@@ -148,6 +148,26 @@
               "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "11.55",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 2.1",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "2.1. Vinuri liniștite 11,55^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
+            }
+          ]
         }
       ]
     },
@@ -198,6 +218,26 @@
               "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "88",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 2.2",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "2.2. Vinuri spumoase 88^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
+            }
+          ]
         }
       ]
     },
@@ -246,6 +286,26 @@
             {
               "file": "fiscal_code_official.json",
               "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "736.92",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 3.1",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "3.1. liniștite, din care: 736,92^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
             }
           ]
         }
@@ -322,6 +382,26 @@
               "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "11.55",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 3.1.1",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "3.1.1. cidru de mere și de pere 11,55^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
+            }
+          ]
         }
       ]
     },
@@ -370,6 +450,26 @@
             {
               "file": "fiscal_code_official.json",
               "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "88",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 3.2",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "3.2. spumoase 88^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
             }
           ]
         }
@@ -422,6 +522,26 @@
               "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "736.92",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 4",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "4. Produse intermediare hl de produs 736,92^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
+            }
+          ]
         }
       ]
     },
@@ -470,6 +590,26 @@
             {
               "file": "fiscal_code_official.json",
               "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
+            }
+          ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "6140.91",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 5",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "5. Alcool etilic, din care: hl de alcool pur 6.140,91^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
             }
           ]
         }
@@ -522,6 +662,26 @@
               "quote": "pentru vinuri, băuturi fermentate, altele decât bere și vinuri, produse intermediare și alcool etilic, nivelul accizelor este cel prevăzut în anexa nr. 1 ."
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "3070.44",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 5.1",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "5.1. Alcool etilic produs de micile distilerii 3.070,44^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
+            }
+          ]
         }
       ]
     },
@@ -566,6 +726,26 @@
             {
               "file": "fiscal_code_official.json",
               "quote": "nivelul accizelor se aplică de la data de 1 aprilie a fiecărui an și este cel prevăzut în anexa nr. 1"
+            }
+          ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "749.97",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 6",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "6. Țigarete 1.000 de țigarete 749,97^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
             }
           ]
         }
@@ -614,6 +794,26 @@
               "quote": "nivelul accizelor se aplică de la data de 1 aprilie a fiecărui an și este cel prevăzut în anexa nr. 1"
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "665",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 7",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "7. Țigări și țigări de foi 1.000 de bucăți 665^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
+            }
+          ]
         }
       ]
     },
@@ -660,6 +860,26 @@
               "quote": "nivelul accizelor se aplică de la data de 1 aprilie a fiecărui an și este cel prevăzut în anexa nr. 1"
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "665",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 8",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "8. Tutun de fumat fin tăiat, destinat rulării în țigarete kg 665^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
+            }
+          ]
         }
       ]
     },
@@ -704,6 +924,26 @@
             {
               "file": "fiscal_code_official.json",
               "quote": "nivelul accizelor se aplică de la data de 1 aprilie a fiecărui an și este cel prevăzut în anexa nr. 1"
+            }
+          ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "665",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 9",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "9. Alte tutunuri de fumat kg 665^1)"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "^1) Nivel aplicabil începând cu 1 aprilie 2027."
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "Pentru perioada 1 ianuarie-31 martie 2027 inclusiv, nivelul accizelor pentru produsele accizabile prevăzute la nr. crt. 2-9 din anexa nr. 1"
             }
           ]
         }
@@ -1028,6 +1268,22 @@
               "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "3",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 1",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "1. Lichid cu sau fără nicotină ml 3"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "precum și nivelul accizelor pentru produsele accizabile prevăzute în anexa nr. 2"
+            }
+          ]
         }
       ]
     },
@@ -1074,6 +1330,22 @@
               "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "1487.94",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 2",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "2. Produse care conțin tutun, destinate inhalării fără ardere kg 1.487,94"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "precum și nivelul accizelor pentru produsele accizabile prevăzute în anexa nr. 2"
+            }
+          ]
         }
       ]
     },
@@ -1118,6 +1390,22 @@
             {
               "file": "fiscal_code_official.json",
               "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "1487.94",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 3",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "3. Produse destinate inhalării fără ardere, care conțin înlocuitori de tutun, cu sau fără nicotină kg 1.487,94"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "precum și nivelul accizelor pentru produsele accizabile prevăzute în anexa nr. 2"
             }
           ]
         }
@@ -1258,6 +1546,22 @@
               "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
             }
           ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "157.5",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 6",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "6. Produse cu nicotină, care nu conțin tutun, destinate consumului pe cale orală kg 157,5"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "precum și nivelul accizelor pentru produsele accizabile prevăzute în anexa nr. 2"
+            }
+          ]
         }
       ]
     },
@@ -1268,7 +1572,7 @@
         "ro": "Factorul prețurilor de consum care actualizează nivelurile accizelor din anexa nr. 1 de la 1 ianuarie"
       },
       "unit": "percent",
-      "published_before": "2027-01-01",
+      "published_before": "2028-01-01",
       "steps": [
         {
           "from": "2026-01-01",
@@ -1296,6 +1600,34 @@
           "note": {
             "en": "The factor is the stored INS consumer price index total of October 2024 to September 2025 over that of October 2014 to September 2015, rounded to four decimals. The factor for 2025 is not stored.",
             "ro": "Factorul este indicele total al prețurilor de consum INS stocat pentru octombrie 2024 - septembrie 2025 raportat la cel pentru octombrie 2014 - septembrie 2015, rotunjit la patru zecimale. Factorul pentru 2025 nu este stocat."
+          }
+        },
+        {
+          "from": "2027-01-01",
+          "value": "162.02",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (2)",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "nivelul accizelor aplicabil de la data de 1 ianuarie 2027, pentru produsele prevăzute la nr. crt. 13-18 din anexa nr. 1"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "actualizat cu creșterea prețurilor de consum din ultimele 12 luni, calculată în luna septembrie a anului 2025, față de perioada octombrie 2014-septembrie 2015"
+            },
+            {
+              "file": "batch_b_title8.json",
+              "quote": "Oct 2024 - Sep 2025"
+            },
+            {
+              "file": "batch_b_title8.json",
+              "quote": "Oct 2014 - Sep 2015"
+            }
+          ],
+          "note": {
+            "en": "For 2027 the ordinance keeps the price index calculated in September 2025, so the factor is the one of 2026. It applies to positions 13 to 18 of Annex 1.",
+            "ro": "Pentru 2027 ordonanța păstrează creșterea prețurilor calculată în septembrie 2025, deci factorul este cel din 2026. Se aplică produselor de la nr. crt. 13-18 din anexa nr. 1."
           }
         }
       ]
@@ -1384,6 +1716,22 @@
             {
               "file": "fiscal_code_official.json",
               "quote": "Nivelul accizelor aplicabil de la data de 1 aprilie a fiecărui an, pentru produsele prevăzute la art. 439 , este nivelul prevăzut în anexa nr. 2"
+            }
+          ]
+        },
+        {
+          "from": "2027-04-01",
+          "value": "1487.94",
+          "act": "OUG nr. 54/2026",
+          "provision": "art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 7",
+          "evidence": [
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "7. Tutunuri pentru mestecat și tutunuri pentru uz nazal kg 1.487,94"
+            },
+            {
+              "file": "law_texts/oug_54_2026.json",
+              "quote": "precum și nivelul accizelor pentru produsele accizabile prevăzute în anexa nr. 2"
             }
           ]
         }

@@ -190,14 +190,9 @@ def build_art_def(a: dict[str, Any], manifest_para_status: dict[str, dict[str, A
     rep_on = iso_to_ymd_expr(a["last_amended"]) if a["repealed"] else "none"
     # Statutory applicability sunset:
     # - Art. 18^1 alin. (17): IMCA applies through 2026-12-31 / end of modified FY ending in 2027.
-    # - Art. 46^1 alin. (1) lit. a)-c): bank turnover tax applies through 2026-12-31 inclusive.
-    # - Art. 46^2 alin. (10): ICAS applies through 2026-12-31 / end of modified FY ending in 2027.
-    if a["desig_str"] in ("18^1", "46^2"):
-        app = ".untilEnd 2026 2027"
-    elif a["desig_str"] == "46^1":
-        app = ".untilEnd 2026 2026"
-    else:
-        app = ".always"
+    # - Art. 46^1 alin. (1) lit. a)-c): bank turnover tax applies through 2028-12-31 inclusive (OUG 54/2026 Art. 10(1) pct. 1).
+    # - Art. 46^2 alin. (10): ICAS applies through 2028-12-31 / end of modified FY ending in 2029 (OUG 54/2026 Art. 10(1) pct. 2).
+    app = {"18^1": ".untilEnd 2026 2027", "46^1": ".untilEnd 2028 2028", "46^2": ".untilEnd 2028 2029"}.get(a["desig_str"], ".always")
     num_p = "true" if uniq_paras else "false"
 
     return (
@@ -549,12 +544,13 @@ def classify_ref_for_lean(
         return ("excluded", ".live", ".always", 6)
 
     # 3. Statutory applicability / explicit 2026-12-31 historical anchors from sunset_18_1 triage:
-    #    - Intra-article refs inside Art. 18^1 or Art. 46^2 share the article's `.untilEnd 2026 2027` applicability.
-    #    - Intra-article refs inside Art. 46^1 share Art. 46^1's `.untilEnd 2026 2026` applicability (Carbon R-5).
-    if ref["src_art"] in ("18^1", "46^2"):
+    #    - Intra-article refs inside Art. 18^1, Art. 46^1 and Art. 46^2 share the applicability of their article (Carbon R-5).
+    if ref["src_art"] == "18^1":
         return ("valid", ".live", ".untilEnd 2026 2027", 0)
     if ref["src_art"] == "46^1":
-        return ("valid", ".live", ".untilEnd 2026 2026", 0)
+        return ("valid", ".live", ".untilEnd 2028 2028", 0)
+    if ref["src_art"] == "46^2":
+        return ("valid", ".live", ".untilEnd 2028 2029", 0)
     #    - Art. 45(20): exhausted FY 2024 cohort (S05 in l1_triaged_refs.json)
     if ref["src_art"] == "45" and ref["src_para"] == "20":
         return ("valid", ".live", ".cohortIncomeYear 2024", 0)

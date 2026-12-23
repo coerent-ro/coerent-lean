@@ -161,10 +161,9 @@ def build_art_def(a: dict[str, Any], manifest_para_status: dict[str, dict[str, A
     rep_on = iso_to_ymd_expr(a["last_amended"]) if a["repealed"] else "none"
     # Statutory applicability sunset (aligned with gen_lean_titles.py / corpus13):
     # - Art. 18^1 alin. (17): IMCA applies through 2026-12-31 / end of modified FY ending in 2027.
-    # - Art. 46^2 alin. (10): ICAS applies through 2026-12-31 / end of modified FY ending in 2027.
-    app = ".untilEnd 2026 2027" if a["desig_str"] in ("18^1", "46^2") else ".always"
-    if a["desig_str"] == "46^1":
-        app = ".untilEnd 2026 2026"
+    # - Art. 46^1 alin. (1) lit. a)-c): bank turnover tax applies through 2028-12-31 inclusive (OUG 54/2026 Art. 10(1) pct. 1).
+    # - Art. 46^2 alin. (10): ICAS applies through 2028-12-31 / end of modified FY ending in 2029 (OUG 54/2026 Art. 10(1) pct. 2).
+    app = {"18^1": ".untilEnd 2026 2027", "46^1": ".untilEnd 2028 2028", "46^2": ".untilEnd 2028 2029"}.get(a["desig_str"], ".always")
     num_p = "true" if uniq_paras else "false"
 
     return (

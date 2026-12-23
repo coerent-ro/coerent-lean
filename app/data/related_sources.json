@@ -39,6 +39,13 @@
       "source_url": "https://static.anaf.ro/static/10/Anaf/legislatie/OPANAF_161_2025.pdf",
       "raw_path": "data/raw/related/opanaf_161_2025.pdf",
       "raw_sha256": "b364a7d67f6de0ac08d55deef8f5a58bfa95afa019dde882f07c7f010f468eb0"
+    },
+    "oug_54_2026": {
+      "citation": "OUG nr. 54/2026",
+      "source_url": "https://legislatie.just.ro/Public/DetaliiDocument/317336",
+      "raw_path": "data/raw/related/oug_54_2026.xml",
+      "raw_sha256": "331feb22e4ac4ed7c23018edaf0ac0c58f50bfb0d6585a2cc0b48b0e60929e3f",
+      "fetched_at_utc": "2026-12-23T10:12:19+00:00"
     }
   },
   "annexes": {

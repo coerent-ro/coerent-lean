@@ -137,6 +137,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 10 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 2.1 | `legea_141_2025` |
 | 2026-01-01 | 11 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 2.1 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 11.55 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 2.1 | `oug_54_2026` |
 
 ### Excise on sparkling wine, per hl / Acciza la vinuri spumoase, pe hl
 
@@ -146,6 +147,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 76.19 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 2.2 | `legea_141_2025` |
 | 2026-01-01 | 83.81 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 2.2 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 88 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 2.2 | `oug_54_2026` |
 
 ### Excise on still fermented beverages other than beer and wine, per hl / Acciza la băuturi fermentate liniștite, altele decât bere și vinuri, pe hl
 
@@ -155,6 +157,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 638.03 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.1 | `legea_141_2025` |
 | 2026-01-01 | 701.83 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.1 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 736.92 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 3.1 | `oug_54_2026` |
 
 ### Excise on cider, perry, mead and forest fruit beverages of rows 3.1.1 to 3.1.3 and 3.2.1, per hl / Acciza la cidru, hidromel și băuturi din fructe de pădure de la pct. 3.1.1-3.1.3 și 3.2.1, pe hl
 
@@ -164,6 +167,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 10 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1 | `legea_141_2025` |
 | 2026-01-01 | 11 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.1.1-3.1.3 și 3.2.1 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 11.55 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 3.1.1 | `oug_54_2026` |
 
 ### Excise on sparkling fermented beverages other than beer and wine, per hl / Acciza la băuturi fermentate spumoase, altele decât bere și vinuri, pe hl
 
@@ -173,6 +177,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 76.19 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 3.2 | `legea_141_2025` |
 | 2026-01-01 | 83.81 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 3.2 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 88 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 3.2 | `oug_54_2026` |
 
 ### Excise on intermediate products, per hl / Acciza la produse intermediare, pe hl
 
@@ -182,6 +187,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 638.03 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 4 | `legea_141_2025` |
 | 2026-01-01 | 701.83 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 4 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 736.92 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 4 | `oug_54_2026` |
 
 ### Excise on ethyl alcohol, per hl of pure alcohol / Acciza la alcool etilic, pe hl de alcool pur
 
@@ -191,6 +197,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 5316.81 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 5 | `legea_141_2025` |
 | 2026-01-01 | 5848.49 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 5 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 6140.91 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 5 | `oug_54_2026` |
 
 ### Excise on ethyl alcohol of a small distillery, per hl of pure alcohol / Acciza la alcoolul etilic produs de micile distilerii, pe hl de alcool pur
 
@@ -200,6 +207,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 2658.39 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 5.1 | `legea_141_2025` |
 | 2026-01-01 | 2924.23 lei | Legea nr. 227/2015 | art. 342 alin. (1) și (1^9), anexa nr. 1 pct. 5.1 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 3070.44 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 5.1 | `oug_54_2026` |
 
 ### Total excise on cigarettes, per 1,000 cigarettes / Acciza totală la țigarete, pe 1.000 de țigarete
 
@@ -209,6 +217,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 703.47 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 6 | `legea_141_2025` |
 | 2026-04-01 | 718.97 lei | Legea nr. 227/2015 | art. 342 alin. (2), anexa nr. 1 pct. 6 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 749.97 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 6 | `oug_54_2026` |
 
 ### Excise on cigars and cigarillos, per 1,000 pieces / Acciza la țigări și țigări de foi, pe 1.000 de bucăți
 
@@ -218,6 +227,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 620.00 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 7 | `legea_141_2025` |
 | 2026-04-01 | 634.00 lei | Legea nr. 227/2015 | art. 342 alin. (2), anexa nr. 1 pct. 7 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 665 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 7 | `oug_54_2026` |
 
 ### Excise on fine-cut tobacco for rolling, per kg / Acciza la tutunul de fumat fin tăiat, pe kg
 
@@ -227,6 +237,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 620.00 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 8 | `legea_141_2025` |
 | 2026-04-01 | 634.00 lei | Legea nr. 227/2015 | art. 342 alin. (2), anexa nr. 1 pct. 8 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 665 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 8 | `oug_54_2026` |
 
 ### Excise on other smoking tobacco, per kg / Acciza la alte tutunuri de fumat, pe kg
 
@@ -236,6 +247,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 620.00 lei | Legea nr. 141/2025 | art. II pct. 49 și art. VII alin. (1), anexa nr. 1 pct. 9 | `legea_141_2025` |
 | 2026-04-01 | 634.00 lei | Legea nr. 227/2015 | art. 342 alin. (2), anexa nr. 1 pct. 9 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 665 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 12 și alin. (3)-(4), anexa nr. 1 pct. 9 | `oug_54_2026` |
 
 ### Excise on leaded petrol, per tonne / Acciza la benzina cu plumb, pe tonă
 
@@ -299,6 +311,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 1.09 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 1 | `legea_141_2025` |
 | 2026-04-01 | 1.31 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 1 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 3 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 1 | `oug_54_2026` |
 
 ### Excise on tobacco products heated without burning, per kg / Acciza la produsele care conțin tutun, destinate inhalării fără ardere, pe kg
 
@@ -308,6 +321,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 1172.45 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 2 | `legea_141_2025` |
 | 2026-04-01 | 1198.28 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 2 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 1487.94 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 2 | `oug_54_2026` |
 
 ### Excise on heated products with tobacco substitutes, per kg / Acciza la produsele destinate inhalării fără ardere, care conțin înlocuitori de tutun, pe kg
 
@@ -317,6 +331,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 1172.45 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 3 | `legea_141_2025` |
 | 2026-04-01 | 1198.28 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 3 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 1487.94 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 3 | `oug_54_2026` |
 
 ### Excise on soft drinks with added sugar, 5 g to 8 g per 100 ml, per hl / Acciza la băuturile nealcoolice cu zahăr adăugat, între 5 g și 8 g/100 ml, pe hl
 
@@ -344,6 +359,7 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-08-01 | 120.5 lei | Legea nr. 141/2025 | art. II pct. 50 și art. VII alin. (1), anexa nr. 2 nr. crt. 6 | `legea_141_2025` |
 | 2026-04-01 | 126 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 6 | `legea_141_2025`, `fiscal_code_official` |
+| 2027-04-01 | 157.5 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 6 | `oug_54_2026` |
 
 ### Consumer price factor that updates the Annex 1 excise levels from 1 January of a year / Factorul prețurilor de consum care actualizează nivelurile accizelor din anexa nr. 1 de la 1 ianuarie
 
@@ -352,10 +368,13 @@ No value is published from 2026-12-31. / Nicio valoare publicată începând cu 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
 | 2026-01-01 | 162.02 % | Legea nr. 227/2015 | art. 342 alin. (1) și (4) | `fiscal_code_official`, `batch_b_title8` |
+| 2027-01-01 | 162.02 % | OUG nr. 54/2026 | art. 10 alin. (2) | `oug_54_2026`, `batch_b_title8` |
 
 From 2026-01-01: The factor is the stored INS consumer price index total of October 2024 to September 2025 over that of October 2014 to September 2015, rounded to four decimals. The factor for 2025 is not stored. / De la 2026-01-01: Factorul este indicele total al prețurilor de consum INS stocat pentru octombrie 2024 - septembrie 2025 raportat la cel pentru octombrie 2014 - septembrie 2015, rotunjit la patru zecimale. Factorul pentru 2025 nu este stocat.
 
-No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
+From 2027-01-01: For 2027 the ordinance keeps the price index calculated in September 2025, so the factor is the one of 2026. It applies to positions 13 to 18 of Annex 1. / De la 2027-01-01: Pentru 2027 ordonanța păstrează creșterea prețurilor calculată în septembrie 2025, deci factorul este cel din 2026. Se aplică produselor de la nr. crt. 13-18 din anexa nr. 1.
+
+No value is published from 2028-01-01. / Nicio valoare publicată începând cu 2028-01-01.
 
 ### Specific excise on cigarettes, per 1,000 cigarettes / Acciza specifică la țigarete, pe 1.000 de țigarete
 
@@ -376,6 +395,7 @@ No value is published from 2027-04-01. / Nicio valoare publicată începând cu 
 | --- | --- | --- | --- | --- |
 | 2025-12-15 | 1172.45 lei | OUG nr. 68/2025 | art. I pct. 20 și art. V alin. (1), anexa nr. 2 nr. crt. 7 | `oug_68_2025` |
 | 2026-04-01 | 1198.28 lei | Legea nr. 227/2015 | art. 442 alin. (1), anexa nr. 2 nr. crt. 7 | `oug_68_2025`, `fiscal_code_official` |
+| 2027-04-01 | 1487.94 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 13 și alin. (4), anexa nr. 2 nr. crt. 7 | `oug_54_2026` |
 
 ## Income
 
@@ -689,7 +709,9 @@ From 2024-01-01: Only dividends distributed on interim statements of 2024 reach 
 | 2025-01-01 | 300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) | `oug_156_2024` |
 | 2026-01-01 | 300 lei | OUG nr. 89/2025 | art. III alin. (1) | `oug_89_2025` |
 | 2026-07-01 | 200 lei | OUG nr. 89/2025 | art. III alin. (1) | `oug_89_2025` |
-| 2027-01-01 | no value / nicio valoare | OUG nr. 89/2025 | art. III alin. (6) | `oug_89_2025` |
+| 2027-01-01 | 200 lei | OUG nr. 54/2026 | art. 60 alin. (1) | `oug_54_2026` |
+| 2027-07-01 | 100 lei | OUG nr. 54/2026 | art. 60 alin. (1) | `oug_54_2026` |
+| 2028-01-01 | no value / nicio valoare | OUG nr. 54/2026 | art. 60 alin. (6) | `oug_54_2026` |
 
 ### Highest gross monthly salary that still qualifies for the exempt amount / Nivelul maxim al salariului brut lunar pentru care se aplică suma scutită
 
@@ -700,7 +722,9 @@ From 2024-01-01: Only dividends distributed on interim statements of 2024 reach 
 | 2025-01-01 | 4300 lei | OUG nr. 156/2024 | art. LXVI alin. (1) lit. b) | `oug_156_2024` |
 | 2026-01-01 | 4300 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) | `oug_89_2025` |
 | 2026-07-01 | 4600 lei | OUG nr. 89/2025 | art. III alin. (1) lit. b) | `oug_89_2025` |
-| 2027-01-01 | no value / nicio valoare | OUG nr. 89/2025 | art. III alin. (6) | `oug_89_2025` |
+| 2027-01-01 | 4600 lei | OUG nr. 54/2026 | art. 60 alin. (1) lit. b) | `oug_54_2026` |
+| 2027-07-01 | 4800 lei | OUG nr. 54/2026 | art. 60 alin. (1) lit. b) | `oug_54_2026` |
+| 2028-01-01 | no value / nicio valoare | OUG nr. 54/2026 | art. 60 alin. (6) | `oug_54_2026` |
 
 ### Highest face value of one meal voucher / Valoarea nominală maximă a unui tichet de masă
 
