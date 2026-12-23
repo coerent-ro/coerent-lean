@@ -216,7 +216,7 @@ private def payerCategoryInEffectiveWindow (cat : Art153EntityCategory) (y m : N
   | .anofmUnemploymentOrSicknessLitF4 => ym ≥ 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 153(1))
   | .cnasMedicalLeaveLitF5 => ym ≥ 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 153(1))
   | .sendingUnitPermanentMissionLitF6 => ym ≥ 2024 * 12 + 4 -- statutory-date: OUG nr. 26/2024 Art. X pct. 1 (Art. 153(1))
-  | .otherPensionPayerLitF3 | .cnppOrSectoralPensionHouseLitF7 => inLaw141PensionCassWindow y m
+  | .otherPensionPayerLitF3 | .cnppOrSectoralPensionHouseLitF7 => pensionCassAppliesOn (ymd y m 1)
   | .anpisAdoptionChildcareVmiLitF8 | .specialRightsSixActsPayerLitF9 => ym ≥ 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 153(1))
   | _ => true
 
@@ -505,7 +505,8 @@ private def Art155IncomeCategory.isAnnualThresholdAssessed : Art155IncomeCategor
   | _ => false
 
 /-- Art. 154(1)-(3) & Art. 155(1)-(2): Evaluate whether a specific income category falls within CASS scope or
-    exemption, applying decisive `lit. h^1)` (salaried/pensioner IP) and `lit. h^2)` (`≤ 3,000` lei pension)
+    exemption, applying decisive `lit. h^1)` (salaried/pensioner IP) and `lit. h^2)` (pension up to `3,000` lei,
+    from January 2028 up to `3,500` lei, `OUG nr. 54/2026 Art. 10(1) pct. 4`)
     exemptions independently of `exemptionCategory`, distinguishing direct monthly CASS (`a, a^2, i-m`) from
     annual threshold-assessed scope (`b-h`, Arts. 170/174/174^1), separating Law 346 work accidents from
     OUG 158/2005 non-01/07/10 medical leave (taxable Jan-Mar 2024, OUG 34/2024 transition Apr 2024, exempt May 2024+),
@@ -535,6 +536,8 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
     mk .beforeFiscalCode2016EffectiveDate .unresolved .unresolved .unresolved .unresolved .unresolved
   else
     let ym : Nat := f.incomeYear * 12 + f.incomeMonth
+    -- `Art. 154(1) lit. h^2)` names the same sum as the deduction of `Art. 157^6`
+    let exemptPensionBani : Nat := pensionCassDeductionBani (ymd f.incomeYear f.incomeMonth 1)
     let inCat : Bool := f.incomeCategory.isArt155_1Taxable
     let inCatTri : Art153CassTriStatus := if inCat then .yes else .no
     match f.isArt153TaxpayerConfirmed, f.roReportingAndCoordinationConfirmed with
@@ -588,7 +591,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
                   match f.monthlyPensionGrossBaniForLitH2 with
                   | none => mk .needsCategorySpecificConditionCheck .no .unresolved .no .notApplicable .no
                   | some gross =>
-                      if gross ≤ art168PensionDeductionBani then
+                      if gross ≤ exemptPensionBani then
                         mk .exemptUnderArt154_1ForThisIncome .no .yes .no .notApplicable .no
                       else
                         mk .outsideArt155ScopeNoTaxableIncomeOrNotTaxpayer .no .no .no .notApplicable .no
@@ -598,7 +601,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
           -- Check statutory effective windows for Law 141/2025 & OUG 115/2023 Art. 155(1) categories
           let outsideWindow : Bool :=
             match f.incomeCategory with
-            | .pensionIncomeLitA2 => !inLaw141PensionCassWindow f.incomeYear f.incomeMonth
+            | .pensionIncomeLitA2 => !pensionCassAppliesOn (ymd f.incomeYear f.incomeMonth 1)
             | .medicalLeaveCodes01_07_10LitI => ym < 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 155(1))
             | .unemploymentAllowanceLitJ | .adoptionOrChildcareAllowanceLitK
             | .inclusionOrFamilyAidLitL | .specialRightsSixActsLitM => ym < 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 22, Art. VII(1)(e) (Art. 155(1))
@@ -616,7 +619,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
             let art60Keep : Art153CassTriStatus :=
               if f.art60PitStatus == .art60OtherPointNotPct6 then .yes else .notApplicable
             -- Evaluate Art. 154(1)(a)-(b) first (students/child-protection are exempt on IP/pensions/rent/etc.,
-            -- taxed ONLY on a), b), f)), then apply decisive h^1) (IP) & h^2) (pension <= 3,000) INDEPENDENTLY
+            -- taxed ONLY on a), b), f)), then apply decisive h^1) (IP) & h^2) (pension <= 3,000 / 3,500) INDEPENDENTLY
             -- of `exemptionCategory` (Finding 2: `pension-0-3000`, `ip-salary-5`)!
             let isLitAB : Bool :=
               f.exemptionCategory == .childOrStudentUnder26OrPhdOrMilitaryLitA ||
@@ -631,12 +634,12 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
               else
                 mk .exemptUnderArt154_1ForThisIncome .yes .yes .no art60Keep .no
             else if f.incomeCategory == .pensionIncomeLitA2 then
-              -- Finding 2 (`pension-0-3000`): Art. 154(1)(h^2) exempts monthly pensions <= 3,000 lei regardless
+              -- Finding 2 (`pension-0-3000`): Art. 154(1)(h^2) exempts monthly pensions up to its sum regardless
               -- of which `exemptionCategory` was selected, and asks for monthly gross when omitted!
               match f.monthlyPensionGrossBaniForLitH2 with
               | none => mk .needsCategorySpecificConditionCheck .yes .unresolved .unresolved art60Keep .unresolved
               | some gross =>
-                  if gross ≤ art168PensionDeductionBani then
+                  if gross ≤ exemptPensionBani then
                     mk .exemptUnderArt154_1ForThisIncome .yes .yes .no art60Keep .no
                   else
                     let ov : Art153CassTriStatus :=
@@ -689,7 +692,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
                     | none => .unresolved
                 | .pensionerUpTo3000LeiMonthlyLitH2 =>
                     match f.monthlyPensionGrossBaniForLitH2 with
-                    | some g => if g ≤ art168PensionDeductionBani then .yes else .no
+                    | some g => if g ≤ exemptPensionBani then .yes else .no
                     | none => .unresolved
                 | .roCitizenTraffickingVictim12MonthsLitP
                 | .stemCellDonor10YearsLitSComma =>
@@ -1086,16 +1089,16 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
                         | .otherPensionPayerLitF3 | .cnppOrSectoralPensionHouseLitF7 =>
                             -- Align with Art168 (isSupportedArt168RetroPeriod / isPeriodExemptArt168Retro):
                             -- refer genuinely unmodeled 2022 (OUG 130/2021 & CCR Dec. 650/2022), skip known
-                            -- statutorily exempt months (incl. >= 2028-01 per Art. 220^8(4)) when filtering,
-                            -- preserve qualifying months (e.g. Dec 2027 alongside Jan 2028), and keep all-exempt
-                            -- inputs from generating a positive filing!
+                            -- statutorily exempt months (before Aug 2025) when filtering, preserve qualifying
+                            -- months (e.g. Aug 2025 alongside Jul 2025), and keep all-exempt inputs from
+                            -- generating a positive filing!
                             let hasUnmodeled : Bool :=
                               f.affectedPeriods.any (fun p => p.refYear == 2022)
                             if hasUnmodeled then
                               noRes .outsideSupportedHistoricalPeriod
                             else
                               let qualifying := f.affectedPeriods.filter (fun p =>
-                                inLaw141PensionCassWindow p.refYear p.refMonth ||
+                                pensionCassAppliesOn (ymd p.refYear p.refMonth 1) ||
                                 p.refYear * 12 + p.refMonth ≤ 2017 * 12 + 1)
                               if qualifying.isEmpty then
                                 noRes .outsideArt169ScopeNoCassDue true
@@ -2080,7 +2083,8 @@ theorem art153_183_final_5items_checks :
     ip7_0.status = .incompatibleExemptionEvidence ∧
     ip7_1.status = .exemptUnderArt154_1ForThisIncome ∧ ip7_1.cassOwedOnThisIncome = .no ∧
     -- 6. P1 (`F7Ending`, `F7Both`, `F3Both`, `F7BothDup`, `F7Jan2028Only`, `F7_2022Unmodeled` from art_153_183_ab6ae851.md):
-    -- Dec 2027 pension arrears paid Feb 2028 alongside exempt Jan 2028 preserve 1 qualifying month due Mon 2028-03-27!
+    -- Pension arrears paid Feb 2028 for Dec 2027 and Jan 2028 cover 2 qualifying months due Mon 2028-03-27, because
+    -- OUG 54/2026 Art. 69(4) keeps CASS on pensions in 2028. Jul 2025 is exempt next to Aug 2025, and alone files nothing.
     (let f7End := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2027, 12⟩], none⟩
@@ -2096,17 +2100,26 @@ theorem art153_183_final_5items_checks :
      let f7JanOnly := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2028, 1⟩], none⟩
+     let f7Jul := evalArt169CassD112FilingAndDeadlineForCoveredYear
+        ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
+         none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2025, 7⟩, ⟨2025, 8⟩], none⟩
+     let f7JulOnly := evalArt169CassD112FilingAndDeadlineForCoveredYear
+        ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
+         none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2025, 7⟩], none⟩
      let f7_2022 := evalArt169CassD112FilingAndDeadlineForCoveredYear
         ⟨.retroactivePensionOrBenefitArt169_3_2, 2028, 2, some true, .notThirdParty, .notApplicableDirectPay, .notApplicableInstitutionalPayer,
          none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [⟨2022, 6⟩, ⟨2027, 12⟩], none⟩
      f7End.status = .determined ∧ f7End.distinctAffectedMonthsCount = some 1 ∧ f7End.adjustedDueDay = some (ymd 2028 3 27) ∧
      f7Both.status = .determined ∧ f7Both.liableD112Filer = .pensionPayerArt153f3OrF7 ∧
-       f7Both.distinctAffectedMonthsCount = some 1 ∧ f7Both.adjustedDueDay = some (ymd 2028 3 27) ∧
+       f7Both.distinctAffectedMonthsCount = some 2 ∧ f7Both.adjustedDueDay = some (ymd 2028 3 27) ∧
      f3Both.status = .determined ∧ f3Both.liableD112Filer = .pensionPayerArt153f3OrF7 ∧
-       f3Both.distinctAffectedMonthsCount = some 1 ∧ f3Both.adjustedDueDay = some (ymd 2028 3 27) ∧
-     f7Dup.status = .determined ∧ f7Dup.distinctAffectedMonthsCount = some 1 ∧ f7Dup.adjustedDueDay = some (ymd 2028 3 27) ∧
-     f7JanOnly.status = .outsideArt169ScopeNoCassDue ∧ f7JanOnly.liableD112Filer = .notApplicable ∧
-       f7JanOnly.declarationMode = .notApplicable ∧ f7JanOnly.distinctAffectedMonthsCount = none ∧
+       f3Both.distinctAffectedMonthsCount = some 2 ∧ f3Both.adjustedDueDay = some (ymd 2028 3 27) ∧
+     f7Dup.status = .determined ∧ f7Dup.distinctAffectedMonthsCount = some 2 ∧ f7Dup.adjustedDueDay = some (ymd 2028 3 27) ∧
+     f7JanOnly.status = .determined ∧ f7JanOnly.liableD112Filer = .pensionPayerArt153f3OrF7 ∧
+       f7JanOnly.declarationMode = .regularD112InPaymentMonthArt169_3_2 ∧ f7JanOnly.distinctAffectedMonthsCount = some 1 ∧
+     f7Jul.status = .determined ∧ f7Jul.distinctAffectedMonthsCount = some 1 ∧
+     f7JulOnly.status = .outsideArt169ScopeNoCassDue ∧ f7JulOnly.liableD112Filer = .notApplicable ∧
+       f7JulOnly.declarationMode = .notApplicable ∧ f7JulOnly.distinctAffectedMonthsCount = none ∧
      f7_2022.status = .outsideSupportedHistoricalPeriod) := by
   decide +kernel
 
@@ -2117,28 +2130,77 @@ Each rule answers a month that the stored law text covers and blocks an earlier 
 `beforeCoverage`. The record of a covered month comes from the rule's `ForCoveredYear` definition.
 -/
 
+private abbrev firstCoveredYear153 : Nat := 2025
+
+/-- A calendar month of pension income whose CASS no stored act settles waits for one
+    (`Art168.evalPensionCassApplies`), unless the pension owes none on either reading. Another month, and a
+    number that names no month, passes to the rule. -/
+private def evalPensionMonthSettled (year month : Nat) (owesNoneEitherWay : Bool) : Verdict Unit :=
+  if month < 1 || month > 12 then .value ()
+  else (evalPensionCassApplies (ymd year month 1) owesNoneEitherWay).map fun _ => ()
+
+/-- True for the two payers of pensions of `Art. 153(1) lit. f^3), f^7)`. -/
+private def Art153EntityCategory.isPensionPayer : Art153EntityCategory → Bool
+  | .otherPensionPayerLitF3 | .cnppOrSectoralPensionHouseLitF7 => true
+  | _ => false
+
 /-- Public rule of `evalArt153CassTaxpayerAndPayerStatusForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
-    `beforeCoverage`. -/
-private abbrev firstCoveredYear153 : Nat := 2025
+    `beforeCoverage`. The status of a pension payer waits for an act from January 2029, unless the
+    coordination rules exclude it. -/
 
 def evalArt153CassTaxpayerAndPayerStatus (f : Art153TaxpayerFacts) : Verdict Art153TaxpayerResult :=
   if f.incomeYear < firstCoveredYear153 then .blocked (.beforeCoverage (ymd firstCoveredYear153 1 1))
-  else .value (evalArt153CassTaxpayerAndPayerStatusForCoveredYear f)
+  else
+    (if f.category.isPensionPayer then
+      evalPensionMonthSettled f.incomeYear f.incomeMonth (f.roCoordinationPermitsTaxpayerStatus == some false)
+    else .value ()).bind fun _ =>
+    .value (evalArt153CassTaxpayerAndPayerStatusForCoveredYear f)
+
+/-- True when a pension owes no CASS whatever holds for its month: no Romanian contribution is due, the
+    recipient is exempt under `Art. 154(1) lit. a), b)`, or the pension stays within the sum of
+    `Art. 154(1) lit. h^2)` and `Art. 157^6`. -/
+private def Art154And155ScopeFacts.pensionOwesNoCass (f : Art154And155ScopeFacts) : Bool :=
+  f.isArt153TaxpayerConfirmed == some false || f.roReportingAndCoordinationConfirmed == some false ||
+  f.exemptionCategory == .childOrStudentUnder26OrPhdOrMilitaryLitA ||
+  f.exemptionCategory == .youngUpTo26ChildProtectionLitB ||
+  f.monthlyPensionGrossBaniForLitH2.any (· ≤ pensionCassDeductionBani (ymd f.incomeYear f.incomeMonth 1))
 
 /-- Public rule of `evalArt154And155CassExemptionAndScopeForCoveredYear`.
     An income year before 2025, the first year of the stored law text, is blocked with
-    `beforeCoverage`. -/
+    `beforeCoverage`. Pension income from January 2029 waits for an act, unless it owes no CASS on either
+    reading. -/
 def evalArt154And155CassExemptionAndScope (f : Art154And155ScopeFacts) : Verdict Art154And155ScopeResult :=
   if f.incomeYear < firstCoveredYear153 then .blocked (.beforeCoverage (ymd firstCoveredYear153 1 1))
-  else .value (evalArt154And155CassExemptionAndScopeForCoveredYear f)
+  else
+    (if f.incomeCategory == .pensionIncomeLitA2 then
+      evalPensionMonthSettled f.incomeYear f.incomeMonth f.pensionOwesNoCass
+    else .value ()).bind fun _ =>
+    .value (evalArt154And155CassExemptionAndScopeForCoveredYear f)
+
+/-- The pension months that the D112 of a pension payer declares: the reference month of `Art. 169(1) lit. a)`, or
+    the months up to the payment month for which `Art. 169(3^2)` pays arrears. -/
+private def Art169FilingFacts.pensionMonths (f : Art169FilingFacts) : List Art169AffectedPeriod :=
+  if !f.payerCategoryArt153.any (·.isPensionPayer) then []
+  else match f.scenario with
+    | .monthlyEmployerOrPayerArt169_1_a => [⟨f.referenceOrPaymentYear, f.referenceOrPaymentMonth⟩]
+    | .retroactivePensionOrBenefitArt169_3_2 =>
+        f.affectedPeriods.filter fun p =>
+          p.refYear * 12 + p.refMonth ≤ f.referenceOrPaymentYear * 12 + f.referenceOrPaymentMonth
+    | _ => []
 
 /-- Public rule of `evalArt169CassD112FilingAndDeadlineForCoveredYear`.
     A reference or payment year before 2025, the first year of the stored law text, is blocked with
-    `beforeCoverage`. -/
+    `beforeCoverage`. A pension month from January 2029 waits for an act, unless CASS is stated not to be due. -/
 def evalArt169CassD112FilingAndDeadline (f : Art169FilingFacts) : Verdict Art169FilingResult :=
   if f.referenceOrPaymentYear < firstCoveredYear153 then .blocked (.beforeCoverage (ymd firstCoveredYear153 1 1))
-  else .value (evalArt169CassD112FilingAndDeadlineForCoveredYear f)
+  else
+    Core.Verdict.bind
+      (f.pensionMonths.foldl (fun settled p =>
+        Core.Verdict.bind settled fun _ =>
+          evalPensionMonthSettled p.refYear p.refMonth (f.cassDueAndQualifyingBasisConfirmed == some false))
+        (.value ())) fun _ =>
+    .value (evalArt169CassD112FilingAndDeadlineForCoveredYear f)
 
 /-- A year before 2025 is before coverage for the three rules of the monthly CASS scope. -/
 theorem monthly_cass_scope_blocks_a_year_before_coverage :
@@ -2158,6 +2220,50 @@ theorem monthly_cass_scope_blocks_a_year_before_coverage :
   · intro f h
     unfold evalArt169CassD112FilingAndDeadline
     simp [h]
+
+/-- The CASS scope of a pension and of its payer around each date of `OUG nr. 54/2026 Art. 69(3)-(4)`:
+    - a pension of `3,400 lei` owes CASS in December 2027 and is exempt in January 2028
+      (`Art. 154(1) lit. h^2)`, `3,500 lei`), one of `3,501 lei` owes it in January and in December 2028, and
+      before `Legea nr. 141/2025` none did;
+    - the pension payer keeps its status and files the D112 of January 2028 by 25 February 2028;
+    - from January 2029 the larger pension, the payer status, the D112 and arrears for that month wait for an
+      act, and a pension of `3,500 lei` owes none on either reading. -/
+theorem pension_cass_scope_and_filing_by_month :
+    let pension (year month gross : Nat) :=
+      (evalArt154And155CassExemptionAndScope
+        ⟨year, month, some true, some true, .noneClaimed, .pensionIncomeLitA2, .none, none, some gross, none⟩).map
+        (fun r => (r.status, r.cassOwedOnThisIncome))
+    let payer (year month : Nat) :=
+      (evalArt153CassTaxpayerAndPayerStatus
+        ⟨.cnppOrSectoralPensionHouseLitF7, year, month, some true, none, none, none, none, none, none, none, none, none,
+         none⟩).map (·.isCassTaxpayerOrPayer)
+    let filing (year month : Nat) (due : Option Bool) :=
+      (evalArt169CassD112FilingAndDeadline
+        ⟨.monthlyEmployerOrPayerArt169_1_a, year, month, due, .notThirdParty, .notApplicableDirectPay,
+         .notApplicableInstitutionalPayer, none, none, none, none, some .cnppOrSectoralPensionHouseLitF7, [], none⟩).map
+        (fun r => (r.liableD112Filer, r.nominalDueDay))
+    let arrears (paidYear paidMonth : Nat) (months : List Art169AffectedPeriod) :=
+      (evalArt169CassD112FilingAndDeadline
+        ⟨.retroactivePensionOrBenefitArt169_3_2, paidYear, paidMonth, some true, .notThirdParty, .notApplicableDirectPay,
+         .notApplicableInstitutionalPayer, none, none, none, none, some .otherPensionPayerLitF3, months, none⟩).map
+        (·.distinctAffectedMonthsCount)
+    let waits := Blocker.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)
+    pension 2025 7 400000 = .value (.outsideStatutoryIncomeEffectiveWindow, .no) ∧
+    pension 2027 12 340000 = .value (.cassDueOnThisIncome, .yes) ∧
+    pension 2028 1 340000 = .value (.exemptUnderArt154_1ForThisIncome, .no) ∧
+    pension 2028 1 350100 = .value (.cassDueOnThisIncome, .yes) ∧
+    pension 2028 12 350100 = .value (.cassDueOnThisIncome, .yes) ∧
+    pension 2029 1 350100 = .blocked waits ∧
+    (pension 2029 1 350000).map (·.2) = .value .no ∧
+    payer 2027 12 = .value .yes ∧
+    payer 2028 1 = .value .yes ∧
+    payer 2029 1 = .blocked waits ∧
+    filing 2028 1 (some true) = .value (.pensionPayerArt153f3OrF7, some (ymd 2028 2 25)) ∧
+    filing 2029 1 (some true) = .blocked waits ∧
+    filing 2029 1 (some false) = .value (.notApplicable, none) ∧
+    arrears 2029 2 [⟨2028, 11⟩, ⟨2028, 12⟩] = .value (some 2) ∧
+    arrears 2029 2 [⟨2028, 12⟩, ⟨2029, 1⟩] = .blocked waits := by
+  decide +kernel
 
 theorem art153_183_missing_facts_examples :
     (evalArt153CassTaxpayerAndPayerStatus

@@ -524,6 +524,22 @@ From 2026-01-01: No stored act sets a separate rate for interim statements of a 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
 | 2025-01-01 | 3000 lei | Legea nr. 227/2015 | art. 100 alin. (1) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+| 2028-01-01 | 3500 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 3, art. 69 alin. (3) | `oug_54_2026` |
+
+### Monthly amount deducted from each pension right for the base of the health insurance contribution, art. 157^6, by the pension month / Suma lunară dedusă din fiecare drept de pensie pentru baza contribuției de asigurări sociale de sănătate, art. 157^6, după luna pensiei
+
+`pensionHealthContributionDeduction`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 3000 lei | Legea nr. 141/2025 | art. II pct. 25, art. VII alin. (3) | `legea_141_2025` |
+| 2028-01-01 | 3500 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 5, art. 69 alin. (3) și (4) | `oug_54_2026` |
+
+From 2025-08-01: The act that introduces the contribution on pensions applies to income from August 2025, so a pension of an earlier month carries none. / De la 2025-08-01: Actul care introduce contribuția pentru pensii se aplică veniturilor începând cu august 2025, deci pentru o pensie dintr-o lună anterioară nu se datorează contribuția.
+
+From 2028-01-01: Art. 69 alin. (4) applies the contribution to pension income up to 31 December 2028. The stored text does not say whether a pension of a later month carries it: art. 155 alin. (1) lit. a^2) and art. 157^6 stay in the Code with no end date and the exemption of art. 220^8 alin. (4) is repealed. / De la 2028-01-01: Art. 69 alin. (4) aplică contribuția veniturilor din pensii de până la 31 decembrie 2028. Textul stocat nu spune dacă o pensie dintr-o lună ulterioară o datorează: art. 155 alin. (1) lit. a^2) și art. 157^6 rămân în Cod fără dată de încetare, iar scutirea de la art. 220^8 alin. (4) este abrogată.
+
+No value is published from 2029-01-01. / Nicio valoare publicată începând cu 2029-01-01.
 
 ### Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month / Cota de impozit pe venitul impozabil lunar din pensii, art. 101 alin. (2), după luna pensiei
 
