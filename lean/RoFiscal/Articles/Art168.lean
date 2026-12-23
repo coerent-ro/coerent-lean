@@ -519,7 +519,7 @@ private def art168SuspensionMissingFacts (st : Art168SuspensionStatus) : List Fa
       with `beforeCoverage` and never certifies `appliesUnderArt168_1_2 = some true` or `cassRatePct = some 10`;
     - Short-circuits the Art. 168(1^2) salary/salary-assimilated income veto (`realizedSalaryIncomeInMonth = some true`)
       even when `lawfullySuspendedFromOffice = none`;
-    - Computes 10% CASS on the full national gross minimum wage (`4,050 lei` in 2025-H1 2026; `4,325 lei` in H2 2026),
+    - Computes 10% CASS on the full national gross minimum wage (`4,050 lei` in 2025-H1 2026; `4,325 lei` from H2 2026),
       payable by the 25th inclusive of the following month. -/
 def evalArt168SuspensionFromOfficeCass (f : Art168SuspensionFacts) : Verdict Art168SuspensionResult :=
   let noRes (st : Art168SuspensionStatus) (appliesOpt : Option Bool := none)
@@ -858,8 +858,10 @@ private def art168FloorMissingFacts (f : Art168FloorFacts) (st : Art168FloorStat
       m0 ++ m1
   | _ => []
 
-/-- Art. 168(6^1): Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on CIM contracts. A month before
-    the first stored minimum wage is answered with `beforeCoverage`:
+/-- Art. 168(6^1): Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on CIM contracts, with the same
+    reduction of the floor by the exempt amount of the month (`OUG 156/2024 Art. LXVI(5)`, `OUG 89/2025
+    Art. III(5)`, `OUG 54/2026 Art. 60(5)`). A month before the first stored minimum wage is answered with
+    `beforeCoverage`:
     - OMF 1855/2022 Art. 2(5),(7) separates pending multiple-CIM declaration (`supportingDocsProvided = none`
       -> `needsMinisterialOrderProcedure`) from established non-filing (`supportingDocsProvided = some false`
       -> `floorAppliedNonFilingFallbackOmf1855` with employee & employer exact/D112 amounts populated!);
@@ -1536,6 +1538,22 @@ theorem art168_first_covered_month :
     floor 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (floor 2025 1).map (fun r => (r.status, r.proratedFloorBaseBani)) =
       .value (.floorApplied, some 375000) := by
+  decide +kernel
+
+set_option synthInstance.maxSize 1024 in
+/-- The CASS floor of a contract with a base of `2,000 lei` follows `OUG 54/2026 Art. 60(5)` like the CAS
+    floor: `4,125 lei` to June 2027, `4,225 lei` to December 2027 and `4,325 lei` from January 2028. -/
+theorem art168_floor_follows_exempt_amount :
+    let floor (year month : Nat) :=
+      (evalArt168FloorAndExemptions
+        ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none⟩).map
+        (fun r => (r.status, r.statutoryFloorReductionBani, r.proratedFloorBaseBani, r.employerCassTopUpExactBani))
+    floor 2026 12 = .value (.floorApplied, some 20000, some 412500, some 21250) ∧
+    floor 2027 1 = floor 2026 12 ∧
+    floor 2027 6 = floor 2026 12 ∧
+    floor 2027 7 = .value (.floorApplied, some 10000, some 422500, some 22250) ∧
+    floor 2027 12 = floor 2027 7 ∧
+    floor 2028 1 = .value (.floorApplied, some 0, some 432500, some 23250) := by
   decide +kernel
 
 /-- Art. 157^6 anti-double-deduction invariant: splitting one pension right `(rid, a + b)` into two rows
