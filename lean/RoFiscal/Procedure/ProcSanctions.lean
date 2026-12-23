@@ -1458,13 +1458,15 @@ inductive ExciseMinor449 where
   | a | b | c | d | e | f | g | h | i | j | k | k1 | l
 deriving DecidableEq, Repr
 
+/-- Letters of Art. 449(2). Letter (u) covers deeds from 18 January 2027 (OUG 54/2026 Art. 10(1) pct. 10, Art. 69(2)(d))
+    and stands twice, because Art. 449(3)(a^3) treats products given away for free differently. -/
 inductive ExciseMajor449 where
   | a | a1 | b | c | d | e | f | g | g1 | g2 | h | i | j | k | l | m | n
-  | o435_3_4 | o435_13_14 | p | p1 | q | r | s | sComma | t | tComma
+  | o435_3_4 | o435_13_14 | p | p1 | q | r | s | sComma | t | tComma | u | uGoodsGivenAwayFree
 deriving DecidableEq, Repr
 
 inductive ExciseForfeiture where
-  | none | goods | proceeds
+  | none | goods | proceeds | marketPriceOfGoodsGivenAway
 deriving DecidableEq, Repr
 
 inductive ExcisePermitAction where
@@ -1500,7 +1502,9 @@ def evalExciseSanctionArt449 (offence : Sum ExciseMinor449 ExciseMajor449)
         let conf := [ExciseMajor449.b, .f, .g1, .h, .i, .j, .k, .l, .m, .n,
                      .o435_3_4, .sComma, .t, .tComma].contains x
         let forf := if conf then (if goodsAlreadySold then ExciseForfeiture.proceeds else .goods)
-          else if x == .p1 then .proceeds else .none
+          else if x == .p1 then .proceeds
+          else if x == .u then .goods
+          else if x == .uGoodsGivenAwayFree then .marketPriceOfGoodsGivenAway else .none
         let susp := x == .sComma || (isTrader && [ExciseMajor449.k, .o435_3_4, .o435_13_14].contains x)
         let perm := if x == .g || x == .m then ExcisePermitAction.maySuspend
           else if x == .p1 then .mayRevoke else .none
@@ -1511,6 +1515,22 @@ def evalExciseSanctionArt449 (offence : Sum ExciseMinor449 ExciseMajor449)
                sealProduction := isProducer && [ExciseMajor449.g, .m, .r].contains x
                exciseDifferenceDue := x == .a1
                permitAction := perm }
+
+/-- Art. 449(2)(u), (3)(a^3): the major fine, confiscation of the products or, for products given away, payment of
+    the market price, whether or not other products were sold, and no other measure. -/
+theorem excise_sanction_art449_2_u (goodsAlreadySold isTrader isProducer : Bool) :
+    let sanction (forfeiture : ExciseForfeiture) : ExciseSanction449 :=
+      { fineRange := { minLei := 20000, maxLei := 100000 }
+        forfeiture := forfeiture
+        confiscateVehicles := false
+        tradingSuspensionMonths := none
+        sealProduction := false
+        exciseDifferenceDue := false
+        permitAction := .none }
+    evalExciseSanctionArt449 (.inr .u) false goodsAlreadySold isTrader isProducer = some (sanction .goods) ∧
+    evalExciseSanctionArt449 (.inr .uGoodsGivenAwayFree) false goodsAlreadySold isTrader isProducer =
+      some (sanction .marketPriceOfGoodsGivenAway) := by
+  cases goodsAlreadySold <;> cases isTrader <;> cases isProducer <;> decide
 
 inductive ExciseAuthority450 where
   | customsOrFiscal | policeOrBorderPolice | gendarmerie | localPolice

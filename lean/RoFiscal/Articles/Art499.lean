@@ -1,5 +1,5 @@
 -- ABOUTME: Verified formalization of Fiscal Code Article 499(1)-(6) (Title X construction tax filing, payment, bonificatie and ANAF administration).
--- ABOUTME: Covers CPF Arts. 75/101(3)(c)/155(2) deadlines (including Dec 25 -> Dec 21/preceding working day), Art. 16(5) 15-free-day notice, Art. 499(4) filing vs Art. 498(2^2) zero-inventory, Art. 499(4^2) actual-chronology recalculation, separated Art. 499(4^1) pre-observation payment vs early filing triggers, and OUG 89/2025 2027 repeal.
+-- ABOUTME: Covers CPF Arts. 75/101(3)(c)/155(2) deadlines (including Dec 25 -> Dec 21/preceding working day), Art. 16(5) 15-free-day notice, Art. 499(4) filing vs Art. 498(2^2) zero-inventory, Art. 499(4^2) actual-chronology recalculation, separated Art. 499(4^1) pre-observation payment vs early filing triggers, and the repeal of Title X from fiscal years starting in 2029 (OUG 89/2025 Art. I pct. 52, OUG 54/2026 Art. 11).
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
@@ -44,8 +44,21 @@ private def art499Cites : List Art499SourceCite := [
     (`Art. 498(4)`, `OUG nr. 156/2024 Art. LXIV pct. 17`). An earlier year is answered with `beforeCoverage`. -/
 def constructionTaxFirstCoveredYear : Nat := 2025
 
+/-- Last fiscal year of the construction tax, calendar or modified: `OUG nr. 89/2025 Art. I pct. 52`, as changed by
+    `OUG nr. 54/2026 Art. 11`, repeals Title X `"începând cu anul 2029/anul fiscal modificat care începe în anul 2029"`. -/
+def constructionTaxLastYear : Nat := 2028
+
 /-- The answer for a fiscal year before `constructionTaxFirstCoveredYear`. -/
 def constructionTaxBeforeCoverage : Blocker := .beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1)
+
+/-- Refuses a stated fiscal year in which Title X does not apply. Without a year the caller's answer is for the covered
+    years only. -/
+def evalConstructionTaxYearCoverage : Option Nat → Verdict Unit
+  | none => .value ()
+  | some startYear =>
+      if startYear < constructionTaxFirstCoveredYear then .blocked constructionTaxBeforeCoverage
+      else if constructionTaxLastYear < startYear then .blocked (.outOfScope 4962027)
+      else .value ()
 
 /-- Statutory 10% early-payment bonificatie rate (`Art. 499(4^1)`, OUG 21/2025). -/
 def rateArt499Bonus : Rat := 1 / 10
@@ -366,13 +379,17 @@ def inScopeArt496? : Art499TaxpayerScope → Option Bool
     - Any proposed budget, administering authority or form issuer is validated against these rules.
     - Out-of-scope Art. 496 entities return `subjectToTitleX = false` with `notApplicableOutOfScope496` and `none`
       for optional validation flags (never emitting false `false`).
-    - Unknown taxpayer scope blocks with `disputed 49601`. -/
+    - Unknown taxpayer scope blocks with `disputed 49601`.
+    - The answer is for a fiscal year that starts from `constructionTaxFirstCoveredYear` to `constructionTaxLastYear`.
+      When `fiscalYearStartYear` is given, another year is refused (`OUG nr. 54/2026 art. 11`). -/
 def evalArt499AdministrationAndBudget
     (taxpayerKind : Art499TaxpayerScope)
     (proposedBudget : Option Art499BudgetKind)
     (proposedAdminAuthority : Option Art499AdminAuthority)
-    (proposedFormIssuer : Option Art499FormCompetence) :
+    (proposedFormIssuer : Option Art499FormCompetence)
+    (fiscalYearStartYear : Option Nat := none) :
     Verdict Art499AdministrationResult :=
+  Core.Verdict.bind (evalConstructionTaxYearCoverage fiscalYearStartYear) fun _ =>
   match inScopeArt496? taxpayerKind with
   | none => .blocked (.missing [FactKey.inputFact "taxpayer_kind" []])
   | some false =>
@@ -409,12 +426,12 @@ private def validateLifecycleInWindow (fiscalYearStart fiscalYearEnd : Day) (lif
       if d < fiscalYearStart || fiscalYearEnd < d then .blocked (.conflict 49822 4994) else .value ()
 
 /-- Evaluates whether a taxpayer qualifies for a standard 12-month `Art. 16(5)` modified fiscal year
-    under `Art. 499(2^1)` for a fiscal year starting in 2025 or 2026:
+    under `Art. 499(2^1)` for a fiscal year starting in 2025 to 2028:
     - A year before `constructionTaxFirstCoveredYear` is before coverage (`Art. 498(4)` / OUG 156/2024: the
       stored Title X applies starting FY 2025).
-    - Starting 2027+ is out of scope (`outOfScope 4962027`): OUG 89/2025 Art. I pct. 52 repeals Title X
-      starting calendar year 2027 or a modified fiscal year beginning in 2027 (while preserving 2026-start
-      obligations whose deadlines fall in 2027).
+    - Starting 2029+ is out of scope (`outOfScope 4962027`): OUG 89/2025 Art. I pct. 52, as changed by OUG 54/2026
+      Art. 11, repeals Title X starting calendar year 2029 or a modified fiscal year beginning in 2029 (while
+      preserving 2028-start obligations whose deadlines fall in 2029).
     - Reconciles `basisDay` strictly against `fiscalYearStart` (existing/ceasing taxpayers) or `registrationDay`
       (newly established taxpayers) and rejects impossible communication dates outside entity existence.
     - Computes the `Art. 16(5)` 15-day ANAF notice clock as 15 FREE days (`CPF Art. 75` + `CPC Art. 181(1) pct. 2 & (2)`:
@@ -429,7 +446,7 @@ def evalArt499ModifiedFiscalYearEligibility
     Verdict Art499ModifiedFiscalYearResult :=
   if startYear < constructionTaxFirstCoveredYear then
     .blocked constructionTaxBeforeCoverage
-  else if startYear ≥ 2027 then -- statutory-date: OUG nr. 89/2025 Art. I pct. 52 (Titlul X)
+  else if constructionTaxLastYear < startYear then
     .blocked (.outOfScope 4962027)
   else
     let calStart := ymd (startYear : Int) 1 1
@@ -597,7 +614,7 @@ def evalArt499EarlyPaymentBonus
     Verdict Art499BonusResult :=
   if startYear < constructionTaxFirstCoveredYear then
     .blocked constructionTaxBeforeCoverage
-  else if startYear ≥ 2027 then -- statutory-date: OUG nr. 89/2025 Art. I pct. 52 (Titlul X)
+  else if constructionTaxLastYear < startYear then
     .blocked (.outOfScope 4962027)
   else if startMonth < 1 || 12 < startMonth then
     .blocked (.conflict 49921 165)
@@ -835,7 +852,7 @@ def evalArt499EarlyPaymentBonus
 /-! ## 7. Rule 4 — Complete Construction Tax Schedule (`Art. 499(1)-(6)`) -/
 
 /-- Complete Fiscal Code Art. 499(1)-(6) filing, payment, bonificatie and administration schedule:
-    - Evaluates `Art. 496(1)` scope FIRST (after checking 2025-2026 applicability) so exempt/out-of-scope
+    - Evaluates `Art. 496(1)` scope FIRST (after checking 2025-2028 applicability) so exempt/out-of-scope
       entities return immediately without demanding modified fiscal year elections.
     - Withholds scheduling (`blocked (disputed 16501)`) when an `Art. 16(5)` modified fiscal year election
       had late ANAF communication rather than silently fabricating a calendar-year schedule.
@@ -856,7 +873,7 @@ def evalArt499ConstructionTaxSchedule
     Verdict Art499ScheduleResult :=
   if startYear < constructionTaxFirstCoveredYear then
     .blocked constructionTaxBeforeCoverage
-  else if startYear ≥ 2027 then -- statutory-date: OUG nr. 89/2025 Art. I pct. 52 (Titlul X)
+  else if constructionTaxLastYear < startYear then
     .blocked (.outOfScope 4962027)
   else
     -- Short-circuit Art. 496 scope BEFORE requiring Art. 16(5) modified-FY elections.
@@ -1072,8 +1089,7 @@ theorem art499_in_scope_always_state_budget_and_anaf
       proposedAdminAuthorityValid := none
       proposedFormIssuerValid := none
     } := by
-  unfold evalArt499AdministrationAndBudget
-  simp [hk]
+  simp [evalArt499AdministrationAndBudget, evalConstructionTaxYearCoverage, Core.Verdict.bind, hk]
 
 /-- **R1 (`CPF Art. 155(2)` — All 4 December 25 schedules)**:
     - Aug 2025 ongoing filing: `2025-12-25` -> `2025-12-19` (Friday, since 2025-12-21 is Sunday)
@@ -1234,10 +1250,19 @@ theorem art499_cessation_chronology_and_pre_obs_trigger_checks :
      | _, _ => false) = true := by
   decide +kernel
 
-/-- **R5 (All 24 start months in 2025-2026 obey CPF Art. 155(2) on Dec 25 & CPF Art. 75 forward roll otherwise)**:
-    Checks the actual `evalArt499ConstructionTaxSchedule` output across all 24 `(startYear, startMonth)` pairs. -/
-theorem art499_all_24_starts_2025_2026_schedule_verified :
-    ([2025, 2026].all fun y =>
+/-- `due` is the first working day on or after the statutory day `stat` (`CPF Art. 75`): it is a working day of the
+    holiday table and every day from `stat` to the day before it is not. -/
+private def isFirstWorkingDayFrom (stat due : Day) : Bool :=
+  let working := fun (d : Day) => evalNextWorkingDayVerdict d == .value d
+  stat ≤ due && working due &&
+    (List.range (due - stat).toNat).all fun n => !working (stat + (n : Int))
+
+/-- **R5 (Every start month in 2025-2028 obeys CPF Art. 155(2) on Dec 25 & CPF Art. 75 forward roll otherwise)**:
+    Checks the actual `evalArt499ConstructionTaxSchedule` output across all 48 `(startYear, startMonth)` pairs: the
+    declaration and both instalments fall on the first working day from their statutory day, except the declaration of
+    25 December, which moves back. -/
+theorem art499_every_start_month_schedule_verified :
+    ([2025, 2026, 2027, 2028].all fun y =>
       ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].all fun m =>
         let mode : Art499FiscalYearMode :=
           if m == 1 then .calendarYear
@@ -1250,9 +1275,10 @@ theorem art499_all_24_starts_2025_2026_schedule_verified :
                 let declOk :=
                   if m == 8 then
                     dStat == ymd (y : Int) 12 25 &&
-                    dEff == (if y == 2025 then ymd 2025 12 19 else ymd 2026 12 21)
-                  else dStat ≤ dEff
-                declOk && i1s ≤ i1e && i2s ≤ i2e && dEff < i1e && i1e < i2e && a1 == 500 && a2 == 500
+                    dEff == (if y == 2025 then ymd 2025 12 19 else ymd (y : Int) 12 21)
+                  else isFirstWorkingDayFrom dStat dEff
+                declOk && isFirstWorkingDayFrom i1s i1e && isFirstWorkingDayFrom i2s i2e &&
+                  dEff < i1e && i1e < i2e && a1 == 500 && a2 == 500
             | _, _, _ => false
         | _ => false)) = true := by
   decide +kernel
@@ -1358,6 +1384,41 @@ theorem art499_strict_policy_definite_denial_checks :
     (evalArt499EarlyPaymentBonus 2026 1 (.newEntity (ymd 2026 4 27)) 3650
         (.earlySettlementAttempted (some (ymd 2026 5 25)) none (some true)) .surfaceStatutoryAmbiguity
       = .blocked (.missing [FactKey.inputFact "early_settlement_early_settlement_attempted_paid_in_full_date" []])) := by
+  decide +kernel
+
+/-- Title X on both sides of its repeal (`OUG nr. 89/2025 Art. I pct. 52`, as changed by `OUG nr. 54/2026 Art. 11`): the
+    calendar years 2026 to 2028 and the modified year that starts in July 2028 have their schedule, the last one with
+    instalments in 2029; a year that starts in 2029 owes no construction tax, in all three rules. -/
+theorem art499_schedule_until_repeal :
+    let july : Art499FiscalYearMode :=
+      .modifiedFiscalYear 7 (some true) (some true) (some false) .alreadyActiveFromPriorYear
+    let plan := fun (year : Nat) (mode : Art499FiscalYearMode) =>
+      (evalArt499ConstructionTaxSchedule .romanianLegalPersonCommercial year mode .ongoing 1000
+        .noEarlySettlement .surfaceStatutoryAmbiguity).map (fun r => (r.declarationEffectiveDueDay, r.paymentPlan))
+    plan 2026 .calendarYear = .value (some (ymd 2026 5 25),
+      .twoEqualInstalments (ymd 2026 6 30) (ymd 2026 6 30) 500 (ymd 2026 10 31) (ymd 2026 11 2) 500) ∧
+    plan 2027 .calendarYear = .value (some (ymd 2027 5 25),
+      .twoEqualInstalments (ymd 2027 6 30) (ymd 2027 6 30) 500 (ymd 2027 10 31) (ymd 2027 11 1) 500) ∧
+    plan 2028 .calendarYear = .value (some (ymd 2028 5 25),
+      .twoEqualInstalments (ymd 2028 6 30) (ymd 2028 6 30) 500 (ymd 2028 10 31) (ymd 2028 10 31) 500) ∧
+    plan 2028 july = .value (some (ymd 2028 11 27),
+      .twoEqualInstalments (ymd 2028 12 31) (ymd 2029 1 3) 500 (ymd 2029 4 30) (ymd 2029 4 30) 500) ∧
+    plan 2029 .calendarYear = .blocked (.outOfScope 4962027) ∧
+    plan 2029 july = .blocked (.outOfScope 4962027) ∧
+    evalArt499ModifiedFiscalYearEligibility 2029 july .ongoing = .blocked (.outOfScope 4962027) ∧
+    evalArt499EarlyPaymentBonus 2029 1 .ongoing 1000 .noEarlySettlement .surfaceStatutoryAmbiguity =
+      .blocked (.outOfScope 4962027) := by
+  decide +kernel
+
+/-- `OUG nr. 54/2026 art. 11`: the administration of the construction tax is answered for a fiscal year that starts in
+    2028 and refused for one that starts in 2029 or before the stored Title X. -/
+theorem art499_administration_follows_the_repeal :
+    let answer := fun (year : Option Nat) =>
+      (evalArt499AdministrationAndBudget .romanianLegalPersonCommercial none none none year).map (·.subjectToTitleX)
+    answer none = .value true ∧
+    answer (some 2024) = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    answer (some 2028) = .value true ∧
+    answer (some 2029) = .blocked (.outOfScope 4962027) := by
   decide +kernel
 
 theorem art499_missing_facts_checks :

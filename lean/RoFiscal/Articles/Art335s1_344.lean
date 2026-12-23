@@ -10,6 +10,7 @@ import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Parameters.Excise
+import RoFiscal.Parameters.Vat
 import RoFiscal.Articles.Art342
 
 namespace RoFiscal.Articles.TitleVIII
@@ -24,10 +25,34 @@ def cigaretteAdValoremRate (exigDay : Day) : Rat :=
   else if exigDay < ymd 2025 4 1 then (11 : Rat) / 100
   else (10 : Rat) / 100
 
-/-- Annex 1 pct. 6 (`Art. 342(2)`, `Art. 343(6)`): statutory **100%** total excise floor per 1,000 cigarettes
-    in force on `exigDay`. The level applies from 1 April and stays until an act changes it. -/
+/-- Annex 1 pct. 6 (`Art. 342(2)`): total excise per 1,000 cigarettes in force on `exigDay`. The level applies from
+    1 April and stays until an act changes it. It is the floor of `Art. 343(6)` until 31 March 2027 and a term of
+    the minimum total tax after that (`cigaretteMinimumExcise`). -/
 def cigaretteTotalExciseFloorPer1000 (exigDay : Day) : Verdict Rat :=
   exciseLevelOn cigaretteTotalExcise exigDay
+
+/-- First day of the minimum total tax on cigarettes: `Art. 343(6)` in the wording of `OUG 54/2026 Art. 10(1) pct. 8`,
+    in force by `Art. 69(2)(c)`. -/
+def cigaretteMinimumTotalTaxFirstDay : Day := ymd 2027 4 1
+
+/-- The standard VAT (`Art. 291(1)`) in a retail price of cigarettes, which includes all taxes (`Art. 343(7)`). -/
+def vatInCigaretteRetailPrice (day : Day) (priceLei : Rat) : Rat :=
+  let rate : Rat := (RoFiscal.Parameters.Vat.standardVatRate.stepOn day).value.toRat
+  priceLei * rate / (1 + rate)
+
+/-- Lowest excise that `Art. 343(6)` allows for `thousands` of cigarettes, counted by `Art. 354(7)`, whose declared
+    retail price is `retailValueLei` in all:
+    - until 31 March 2027, the total excise of Annex 1;
+    - from `cigaretteMinimumTotalTaxFirstDay`, the minimum total tax: that total excise plus the VAT of the weighted
+      average retail price (`Art. 343(7)`, per 1,000 cigarettes) minus the VAT of the declared retail price. `none`
+      when the weighted average price is not given. -/
+def cigaretteMinimumExcise (day : Day) (thousands totalExcisePer1000 retailValueLei : Rat)
+    (weightedAveragePricePer1000 : Option Rat) : Option Rat :=
+  let totalExcise := thousands * totalExcisePer1000
+  if day < cigaretteMinimumTotalTaxFirstDay then some totalExcise
+  else weightedAveragePricePer1000.map fun averagePrice =>
+    totalExcise + vatInCigaretteRetailPrice day (thousands * averagePrice) -
+      vatInCigaretteRetailPrice day retailValueLei
 
 /-- Published specific excise per 1,000 cigarettes on `exigDay` (`Art. 343(5)`: set each year by an order of the
     minister of finance), read from `cigaretteSpecificExcise` (`Legea 141/2025 Art. V(2)`: `576.360` for
@@ -41,7 +66,7 @@ def enactedSpecificExcisePer1000 (exigDay : Day) : Option Rat :=
 /-- Exact `Art. 343(2),(4),(6)` & `HG 1/2016 pct. 5(1)(d)` core cigarette calculation (remediates **D2**):
     - `A1 = equivThousands * specificPer1000` (uses length-multiplied equivalent cigarettes `Q1`!)
     - `A2 = physicalPacks * retailPricePerPack * adValoremRate` (uses **physical packs** `Q2`, NEVER multiplied by roll length!)
-    - `minimum = equivThousands * floorPer1000` (100% Annex 1 total excise floor!)
+    - `minimum` = `cigaretteMinimumExcise` (100% Annex 1 total excise; from 1 April 2027 the minimum total tax)
     - `due = max(A1 + A2, minimum)`. -/
 structure CigaretteBreakdown where
   specificLei : Rat
@@ -665,12 +690,10 @@ private def art343Retail (f : Art343Facts) (compliant : Option Bool) : Art343Pri
   | _, none, _ => .priceCheckNotRequested
 
 /-- HG pt. 5(1)(d) uses equivalent thousands for specific duty and physical packs for ad valorem. -/
-private def art343Lot (packs : Rat) (rolls multiplier : Nat) (specific rate price floor : Rat) :
+private def art343Lot (packs thousands specific rate price minimum : Rat) :
     RoFiscal.Articles.TitleVIII.CigaretteBreakdown :=
-  let thousands := packs * ((rolls * multiplier : Nat) : Rat) / 1000
   let a1 := thousands * specific
   let a2 := packs * price * rate
-  let minimum := thousands * floor
   ⟨a1, a2, minimum, RatUtil.maxRat (a1 + a2) minimum⟩
 
 private def art343InvalidAmounts (f : Art343Facts) : Bool :=
@@ -682,7 +705,7 @@ private def art343InvalidAmounts (f : Art343Facts) : Bool :=
 
 /-- Art. 343(5) calibration is distinct from the legally effective ministerial order.
     An attested order is used only outside the published periods. -/
-private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result := Id.run do
+private def art343Evaluate (f : Art343Facts) (enactedTotalExcise : Rat) : Art343Result := Id.run do
   let y : Int := f.calendarYear
   let day := f.chargeabilityDay
   let outsideYear := fun d => d < ymd y 1 1 || d ≥ ymd (y + 1) 1 1
@@ -693,17 +716,25 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
     f.priorYearTotalReleasedThousands.map (value / ·)
   let statutory := RoFiscal.Articles.TitleVIII.enactedSpecificExcisePer1000 day
   if statutory.any (fun s => f.specificExcisePer1000Lei.any (· != s)) ||
-      f.annex1TotalExcisePer1000Lei.any (· != enactedFloor) then
+      f.annex1TotalExcisePer1000Lei.any (· != enactedTotalExcise) then
     return { status := .invalidInput, missingFacts := [] }
-  let floor := some enactedFloor
   let effective := statutory <|> f.specificExcisePer1000Lei
-  let calibrated := floor.bind fun x => wap.map (x - rate * ·)
+  let calibrated := wap.map (enactedTotalExcise - rate * ·)
   if calibrated.any (· < 0) then return { status := .invalidInput, missingFacts := [] }
   let lotRequested := f.physicalPacks.isSome || f.rollsPerPack.isSome ||
     f.rollLengthMultiplier.isSome || f.markingStampsCostLei.isSome
+  -- Art. 343(6) for 1,000 cigarettes. From 1 April 2027 it depends on the declared price and on the average price.
+  let minimumPer1000 : Option Rat :=
+    if day < RoFiscal.Articles.TitleVIII.cigaretteMinimumTotalTaxFirstDay then some enactedTotalExcise
+    else do
+      let countedPerPack : Rat := (((← f.rollsPerPack) * (← f.rollLengthMultiplier) : Nat) : Rat)
+      RoFiscal.Articles.TitleVIII.cigaretteMinimumExcise day 1 enactedTotalExcise
+        ((← f.declaredRetailPricePerPackLei) * 1000 / countedPerPack) wap
   let lot : Option RoFiscal.Articles.TitleVIII.CigaretteBreakdown := do
-    return art343Lot (← f.physicalPacks) (← f.rollsPerPack) (← f.rollLengthMultiplier)
-      (← effective) rate (← f.declaredRetailPricePerPackLei) (← floor)
+    let packs ← f.physicalPacks
+    let thousands : Rat := packs * (((← f.rollsPerPack) * (← f.rollLengthMultiplier) : Nat) : Rat) / 1000
+    return art343Lot packs thousands (← effective) rate (← f.declaredRetailPricePerPackLei)
+      (thousands * (← minimumPer1000))
   if lot.any (fun l => f.markingStampsCostLei.any (· > l.dueLei)) ||
       (lotRequested && f.retailPriceEstablishedAndDeclared == some false) then
     return { status := .invalidInput, missingFacts := [] }
@@ -723,7 +754,8 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
     if !missing then []
     else
       let wapMissing :=
-        if f.priorYearTotalRetailValueInclTaxesLei.isSome || f.priorYearTotalReleasedThousands.isSome then
+        if f.priorYearTotalRetailValueInclTaxesLei.isSome || f.priorYearTotalReleasedThousands.isSome ||
+            (lotRequested && RoFiscal.Articles.TitleVIII.cigaretteMinimumTotalTaxFirstDay ≤ day) then
           missingIfNone (.inputFact "f_prior_year_total_retail_value_incl_taxes_lei" [])
             f.priorYearTotalRetailValueInclTaxesLei ++
           missingIfNone (.inputFact "f_prior_year_total_released_thousands" [])
@@ -736,9 +768,6 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
           missingIfNone (.inputFact "f_roll_length_multiplier" []) f.rollLengthMultiplier ++
           missingIfNone (.inputFact "f_marking_stamps_cost_lei" []) f.markingStampsCostLei ++
           missingIfNone (.inputFact "f_declared_retail_price_per_pack_lei" []) f.declaredRetailPricePerPackLei ++
-          (if floor.isNone then
-            missingIfNone (.inputFact "f_annex1_total_excise_per1000_lei" []) f.annex1TotalExcisePer1000Lei
-          else []) ++
           (if effective.isNone then
             missingIfNone (.inputFact "f_specific_excise_per1000_lei" []) f.specificExcisePer1000Lei
           else [])
@@ -786,7 +815,7 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
     specificOrderPublicationDeadline := order
     statutoryOrCalibratedSpecificPer1000Lei := calibrated
     effectiveSpecificPer1000Lei := effective
-    effectiveFloorPer1000Lei := floor
+    effectiveFloorPer1000Lei := minimumPer1000
     specificExciseLei := lot.map (·.specificLei)
     adValoremExciseLei := lot.map (·.adValoremLei)
     minimumTotalExciseLei := lot.map (·.minimumLei)
@@ -797,8 +826,9 @@ private def art343Evaluate (f : Art343Facts) (enactedFloor : Rat) : Art343Result
     salePermitted := permission
     missingFacts := missingFacts }
 
-/-- Art. 343 on the exigibility day. A day before the stored Annex 1 floor (`cigaretteTotalExciseFloorPer1000`) is
-    before coverage, tested first: the floor in force earlier is not stored, so no floor the user attests stands in. -/
+/-- Art. 343 on the exigibility day. A day before the stored Annex 1 total excise (`cigaretteTotalExciseFloorPer1000`)
+    is before coverage, tested first: the level in force earlier is not stored, so no level the user attests stands
+    in. From 1 April 2027 a lot needs the weighted average retail price for the minimum total tax (`Art. 343(6)`). -/
 def evalArt343CigaretteWapAndRetailPricing (f : Art343Facts) : Verdict Art343Result :=
   Verdict.map (art343Evaluate f) (RoFiscal.Articles.TitleVIII.cigaretteTotalExciseFloorPer1000 f.chargeabilityDay)
 
@@ -807,10 +837,10 @@ def evalArt343CigaretteWapAndRetailPricing (f : Art343Facts) : Verdict Art343Res
 -/
 
 theorem art343_floor_lower_bound :
-    ∀ (packs : Rat) (rolls multiplier : Nat) (specific rate price floor : Rat),
-      let lot := art343Lot packs rolls multiplier specific rate price floor
+    ∀ (packs thousands specific rate price minimum : Rat),
+      let lot := art343Lot packs thousands specific rate price minimum
       lot.minimumLei ≤ lot.dueLei := by
-  intro packs rolls multiplier specific rate price floor
+  intro packs thousands specific rate price minimum
   simp only [art343Lot, RatUtil.maxRat]
   split <;> grind
 
@@ -931,6 +961,69 @@ theorem art343_attested_floor_before_stored_annex_is_before_coverage :
         actualSalePricePerPackLei := none
         buyerKind := none
       } == .blocked (.beforeCoverage (ymd 2025 8 1))) = true := by
+  decide +kernel
+
+/-- `Art. 343(6)` until 31 March 2027: the floor is the total excise of Annex 1, whatever the prices. -/
+theorem cigarette_minimum_before_the_vat_difference (day : Day) (thousands totalExcise retailValue : Rat)
+    (averagePrice : Option Rat) (h : day < RoFiscal.Articles.TitleVIII.cigaretteMinimumTotalTaxFirstDay) :
+    RoFiscal.Articles.TitleVIII.cigaretteMinimumExcise day thousands totalExcise retailValue averagePrice =
+      some (thousands * totalExcise) := by
+  simp [RoFiscal.Articles.TitleVIII.cigaretteMinimumExcise, h]
+
+/-- `Art. 343(6)` from 1 April 2027: whatever the declared price, the lowest excise plus the VAT of the declared
+    price is the total excise plus the VAT of the weighted average price; without the average price there is no
+    amount. -/
+theorem cigarette_minimum_total_tax_is_constant (day : Day) (thousands totalExcise retailValue averagePrice : Rat)
+    (h : ¬ day < RoFiscal.Articles.TitleVIII.cigaretteMinimumTotalTaxFirstDay) :
+    let vat := RoFiscal.Articles.TitleVIII.vatInCigaretteRetailPrice day
+    (RoFiscal.Articles.TitleVIII.cigaretteMinimumExcise day thousands totalExcise retailValue (some averagePrice)).map
+        (· + vat retailValue) = some (thousands * totalExcise + vat (thousands * averagePrice)) ∧
+    RoFiscal.Articles.TitleVIII.cigaretteMinimumExcise day thousands totalExcise retailValue none = none := by
+  simp only [RoFiscal.Articles.TitleVIII.cigaretteMinimumExcise, h, ↓reduceIte, Option.map_some, Option.map_none,
+    Option.some.injEq, and_true]
+  grind
+
+private def lotOfOneThousandCigarettes (day : Day) (calendarYear : Nat) : Art343Facts :=
+  { chargeabilityDay := day
+    calendarYear := calendarYear
+    priorYearTotalRetailValueInclTaxesLei := some 1452000
+    priorYearTotalReleasedThousands := some 1000
+    wapEstablishedDay := none
+    annex1TotalExcisePer1000Lei := none
+    specificExcisePer1000Lei := if day < ymd 2027 4 1 then none else some 600
+    physicalPacks := some 50
+    rollsPerPack := some 20
+    rollLengthMultiplier := some 1
+    declaredRetailPricePerPackLei := some ((242 : Rat) / 10)
+    markingStampsCostLei := some 0
+    retailPriceEstablishedAndDeclared := some true
+    retailPricePublicizedPerNorms := some true
+    declarationLeadBusinessDays := some 2
+    actualSalePricePerPackLei := none
+    buyerKind := none }
+
+/-- `Art. 343(5)-(6)` on both sides of 1 April 2027, with a weighted average price of 1,452 lei per 1,000 cigarettes
+    (VAT 252) and packs of 20 declared at 24.20 lei (1,210 per 1,000, VAT 210): the floor per 1,000 is the total
+    excise `718.97` on 31 March, and the minimum total tax `749.97 + 252 − 210 = 791.97` on 1 April. The specific
+    excise computed by `Art. 343(5)` starts from the total excise on both days. Without the prior-year figures the
+    lot has no floor from 1 April and both are asked for. -/
+theorem art343_minimum_total_tax_adds_the_vat_difference :
+    let result (day : Day) := evalArt343CigaretteWapAndRetailPricing (lotOfOneThousandCigarettes day 2027)
+    let lastDay := result (ymd 2027 3 31)
+    let firstDay := result (ymd 2027 4 1)
+    let withoutAverage := evalArt343CigaretteWapAndRetailPricing
+      { lotOfOneThousandCigarettes (ymd 2027 4 1) 2027 with
+        priorYearTotalRetailValueInclTaxesLei := none, priorYearTotalReleasedThousands := none }
+    lastDay.map (·.effectiveFloorPer1000Lei) = .value (some ((71897 : Rat) / 100)) ∧
+    lastDay.map (·.minimumTotalExciseLei) = .value (some ((71897 : Rat) / 100)) ∧
+    lastDay.map (·.statutoryOrCalibratedSpecificPer1000Lei) = .value (some ((57377 : Rat) / 100)) ∧
+    firstDay.map (·.effectiveFloorPer1000Lei) = .value (some ((79197 : Rat) / 100)) ∧
+    firstDay.map (·.minimumTotalExciseLei) = .value (some ((79197 : Rat) / 100)) ∧
+    firstDay.map (·.statutoryOrCalibratedSpecificPer1000Lei) = .value (some ((60477 : Rat) / 100)) ∧
+    withoutAverage.map (·.minimumTotalExciseLei) = .value none ∧
+    withoutAverage.map (·.missingFacts) = .value [
+      .inputFact "f_prior_year_total_retail_value_incl_taxes_lei" [],
+      .inputFact "f_prior_year_total_released_thousands" []] := by
   decide +kernel
 
 theorem art335s1_344_missing_facts_branches :

@@ -15,7 +15,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import process_fiscal_code as pfc  # noqa: E402
 from gen_fc_versions import generate_version_pins  # noqa: E402
-from gen_lean_corpus import PARA_VALID_FROM_BY_DOM, SCHEDULED_REPEALS, legal_paragraphs  # noqa: E402
+from gen_lean_corpus import (  # noqa: E402
+    ARTICLE_APPLICABILITY,
+    PARA_VALID_FROM_BY_DOM,
+    SCHEDULED_REPEALS,
+    article_applicability,
+    legal_paragraphs,
+)
 
 OFFICIAL_JSON = ROOT / "data/processed/fiscal_code_official.json"
 MANIFEST_JSONL = ROOT / "provenance/manifest.jsonl"
@@ -67,6 +73,17 @@ TITLE_IDX_TO_MOD = {idx: mod for idx, mod, _ in TITLES}
 PARA_ELIMINATED_ON_OVERRIDE_BY_DOM: dict[str, str] = {
     "id_litA1000508401": "2026-01-01",
 }
+
+
+# Reviewed citations that continue without a repeated article marker, by source text digest: "art. 46^1 și 46^2" in
+# Arts. 25(4)(v), 45(22), and "art. 18^1 alin. (3) și (12) ... art. 18^3 alin. (2) și (9)" once in Art. 40^2(4) and
+# four times in Art. 40^2(7^1), whose second paragraph the extraction does not see.
+REVIEWED_CONTINUATIONS: tuple[tuple[str, str, str, tuple[tuple[str, str], ...]], ...] = (
+    ("25", "4", "3d7422e7727ba9a0bb99e22ffd3bbbe1c320faac2dbf70fca265d64364f48ead", (("46^2", ""),)),
+    ("45", "22", "2685a1ec6abd104634e3575f1e05b4b66705d8eb481f12a53238aee148e2e2e9", (("46^2", ""),)),
+    ("40^2", "4", "a2be2fcdd942dffe355dc7b1d8a9b6bd10760ea8e89e43eafb69066d4c55567c", (("18^1", "12"), ("18^3", "9"))),
+    ("40^2", "7^1", "c176fbeff1ea7034c98b90927de5d59770f406c85ac6e98c0d123f6ceaf65747", (("18^1", "12"), ("18^3", "9")) * 4),
+)
 
 
 def dom_id_num(dom_id: str) -> int:
@@ -188,16 +205,7 @@ def build_art_def(a: dict[str, Any], manifest_para_status: dict[str, dict[str, A
     t_idx = TITLE_LABEL_TO_IDX[a["title_label"]]
     rep = "true" if a["repealed"] else "false"
     rep_on = iso_to_ymd_expr(a["last_amended"]) if a["repealed"] else "none"
-    # Statutory applicability sunset:
-    # - Art. 18^1 alin. (17): IMCA applies through 2026-12-31 / end of modified FY ending in 2027.
-    # - Art. 46^1 alin. (1) lit. a)-c): bank turnover tax applies through 2026-12-31 inclusive.
-    # - Art. 46^2 alin. (10): ICAS applies through 2026-12-31 / end of modified FY ending in 2027.
-    if a["desig_str"] in ("18^1", "46^2"):
-        app = ".untilEnd 2026 2027"
-    elif a["desig_str"] == "46^1":
-        app = ".untilEnd 2026 2026"
-    else:
-        app = ".always"
+    app = article_applicability(a["desig_str"], a["title_label"])
     num_p = "true" if uniq_paras else "false"
 
     return (
@@ -549,17 +557,19 @@ def classify_ref_for_lean(
         return ("excluded", ".live", ".always", 6)
 
     # 3. Statutory applicability / explicit 2026-12-31 historical anchors from sunset_18_1 triage:
-    #    - Intra-article refs inside Art. 18^1 or Art. 46^2 share the article's `.untilEnd 2026 2027` applicability.
-    #    - Intra-article refs inside Art. 46^1 share Art. 46^1's `.untilEnd 2026 2026` applicability (Carbon R-5).
-    if ref["src_art"] in ("18^1", "46^2"):
-        return ("valid", ".live", ".untilEnd 2026 2027", 0)
-    if ref["src_art"] == "46^1":
-        return ("valid", ".live", ".untilEnd 2026 2026", 0)
+    #    - Intra-article refs inside Art. 18^1, Art. 46^1 and Art. 46^2 and refs from Titlul X share the applicability
+    #      of their article (Carbon R-5).
+    src_applicability = article_applicability(ref["src_art"], TITLES[ref["src_title_idx"] - 1][2])
+    if src_applicability != ".always":
+        return ("valid", ".live", src_applicability, 0)
     #    - Art. 45(20): exhausted FY 2024 cohort (S05 in l1_triaged_refs.json)
     if ref["src_art"] == "45" and ref["src_para"] == "20":
         return ("valid", ".live", ".cohortIncomeYear 2024", 0)
-    #    - Art. 45(21) (self-anchored S06: "pe perioada aplicarii acestor prevederi" for Art. 46^1/46^2)
-    #      and Art. 45(21^1), Art. 45(21^2) (explicit 2026-12-31 anchors S07, S08 in l1_triaged_refs.json)
+    #    - Art. 45(21) exempts the taxpayers of Art. 46^1/46^2 "pe perioada aplicarii acestor prevederi", so its refs to the
+    #      two articles follow their periods. The exemption from Art. 18^1 (S06 in l1_triaged_refs.json) and
+    #      Art. 45(21^1), Art. 45(21^2) (S07, S08) are anchored to 2026-12-31.
+    if ref["src_art"] == "45" and ref["src_para"] == "21" and ref["dst_art"] in ("46^1", "46^2"):
+        return ("valid", ".live", ARTICLE_APPLICABILITY[ref["dst_art"]], 0)
     if ref["src_art"] == "45" and ref["src_para"] in ("21", "21^1", "21^2") and ref["dst_art"] in ("18^1", "46^1", "46^2"):
         return ("valid", ".asInForceUntil (ymd 2027 1 1)", ".always", 0)
 
@@ -735,7 +745,9 @@ def emit_all_module(
         "def titleArticleCounts : List (Nat × Nat) :=",
         "  titleTrees.map fun (i, t) => (i, t.count)",
         "",
-        "/-- Unified balanced BST of all 645 articles with Art. 18^1 (IMCA), Art. 46^1 (bank turnover), and Art. 46^2 (ICAS) 2026-12-31 sunsets. -/",
+        "/-- Unified balanced BST of all 645 articles. Art. 18^1 (IMCA) applies until 31 December 2026 or a modified FY ending in 2027,",
+        "    Art. 46^1 (bank turnover) until 31 December 2028, Art. 46^2 (ICAS) from FY 2025 until 31 December 2028 or a modified FY ending in 2029,",
+        "    and Titlul X (construction tax) to fiscal years that start until 2028. -/",
         "def corpus13 : ATree :=",
         "  " + build_atree_global(arts_sorted),
         "",
@@ -905,24 +917,23 @@ def main(argv: list[str] | None = None) -> None:
             excl_by_title[t_idx].append((r, code))
             excl_reason_counts[code] += 1
 
-    # Explicit reviewed continuations without a repeated article marker in Arts. 25(4)(v), 45(22).
     # Keep the original occurrence IDs stable. Re-review these annotations when their sources change.
-    for src_art, src_para, expected_sha in (
-        ("25", "4", "3d7422e7727ba9a0bb99e22ffd3bbbe1c320faac2dbf70fca265d64364f48ead"),
-        ("45", "22", "2685a1ec6abd104634e3575f1e05b4b66705d8eb481f12a53238aee148e2e2e9"),
-    ):
+    continuation_id = len(raw_refs)
+    for src_art, src_para, expected_sha, targets in REVIEWED_CONTINUATIONS:
         article = next(a for a in articles if a["desig_str"] == src_art)
         para = next(p for p in article["paragraphs"] if p["desig_str"] == src_para)
         if para["text_sha256"] != expected_sha:
-            raise ValueError(f"Review the Art. 46^2 continuation in Art. {src_art}({src_para})")
-        occurrence = {
-            "id": len(raw_refs) + (1 if src_art == "25" else 2),
-            "src_art_num": article["desig_num"],
-            "src_para_num": para["desig_num"],
-            "dst_art_num": parse_desig_str("46^2"),
-            "dst_para_num": 0,
-        }
-        valid_by_title[2].append((occurrence, ".live", ".always"))
+            raise ValueError(f"Review the citation continuations in Art. {src_art}({src_para})")
+        for dst_art, dst_para in targets:
+            continuation_id += 1
+            occurrence = {
+                "id": continuation_id,
+                "src_art_num": article["desig_num"],
+                "src_para_num": para["desig_num"],
+                "dst_art_num": parse_desig_str(dst_art),
+                "dst_para_num": parse_desig_str(dst_para),
+            }
+            valid_by_title[2].append((occurrence, ".live", ".always"))
 
     # Group articles by title
     arts_by_title: dict[int, list[dict[str, Any]]] = {idx: [] for idx, _, _ in TITLES}

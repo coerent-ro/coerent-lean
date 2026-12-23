@@ -1825,8 +1825,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146FloorFacts.incomeYear": [
-    "Reference income year (supported 2025-2026 floor schedule)",
-    "Anul de referință al venitului (grila susținută 2025-2026)",
+    "Reference income year (from 2025)",
+    "Anul de referință al venitului (din 2025)",
     "year"
   ],
   "RoFiscal.Articles.Art146.Art146FloorFacts.isEmploymentContract": [
@@ -1840,13 +1840,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146FloorFacts.supportingDocsProvided": [
-    "Required supporting documents or ministerial-order declaration provided",
-    "Documentele justificative sau declarația ceruta de ordinul ministrului au fost furnizate",
+    "Required supporting documents or the declaration on several contracts provided (false = declaration not filed, the minimum base applies)",
+    "Documentele justificative cerute sau declarația pentru contracte multiple au fost depuse (fals = declarație nedepusă, se aplică baza minimă)",
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146FloorFacts.totalWorkingDays": [
     "Total working days in the month",
     "Numărul total de zile lucrătoare din luna",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146FloorFacts.employmentContractsActiveWorkingDays": [
+    "Working days of the month on which at least one of these contracts was active",
+    "Zilele lucrătoare din lună în care cel puțin unul dintre aceste contracte a fost activ",
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146FloorResult.actualEmployeeCasExactBani": [
@@ -1947,6 +1952,11 @@
   "RoFiscal.Articles.Art146.Art146FloorStatus.notSubjectNonEmploymentContract": [
     "Not subject to the Art. 146(5^6) floor because income is not under an employment contract",
     "Nu intră sub baza minimă din art. 146 alin. (5^6) deoarece nu există contract individual de muncă",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146FloorStatus.needsContractsActiveWorkingDays": [
+    "State the working days on which at least one of the contracts was active. The total base is below the full-month minimum wage and is compared with the wage for those days",
+    "Indică zilele lucrătoare în care cel puțin unul dintre contracte a fost activ. Baza totală este sub salariul minim pentru o lună întreagă și se compară cu salariul aferent acelor zile",
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146ForeignMgmtFacts.activityPerformedAbroad": [
@@ -4060,8 +4070,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art168.Art168DutyStatus.outsideLaw141PensionCassWindow": [
-    "Outside the Law 141/2025 pension CASS window (August 2025 through December 2027); no pension CASS withholding applies",
-    "În afara perioadei CASS pentru pensii din Legea 141/2025 (august 2025-decembrie 2027); nu se datorează reținere CASS",
+    "Outside the pension CASS period of Law 141/2025 and OUG 54/2026 (August 2025 through December 2028); no pension CASS withholding applies",
+    "În afara perioadei CASS pentru pensii din Legea 141/2025 și OUG 54/2026 (august 2025-decembrie 2028); nu se datorează reținere CASS",
     "plain"
   ],
   "RoFiscal.Articles.Art168.Art168DutyStatus.outsideThirdPartyScopeUnrelatedBenefit": [
@@ -4154,6 +4164,11 @@
     "Număr total de zile lucrătoare în luna",
     "plain"
   ],
+  "RoFiscal.Articles.Art168.Art168FloorFacts.employmentContractsActiveWorkingDays": [
+    "Working days of the month on which at least one of these contracts was active",
+    "Zilele lucrătoare din lună în care cel puțin unul dintre aceste contracte a fost activ",
+    "plain"
+  ],
   "RoFiscal.Articles.Art168.Art168FloorResult.actualEmployeeCassExactBani": [
     "Actual employee CASS (10% exact)",
     "CASS efectivă a angajatului (10% exact)",
@@ -4196,7 +4211,7 @@
   ],
   "RoFiscal.Articles.Art168.Art168FloorResult.statutoryFloorReductionBani": [
     "Statutory floor reduction (OUG 156/2024 or OUG 89/2025)",
-    "Reducerea legală a bazei minime (OUG 156/2024 sau OUG 89/2025)",
+    "Reducerea legală a bazei minime (OUG 156/2024, OUG 89/2025 sau OUG 54/2026)",
     "bani"
   ],
   "RoFiscal.Articles.Art168.Art168FloorResult.statutoryMinimumWageBani": [
@@ -4257,6 +4272,11 @@
   "RoFiscal.Articles.Art168.Art168FloorStatus.pendingSupportingDocumentsProof": [
     "Supporting documents not yet supplied; employer CASS top-up remains unresolved until proof is provided or non-submission is established",
     "Documentele justificative nu au fost depuse; diferenta CASS a angajatorului rămâne nerezolvata până la depunerea dovezii sau constatarea nedepunerii",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art168.Art168FloorStatus.needsContractsActiveWorkingDays": [
+    "State the working days on which at least one of the contracts was active. The total base is below the full-month minimum wage and is compared with the wage for those days",
+    "Indică zilele lucrătoare în care cel puțin unul dintre contracte a fost activ. Baza totală este sub salariul minim pentru o lună întreagă și se compară cu salariul aferent acelor zile",
     "plain"
   ],
   "RoFiscal.Articles.Art168.Art168ForeignMgmtFacts.activityPerformedAbroad": [
@@ -4785,8 +4805,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art168.Art168SpecialBaseKind.pensionIncomeArt157_6": [
-    "Monthly pension income above 3,000 lei per right (Art. 157^6)",
-    "Venit lunar din pensii peste 3.000 lei pe drept (art. 157^6)",
+    "Monthly pension income above 3,000 lei per right, 3,500 lei from January 2028 (Art. 157^6)",
+    "Venit lunar din pensii peste 3.000 lei pe drept, 3.500 lei din ianuarie 2028 (art. 157^6)",
     "plain"
   ],
   "RoFiscal.Articles.Art168.Art168SpecialBaseKind.permanentMissionSalaryArt157_5": [
@@ -4855,8 +4875,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art168.Art168SpecialBaseStatus.exemptPensionOutsideLaw141Window": [
-    "Pension CASS exempt outside August 2025 - December 2027 Law 141/2025 window",
-    "Pensie scutită de CASS în afara ferestrei august 2025 - decembrie 2027 (Legea 141/2025)",
+    "Pension without CASS outside the period August 2025 - December 2028 of Law 141/2025 and OUG 54/2026",
+    "Pensie fără CASS în afara perioadei august 2025 - decembrie 2028 din Legea 141/2025 și OUG 54/2026",
     "plain"
   ],
   "RoFiscal.Articles.Art168.Art168SpecialBaseStatus.incompatibleBaseInputs": [
@@ -16330,8 +16350,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art342.Art342CpiStatus.contradictsPinned2026Cpi": [
-    "Supplied 2026 CPI factor contradicts the official INS 2026 CPI series (1.6202)",
-    "Factorul IPC transmis pentru 2026 contrazice seria oficială INS pentru 2026 (1,6202)",
+    "Supplied CPI factor contradicts the September 2025 factor (1.6202), which applies in 2026 and, under OUG 54/2026 Art. 10(2), in 2027",
+    "Factorul IPC transmis contrazice factorul din septembrie 2025 (1,6202), care se aplică în 2026 și, conform OUG 54/2026 art. 10 alin. (2), în 2027",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342CpiStatus.deflationBaseUnchanged": [
@@ -16840,8 +16860,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342RateScheduleGroup.fuelRows10To12PetrolDiesel": [
-    "Petrol, diesel, and motor heavy fuel oil (Annex 1 rows 10 to 12, frozen in 2026 under Law 141/2025 Art. V(1))",
-    "Benzina, motorina și pacura utilizată drept carburant (pozițiile 10-12 din anexa nr. 1, inghetate în 2026 prin Legea nr. 141/2025 art. V alin. (1))",
+    "Petrol, diesel, and motor heavy fuel oil (Annex 1 rows 10 to 12, frozen in 2026 under Law 141/2025 Art. V(1), at the Annex 1 level from 2027 under Art. 342(1^12))",
+    "Benzina, motorina și păcura utilizată drept carburant (pozițiile 10-12 din anexa nr. 1, înghețate în 2026 prin Legea nr. 141/2025 art. V alin. (1), la nivelul din anexa nr. 1 din 2027 conform art. 342 alin. (1^12))",
     "plain"
   ],
   "RoFiscal.Articles.Art342.Art342RateScheduleGroup.indexedEnergyRows13To18OrOther": [
@@ -19514,11 +19534,6 @@
     "Nu este rezerva mixtă (necesită cel puțin doua componente pozitive din lichid, tutun încălzit și înlocuitor)",
     "plain"
   ],
-  "RoFiscal.Articles.Art442.MixedRefillArt442Status.rateNotPinnedPostMarch2027": [
-    "Annex 2 rates on or after 1 April 2027 are not pinned in the 10 December 2026 snapshot",
-    "Nivelurile din anexa nr. 2 începând cu 1 aprilie 2027 nu sunt incluse în versiunea din 10 decembrie 2026",
-    "plain"
-  ],
   "RoFiscal.Articles.Art442.MixedRefillArt442Status.rateNotPinnedPreEffectiveDate": [
     "Annex 2 rates before 1 August 2025 are not pinned in this schedule",
     "Nivelurile din anexa nr. 2 anterioare datei de 1 august 2025 nu sunt incluse în acest tabel",
@@ -19667,11 +19682,6 @@
   "RoFiscal.Articles.Art442.OralNicotineArt442Status.outsideArt439_2_fNotPackagedInOralPouches": [
     "Excluded from Art. 439(2)(f) and Art. 442(6): product is not marketed in portioned oral pouches",
     "Exclus de la art. 439 alin. (2) lit. f) și art. 442 alin. (6): produsul nu este comercializat în porții ambalate în pliculețe",
-    "plain"
-  ],
-  "RoFiscal.Articles.Art442.OralNicotineArt442Status.rateNotPinnedPostMarch2027": [
-    "Annex 2 Row 6 rate on or after 1 April 2027 is not pinned in the 10 December 2026 snapshot",
-    "Nivelul din anexa nr. 2 nr. crt. 6 începând cu 1 aprilie 2027 nu este inclus în versiunea din 10 decembrie 2026",
     "plain"
   ],
   "RoFiscal.Articles.Art442.OralNicotineArt442Status.rateNotPinnedPreEffectiveDate": [
@@ -19877,11 +19887,6 @@
   "RoFiscal.Articles.Art442.SingleProductArt442Status.noNewChargeUnsoldOrSuspensionStock": [
     "Zero excise due (unsold stock or suspension dispatch; no chargeability yet)",
     "Acciza zero (stoc nevandut sau expediere în regim suspensiv; încă neexigibilă)",
-    "plain"
-  ],
-  "RoFiscal.Articles.Art442.SingleProductArt442Status.rateNotPinnedPostMarch2027": [
-    "Annex 2 rates on or after 1 April 2027 are not pinned in the 10 December 2026 snapshot",
-    "Nivelurile din anexa nr. 2 începând cu 1 aprilie 2027 nu sunt incluse în versiunea din 10 decembrie 2026",
     "plain"
   ],
   "RoFiscal.Articles.Art442.SingleProductArt442Status.rateNotPinnedPreEffectiveDate": [
@@ -21069,6 +21074,11 @@
     "Momentul de la care se aplică facilitatea pentru dizabilitate în 2026",
     "plain"
   ],
+  "RoFiscal.Articles.Art457.evalArt457ResidentialTax.documents": [
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art457.evalArt457ResidentialTax.enactingAuthority": [
     "Authority that enacted the local rate resolution",
     "Autoritatea care a adoptat hotărârea privind cota",
@@ -21095,8 +21105,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art457.evalArt457ResidentialTax.prior2025Rate": [
-    "Council residential building rate established for 2025",
-    "Cota impozitului pe clădiri rezidențiale stabilită pentru anul 2025",
+    "Council residential building rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota impozitului pe clădiri rezidențiale din anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "rate"
   ],
   "RoFiscal.Articles.Art457.evalArt457ResidentialTax.rank": [
@@ -23200,8 +23210,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460CorporateTax.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460CorporateTax.homeRate": [
@@ -23250,8 +23260,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460OwnerTaxDifference.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460OwnerTaxDifference.homeRate": [
@@ -23330,8 +23340,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460RevaluationObligation.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art460.evalArt460RevaluationObligation.exemption": [
@@ -26590,8 +26600,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art499.evalArt499ConstructionTaxSchedule.startYear": [
-    "Fiscal year starting calendar year (2025 or 2026)",
-    "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
+    "Fiscal year starting calendar year (2025 to 2028)",
+    "Anul calendaristic de început al anului fiscal (2025-2028)",
     "year"
   ],
   "RoFiscal.Articles.Art499.evalArt499ConstructionTaxSchedule.taxpayerKind": [
@@ -26635,8 +26645,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art499.evalArt499EarlyPaymentBonus.startYear": [
-    "Fiscal year starting calendar year (2025 or 2026)",
-    "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
+    "Fiscal year starting calendar year (2025 to 2028)",
+    "Anul calendaristic de început al anului fiscal (2025-2028)",
     "year"
   ],
   "RoFiscal.Articles.Art499.evalArt499EarlyPaymentBonus.title": [
@@ -26660,8 +26670,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art499.evalArt499ModifiedFiscalYearEligibility.startYear": [
-    "Fiscal year starting calendar year (2025 or 2026)",
-    "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
+    "Fiscal year starting calendar year (2025 to 2028)",
+    "Anul calendaristic de început al anului fiscal (2025-2028)",
     "year"
   ],
   "RoFiscal.Articles.Art499.evalArt499ModifiedFiscalYearEligibility.title": [
@@ -31159,6 +31169,11 @@
     "Nicio declarație depusă într-un semestru",
     "plain"
   ],
+  "RoFiscal.Procedure.Cpf_Full.InactivityGround.noEInvoiceSentFor3Months": [
+    "No issued invoice sent through RO e-Factura for 3 consecutive months, though required (from 19 December 2026)",
+    "Nicio factură emisă transmisă în RO e-Factura timp de 3 luni consecutive, deși era obligatoriu (din 19 decembrie 2026)",
+    "plain"
+  ],
   "RoFiscal.Procedure.Cpf_Full.InactivityGround.noRoOrTreasuryPaymentAccount": [
     "No payment account in Romania or at the Treasury",
     "Fără cont de plăți în România sau la Trezorerie",
@@ -31379,6 +31394,11 @@
     "Situația de insolvență",
     "plain"
   ],
+  "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.noLitHGround": [
+    "Not in the situation of Art. 92(1)(h) on the day of the reactivation: no issued invoice sent through RO e-Factura for 3 consecutive months",
+    "Nu se află în situația de la art. 92 alin. (1) lit. h) la data reactivării: nicio factură emisă transmisă în RO e-Factura timp de 3 luni consecutive",
+    "plain"
+  ],
   "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.noOtherLitDToGGround": [
     "No other ground under Art. 92(1) lit. d) to g)",
     "Niciun alt motiv conform art. 92 alin. (1) lit. d)-g)",
@@ -31398,6 +31418,11 @@
     "Overdue tax obligations",
     "Obligații fiscale restante",
     "bani"
+  ],
+  "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.reactivationDay": [
+    "Date of the reactivation",
+    "Data reactivării",
+    "plain"
   ],
   "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.requestedByTaxpayer": [
     "Taxpayer requested reactivation",
@@ -31874,17 +31899,17 @@
     "Desființarea o singură dată în contestație, art. 279 alin. (3) Cod procedură fiscală",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.answer": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.answer": [
     "Taxpayer can be reactivated",
     "Contribuabilul poate fi reactivat",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.f": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.f": [
     "Reactivation facts",
     "Date privind reactivarea",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.title": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.title": [
     "Reactivation of an inactive taxpayer, Art. 92(5)-(8) Fiscal Procedure Code",
     "Reactivarea contribuabilului inactiv, art. 92 alin. (5)-(8) Cod procedură fiscală",
     "plain"
@@ -33687,6 +33712,16 @@
   "RoFiscal.Articles.CapitalGains.evalPensionMonthlyNetExact.title": [
     "Exact monthly net pension after CASS and income tax",
     "Pensia netă lunară exactă după CASS și impozitul pe venit",
+    "plain"
+  ],
+  "RoFiscal.Articles.CapitalGains.evalPensionMonthlyNetExact.hasSevereOrPronouncedDisability": [
+    "Severe or pronounced disability (Art. 60 pct. 1(c))",
+    "Handicap grav sau accentuat (art. 60 pct. 1 lit. c)",
+    "plain"
+  ],
+  "RoFiscal.Articles.CapitalGains.evalPensionMonthlyNetExact.cassExempt": [
+    "Recipient exempt from CASS on pension income under Art. 154(1), such as a child under 18",
+    "Beneficiar scutit de CASS pentru venitul din pensii conform art. 154 alin. (1), de exemplu un copil sub 18 ani",
     "plain"
   ],
   "RoFiscal.Articles.CapitalGains.isOwnForestTimberExempt.answer": [
@@ -44930,8 +44965,8 @@
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.isArt220s8PensionCassExempt.title": [
-    "Pension CASS exemption from 2028 under Art. 220^8(4)",
-    "Scutirea de CASS pentru pensii din 2028 conform art. 220^8(4)",
+    "Pension CASS exemption of Art. 220^8(4), repealed from 2028",
+    "Scutirea de CASS pentru pensii de la art. 220^8(4), abrogată din 2028",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.isArt62NonTaxable.answer": [
@@ -46344,6 +46379,11 @@
     "Confiscarea bunurilor",
     "plain"
   ],
+  "RoFiscal.Procedure.ProcSanctions.ExciseForfeiture.marketPriceOfGoodsGivenAway": [
+    "Payment of the market price of the goods given away",
+    "Plata prețului pieței pentru bunurile acordate gratuit",
+    "plain"
+  ],
   "RoFiscal.Procedure.ProcSanctions.ExciseForfeiture.none": [
     "No forfeiture",
     "Fără confiscare",
@@ -46487,6 +46527,16 @@
   "RoFiscal.Procedure.ProcSanctions.ExciseMajor449.tComma": [
     "Excise offence under Art. 449(2) letter t with comma",
     "Contravenție la accize conform art. 449 alin. (2) literă t cu virgulă",
+    "plain"
+  ],
+  "RoFiscal.Procedure.ProcSanctions.ExciseMajor449.u": [
+    "Excise offence under Art. 449(2)(u), for deeds from 18 January 2027",
+    "Contravenție la accize conform art. 449 alin. (2) lit. u), pentru fapte din 18 ianuarie 2027",
+    "plain"
+  ],
+  "RoFiscal.Procedure.ProcSanctions.ExciseMajor449.uGoodsGivenAwayFree": [
+    "Excise offence under Art. 449(2)(u) with products given away free of charge, for deeds from 18 January 2027",
+    "Contravenție la accize conform art. 449 alin. (2) lit. u) cu produse acordate cu titlu gratuit, pentru fapte din 18 ianuarie 2027",
     "plain"
   ],
   "RoFiscal.Procedure.ProcSanctions.ExciseMinor449.a": [
@@ -51680,8 +51730,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.evalIcasFromItems.modFiscalYear2025StartDay": [
-    "Start date of the modified 2025 fiscal year",
-    "Data de început a anului fiscal modificat 2025",
+    "First day of the modified fiscal year that started in 2025, or 1 January 2025 if the calendar year was used in 2025 (Art. 46^2(2))",
+    "Prima zi a anului fiscal modificat care a început în 2025 sau 1 ianuarie 2025 dacă în 2025 s-a aplicat anul calendaristic (art. 46^2 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.evalIcasFromItems.negPolicy": [
@@ -51695,8 +51745,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.evalIcasFromItems.q": [
-    "Quarter",
-    "Trimestrul",
+    "Fiscal quarter (1 to 4)",
+    "Trimestrul anului fiscal (1–4)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.evalIcasFromItems.st": [
@@ -53475,13 +53525,18 @@
     "factor"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.councilGrant2026": [
-    "2026 local council reduction decision",
-    "Hotărârea consiliului local privind reducerea pentru 2026",
+    "Local council reduction decision for the tax year",
+    "Hotărârea consiliului local privind reducerea pentru anul fiscal",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.publicPropertyContractStartDay": [
+    "Only for a building charge under a concession, lease, administration or use contract for public property of at most one year: first day of the contract (the first payment term is then the 25th of the following month)",
+    "Numai pentru taxa pe clădiri datorată în baza unui contract de concesiune, închiriere, administrare sau folosință a unui bun public, de cel mult un an: prima zi a contractului (primul termen de plată este atunci data de 25 a lunii următoare)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.isFamilyMedicineCabinet": [
@@ -55105,8 +55160,8 @@
     "year"
   ],
   "RoFiscal.Articles.TitleIX_X.Building457Facts.exemptionDocuments": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.Building457Facts.fabric": [
@@ -55330,14 +55385,39 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.issued": [
-    "Day the supporting documents of the exemption were issued",
-    "Ziua în care au fost emise documentele justificative ale scutirii",
+    "Day the supporting documents valid for the tax year were issued (by 31 December of the previous year)",
+    "Ziua în care au fost emise documentele justificative valabile pentru anul fiscal (până la 31 decembrie a anului anterior)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.lodged": [
-    "Day the supporting documents were lodged with the local tax office",
-    "Ziua în care documentele justificative au fost depuse la organul fiscal local",
+    "Day these documents were lodged with the local tax office (by the first payment term, normally 31 March)",
+    "Ziua în care aceste documente au fost depuse la organul fiscal local (până la primul termen de plată, de regulă 31 martie)",
     "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.filing": [
+    "Whether the documents must be filed for the year (Arts. 456(1^1), 464(1^1), 469(1^1))",
+    "Dacă documentele trebuie depuse pentru anul fiscal (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.fileForTheYear": [
+    "Documents must be filed for the year",
+    "Documentele trebuie depuse pentru anul fiscal",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.coveredByEarlierExemption": [
+    "Already exempt on documents filed earlier: they are still valid and the conditions still hold",
+    "Scutire anterioară pe baza documentelor deja depuse: sunt încă valabile, iar condițiile se mențin",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.notRequiredByLaw": [
+    "The law grants this exemption without documents",
+    "Legea acordă această scutire fără depunerea de documente",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.noValidDocumentsFiled": [
+    "No documents valid for the tax year were filed by the first payment term: full tax",
+    "Nu s-au depus documente valabile pentru anul fiscal până la primul termen de plată: impozit integral",
+    ""
   ],
   "RoFiscal.Articles.TitleIX_X.FloorAreaFacts.builtSqm": [
     "Built floor area",
@@ -55830,8 +55910,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalBuildingTaxNonResPF.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalBuildingTaxNonResPF.notice": [
@@ -55910,8 +55990,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalBuildingTaxResPFFromBase.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalBuildingTaxResPFFromBase.refYear": [
@@ -56000,8 +56080,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalLandTax.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalLandTax.extraCouncilLeiHa": [
@@ -56072,6 +56152,11 @@
   "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.disabilityTiming": [
     "When the disability relief starts",
     "Momentul de la care se aplică facilitatea pentru dizabilitate",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.documents": [
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.exempt469": [
@@ -79095,8 +79180,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2DeadlineStatus.outsideArt46s2Sunset": [
-    "Outside the Art. 46^2(10) applicability window (through 2026 / modified FY ending in 2027)",
-    "În afara perioadei de aplicare a art. 46^2 alin. (10) (până în 2026 / an modificat care se încheie în 2027)",
+    "Outside the Art. 46^2(10) applicability window (through 2028 / modified FY ending in 2029)",
+    "În afara perioadei de aplicare a art. 46^2 alin. (10) (până în 2028 / an modificat care se încheie în 2029)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2DisposalException.litA_reorganization": [
@@ -79530,8 +79615,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2ScopeStatus.outsideTemporalSunsetArt46s2Para10": [
-    "Outside the Art. 46^2(10) temporal window (through 31 December 2026 / modified FY ending in 2027 inclusive)",
-    "În afara perioadei de aplicare art. 46^2 alin. (10) (până la 31 decembrie 2026 / an modificat care se încheie în 2027)",
+    "Outside the Art. 46^2(10) temporal window (through 31 December 2028 / modified FY ending in 2029 inclusive)",
+    "În afara perioadei de aplicare art. 46^2 alin. (10) (până la 31 decembrie 2028 / an modificat care se încheie în 2029)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2TaxpayerKind.foreignWithRoPermanentEstablishment": [
@@ -79640,8 +79725,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.evalArt46s2ScopeAndTemporalRegime.title": [
-    "Art. 46^2(1), (1^1), (9), (10) & OG 3/2025 Art. IV · ICAS taxpayer scope, non-PE nexus, ANRE exclusive exemption and 2026/2027 sunset",
-    "Art. 46^2 alin. (1), (1^1), (9), (10) și OG 3/2025 art. IV · Sfera ICAS, nerezidenți fără sediu permanent, scutirea exclusivă ANRE și aplicarea până în 2026/2027",
+    "Art. 46^2(1), (1^1), (9), (10) & OG 3/2025 Art. IV · ICAS taxpayer scope, non-PE nexus, ANRE exclusive exemption and 2028/2029 sunset",
+    "Art. 46^2 alin. (1), (1^1), (9), (10) și OG 3/2025 art. IV · Sfera ICAS, nerezidenți fără sediu permanent, scutirea exclusivă ANRE și aplicarea până în 2028/2029",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2AncillaryEntryFacts.priorQuarterStatus": [
@@ -79765,8 +79850,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentStatus.outsideArt46s2TemporalScope": [
-    "Quarter end is outside the Art. 46^2(10) active temporal window (2025-01-01 through 2027-12-31)",
-    "Sfârșitul trimestrului este în afara perioadei active de aplicare a art. 46^2 alin. (10) (1 ianuarie 2025 - 31 decembrie 2027)",
+    "The event or fiscal period is outside Art. 46^2(10): calendar years 2025 to 2028, and modified fiscal years that start from 2025 and end by 31 December 2029",
+    "Evenimentul sau perioada fiscală este în afara art. 46^2 alin. (10): anii calendaristici 2025-2028 și anii fiscali modificați care încep din 2025 și se încheie până la 31 decembrie 2029",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentStatus.representationAndPaymentCompliantGuaranteeNotAssessed": [
@@ -79790,8 +79875,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionStatus.outsideScopeNoInRegimeDeduction": [
-    "Outside Art. 46^2(11) retention clawback: no positive in-regime 2025-2027 ICAS asset deduction applies",
-    "În afara recalculării art. 46^2 alin. (11): nu există o scadere pozitivă a activului în regimul ICAS 2025-2027",
+    "Outside Art. 46^2(11) retention clawback: no positive in-regime 2025-2029 ICAS asset deduction applies",
+    "În afara recalculării art. 46^2 alin. (11): nu există o scadere pozitivă a activului în regimul ICAS 2025-2029",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2ScopeStatus.cessationQuarterStillLiableArt46s2Para1s5": [
@@ -79855,8 +79940,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.fiscalYearStartYear": [
-    "Start year of the taxpayer modified fiscal year (2025 to 2027 with close on or before 31 December 2027 in scope; 2024 excluded)",
-    "Anul de începere al anului fiscal modificat (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus)",
+    "Start year of the taxpayer modified fiscal year (2025 to 2029 with close on or before 31 December 2029 in scope; 2024 excluded)",
+    "Anul de începere al anului fiscal modificat (2025-2029 cu închidere până la 31 decembrie 2029 în sfera; 2024 exclus)",
     "year"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.isModifiedFiscalYear": [
@@ -79865,8 +79950,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.fiscalYearStartYear": [
-    "Start year of the taxpayer modified fiscal year for the quarter (2025 to 2027 with close on or before 31 December 2027 in scope; 2024 excluded)",
-    "Anul de începere al anului fiscal modificat pentru trimestrul evaluat (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus)",
+    "Start year of the taxpayer modified fiscal year for the quarter (2025 to 2029 with close on or before 31 December 2029 in scope; 2024 excluded)",
+    "Anul de începere al anului fiscal modificat pentru trimestrul evaluat (2025-2029 cu închidere până la 31 decembrie 2029 în sfera; 2024 exclus)",
     "year"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.isModifiedFiscalYear": [
@@ -79880,8 +79965,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionFacts.originalDeductionFiscalYearStartYear": [
-    "Start year of the modified fiscal year in which the original deduction was taken (2025 to 2027 closing on or before 31 December 2027 in scope; 2024 excluded under OG 3/2025 Art. III(2))",
-    "Anul de începere al anului fiscal modificat în care s-a operat scăderea inițială (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus conform OG 3/2025 art. III alin. (2))",
+    "Start year of the modified fiscal year in which the original deduction was taken (2025 to 2029 closing on or before 31 December 2029 in scope; 2024 excluded under OG 3/2025 Art. III(2))",
+    "Anul de începere al anului fiscal modificat în care s-a operat scăderea inițială (2025-2029 cu închidere până la 31 decembrie 2029 în sfera; 2024 exclus conform OG 3/2025 art. III alin. (2))",
     "year"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionStatus.needsEvidence": [
@@ -79950,18 +80035,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2DeadlineFacts.fiscalYearCloseDay": [
-    "Closing date of the modified fiscal year (required for non-final modified-FY quarters to verify Art. 46^2(10) cutoff at 31 December 2027)",
-    "Data închiderii anului fiscal modificat (necesară pentru trimestrele intermediare pentru a verifică limita art. 46^2 alin. (10) de 31 decembrie 2027)",
+    "Closing date of the modified fiscal year (required for non-final modified-FY quarters to verify Art. 46^2(10) cutoff at 31 December 2029)",
+    "Data închiderii anului fiscal modificat (necesară pentru trimestrele intermediare pentru a verifica limita art. 46^2 alin. (10) de 31 decembrie 2029)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.fiscalYearCloseDay": [
-    "Closing date of the modified fiscal year (must be on or before 31 December 2027 under Art. 46^2(10))",
-    "Data închiderii anului fiscal modificat (cel târziu 31 decembrie 2027 conform art. 46^2 alin. (10))",
+    "Closing date of the modified fiscal year (must be on or before 31 December 2029 under Art. 46^2(10))",
+    "Data închiderii anului fiscal modificat (cel târziu 31 decembrie 2029 conform art. 46^2 alin. (10))",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.fiscalYearCloseDay": [
-    "Closing date of the modified fiscal year (must be on or before 31 December 2027 under Art. 46^2(10))",
-    "Data închiderii anului fiscal modificat (cel târziu 31 decembrie 2027 conform art. 46^2 alin. (10))",
+    "Closing date of the modified fiscal year (must be on or before 31 December 2029 under Art. 46^2(10))",
+    "Data închiderii anului fiscal modificat (cel târziu 31 decembrie 2029 conform art. 46^2 alin. (10))",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.guaranteeBalanceBeforeThisQuarterExecutionLei": [
@@ -79970,8 +80055,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionFacts.originalDeductionFiscalYearCloseDay": [
-    "Closing date of the modified fiscal year in which the original deduction was taken (must be on or before 31 December 2027 under Art. 46^2(10))",
-    "Data închiderii anului fiscal modificat în care s-a operat scăderea inițială (cel târziu 31 decembrie 2027 conform art. 46^2 alin. (10))",
+    "Closing date of the modified fiscal year in which the original deduction was taken (must be on or before 31 December 2029 under Art. 46^2(10))",
+    "Data închiderii anului fiscal modificat în care s-a operat scăderea inițială (cel târziu 31 decembrie 2029 conform art. 46^2 alin. (10))",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.IcasQuarterProfile.ceasedDuringPriorQuarter": [
@@ -80165,8 +80250,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art496_503.Art498AssessmentFacts.startYear": [
-    "Fiscal year starting calendar year (2025 or 2026)",
-    "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
+    "Fiscal year starting calendar year (2025 to 2028)",
+    "Anul calendaristic de început al anului fiscal (2025-2028)",
     "year"
   ],
   "RoFiscal.Articles.Art496_503.Art498AssessmentFacts.unmaterializedContractualInvestmentsExcludedArt498_1_3Lei": [
@@ -80245,8 +80330,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art496_503.Art498AssessmentResult.titleXRepealedForNextYearIfStart2026": [
-    "Whether Title X is repealed from 1 January 2027 (true for 2026 fiscal years under OUG 89/2025)",
-    "Dacă Titlul X este abrogat de la 1 ianuarie 2027 (da pentru anii fiscali cu început în 2026 conform OUG 89/2025)",
+    "Whether Title X is repealed for the next fiscal year (true for fiscal years starting in 2028, under OUG 89/2025 as changed by OUG 54/2026)",
+    "Dacă Titlul X este abrogat pentru anul fiscal următor (da pentru anii fiscali cu început în 2028, conform OUG 89/2025 modificată prin OUG 54/2026)",
     "plain"
   ],
   "RoFiscal.Articles.Art496_503.Art498HoldingBasis.investmentInContractuallyUsedConstructionArt498_1_3": [
@@ -83425,8 +83510,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art153_183_Cass.Art154And155ScopeFacts.monthlyPensionGrossBaniForLitH2": [
-    "Monthly gross pension amount for Art. 154(1)(h^2) 3,000 lei threshold",
-    "Pensia brută lunară pentru pragul de 3.000 lei din art. 154 alin. (1) lit. h^2)",
+    "Monthly gross pension amount for the Art. 154(1)(h^2) threshold (3,000 lei, 3,500 lei from January 2028)",
+    "Pensia brută lunară pentru pragul din art. 154 alin. (1) lit. h^2) (3.000 lei, 3.500 lei din ianuarie 2028)",
     "bani"
   ],
   "RoFiscal.Articles.Art153_183_Cass.Art154And155ScopeFacts.roReportingAndCoordinationConfirmed": [
@@ -83555,8 +83640,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art153_183_Cass.Art154ExemptionCategory.pensionerUpTo3000LeiMonthlyLitH2": [
-    "Pensioner for monthly pension income up to 3,000 lei inclusive (Art. 154(1)(h^2))",
-    "Pensionar pentru venituri din pensii de până la 3.000 lei lunar inclusiv (art. 154 alin. (1) lit. h^2))",
+    "Pensioner for monthly pension income up to 3,000 lei inclusive, 3,500 lei from January 2028 (Art. 154(1)(h^2))",
+    "Pensionar pentru venituri din pensii de până la 3.000 lei lunar inclusiv, 3.500 lei din ianuarie 2028 (art. 154 alin. (1) lit. h^2))",
     "plain"
   ],
   "RoFiscal.Articles.Art153_183_Cass.Art154ExemptionCategory.pregnantOrPostpartumLitG": [
@@ -102735,8 +102820,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.employerEntriesArt140": [
-    "Per-employee monthly Art. 139 gross bases for employer Art. 140(1) aggregation",
-    "Bazele lunare art. 139 pe salariat pentru cumularea la angajator conform art. 140 alin. (1)",
+    "Monthly Art. 139 base of each employee for employer Art. 140(1) aggregation, without the exempt part of a minimum-wage salary",
+    "Baza lunară art. 139 a fiecărui salariat pentru cumularea la angajator conform art. 140 alin. (1), fără partea scutită din salariul minim",
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.exemptUnderArt141": [
@@ -103880,14 +103965,19 @@
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.incomeMonth": [
-    "Income month (1-12), required for the May 2022 change under Law 72/2022",
-    "Luna venitului (1-12), necesară pentru modificarea din mai 2022 prin Legea 72/2022",
+    "Income month (1-12), which sets the days of the month and the exempt part of a minimum-wage salary",
+    "Luna venitului (1-12), care stabilește numărul de zile și partea scutită din salariul minim",
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.standardCasRateAppliesArt138a": [
     "Does the standard 25% CAS rate cover the entire monthly base, with no sector reduction (2019-2024)?",
     "Cota standard CAS de 25% se aplică intregii baze lunare, fără reduceri sectoriale (2019-2024)?",
     "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.minimumWageExemptAmountExactBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Status.invalidIncomeMonth": [
     "Income month must be between 1 and 12",
@@ -103902,6 +103992,16 @@
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Status.outsideStandardWorkCalendar": [
     "Check the full month's working days. Exceptional schedules require separate review",
     "Verifică zilele lucrătoare ale intregii luni. Programele atipice necesită analiză separată",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art139_140Status.needsMinimumWageExemptAmount": [
+    "State the exempt part of the minimum-wage salary, 0 if there is none",
+    "Indică partea scutită din salariul minim, 0 dacă nu există",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art139_140Status.invalidMinimumWageExemptAmount": [
+    "The stated exempt part is above the amount in force for the month or above the gross pay",
+    "Partea scutită indicată depășește suma în vigoare pentru lună sau venitul brut",
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art140WorkingConditions.otherConditions0Pct": [
@@ -105234,6 +105334,11 @@
     "Numărul total de zile lucrătoare din luna (1-23)",
     "plain"
   ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art157SalaryCassFacts.minimumWageExemptAmountExactBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
+  ],
   "RoFiscal.Articles.Art157_220s5_CassCam.Art157SalaryCassResult.cassDue10PctBani": [
     "Monthly CASS due at 10%, before whole-leu rounding in the D112 return (Art. 156)",
     "CASS lunară datorată la cota de 10%, înainte de rotunjirea la leu din declarația D112 (art. 156)",
@@ -105673,6 +105778,11 @@
     "Total working days in the month (1-23)",
     "Numărul total de zile lucrătoare din luna (1-23)",
     "plain"
+  ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art220_4And220_5Facts.minimumWageExemptAmountExactBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
   ],
   "RoFiscal.Articles.Art157_220s5_CassCam.Art220_4And220_5Result.camBaseStatus": [
     "CAM base calculation or Art. 220^5 exclusion status",
@@ -115405,8 +115515,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Facts.annex1TotalExcisePer1000Lei": [
-    "Annex 1 total excise floor per 1,000 cigarettes",
-    "Nivelul accizei totale din Anexa 1 pe 1.000 de țigarete",
+    "Total excise of Annex 1 per 1,000 cigarettes, without the VAT difference added to the minimum total tax from April 2027",
+    "Acciza totală din anexa nr. 1 pe 1.000 de țigarete, fără diferența de TVA care se adaugă la taxa minimă totală din aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Facts.buyerKind": [
@@ -115550,8 +115660,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.effectiveFloorPer1000Lei": [
-    "Applicable total excise floor per 1,000 cigarettes",
-    "Acciza totală minimă aplicabilă pe 1.000 de țigarete",
+    "Floor of Art. 343(6) per 1,000 cigarettes: total excise of Annex 1, minimum total tax from 1 April 2027",
+    "Pragul minim din art. 343 alin. (6) pe 1.000 de țigarete: acciza totală din anexa nr. 1, taxa minimă totală de la 1 aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.effectiveSpecificPer1000Lei": [
@@ -115560,13 +115670,13 @@
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.exciseDueLei": [
-    "Total cigarette excise due (max of specific plus ad valorem and Annex 1 floor)",
-    "Acciza totală datorată pentru țigarete (maximul dintre suma componentelor și minimul din Anexa 1)",
+    "Total cigarette excise due (the higher of specific plus ad valorem and the Art. 343(6) floor)",
+    "Acciza totală datorată pentru țigarete (maximul dintre suma componentelor și pragul din art. 343 alin. (6))",
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.minimumTotalExciseLei": [
-    "Minimum total excise floor under Art. 343(6)",
-    "Pragul minim al accizei totale conform art. 343 alin. (6)",
+    "Minimum amount under Art. 343(6): total excise of Annex 1, minimum total tax from 1 April 2027",
+    "Suma minimă conform art. 343 alin. (6): acciza totală din anexa nr. 1, taxa minimă totală de la 1 aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Result.netPayableAfterStampsLei": [
@@ -127939,6 +128049,11 @@
     "Gradul de handicap (grav vs accentuat)",
     "plain"
   ],
+  "RoFiscal.Articles.Art453_476.Art469VehicleExemptionFacts.documentFiling": [
+    "Public transport from 2027: whether the documents must be filed for the year (Art. 469(1^1))",
+    "Transport public din 2027: dacă documentele trebuie depuse pentru anul fiscal (art. 469 alin. (1^1))",
+    "plain"
+  ],
   "RoFiscal.Articles.Art453_476.Art469VehicleExemptionFacts.engineCapacityCmc": [
     "Engine cylinder capacity (cmc, 0 for an electric vehicle)",
     "Capacitatea cilindrică (cmc, 0 pentru un vehicul electric)",
@@ -129240,8 +129355,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art455_465.Art456BuildingExemptionFacts.exemptionDocuments": [
-    "Days the supporting documents of the domicile exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii pentru domiciliu au fost emise și depuse (din 2027)",
+    "Supporting documents of the domicile exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii pentru domiciliu: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art455_465.Art456BuildingExemptionFacts.beneficiaryPlusSpouseShareFraction": [
@@ -129545,13 +129660,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art455_465.Art458_459IndividualBuildingFacts.prior2025NonResRatePct": [
-    "2025 non-residential council rate for the 2026 minimum",
-    "Cota locală nerezidențială din 2025 pentru pragul din 2026",
+    "Non-residential council rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota locală nerezidențială din anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "percent"
   ],
   "RoFiscal.Articles.Art455_465.Art458_459IndividualBuildingFacts.prior2025ResRatePct": [
-    "2025 residential council rate for the 2026 minimum",
-    "Cota locală rezidențială din 2025 pentru pragul din 2026",
+    "Residential council rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota locală rezidențială din anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "percent"
   ],
   "RoFiscal.Articles.Art455_465.Art458_459IndividualBuildingFacts.residentialReliefMultiplier": [
@@ -130730,8 +130845,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1ImcaFacts.priorFiscalYearClosingEurRate": [
-    "EUR/RON exchange rate at prior financial year closing (Art. 18^1(1))",
-    "Cursul EUR/RON valabil la închiderea exercițiului financiar precedent (art. 18^1 alin. (1))",
+    "EUR/RON rate at the closing of the prior financial year (Art. 18^1(1)), used only for a modified fiscal year. A calendar year uses the stored BNR rate of 31 December",
+    "Cursul EUR/RON la închiderea exercițiului financiar precedent (art. 18^1 alin. (1)), folosit doar pentru anul fiscal modificat. Pentru anul calendaristic se folosește cursul BNR stocat din 31 decembrie",
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1ImcaFacts.priorQuartersTaxDueLei": [
@@ -131016,7 +131131,7 @@
   ],
   "RoFiscal.Articles.Art13_19.Art18s1SpecialFacts.monthsRetainedInPatrimony": [
     "Actual number of months the asset was retained in patrimony",
-    "Numărul efectiv de luni în care activul a fost pastrat în patrimoniu",
+    "Numărul efectiv de luni în care activul a fost păstrat în patrimoniu",
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1SpecialFacts.nonTheftEventConfirmedArt18s1_15_c": [
@@ -131085,8 +131200,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1SpecialResult.requiredMinimumRetentionMonthsArt18s1_15": [
-    "Required minimum retention period (months, min of half useful life and 60 months)",
-    "Perioada minimă obligatorie de pastrare (luni, minim jumătate durata și 60 luni)",
+    "Required minimum retention period (months, half of the useful life and at most 60 months)",
+    "Perioada minimă obligatorie de păstrare (luni, jumătate din durata de utilizare și cel mult 60 de luni)",
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1SpecialResult.status": [
@@ -140404,6 +140519,11 @@
     "Confiscarea produselor accizabile (art. 449 alin. (3))",
     "plain"
   ],
+  "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.confiscateProductsOrPayMarketPriceIfGivenAwayArt449_3_a3": [
+    "Confiscation of the products, or payment of their market price if they were given away (Art. 449(3)(a^3), confirm which applies)",
+    "Confiscarea produselor sau plata prețului pieței dacă au fost acordate gratuit (art. 449 alin. (3) lit. a^3), confirmă situația)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.confiscateProductsOrProceedsIfSold": [
     "Confiscation of products, or of sale proceeds if already sold (confirm sale status)",
     "Confiscarea produselor, ori a sumelor din vânzare dacă au fost vândute (confirmati vânzarea)",
@@ -140422,6 +140542,11 @@
   "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.notApplicableCriminalOffence": [
     "Criminal offence: Art. 449 contravention confiscation does not apply (handled under criminal law)",
     "Infracțiune: confiscarea contravențională art. 449 nu se aplică (regim penal)",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.payMarketPriceOfGoodsGivenAwayArt449_3_a3": [
+    "Payment of the amounts a sale at market price would have brought (Art. 449(3)(a^3))",
+    "Plata sumelor care ar fi fost obținute din vânzarea la prețul pieței (art. 449 alin. (3) lit. a^3))",
     "plain"
   ],
   "RoFiscal.Articles.Art439_450.Art449ConfiscationStatus.undeterminedNeedsEvidence": [
@@ -140654,6 +140779,11 @@
     "Art. 449 alin. (2) lit. t-sedila: deținere/comercializare produse art. 444^1 alin. (1) nemarcate/fals marcate sub limitele art. 452 alin. (1) lit. m)",
     "plain"
   ],
+  "RoFiscal.Articles.Art439_450.Art449Offence.major_u": [
+    "Art. 449(2)(u): breach of Art. 435(11), (11^1) or (11^2), from 18 January 2027",
+    "Art. 449 alin. (2) lit. u): nerespectarea art. 435 alin. (11), (11^1) sau (11^2), din 18 ianuarie 2027",
+    "plain"
+  ],
   "RoFiscal.Articles.Art439_450.Art449Offence.minor_a": [
     "Art. 449(1)(a): unregistered small still-wine production under 1,000 hl/year (Art. 362(3))",
     "Art. 449 alin. (1) lit. a): producție vinuri liniștite sub 1.000 hl/an fără înregistrare (art. 362 alin. (3))",
@@ -140849,6 +140979,11 @@
     "Limita față de infracțiune / pragurile art. 452",
     "plain"
   ],
+  "RoFiscal.Articles.Art439_450.Art449SanctionFacts.goodsGivenAwayFree": [
+    "Products given away free of charge (Art. 449(3)(a^3))",
+    "Produsele au fost acordate cu titlu gratuit (art. 449 alin. (3) lit. a^3))",
+    "plain"
+  ],
   "RoFiscal.Articles.Art439_450.Art449SanctionFacts.goodsAlreadySold": [
     "Excisable products already sold",
     "Produsele accizabile au fost deja vândute",
@@ -140877,6 +141012,11 @@
   "RoFiscal.Articles.Art439_450.Art449SanctionFacts.offence": [
     "Statutory contravention category (Art. 449(1) or (2))",
     "Fapta contravențională (art. 449 alin. (1) sau (2))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art439_450.Art449SanctionFacts.offenceDay": [
+    "Date of the contravention (needed for Art. 449(2)(u))",
+    "Data faptei (necesară pentru art. 449 alin. (2) lit. u))",
     "plain"
   ],
   "RoFiscal.Articles.Art439_450.Art449SanctionResult.confiscation": [
@@ -154690,28 +154830,38 @@
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.buyerIsConsumerOg99_2000": [
-    "Buyer is a consumer under OG 99/2000 Art. 4(a) (Art. 435(11))",
-    "Cumpărătorul este consumator în sensul OG 99/2000 art. 4 lit. a) (art. 435 alin. (11))",
+    "Buyer or recipient is a consumer under OG 99/2000 Art. 4(a) (Art. 435(11), (11^2))",
+    "Cumpărătorul sau primitorul este consumator în sensul OG 99/2000 art. 4 lit. a) (art. 435 alin. (11), (11^2))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.cigaretteLotteryTargetsConsumers": [
+    "Lottery only: the promotion of cigarettes is aimed at consumers, whether or not anyone buys (Art. 435(11^1))",
+    "Numai pentru loterie: promovarea țigaretelor se adresează consumatorilor, indiferent dacă cineva cumpără (art. 435 alin. (11^1))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.conductDay": [
+    "Date of the practice",
+    "Data practicii comerciale",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.hasTrademarkOrLicenceProofAndProducerOnPackaging": [
     "Delivery carries trademark/license copy and packaging shows producer info (Art. 435(6), HG pt. 160(4))",
-    "Livrarea include copia certificatului de marca/licenta iar ambalajul indica producătorul (art. 435 alin. (6), HG pct. 160 alin. (4))",
+    "Livrarea include copia certificatului de marcă/licență, iar ambalajul indică producătorul (art. 435 alin. (6), HG pct. 160 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.illegalProvenanceEstablished": [
     "Has illegal origin been established under Art. 435(7)?",
-    "S-a constatat provenienta nelegală conform art. 435 alin. (7)?",
+    "S-a constatat proveniența nelegală conform art. 435 alin. (7)?",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.legalProvenanceDocumented": [
     "Legal provenance of held products is documented (Art. 435(7))",
-    "Provenienta legală a produselor deținute este documentata (art. 435 alin. (7))",
+    "Proveniența legală a produselor deținute este documentată (art. 435 alin. (7))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.practice": [
-    "Commercial practice evaluated (Art. 435(1), (2), (6), (7), (11))",
-    "Practica comercială evaluata (art. 435 alin. (1), (2), (6), (7), (11))",
+    "Commercial practice evaluated (Art. 435(1), (2), (6), (7), (11) to (11^2))",
+    "Practica comercială evaluată (art. 435 alin. (1), (2), (6), (7), (11)-(11^2))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.productSubjectToArt421Marking": [
@@ -154899,6 +155049,11 @@
     "Declarație sau certificat de calitate al producatorului care atestă ponderea gradelor Plato",
     "plain"
   ],
+  "RoFiscal.Articles.Art435.Art435CommercialPractice.cigaretteAdvertisingLotteryArt435_11_1": [
+    "Advertising lottery for cigarettes (Art. 435(11^1), from 18 January 2027)",
+    "Loterie publicitară pentru țigarete (art. 435 alin. (11^1), din 18 ianuarie 2027)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art435.Art435CommercialPractice.ethylAlcoholBulkSaleOrBeverageRawMaterialArt435_2": [
     "Bulk sale or raw-material use of ethyl alcohol for alcoholic beverages (Art. 435(2), HG pt. 160(1))",
     "Vânzare în vrac sau utilizare ca materie prima a alcoolului etilic la băuturi alcoolice (art. 435 alin. (2), HG pct. 160 alin. (1))",
@@ -154927,6 +155082,11 @@
   "RoFiscal.Articles.Art435.Art435CommercialPractice.fermentedBeverageReleaseHg160_6.hasProducerQualityEvidence": [
     "Producer quality declaration or certificate documenting the alcohol share",
     "Declarație sau certificat de calitate al producatorului care atestă ponderea alcoolului",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435CommercialPractice.freeCigarettesArt435_11_2": [
+    "Cigarettes given free of charge (Art. 435(11^2), from 18 January 2027)",
+    "Țigarete acordate cu titlu gratuit (art. 435 alin. (11^2), din 18 ianuarie 2027)",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435CommercialPractice.holdingAlcoholTobaccoOrEnergyByTraderArt435_7": [
@@ -155679,6 +155839,11 @@
     "Neconform art. 435 alin. (6): lipsește copia certificatului de marca/licenta sau datele producatorului (sanctionat art. 449 alin. (2) lit. s))",
     "plain"
   ],
+  "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.notProhibitedByArt435_11_1_or_11_2": [
+    "Not prohibited by Art. 435(11^1) or (11^2)",
+    "Neinterzis de art. 435 alin. (11^1) sau (11^2)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.permittedNotArt435_11ProhibitedPremiumSale": [
     "Not prohibited by Art. 435(11) (product not subject to Art. 421 marking or buyer is not an OG 99/2000 consumer)",
     "Neinterzis de art. 435 alin. (11) (produs nemarcat art. 421 sau cumpărător care nu este consumator OG 99/2000)",
@@ -155690,13 +155855,23 @@
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedConsumerPremiumSaleMarkedGoodsArt435_11": [
-    "Prohibited under Art. 435(11): premium sales to OG 99/2000 consumers are banned for Art. 421 marked products",
-    "Interzis conform art. 435 alin. (11): vânzările cu prime către consumatori sunt interzise la produsele marcate art. 421",
+    "Prohibited under Art. 435(11): premium sales to OG 99/2000 consumers are banned for Art. 421 marked products (sanctioned under Art. 449(2)(u) from 18 January 2027)",
+    "Interzis conform art. 435 alin. (11): vânzările cu prime către consumatori sunt interzise la produsele marcate art. 421 (sancționat de art. 449 alin. (2) lit. u) din 18 ianuarie 2027)",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedCigaretteAdvertisingLotteryArt435_11_1": [
+    "Prohibited under Art. 435(11^1): advertising lotteries for cigarettes (sanctioned under Art. 449(2)(u))",
+    "Interzis conform art. 435 alin. (11^1): loteriile publicitare pentru țigarete (sancționat de art. 449 alin. (2) lit. u))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedEthylAlcoholBelow96AbvArt435_2": [
     "Prohibited under Art. 435(2): bulk sale or beverage raw-material use of ethyl alcohol below 96.00% ABV (sanctioned under Art. 449(2)(n))",
     "Interzis conform art. 435 alin. (2): comercializarea în vrac sau utilizarea alcoolului etilic sub 96,00% vol. (sanctionat art. 449 alin. (2) lit. n))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedFreeCigarettesToConsumersArt435_11_2": [
+    "Prohibited under Art. 435(11^2): free cigarettes for consumers (sanctioned under Art. 449(2)(u))",
+    "Interzis conform art. 435 alin. (11^2): acordarea de țigarete cu titlu gratuit consumatorilor (sancționat de art. 449 alin. (2) lit. u))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435PracticeComplianceStatus.prohibitedSanitaryAlcoholBulkToConsumersArt435_1": [
@@ -155875,8 +156050,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art435.Art435RawTobaccoSanctionStatus.sanctionExciseDueRateNotPinnedOutsideAug2025ToMar2027": [
-    "Sanction excise triggered under Art. 435(10), but Annex 1 rate outside 1 Aug 2025 - 31 Mar 2027 is not pinned",
-    "Acciza sancțiune declansata conform art. 435 alin. (10), dar nivelul din anexa nr. 1 în afara 1 aug 2025 - 31 mar 2027 nu este fixat",
+    "Sanction excise triggered under Art. 435(10), but the Annex 1 rate before 1 August 2025 is not stored",
+    "Acciza sancțiune este declanșată conform art. 435 alin. (10), dar nivelul din anexa nr. 1 de dinainte de 1 august 2025 nu este înregistrat",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435RawTobaccoSanctionStatus.undeterminedNeedsEvidence": [
@@ -156570,8 +156745,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art219_220s8.Art220_6Facts.grossSalaryBaseBani": [
-    "Gross salary and assimilated income base",
-    "Baza brută de salarii și venituri asimilate",
+    "Gross salary and assimilated income base, without the exempt parts of minimum-wage salaries",
+    "Baza brută de salarii și venituri asimilate, fără părțile scutite din salariile minime",
     "bani"
   ],
   "RoFiscal.Articles.Art219_220s8.Art220_6Facts.incomeMonth": [
@@ -157020,8 +157195,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art219_220s8.Art220_8Scenario.pensionIncomeCassExemptionFrom2028Art220_8_4": [
-    "Pensioner CASS exemption on pension income from 1 January 2028 (Art. 220^8(4))",
-    "Scutire CASS pentru venituri din pensii ale pensionarilor începând cu 1 ianuarie 2028 (Art. 220^8 alin. 4)",
+    "Pensioner CASS exemption on pension income from 1 January 2028, repealed from that day (Art. 220^8(4))",
+    "Scutire CASS pentru venituri din pensii ale pensionarilor începând cu 1 ianuarie 2028, abrogată de la aceeași dată (Art. 220^8 alin. 4)",
     "plain"
   ],
   "RoFiscal.Articles.Art219_220s8.Art220_8Scenario.touristRentalIndependent2025Art220_8_5": [
@@ -157085,8 +157260,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art219_220s8.Art220_8Status.pensionCassExemptFrom2028Art220_8_4": [
-    "Pensioner pension income is exempt from CASS from 1 January 2028 (Art. 220^8(4))",
-    "Veniturile din pensii ale pensionarilor sunt scutite de CASS începând cu 1 ianuarie 2028 (Art. 220^8 alin. 4)",
+    "Pension CASS exemption of Art. 220^8(4), repealed on 1 January 2028, its first day (OUG 54/2026)",
+    "Scutirea de CASS pentru pensii de la art. 220^8 alin. (4), abrogată la 1 ianuarie 2028, prima ei zi (OUG 54/2026)",
     "plain"
   ],
   "RoFiscal.Articles.Art219_220s8.Art220_8Status.pensionCassNotExemptBefore2028Art220_8_4": [
@@ -157150,8 +157325,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art219_220s8.evalArt220s8TransitionalRegimeAndDeadlines.title": [
-    "Title V transitional social contribution rules, Art. 180 deadline, and 2028 pension CASS exemption (Art. 220^8)",
-    "Reguli tranzitorii Titlul V, termen Art. 180 și scutire CASS pensii din 2028 (Art. 220^8)",
+    "Title V transitional social contribution rules, Art. 180 deadline, and repealed 2028 pension CASS exemption (Art. 220^8)",
+    "Reguli tranzitorii Titlul V, termen Art. 180 și scutirea abrogată de CASS pentru pensii din 2028 (Art. 220^8)",
     "plain"
   ],
   "RoFiscal.Articles.Art174.Art174CassRegime.independentActivitiesArt174": [
@@ -158532,6 +158707,11 @@
   "RoFiscal.Articles.Art223_230.Art223RoutingFacts.payerLocatedInForeignState": [
     "Income payer is located in a foreign state (Art. 223(4))",
     "Plătitorul venitului se află într-un stat străin (Art. 223 alin. 4)",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art223_230.Art223RoutingFacts.pensionMonthDay": [
+    "Pension month",
+    "Luna pensiei",
     "plain"
   ],
   "RoFiscal.Articles.Art223_230.Art223RoutingFacts.scenario": [
@@ -160110,8 +160290,8 @@
     ""
   ],
   "RoFiscal.Articles.Art100_110.Art101ArrearsMonthEntry.arrearsGrossBani": [
-    "Gross arrears allocated to entitlement month",
-    "Restanta brută aferentă lunii de drept",
+    "Gross arrears for this month, without the inflation update",
+    "Restanța brută aferentă lunii, fără actualizarea cu inflația",
     "bani"
   ],
   "RoFiscal.Articles.Art100_110.Art101ArrearsMonthEntry.cassExemptArt154": [
@@ -160132,6 +160312,11 @@
   "RoFiscal.Articles.Art100_110.Art101ArrearsMonthEntry.previouslyPaidGrossBani": [
     "Gross pension already paid for this right and month",
     "Pensie brută deja plătită pentru acest drept și această luna",
+    "bani"
+  ],
+  "RoFiscal.Articles.Art100_110.Art101ArrearsMonthEntry.inflationUpdateBani": [
+    "Inflation update awarded for this month",
+    "Actualizarea cu inflația acordată pentru această lună",
     "bani"
   ],
   "RoFiscal.Articles.Art100_110.Art101PensionMode.courtAwardedPension": [
@@ -160265,8 +160450,8 @@
     ""
   ],
   "RoFiscal.Articles.Art100_110.Art101PensionTaxResult.remittanceDueDay": [
-    "State-budget remittance deadline",
-    "Termen legal de plată la bugetul de stat",
+    "Income tax payment deadline (the CASS deadline when no income tax is due)",
+    "Termenul de plată a impozitului (termenul CASS când nu se datorează impozit)",
     ""
   ],
   "RoFiscal.Articles.Art100_110.Art101PensionTaxResult.taxIsFinalArt101_1_6": [
@@ -160327,6 +160512,11 @@
   "RoFiscal.Articles.Art100_110.Art101PensionTaxResult.withholdingTimingStatus": [
     "At-payment withholding compliance",
     "Conformitatea reținerii la data plății",
+    ""
+  ],
+  "RoFiscal.Articles.Art100_110.Art101PensionTaxResult.cassRemittanceDueDay": [
+    "CASS payment deadline",
+    "Termenul de plată a CASS",
     ""
   ],
   "RoFiscal.Articles.Art100_110.Art101Survivor.cassExemptArt154": [
@@ -162155,8 +162345,8 @@
     "bani"
   ],
   "RoFiscal.Articles.Art78_82.Art78MonthlyTaxFacts.mandatoryRoSocialContribBani": [
-    "Mandatory Romanian social contributions (CAS, CASS, other)",
-    "Contribuții sociale obligatorii datorate în România (CAS, CASS, altele)",
+    "Mandatory Romanian social contributions (CAS, CASS, other), as owed after the exempt part of a minimum-wage salary",
+    "Contribuții sociale obligatorii datorate în România (CAS, CASS, altele), așa cum se datorează după partea scutită din salariul minim",
     "bani"
   ],
   "RoFiscal.Articles.Art78_82.Art78MonthlyTaxFacts.payerRegime": [
@@ -162188,6 +162378,11 @@
     "Union dues paid directly by the employee this month (HG IV pct. 14(8)); answer false if no union dues were paid",
     "Cotizația sindicală a fost plătită direct de salariat în această luna (HG IV pct. 14 alin. (8)); răspunde nu dacă nu ai plătit cotizații",
     ""
+  ],
+  "RoFiscal.Articles.Art78_82.Art78MonthlyTaxFacts.minimumWageExemptAmountExactBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
   ],
   "RoFiscal.Articles.Art78_82.Art78MonthlyTaxResult.appliedEurCappedDeductionsExactBani": [
     "Deductible EUR-capped employee deductions applied",
@@ -162873,6 +163068,16 @@
     "Union dues paid directly by the employee (HG IV pct. 14(8))",
     "Cotizația sindicală a fost plătită direct de salariat (HG IV pct. 14 alin. (8))",
     ""
+  ],
+  "RoFiscal.Articles.Art78_82.Art82RetroMonthEntry.minimumWageExemptAmountExactBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
+  ],
+  "RoFiscal.Articles.Art78_82.Art82ScenarioMode.monthlySalaryOrMission.minimumWageExemptAmountExactBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
   ],
   "RoFiscal.Articles.Art78_82.Art82EmployerInstitutionKind.diplomaticMissionOrConsularPostAccreditedInRo": [
     "Diplomatic mission or consular post accredited in Romania",
@@ -168729,6 +168934,11 @@
     "Total net exact al restanțelor de pensie",
     "bani"
   ],
+  "RoFiscal.Articles.CapitalGains.PensionArrearsResult.totalNetPayoutBani": [
+    "Net payout after rounded CASS and income tax",
+    "Suma netă de plată după CASS și impozitul rotunjite",
+    "bani"
+  ],
   "RoFiscal.Articles.CapitalGains.PensionArrearsResult.totalPitArt66RoundedBani": [
     "Total PIT Art. 66 rounded",
     "Total impozit pe venit art. 66 rotunjit",
@@ -168745,14 +168955,19 @@
     "bani"
   ],
   "RoFiscal.Articles.CapitalGains.PensionEntitlementMonth.entitlementMonthDay": [
-    "Entitlement month day",
-    "Drept lună dată",
+    "A day of the month the pension is for",
+    "O zi din luna pentru care se cuvine pensia",
     "plain"
   ],
   "RoFiscal.Articles.CapitalGains.PensionEntitlementMonth.grossForMonthBani": [
-    "Gross for month",
-    "Brut pentru lună",
+    "Gross arrears paid now for this month",
+    "Restanța brută plătită acum pentru această lună",
     "signed_bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.PensionEntitlementMonth.previouslyPaidGrossBani": [
+    "Gross pension already paid for this month (leave out only when nothing was paid)",
+    "Pensia brută deja plătită pentru această lună (se omite numai dacă nu s-a plătit nimic)",
+    "bani"
   ],
   "RoFiscal.Articles.CapitalGains.PensionMonthlyResult.cassActive": [
     "CASS active",
@@ -168818,6 +169033,11 @@
     "Payout",
     "Plată",
     "signed_bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.PrivatePensionFacts.cassExempt": [
+    "Recipient exempt from CASS on pension income under Art. 154(1), such as a child under 18",
+    "Beneficiar scutit de CASS pentru venitul din pensii conform art. 154 alin. (1), de exemplu un copil sub 18 ani",
+    "plain"
   ],
   "RoFiscal.Articles.CapitalGains.PrivatePensionResult.cassActive": [
     "CASS active",
@@ -173455,13 +173675,13 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.followingYearTurnover": [
-    "Following year turnover",
-    "Următor an cifră de afaceri",
+    "Turnover from 1 January, when the modified fiscal year runs over two calendar years",
+    "Cifra de afaceri de la 1 ianuarie, când anul fiscal modificat acoperă doi ani calendaristici",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.priorCalendarYearObservations": [
-    "Prior calendar year observations",
-    "Anterior calendar an observații",
+    "Market share observations of the year before the calendar year in which the modified fiscal year began",
+    "Observațiile cotei de piață din anul anterior anului calendaristic în care a început anul fiscal modificat",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.priorQuartersTaxExactBani": [
@@ -173485,8 +173705,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.secondHalfSplitTurnover": [
-    "Second half split turnover",
-    "Al doilea jumătate împărțire cifră de afaceri",
+    "Separate turnover for the second half of the year",
+    "Cifra de afaceri separată pentru semestrul al doilea",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.turnover": [
@@ -173495,8 +173715,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.annualCitReturnDay": [
-    "Annual CIT return day",
-    "Anual impozit pe profit declarație dată",
+    "Date the annual profit tax return was filed",
+    "Data depunerii declarației anuale de impozit pe profit",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.assets": [
@@ -173505,8 +173725,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.entityStatus": [
-    "Entity status",
-    "Entitate statut",
+    "Taxpayer status",
+    "Statutul contribuabilului",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.fiscalYear": [
@@ -173525,13 +173745,13 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.modifiedFiscalYearStartDay": [
-    "Modified fiscal year start date",
-    "Data de început a anului fiscal modificat",
+    "First day of the modified fiscal year that started in 2025, or 1 January 2025 if the calendar year was used in 2025 (Art. 46^2(2))",
+    "Prima zi a anului fiscal modificat care a început în 2025 sau 1 ianuarie 2025 dacă în 2025 s-a aplicat anul calendaristic (art. 46^2 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.negativeBasePolicy": [
-    "Negative base policy",
-    "Negativ bază politică",
+    "Treatment of a negative tax base",
+    "Tratamentul bazei de impozitare negative",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.priorQuartersTaxExactBani": [
@@ -173545,8 +173765,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.quarter": [
-    "Calendar quarter (1 to 4)",
-    "Trimestrul calendaristic (1 până la 4)",
+    "Fiscal quarter (1 to 4)",
+    "Trimestrul anului fiscal (1–4)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.vsLines": [
@@ -174285,13 +174505,18 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.ground": [
     "Statutory mandatory building exemption ground under Art. 456(1)",
     "Temeiul legal de scutire obligatorie pentru clădire conform art. 456 alin. (1)",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.publicPropertyContractStartDay": [
+    "Only for a building charge under a concession, lease, administration or use contract for public property of at most one year: first day of the contract (the first payment term is then the 25th of the following month)",
+    "Numai pentru taxa pe clădiri datorată în baza unui contract de concesiune, închiriere, administrare sau folosință a unui bun public, de cel mult un an: prima zi a contractului (primul termen de plată este atunci data de 25 a lunii următoare)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.taxYear": [
@@ -174675,13 +174900,18 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.ground": [
     "Statutory mandatory land exemption ground under Art. 464(1)",
     "Temeiul legal de scutire obligatorie pentru teren conform art. 464 alin. (1)",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.publicPropertyContractStartDay": [
+    "Only for a land charge under a concession, lease, administration or use contract for public property of at most one year: first day of the contract (the first payment term is then the 25th of the following month)",
+    "Numai pentru taxa pe teren datorată în baza unui contract de concesiune, închiriere, administrare sau folosință a unui bun public, de cel mult un an: prima zi a contractului (primul termen de plată este atunci data de 25 a lunii următoare)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.taxYear": [
@@ -175005,8 +175235,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.VehicleMandatoryExemptionFacts.documents": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.VehicleMandatoryExemptionFacts.ground": [
@@ -175755,8 +175985,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.CompanyBuildingTaxFacts.exemptionDocuments": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.CompanyBuildingTaxFacts.explicitStatus": [
@@ -175890,8 +176120,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ConstructionTaxBillFacts.filedByMay25": [
-    "Return filed by 25 May",
-    "Declarație depusă până la 25 mai",
+    "Return filed by 25 May, or by the next working day when 25 May is not one, as on 26 May 2025?",
+    "Declarație depusă până la 25 mai sau, dacă 25 mai nu este zi lucrătoare, până în următoarea zi lucrătoare, ca 26 mai 2025?",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ConstructionTaxBillFacts.netConstructionValueLei": [
@@ -175905,8 +176135,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ConstructionTaxBillFacts.paidByMay25": [
-    "Paid in full by May 25 (Art. 499(4^1))?",
-    "Plătit integral până la 25 mai (art. 499(4^1))?",
+    "Paid in full by 25 May, or by the next working day when 25 May is not one, as on 26 May 2025 (Art. 499(4^1))?",
+    "Plătit integral până la 25 mai sau, dacă 25 mai nu este zi lucrătoare, până în următoarea zi lucrătoare, ca 26 mai 2025 (art. 499 alin. (4^1))?",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ConstructionTaxBillFacts.publicDomainValueLei": [
@@ -176215,8 +176445,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.VehicleTaxAndInstalmentsFacts.exemptionDocuments": [
-    "Days the supporting documents of the exemption were issued and lodged (from 2027)",
-    "Zilele în care documentele justificative ale scutirii au fost emise și depuse (din 2027)",
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.VehicleTaxAndInstalmentsFacts.fullAdvancePaidDay": [
@@ -177000,8 +177230,8 @@
     "percent"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented": [
-    "Fermented",
-    "Fermentat",
+    "Fermented beverage other than beer and wine",
+    "Băutură fermentată, alta decât bere și vin",
     ""
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented.abvPercent": [
@@ -177010,13 +177240,13 @@
     "percent"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented.isCiderHidromelBerryRecipe": [
-    "Is cider hidromel berry recipe",
-    "Este cidru hidromel fructe de pădure rețetă",
+    "Cider, mead or forest-fruit beverage of Annex 1 rows 3.1.1-3.1.3 (still drinks). For sparkling cider or sparkling mead choose that product instead. For a sparkling forest-fruit beverage answer no: it stays in row 3.2",
+    "Cidru, hidromel sau băutură din fructe de pădure de la pozițiile 3.1.1-3.1.3 din anexa nr. 1 (băuturi liniștite). Pentru cidrul spumos sau hidromelul spumos alege acel produs. Pentru o băutură spumoasă din fructe de pădure răspunde nu: rămâne la poziția 3.2",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented.isSparkling": [
-    "Is sparkling",
-    "Este spumant",
+    "Sparkling drink",
+    "Băutură spumoasă",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.intermediateProduct": [
@@ -177025,11 +177255,21 @@
     ""
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.sparklingApplePearCider": [
-    "Sparkling apple pear cider",
-    "Spumant mere pere cidru",
+    "Sparkling apple or pear cider of at least 3 bar (Art. 351(5))",
+    "Cidru spumos de mere sau pere, de cel puțin 3 bari (art. 351 alin. (5))",
     ""
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.sparklingApplePearCider.abvPercent": [
+    "Alcoholic strength by volume (% ABV)",
+    "Concentrația alcoolică în volum (% vol.)",
+    "percent"
+  ],
+  "RoFiscal.Articles.TitleVIII.AlcoholProduct.sparklingMead": [
+    "Sparkling mead under NC 2206 00 39 (Art. 351(4))",
+    "Hidromel spumos de la codul NC 2206 00 39 (art. 351 alin. (4))",
+    ""
+  ],
+  "RoFiscal.Articles.TitleVIII.AlcoholProduct.sparklingMead.abvPercent": [
     "Alcoholic strength by volume (% ABV)",
     "Concentrația alcoolică în volum (% vol.)",
     "percent"
@@ -177055,8 +177295,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.CigaretteBreakdown.minimumLei": [
-    "Minimum cigarette excise duty floor (Art. 354)",
-    "Acciza minimă pe țigarete (art. 354)",
+    "Minimum cigarette excise (Arts. 343(6), 354): total excise of Annex 1, minimum total tax from 1 April 2027",
+    "Acciza minimă pe țigarete (art. 343 alin. (6), art. 354): acciza totală din anexa nr. 1, taxa minimă totală de la 1 aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.CigaretteBreakdown.specificLei": [
@@ -177104,6 +177344,11 @@
     "Specific la 1.000 suprascriere",
     "lei"
   ],
+  "RoFiscal.Articles.TitleVIII.CigaretteLot.weightedAverageRetailPricePer1000": [
+    "Weighted average retail price per 1,000 cigarettes (Art. 343(7)), for the minimum total tax from 1 April 2027",
+    "Prețul mediu ponderat de vânzare cu amănuntul pe 1.000 de țigarete (art. 343 alin. (7)), pentru taxa minimă totală de la 1 aprilie 2027",
+    "lei"
+  ],
   "RoFiscal.Articles.TitleVIII.CpiEvidence.comparisonSeptemberYear": [
     "Comparison september year",
     "Comparație septembrie an",
@@ -177135,13 +177380,13 @@
     ""
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.publishedReductionLei": [
-    "Published reduction",
-    "Publicat reducere",
+    "Amount of the reduction published by the Ministry of Finance",
+    "Cuantumul reducerii publicat de Ministerul Finanțelor",
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.reductionPct": [
-    "Reduction set by the local council",
-    "Reducere stabilită prin hotărâre a consiliului local",
+    "Diesel excise reduction published by the Ministry of Finance for the half-month (Law 162/2026)",
+    "Reducerea accizei la motorină publicată de Ministerul Finanțelor pentru perioada de jumătate de lună (Legea 162/2026)",
     "percent"
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.unit": [
@@ -177570,14 +177815,19 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.HarmonizedOperation.smallWineProducerCommercialSale": [
-    "Small wine producer commercial sale",
-    "Mic vin producător comercial vânzare",
+    "Sale of still wine by a small independent producer (Art. 342(20))",
+    "Vânzarea vinului liniștit de către un mic producător independent (art. 342 alin. (20))",
     ""
   ],
   "RoFiscal.Articles.TitleVIII.HarmonizedOperation.smallWineProducerSaleToWarehouse": [
-    "Small wine producer sale to warehouse",
-    "Mic vin producător vânzare la antrepozit",
+    "Sale of a small producer's own still wine to a tax warehouse (Art. 342(21))",
+    "Vânzarea vinului liniștit propriu de către un mic producător unui antrepozit fiscal (art. 342 alin. (21))",
     ""
+  ],
+  "RoFiscal.Articles.TitleVIII.HarmonizedOperation.smallWineProducerSaleToWarehouse.movedFromProductionPremises": [
+    "The wine moves from the producer's own production premises to the tax warehouse",
+    "Vinul este deplasat din spațiul de producție al producătorului către antrepozitul fiscal",
+    "plain"
   ],
   "RoFiscal.Articles.TitleVIII.HarmonizedOperation.suspendedExportOutsideEU": [
     "Suspended export outside EU",
@@ -177710,8 +177960,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.MixedVapingRefillExciseFacts.substituteKg": [
-    "Substitute kg",
-    "Înlocuitor kg",
+    "Tobacco substitute component quantity (kg)",
+    "Cantitatea componentei de înlocuitor de tutun (kg)",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.NonHarmonizedOperation.directExportOutsideEU": [
@@ -178490,8 +178740,8 @@
     ""
   ],
   "RoFiscal.Articles.TitleVIII.evalSmallProducerExcessClawbackLei.actualAnnualQty": [
-    "Actual annual qty",
-    "Efectiv anual cantitate",
+    "Quantity produced in the whole year (hl, for spirits hl of pure alcohol)",
+    "Cantitatea produsă în tot anul (hl, la alcool etilic hl de alcool pur)",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.evalSmallProducerExcessClawbackLei.answer": [
@@ -178500,8 +178750,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.evalSmallProducerExcessClawbackLei.d": [
-    "Reference date",
-    "Data de referință",
+    "A day of the year in which the annual ceiling was exceeded (the rate is that of 31 December of that year)",
+    "O zi din anul în care a fost depășit plafonul anual (nivelul accizei este cel de la 31 decembrie al acelui an)",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.evalSmallProducerExcessClawbackLei.prod": [
@@ -181110,8 +181360,8 @@
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.PartTimeFloorFacts.evidencedMultipleCims": [
-    "Evidenced multiple cims",
-    "Dovedit multiplu CIM-uri",
+    "Employee filed the declaration on several employment contracts (no = the minimum contribution base applies)",
+    "Salariatul a depus declarația pe propria răspundere pentru mai multe contracte de muncă (nu = se aplică baza minimă de contribuții)",
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.PartTimeFloorFacts.evidencedPension": [
@@ -181139,9 +181389,14 @@
     "Beneficiază de pensie de serviciu sau cumulează cu un sistem neintegrat sistemului public",
     "plain"
   ],
+  "RoFiscal.Calculations.Payslip.PartTimeFloorFacts.employmentContractsActiveWorkingDays": [
+    "Working days of the month on which at least one of these contracts was active",
+    "Zilele lucrătoare din lună în care cel puțin unul dintre aceste contracte a fost activ",
+    "plain"
+  ],
   "RoFiscal.Calculations.Payslip.PayrollFacts.baseSalaryNotReduced": [
-    "Base salary not reduced",
-    "Salariul de bază nu a fost redus",
+    "Contractual base salary not reduced in the period the law names: for 2025 income from 31 December 2024 to the end of 2025, for 2026 income from 24 December 2025 to the end of 2026, for 2027 income from 19 December 2026 to the end of 2027",
+    "Salariul de bază din contract nu a fost redus în perioada prevăzută de lege: pentru veniturile din 2025, de la 31 decembrie 2024 până la sfârșitul lui 2025, pentru cele din 2026, de la 24 decembrie 2025 până la sfârșitul lui 2026, pentru cele din 2027, de la 19 decembrie 2026 până la sfârșitul lui 2027",
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.PayrollFacts.bnrEurRon4": [
@@ -181665,8 +181920,8 @@
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.WorkingTime.fractionAtMinimumWage": [
-    "Fraction at minimum wage",
-    "Fracție la minim salariu",
+    "Fraction of the whole month at minimum wage, at most the part of the month worked",
+    "Fracțiunea din luna întreagă în care salariul de bază a fost la nivelul salariului minim, cel mult partea lucrată din lună",
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.WorkingTime.totalWorkingDays": [
@@ -187103,5 +187358,35 @@
     "Applied assumptions",
     "Ipoteze aplicate",
     "plain"
+  ],
+  "RoFiscal.Articles.Art46s2.Art46s2DeadlineFacts.annualCitReturnDay": [
+    "Date the annual profit tax return was filed, for the fourth quarter (Art. 46^2(3)(b)). Without it the answer is the last filing day",
+    "Data depunerii declarației anuale privind impozitul pe profit, pentru trimestrul IV (art. 46^2 alin. (3) lit. b)). Fără ea, răspunsul este ultima zi de depunere",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art18s1ImcaFacts.subjectToArt46s1Or46s2": [
+    "The company owes the bank turnover tax (Art. 46^1) or the oil and gas turnover tax (Art. 46^2) for this year. For a fiscal group, state it for each member",
+    "Societatea datorează pentru acest an impozitul suplimentar al instituțiilor de credit (art. 46^1) sau impozitul specific pentru petrol și gaze (art. 46^2). La grupul fiscal se indică pentru fiecare membru",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art18s1Member.subjectToArt46s1Or46s2": [
+    "The member owes the bank turnover tax (Art. 46^1) or the oil and gas turnover tax (Art. 46^2) for this year",
+    "Membrul datorează pentru acest an impozitul suplimentar al instituțiilor de credit (art. 46^1) sau impozitul specific pentru petrol și gaze (art. 46^2)",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art18s1Status.excludedAsBankOrOilGasTurnoverTaxpayerArt45_21": [
+    "No IMCA: the taxpayer owes the bank or the oil and gas turnover tax (Art. 45(21)-(22))",
+    "Fără IMCA: contribuabilul datorează impozitul pe cifra de afaceri al băncilor sau al sectorului petrol și gaze (art. 45 alin. (21)-(22))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art499.evalArt499AdministrationAndBudget.fiscalYearStartYear": [
+    "Start year of the fiscal year (2025 to 2028). Without it the answer is for a year in which the construction tax applies",
+    "Anul în care începe anul fiscal (2025-2028). Fără el, răspunsul este pentru un an în care se aplică impozitul pe construcții",
+    "year"
+  ],
+  "RoFiscal.Articles.Art496_503.evalArt496And497ConstructionScopeAndAssetEligibility.fiscalYearStartYear": [
+    "Start year of the fiscal year (2025 to 2028). Without it the answer is for a year in which the construction tax applies",
+    "Anul în care începe anul fiscal (2025-2028). Fără el, răspunsul este pentru un an în care se aplică impozitul pe construcții",
+    "year"
   ]
 }

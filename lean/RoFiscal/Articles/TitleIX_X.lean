@@ -13,6 +13,7 @@ import RoFiscal.Articles.Art455_465
 import RoFiscal.Articles.Art457
 import RoFiscal.Articles.Art460
 import RoFiscal.Articles.Art461_462
+import RoFiscal.Articles.Art499
 
 namespace RoFiscal.Articles.TitleIX_X
 
@@ -295,6 +296,7 @@ def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
       | .none => .value 1
       | .exemptArt456_1 =>
           withExemptionDocumentsFacts
+            (FactKey.inputFact "documents_filing" [])
             (FactKey.inputFact "documents_issued_date" [])
             (FactKey.inputFact "documents_lodged_date" [])
             refYear documents (.value 0)
@@ -575,6 +577,7 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
     let multV : Verdict Rat :=
       if landRelief == .exemptArt464_1 then
         withExemptionDocumentsFacts
+          (FactKey.inputFact "documents_filing" [])
           (FactKey.inputFact "documents_issued_date" [])
           (FactKey.inputFact "documents_lodged_date" [])
           taxYear documents (.value 0)
@@ -774,7 +777,8 @@ def evalMotorVehicleTableTaxExact (kind : EngineClass) (ccOpt : Option Nat) (pro
 /-- Exact (pre-rounding) motor vehicle tax of a fiscal year: the table tax of `evalMotorVehicleTableTaxExact`
     plus the supplementary rate of the council for that year (`evalCouncilSupplement`). A year before
     `firstCoveredTaxYear` is blocked as before coverage. A tax of zero needs no supplementary rate. An exemption of
-    `Art. 469(1)` owes nothing, from `exemptionDocumentsFirstYear` with its `documents` (`withExemptionDocuments`). -/
+    `Art. 469(1)` owes nothing, from `exemptionDocumentsFirstYear` with its `documents` (`withExemptionDocuments`).
+    Without them the vehicle is taxed like any other. -/
 def evalMotorVehicleTaxExact (kind : EngineClass) (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
     (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
@@ -782,7 +786,10 @@ def evalMotorVehicleTaxExact (kind : EngineClass) (ccOpt : Option Nat) (prop : P
   if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else
     let tableV : Verdict Rat :=
-      if exempt469 == some true then withExemptionDocuments taxYear documents (.value 0)
+      if exempt469 == some true then
+        Core.Verdict.bind (withExemptionDocuments taxYear documents (.value 0)) fun taxedShare =>
+          if taxedShare == 0 then .value 0
+          else evalMotorVehicleTableTaxExact kind ccOpt prop (some false) disability disabilityTiming
       else evalMotorVehicleTableTaxExact kind ccOpt prop exempt469 disability disabilityTiming
     Core.Verdict.bind tableV fun tax =>
       if tax == 0 then .value 0
@@ -825,11 +832,12 @@ def evalMotorcycleWithSidecarTax (motorcycleTax : Verdict Rat) : Verdict Rat :=
 
 /-- End-to-end `Art. 470(4)` combined motorcycle + sidecar tax composing `evalMotorVehicleTaxExact` and
     `evalMotorcycleWithSidecarTaxExact` with a SINGLE `roundHalfUpLei` at the end (`HG pct. 11 lit. n) (ii)`,
-    Opus `N2`: `600 cmc` Euro 6 = `49.5 + 24.75 = 74.25 -> 74`, never double-rounded to `75`). -/
+    Opus `N2`: `600 cmc` Euro 6 = `49.5 + 24.75 = 74.25 -> 74`, never double-rounded to `75`). An exempt
+    motorcycle owes nothing, from `exemptionDocumentsFirstYear` with its `documents` (`Art. 469(1^1)`). -/
 def evalMotorcycleWithSidecarTaxFromSpec (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief)
     (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   let mapMotoMissing {α : Type} : Verdict α → Verdict α
     | .blocked (.disputed 469) => .blocked (.missing [FactKey.inputFact "exempt469" []])
     | .blocked (.disputed 4709) => .blocked (.missing [FactKey.inputFact "cc_opt" []])
@@ -840,11 +848,16 @@ def evalMotorcycleWithSidecarTaxFromSpec (ccOpt : Option Nat) (prop : Propulsion
         | _ => .blocked (.missing [FactKey.inputFact "prop_hybrid_local_discount_rate_pct" []])
     | .blocked (.missing [.transitionalAct 45628]) =>
         .blocked (.missing [FactKey.inputFact "disability_timing" []])
+    | .blocked (.disputed 45611) =>
+        .blocked (.missing (documents.missingFacts
+          (FactKey.inputFact "documents_filing" [])
+          (FactKey.inputFact "documents_issued_date" [])
+          (FactKey.inputFact "documents_lodged_date" [])))
     | v => v
   mapMotoMissing <|
     evalMotorcycleWithSidecarTax
       (evalMotorVehicleTaxExact .motorcycleTricycleQuad ccOpt prop exempt469 disability taxYear disabilityTiming
-        councilSupplement)
+        councilSupplement documents)
 
 /-- Unindexed 2016 statutory base amounts for `Art. 470(7)` trailers/semitrailers/caravans by MTMA (kg):
     `≤ 1t -> 9`, `(1t, 3t] -> 34`, `(3t, 5t] -> 52`, `> 5t -> 64` lei.
@@ -1074,46 +1087,46 @@ deriving DecidableEq, Repr
     `Arts. 498, 499` from 1 January 2025, and the corpus holds no law text before that day. -/
 def constructionTaxFirstCoveredYear : Nat := 2025
 
-/-- The last fiscal year of the construction tax: `OUG nr. 89/2025 art. I pct. 52` repeals Title X "începând
-    cu anul 2027/anul fiscal modificat care începe în anul 2027". -/
-def constructionTaxLastYear : Nat := 2026
-
 /-- Exact Title X assessment & payment schedule (`Arts. 496–499`, `OUG 21/2025`, `D18` & `VX-F5` fixes!):
     - `startYear` before `constructionTaxFirstCoveredYear`: blocked as before coverage
-    - `startYear` after `constructionTaxLastYear`: `.value none`, no construction tax is owed
+    - `startYear` after `Art499.constructionTaxLastYear`: `.value none`, no construction tax is owed
     - `!inScope496 person`: `.value none`
-    - `newEntity d`: 30th day = `d + 29`; if `d + 29 ≥ stop`, `.value none` (0 tax); else prorated `(stop - d) / 365`, due 25th of month 13
-    - `ceasing d`: prorated `(d - start + 1) / 365`, due on `d`, `rectifies := filing < d`
+    - `newEntity d`: 30th day = `d + 29`; if `d + 29 ≥ stop`, a bill of 0 lei without payments, because the declaration
+      of `Art. 499(4)` stays due (`CPF Art. 101(3)(c)`); else prorated `(stop - d) / 365`, due 25th of month 13
+    - `ceasing d`: prorated `(d - start + 1) / 365`, due on `d`, `rectifies := filing < d`. After an advance payment the
+      bonus is 10% of the prorated tax (`Art. 499(4^2)`) and only what the prorated tax less 10% exceeds the prepaid
+      annual tax less 10% is left to pay, which happens on 31 December of a leap year (366 days over 365)
     - `ongoing`: observed on `start - 1`, filing 25th of month 5, equal halves end of month 6 & end of month 10
-    - `Art. 499(4^1)` dual gate: 10% bonificatie iff BOTH `declarationDay ≤ latest` AND `paidInFullDay ≤ latest`! -/
+    - `Art. 499(4^1)` dual gate: 10% bonificatie iff BOTH `declarationDay` AND `paidInFullDay` keep their last day!
+    - Every declaration and payment day that is not a working day moves (`CPF Art. 75, 155(2)`,
+      `Art499.centralMandatoryDueDay`), and the voluntary advance payment to the next working day -/
 def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : EntityLifeX)
     (invOpt : Option InventoryX) (advance : Option EarlySettlementX) :
     Verdict (Option ConstructionBillX) :=
   if p.startYear < constructionTaxFirstCoveredYear then
     .blocked (.beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1))
-  else if constructionTaxLastYear < p.startYear then .value none
+  else if Art499.constructionTaxLastYear < p.startYear then .value none
   else if !inScope496 person then .value none
   else
     let start  := monthDayX p 0 (some 1)
     let stop   := monthDayX p 12 (some 1)
     let filing := monthDayX p 4 (some 25)
-    let lifeParams : Verdict (Option (Day × Rat × Day × Bool × Bool)) :=
+    Core.Verdict.bind (Art499.centralMandatoryDueDay filing) fun filingDue =>
+    Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict filing) fun advancePaymentDue =>
+    let lifeParams : Verdict (Day × Rat × Day × Bool) :=
       match life with
       | .ongoing =>
-          .value (some (start - 1, 1, filing, false, false))
+          .value (start - 1, 1, filing, false)
       | .ceasing d =>
           if d < start || stop ≤ d then .blocked (.conflict 49821 4993)
-          else .value (some (start - 1, ((d - start + 1 : Int) : Rat) / 365, d, decide (filing < d), true))
+          else .value (start - 1, ((d - start + 1 : Int) : Rat) / 365, d, decide (filingDue < d))
       | .newEntity d =>
           if d < start || stop ≤ d then .blocked (.conflict 49822 4994)
-          else
-            let obs := d + 29
-            if stop ≤ obs then .value none
-            else .value (some (obs, ((stop - d : Int) : Rat) / 365, monthDayX p 12 (some 25), false, true))
-    Core.Verdict.bind lifeParams fun optParams =>
-      match optParams with
-      | none => .value none
-      | some (obs, fraction, deadline, rectifies, isSpecial) =>
+          else .value (d + 29, ((stop - d : Int) : Rat) / 365, monthDayX p 12 (some 25), false)
+    Core.Verdict.bind lifeParams fun (obs, fraction, deadline, rectifies) =>
+      Core.Verdict.bind (Art499.centralMandatoryDueDay deadline) fun declareBy =>
+        if stop ≤ obs then .value (some (ConstructionBillX.mk 0 0 declareBy [] false))
+        else
           Core.Verdict.bind (requireDisputedFact 4981 invOpt) fun inv =>
             if inv.observedOn != obs then .blocked (.conflict 4981 4982)
             else if !(inv.assets.map (·.assetId)).Nodup then .blocked (.conflict 4981 4981)
@@ -1124,25 +1137,30 @@ def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : Entit
                   match advance with
                   | none => .value false
                   | some a =>
-                      let (earliest, latest) := match life with
-                        | .newEntity _ => (obs, filing)
-                        | .ceasing d   => (start, min d filing)
-                        | .ongoing     => (start, filing)
+                      let (earliest, lastDeclaration, lastPayment) := match life with
+                        | .newEntity _ => (obs, advancePaymentDue, advancePaymentDue)
+                        | .ceasing d   => (start, min d filingDue, min d advancePaymentDue)
+                        | .ongoing     => (start, filingDue, advancePaymentDue)
                       if a.declarationDay < earliest || a.paidInFullDay < earliest then
                         .blocked (.conflict 49941 4981)
                       else
-                        .value (decide (a.declarationDay ≤ latest ∧ a.paidInFullDay ≤ latest))
+                        .value (decide (a.declarationDay ≤ lastDeclaration ∧ a.paidInFullDay ≤ lastPayment))
                 Core.Verdict.bind prepaidV fun prepaid =>
+                Core.Verdict.bind (Art499.centralMandatoryDueDay (monthDayX p 5 none)) fun firstDue =>
+                Core.Verdict.bind (Art499.centralMandatoryDueDay (monthDayX p 9 none)) fun secondDue =>
                   let discount := if prepaid then tax * rateTitleXBonus else 0
                   let dues :=
-                    if isSpecial then [Due.mk deadline (tax - discount)]
-                    else if prepaid then [Due.mk filing (tax - discount)]
-                    else
-                      -- CPF 75, CPC 181(2): Saturday 31 October 2026 rolls to Monday.
-                      let statutory := monthDayX p 9 none
-                      let effective := if statutory == ymd 2026 10 31 then ymd 2026 11 2 else statutory
-                      [Due.mk (monthDayX p 5 none) (tax / 2), Due.mk effective (tax / 2)]
-                  .value (some (ConstructionBillX.mk tax discount deadline dues rectifies))
+                    match life with
+                    | .ceasing _ =>
+                        let prepaidLei := annualSum - annualSum * rateTitleXBonus
+                        if !prepaid then [Due.mk declareBy tax]
+                        else if prepaidLei < tax - discount then [Due.mk declareBy (tax - discount - prepaidLei)]
+                        else []
+                    | .newEntity _ => [Due.mk (if prepaid then advancePaymentDue else declareBy) (tax - discount)]
+                    | .ongoing =>
+                        if prepaid then [Due.mk advancePaymentDue (tax - discount)]
+                        else [Due.mk firstDue (tax / 2), Due.mk secondDue (tax / 2)]
+                  .value (some (ConstructionBillX.mk tax discount declareBy dues rectifies))
 
 /-!
 ## 7. Universal Mathematical Properties (Zero Mathlib, Kernel-Checked)
@@ -1329,8 +1347,9 @@ theorem check_D10_to_D16_vehicle_and_relief_fixes :
 
 /-- **R17–R18 (`D17`–`D18`)**: Title X construction tax fixes:
     - `D17`: `dep > gross` blocks `.conflict 4981 49812`; unknown Title IX status blocks `.disputed 49814`.
-    - `D18` & `VX-F5`: `2027` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`), `2024` is before coverage;
-      dual May 25 gate rejects May 26 declaration; new entity on `2026-12-03` returns `.value none`;
+    - `D18` & `VX-F5`: `2029` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`, as changed by
+      `OUG nr. 54/2026 art. 11`), `2028` does, `2024` is before coverage;
+      dual May 25 gate rejects May 26 declaration; new entity on `2026-12-03` owes 0 lei and still declares;
       modified FY July 1 uses `Nov 25 / Dec 31 / Apr 30`! -/
 theorem check_D17_to_D18_titleX_fixes :
     let aOwn : ConstructionAssetX :=
@@ -1344,8 +1363,13 @@ theorem check_D17_to_D18_titleX_fixes :
       .blocked (.conflict 4981 49812) ∧
     evalConstructionAssetTax { aOwn with localStatus := none } =
       .blocked (.missing [FactKey.inputFact "a_local_status" []]) ∧
-    -- VX-F5: Title X is repealed from fiscal year 2027, and the stored text starts with fiscal year 2025
-    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none = .value none ∧
+    -- VX-F5: Title X is repealed from fiscal year 2029, and the stored text starts with fiscal year 2025
+    evalConstructionBill ⟨2029, 0⟩ .romanianCompany .ongoing none none = .value none ∧
+    evalConstructionBill ⟨2029, 6⟩ .romanianCompany .ongoing none none = .value none ∧
+    evalConstructionBill ⟨2028, 0⟩ .romanianCompany .ongoing (some ⟨ymd 2027 12 31, [aOwn, aPub]⟩) none =
+      .value (some ⟨6000, 0, ymd 2028 5 25, [Due.mk (ymd 2028 6 30) 3000, Due.mk (ymd 2028 10 31) 3000], false⟩) ∧
+    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing (some ⟨ymd 2026 12 31, [aOwn, aPub]⟩) none =
+      .value (some ⟨6000, 0, ymd 2027 5 25, [Due.mk (ymd 2027 6 30) 3000, Due.mk (ymd 2027 11 1) 3000], false⟩) ∧
     evalConstructionBill ⟨2024, 0⟩ .romanianCompany .ongoing none none =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- D18: Dual May 25 gate (both timely -> 10% bonificatie; declaration May 26 -> no bonificatie!)
@@ -1354,16 +1378,16 @@ theorem check_D17_to_D18_titleX_fixes :
     evalConstructionBill ⟨2026, 0⟩ .romanianCompany .ongoing inv26 (some ⟨ymd 2026 5 26, ymd 2026 5 25⟩) =
       .value (some ⟨6000, 0, ymd 2026 5 25, [Due.mk (ymd 2026 6 30) 3000, Due.mk (ymd 2026 11 2) 3000], false⟩) ∧
     -- D18: New entity Dec 3 -> 0 tax; new entity Dec 2 -> 30/365; cessation June 30 -> 181/365; modified FY July 1
-    evalConstructionBill ⟨2026, 0⟩ .romanianCompany (.newEntity (ymd 2026 12 3)) none none = .value none ∧
+    evalConstructionBill ⟨2026, 0⟩ .romanianCompany (.newEntity (ymd 2026 12 3)) none none =
+      .value (some ⟨0, 0, ymd 2027 1 25, [], false⟩) ∧
     evalConstructionBill ⟨2026, 0⟩ .romanianCompany (.newEntity (ymd 2026 12 2))
       (some ⟨ymd 2026 12 31, [aOwn, aPub]⟩) none =
       .value (some ⟨6000 * 30 / 365, 0, ymd 2027 1 25, [Due.mk (ymd 2027 1 25) (6000 * 30 / 365)], false⟩) ∧
     evalConstructionBill ⟨2026, 0⟩ .romanianCompany (.ceasing (ymd 2026 6 30)) inv26
       (some ⟨ymd 2026 5 25, ymd 2026 5 25⟩) =
-      .value (some ⟨6000 * 181 / 365, 6000 * 181 / 365 * (10 / 100), ymd 2026 6 30,
-        [Due.mk (ymd 2026 6 30) (6000 * 181 / 365 - 6000 * 181 / 365 * (10 / 100))], true⟩) ∧
+      .value (some ⟨6000 * 181 / 365, 6000 * 181 / 365 * (10 / 100), ymd 2026 6 30, [], true⟩) ∧
     evalConstructionBill ⟨2026, 6⟩ (.foreignEntity true) .ongoing invJul none =
-      .value (some ⟨4000, 0, ymd 2026 11 25, [Due.mk (ymd 2026 12 31) 2000, Due.mk (ymd 2027 4 30) 2000], false⟩) := by
+      .value (some ⟨4000, 0, ymd 2026 11 25, [Due.mk (ymd 2026 12 31) 2000, Due.mk (ymd 2027 5 4) 2000], false⟩) := by
   decide +kernel
 
 /-!
@@ -1482,7 +1506,7 @@ theorem tax_years_follow_the_stored_law :
     nothing although the amounts or the rate of the year are not stored. -/
 theorem second_reading_cases :
     let inflation : Rate := ⟨73, 1000, by decide⟩
-    let docs : ExemptionDocuments := ⟨some (ymd 2027 12 31), some (ymd 2028 3 31)⟩
+    let docs : ExemptionDocuments := ⟨some (ymd 2027 12 31), some (ymd 2028 3 31), none⟩
     evalBuildingTaxPJ 2025 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate (fixedCouncilRate (100 / 10000)) = .value 1000 ∧
     evalOwnerAnnualTax 2025 (some ⟨ymd 2020 1 1, none⟩) (some 1) (.value 226) = .value 226 ∧
     evalOwnerAnnualTax 2025 (some ⟨ymd 2025 6 1, none⟩) (some 1) (.value 226) = .value 0 ∧
@@ -1501,26 +1525,64 @@ theorem second_reading_cases :
 /-- From 2027 an exemption of `Arts. 456(1), 464(1), 469(1)` asks for the days of its documents in every
     calculator of this module, and 2026 needs none. -/
 theorem exemptions_ask_for_their_documents :
-    let docs : ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩
+    let docs : ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩
     evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate =
       .blocked (.disputed 45611) ∧
     evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none docs = .value 0 ∧
     evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none
-      ⟨some (ymd 2027 1 5), some (ymd 2027 3 31)⟩ = .blocked (.outOfScope 45611) ∧
+      ⟨some (ymd 2027 1 5), some (ymd 2027 3 31), some .fileForTheYear⟩ = .blocked (.disputed 4606) ∧
     evalBuildingTaxPJ 2026 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate = .value 0 ∧
     evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .exemptArt456_1 } noCouncilRate =
-      .blocked (.missing [FactKey.inputFact "b_exemption_documents_issued_date" [], FactKey.inputFact "b_exemption_documents_lodged_date" []]) ∧
+      .blocked (.missing [FactKey.inputFact "b_exemption_documents_filing" [], FactKey.inputFact "b_exemption_documents_issued_date" [],
+        FactKey.inputFact "b_exemption_documents_lodged_date" []]) ∧
     evalBuildingTaxNonResPF 2027 .unknown 0 .unknown noCouncilRate .exemptArt456_1 =
-      .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
+      .blocked (.missing [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+        FactKey.inputFact "documents_lodged_date" []]) ∧
     evalBuildingTaxMixedPF 100000 .fiscalDomicileNoEconomicActivity noCouncilRate noCouncilRate .exemptArt456_1 2027 =
       .blocked (.disputed 45611) ∧
     evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .exemptArt464_1 2027 =
-      .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
+      .blocked (.missing [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+        FactKey.inputFact "documents_lodged_date" []]) ∧
     evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .exemptArt464_1 2027 none none docs =
       .value 0 ∧
     evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 = .blocked (.disputed 45611) ∧
     evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 none none docs = .value 0 ∧
-    evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2026 = .value 0 := by
+    evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2026 = .value 0 ∧
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some true) .none 2027 =
+      .blocked (.missing [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+        FactKey.inputFact "documents_lodged_date" []]) ∧
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some true) .none 2027 none none docs = .value 0 ∧
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some true) .none 2026 = .value 0 := by
+  decide +kernel
+
+/-- `Arts. 456(1^1), 464(1^1), 469(1^1)`: from 2027 every calculator of this module charges the ordinary tax when the
+    documents of a claimed exemption came late or no valid documents were filed, exactly as without the claim. -/
+theorem lost_exemptions_owe_the_ordinary_tax :
+    let homeRate : CouncilRate := ⟨some (10 / 10000), some (10 / 10000)⟩
+    let businessRate : CouncilRate := ⟨some (100 / 10000), some (100 / 10000)⟩
+    let noSupplement : Option Rate := some ⟨0, 1, by decide⟩
+    [(⟨some (ymd 2027 1 5), some (ymd 2027 3 31), some .fileForTheYear⟩ : ExemptionDocuments),
+     ⟨some (ymd 2026 12 31), some (ymd 2027 4 1), some .fileForTheYear⟩,
+     { filing := some .noValidDocumentsFiled }].all (fun documents =>
+      evalBuildingTaxPJ 2027 ⟨0, 100000, 0⟩ .current .unknown homeRate businessRate .exemptArt456_1 documents ==
+        .value 1000 &&
+      evalBuildingTaxNonResPF 2027 (.newBuild 2026 100000) 0 .unknown businessRate .exemptArt456_1 documents ==
+        .value 1000 &&
+      evalBuildingTaxResPFFromBase 100000 .exemptArt456_1 homeRate 2027 none noSupplement documents == .value 100 &&
+      evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .exemptArt456_1, exemptionDocuments := documents }
+          homeRate noSupplement ==
+        evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .none } homeRate noSupplement &&
+      evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) (some false) .exemptArt464_1 2027 none
+          noSupplement documents ==
+        evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) (some false) .none 2027 none noSupplement &&
+      evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 none noSupplement documents ==
+        evalMotorVehicleTax .car (some 1500) (.combustion none) (some false) .none 2027 none noSupplement &&
+      evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some true) .none 2027 none noSupplement
+          documents ==
+        evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some false) .none 2027 none noSupplement) =
+      true ∧
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion (some .euro6)) (some true) .none 2027 none noSupplement
+      { filing := some .noValidDocumentsFiled } = .value 74 := by
   decide +kernel
 
 /-- **B3 Closure (`Art. 470(7)` trailer tax 2026 indexation per `Art. 491(1)` + non-combination guard)**:
@@ -1550,7 +1612,8 @@ theorem check_B3_trailer_indexation_and_combination_guard :
     - `BL-05` & `BL-07`: `Art. 464(2^4)–(2^6)` land reliefs (`50%`/`50%`/`25%`) apply on `evalLandTax`, and
       indexed `Art. 465(2)` rates below the statutory 2016 floor block `.conflict 4652 4911`.
     - `VX-F2`: Vehicles not registered in Romania on Dec 31 or deregistered before tax year owe `0` (`Art. 471(1),(4)`).
-    - `VX-F5`: Title X `startYear ≥ 2027` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`).
+    - `VX-F5`: Title X `startYear ≥ 2029` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`, as changed by
+      `OUG nr. 54/2026 art. 11`).
     - `VX-F7`: Electric vehicles with disability relief block `.disputed 46921` instead of silent `< 2000 cmc` cut. -/
 theorem bugs_closure :
     let cell500 : IndexedCell465_2 := ⟨.zoneD, .rankV, (142, 356), 200, 500, true, some 500⟩
@@ -1587,8 +1650,8 @@ theorem bugs_closure :
       (evalMotorVehicleTax .car (some 1800) (.combustion (some .euro6)) (some false)) true true = .value 0 ∧
     evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) (some 1)
       (evalMotorVehicleTax .car (some 1800) (.combustion (some .euro6)) (some false)) true false = .value 226 ∧
-    -- VX-F5: Title X startYear >= 2027 owes no construction tax
-    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none = .value none ∧
+    -- VX-F5: Title X startYear >= 2029 owes no construction tax
+    evalConstructionBill ⟨2029, 0⟩ .romanianCompany .ongoing none none = .value none ∧
     -- VX-F7: Electric vehicles with disability relief block .disputed 46921 (no silent < 2000 cmc cut!)
     evalMotorVehicleTax .car none .electric (some false) .severe = .blocked (.disputed 46921) ∧
     evalMotorVehicleTax .car none .electric (some false) .accentuated = .blocked (.disputed 46921) ∧
@@ -1795,10 +1858,10 @@ def evalCompanyBuildingTax (facts : CompanyBuildingTaxFacts) : Verdict CompanyBu
               else
                 .blocked (.missing [FactKey.inputFact "facts_valuation_notice_received" []])
           | .blocked (.disputed 45611) =>
-              let m : List FactKey :=
-                (if facts.exemptionDocuments.issued.isNone then [FactKey.inputFact "facts_exemption_documents_issued_date" []] else []) ++
-                (if facts.exemptionDocuments.lodged.isNone then [FactKey.inputFact "facts_exemption_documents_lodged_date" []] else [])
-              .blocked (.missing m)
+              .blocked (.missing (facts.exemptionDocuments.missingFacts
+                (FactKey.inputFact "facts_exemption_documents_filing" [])
+                (FactKey.inputFact "facts_exemption_documents_issued_date" [])
+                (FactKey.inputFact "facts_exemption_documents_lodged_date" [])))
           | .blocked (.disputed 4601) =>
               let needsFloor : Bool := companyRateFloorFirstDay ≤ ymd facts.taxYear 1 1
               let m : List FactKey :=
@@ -1933,7 +1996,8 @@ deriving DecidableEq, Repr
 /-- Evaluates annual motor vehicle tax and, when the rest of the local-budget vehicle tax is stated,
     the combined `Art. 472` payment schedule, early-payment bonus savings, and total payable in lei.
     Requires ownership and single-vehicle choice evidence before granting `Art. 469(2^1)-(2^2)`
-    disability relief, and requires a payment date whenever an early-payment bonus rate is given. -/
+    disability relief, also when an exemption of `Art. 469(1)` fails for want of documents (`Art. 469(1^1)`) and leaves
+    the ordinary tax, and requires a payment date whenever an early-payment bonus rate is given. -/
 def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
     Verdict VehicleTaxAndInstalmentsResult :=
   if facts.taxYear < firstCoveredTaxYear then
@@ -1949,8 +2013,11 @@ def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
           | none => false then
     .blocked (.conflict 462 467)
   else
+    let isExemptionLost : Bool :=
+      withExemptionDocuments facts.taxYear facts.exemptionDocuments (.value 0) == .value 1
     let disabilityV : Verdict VehicleDisabilityRelief :=
-      if facts.disability == .none || facts.exemptVehicle == some true || facts.propulsion == .electric then
+      if facts.disability == .none || (facts.exemptVehicle == some true && !isExemptionLost) ||
+          facts.propulsion == .electric then
         .value facts.disability
       else
         match facts.engineCmc with
@@ -1981,10 +2048,10 @@ def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
       | .blocked (.missing [.transitionalAct 45628]) =>
           .blocked (.missing [FactKey.inputFact "facts_disability_timing" []])
       | .blocked (.disputed 45611) =>
-          let m : List FactKey :=
-            (if facts.exemptionDocuments.issued.isNone then [FactKey.inputFact "facts_exemption_documents_issued_date" []] else []) ++
-            (if facts.exemptionDocuments.lodged.isNone then [FactKey.inputFact "facts_exemption_documents_lodged_date" []] else [])
-          .blocked (.missing m)
+          .blocked (.missing (facts.exemptionDocuments.missingFacts
+            (FactKey.inputFact "facts_exemption_documents_filing" [])
+            (FactKey.inputFact "facts_exemption_documents_issued_date" [])
+            (FactKey.inputFact "facts_exemption_documents_lodged_date" [])))
       | .blocked (.disputed 4622) => .blocked (.missing [FactKey.inputFact "facts_bonus_rate_pct" []])
       | v => v
     mapVehMissing <|
@@ -2073,7 +2140,9 @@ def evalLocalTaxInstalments (facts : LocalTaxInstalmentsFacts) : Verdict LocalTa
             instalmentCount := dues.length
             instalments := dues }
 
-/-- Single-record input for calendar-year Title X construction tax (`Arts. 496-499`, `OUG 21/2025`). -/
+/-- Single-record input for calendar-year Title X construction tax (`Arts. 496-499`, `OUG 21/2025`).
+    `paidByMay25` and `filedByMay25` say whether the last day of `Art. 499(4^1)` was kept. That is 25 May, or the next
+    working day when 25 May is not one (`CPF Art. 75`): 26 May in 2025. -/
 structure ConstructionTaxBillFacts where
   taxYear : Nat
   taxpayerKind : TaxpayerKindX
@@ -2097,12 +2166,36 @@ structure ConstructionTaxBillResult where
   rectifies : Bool
 deriving DecidableEq, Repr
 
+/-- Whether the thirtieth day of a new taxpayer falls after the year, so that no inventory of the year exists and no tax is
+    owed for it (`Art. 498(2^2)`). -/
+private def isWithoutInventoryDay (facts : ConstructionTaxBillFacts) : Bool :=
+  match facts.entityLife with
+  | .newEntity d => decide (ymd (facts.taxYear : Int) 12 31 < d + 29)
+  | .ongoing | .ceasing _ => false
+
+/-- Whether the taxpayer existed in May and can have paid by the last day of `Art. 499(4^1)`. -/
+private def hasExistedInMay (facts : ConstructionTaxBillFacts) : Bool :=
+  match facts.entityLife with
+  | .newEntity d => decide (d < ymd (facts.taxYear : Int) 6 1)
+  | .ongoing | .ceasing _ => true
+
+/-- Whether a payment by 25 May can be the advance payment of `Art. 499(4^1)` for this taxpayer. -/
+private def isAdvancePaymentAccepted (facts : ConstructionTaxBillFacts) : Bool :=
+  match facts.entityLife with
+  | .ongoing => true
+  | .ceasing d => decide (ymd (facts.taxYear : Int) 5 25 ≤ d)
+  | .newEntity _ => false
+
 /-- Evaluates calendar-year Title X construction tax (`Arts. 496-499`), enforcing entity-life date bounds,
-    Group 1 inventory confirmation, and `Art. 499(4^1)` early-settlement guards while certifying `netPayableLei`. -/
+    Group 1 inventory confirmation, and `Art. 499(4^1)` early-settlement guards while certifying `netPayableLei`.
+    An advance payment by 25 May goes with an ongoing taxpayer or one that ceases on 25 May or later (`Art. 499(4^2)`).
+    For a cessation before 25 May and for a new taxpayer the two yes-or-no facts do not say that the payment came in
+    time, so the combination is refused. The inventory is asked only when the year has a day on which it is observed, and
+    the advance payment only of a taxpayer that existed in May. -/
 def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict ConstructionTaxBillResult :=
   if facts.taxYear < constructionTaxFirstCoveredYear then
     .blocked (.beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1))
-  else if constructionTaxLastYear < facts.taxYear then
+  else if Art499.constructionTaxLastYear < facts.taxYear then
     .value
       { inScope := false
         repealedForYear := true
@@ -2133,15 +2226,15 @@ def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict Constru
               declareBy := none
               payments := []
               rectifies := false }
-        else if facts.ordinaryGroup1Inventory.isNone then
+        else if !isWithoutInventoryDay facts && facts.ordinaryGroup1Inventory.isNone then
           .blocked (.missing [FactKey.inputFact "facts_ordinary_group1_inventory" []])
-        else if facts.ordinaryGroup1Inventory != some true then
+        else if !isWithoutInventoryDay facts && facts.ordinaryGroup1Inventory != some true then
           .blocked (.disputed 49701)
-        else if facts.paidByMay25.isNone then
+        else if hasExistedInMay facts && facts.paidByMay25.isNone then
           .blocked (.missing [FactKey.inputFact "facts_paid_by_may25" []])
         else if facts.paidByMay25 == some true && facts.filedByMay25.isNone then
           .blocked (.missing [FactKey.inputFact "facts_filed_by_may25" []])
-        else if facts.entityLife != .ongoing && facts.paidByMay25 == some true then
+        else if facts.paidByMay25 == some true && !isAdvancePaymentAccepted facts then
           .blocked (.conflict 49941 4981)
         else
           let period : TaxPeriodX := { startYear := facts.taxYear, startMonth := ⟨0, by decide⟩ }
@@ -2187,6 +2280,30 @@ def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict Constru
                       declareBy := some b.declareBy
                       payments := b.payments
                       rectifies := b.rectifies }
+
+/-- `Art. 469(1^1), (2^1)`: a vehicle whose exemption fails for want of documents has the 50% disability reduction only
+    when the person owns it and chose it (car of 1,600 cm³, Euro 6: `132`, reduced `66`). The rule asks for these facts
+    then, and not while the exemption holds or its own documents are still open. -/
+theorem lost_vehicle_exemption_checks_the_disability_choice :
+    let tax (taxYear : Nat) (filing : Option ExemptionDocumentFilingKind) (owned chosen : Option Bool) :=
+      (evalVehicleTaxAndInstalments
+        { taxYear := taxYear, vehicleClass := .car, engineCmc := some 1600, propulsion := .combustion (some .euro6)
+          exemptVehicle := some true, disability := .severe, disabilityTiming := some .fullYearPriorDec31
+          disabilityVehicleOwned := owned, disabilityVehicleChosen := chosen
+          councilSupplement := some ⟨0, 1, by decide⟩, exemptionDocuments := { filing := filing }
+          otherVehicleTaxLei := none, fullAdvancePaidDay := none, bonusRate := none }).map (·.annualTaxLei)
+    tax 2027 (some .noValidDocumentsFiled) (some true) (some false) = .value 132 ∧
+    tax 2027 (some .noValidDocumentsFiled) (some false) (some true) = .value 132 ∧
+    tax 2027 (some .noValidDocumentsFiled) (some true) (some true) = .value 66 ∧
+    tax 2027 (some .noValidDocumentsFiled) (some true) none =
+      .blocked (.missing [FactKey.inputFact "facts_disability_vehicle_chosen" []]) ∧
+    tax 2027 (some .coveredByEarlierExemption) none none = .value 0 ∧
+    tax 2027 none none none =
+      .blocked (.missing [FactKey.inputFact "facts_exemption_documents_filing" [],
+        FactKey.inputFact "facts_exemption_documents_issued_date" [],
+        FactKey.inputFact "facts_exemption_documents_lodged_date" []]) ∧
+    tax 2026 (some .noValidDocumentsFiled) none none = .value 0 := by
+  decide +kernel
 
 theorem vehicle_instalments_and_construction_bill_sanity :
     (evalVehicleTaxAndInstalments
@@ -2355,6 +2472,88 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         paidByMay25 := some true
         filedByMay25 := some true }).map (fun r => (r.assessedTaxLei, r.bonusSavedLei, r.netPayableLei)) =
       .value (5000, 500, 4500) := by
+  decide +kernel
+
+/-- The yearly construction tax bill on both sides of the repeal of Title X (`OUG nr. 89/2025 art. I pct. 52`, as
+    changed by `OUG nr. 54/2026 art. 11`): 2026, 2027 and 2028 pay `0.5%` of the net value, `10%` less when declared and
+    paid by 25 May; 2029 owes nothing. -/
+theorem construction_tax_bill_until_repeal :
+    let bill := fun (year : Nat) => evalConstructionTaxBill
+      { taxYear := year
+        taxpayerKind := .romanianCompany
+        entityLife := .ongoing
+        ordinaryGroup1Inventory := some true
+        netConstructionValueLei := 1000000
+        publicDomainValueLei := 0
+        paidByMay25 := some true
+        filedByMay25 := some true }
+    let paidEarly := fun (due : Day) => Verdict.value (ConstructionTaxBillResult.mk
+      true false 5000 500 4500 (some due) [Due.mk due 4500] false)
+    bill 2026 = paidEarly (ymd 2026 5 25) ∧
+    bill 2027 = paidEarly (ymd 2027 5 25) ∧
+    bill 2028 = paidEarly (ymd 2028 5 25) ∧
+    bill 2029 = .value ⟨false, true, 0, 0, 0, none, [], false⟩ := by
+  decide +kernel
+
+/-- The construction tax bill of a taxpayer that ends or begins during the year, for a net value of 730,000 lei:
+    - paid in advance and ceased on 30 June 2027: 1,810 lei of tax, 181 lei of bonus, a rectifying declaration and no
+      further payment (`Art. 499(4^2)`). The same holds for a cessation on 25 May, while one on 24 May is refused;
+    - ceased on Saturday 31 July 2027: declaration and payment on Monday 2 August;
+    - founded on 3 December 2028, so that the thirtieth day falls in 2029: 0 lei, and the declaration on 25 January 2029.
+      One day earlier the tax is owed for 30 days;
+    - 25 May 2025 is a Sunday, so the declaration and the advance payment are due on Monday 26 May (`CPF Art. 75`). A
+      company that kept that day pays 3,285 lei instead of 3,650. -/
+theorem construction_tax_bill_ceasing_new_and_working_days :
+    let bill := fun (year : Nat) (life : EntityLifeX) (paidEarly : Bool) => evalConstructionTaxBill
+      { taxYear := year, taxpayerKind := .romanianCompany, entityLife := life, ordinaryGroup1Inventory := some true
+        netConstructionValueLei := 730000, publicDomainValueLei := 0
+        paidByMay25 := some paidEarly, filedByMay25 := some paidEarly }
+    bill 2027 (.ceasing (ymd 2027 6 30)) true =
+      .value ⟨true, false, 1810, 181, 1629, some (ymd 2027 6 30), [], true⟩ ∧
+    bill 2027 (.ceasing (ymd 2027 5 25)) true =
+      .value ⟨true, false, 1450, 145, 1305, some (ymd 2027 5 25), [], false⟩ ∧
+    bill 2027 (.ceasing (ymd 2027 5 24)) true = .blocked (.conflict 49941 4981) ∧
+    bill 2027 (.newEntity (ymd 2027 3 1)) true = .blocked (.conflict 49941 4981) ∧
+    bill 2027 (.ceasing (ymd 2027 7 31)) false =
+      .value ⟨true, false, 2120, 0, 2120, some (ymd 2027 8 2), [Due.mk (ymd 2027 8 2) 2120], true⟩ ∧
+    bill 2028 (.newEntity (ymd 2028 12 3)) false =
+      .value ⟨true, false, 0, 0, 0, some (ymd 2029 1 25), [], false⟩ ∧
+    bill 2028 (.newEntity (ymd 2028 12 2)) false =
+      .value ⟨true, false, 300, 0, 300, some (ymd 2029 1 25), [Due.mk (ymd 2029 1 25) 300], false⟩ ∧
+    bill 2025 .ongoing false =
+      .value ⟨true, false, 3650, 0, 3650, some (ymd 2025 5 26),
+        [Due.mk (ymd 2025 6 30) 1825, Due.mk (ymd 2025 10 31) 1825], false⟩ ∧
+    bill 2025 .ongoing true =
+      .value ⟨true, false, 3650, 365, 3285, some (ymd 2025 5 26), [Due.mk (ymd 2025 5 26) 3285], false⟩ := by
+  decide +kernel
+
+/-- `Art. 499(4^2)` after an advance payment of 3,285 lei (730,000 lei of net value): a cessation on 31 December 2028
+    owes 3,294 lei, of which 9 lei are left to pay by 3 January 2029. One day earlier and on the last day of a year of
+    365 days nothing is left. -/
+theorem construction_tax_bill_rest_after_advance_payment :
+    let bill := fun (year : Nat) (lastDay : Day) => evalConstructionTaxBill
+      { taxYear := year, taxpayerKind := .romanianCompany, entityLife := .ceasing lastDay
+        ordinaryGroup1Inventory := some true, netConstructionValueLei := 730000, publicDomainValueLei := 0
+        paidByMay25 := some true, filedByMay25 := some true }
+    bill 2028 (ymd 2028 12 31) = .value ⟨true, false, 3660, 366, 3294, some (ymd 2029 1 3), [Due.mk (ymd 2029 1 3) 9], true⟩ ∧
+    bill 2028 (ymd 2028 12 30) = .value ⟨true, false, 3650, 365, 3285, some (ymd 2029 1 3), [], true⟩ ∧
+    (bill 2027 (ymd 2027 12 31)).map (fun r => (r.netPayableLei, r.payments)) = .value (3285, []) := by
+  decide +kernel
+
+/-- `Art. 498(2^2)`: a company founded on 3 December 2028 has its thirtieth day in 2029. It gets the bill of 0 lei without
+    being asked for an inventory or an advance payment. One founded on 2 December is asked for the inventory of 31
+    December but not for a payment in May, and one founded in March is asked for both. -/
+theorem construction_tax_bill_asks_a_new_company_only_what_counts :
+    let bill := fun (founded : Day) (inventory : Option Bool) => evalConstructionTaxBill
+      { taxYear := 2028, taxpayerKind := .romanianCompany, entityLife := .newEntity founded
+        ordinaryGroup1Inventory := inventory, netConstructionValueLei := 0, publicDomainValueLei := 0
+        paidByMay25 := none, filedByMay25 := none }
+    let zeroBill := Verdict.value (ConstructionTaxBillResult.mk true false 0 0 0 (some (ymd 2029 1 25)) [] false)
+    bill (ymd 2028 12 3) none = zeroBill ∧
+    bill (ymd 2028 12 3) (some false) = zeroBill ∧
+    bill (ymd 2028 12 2) none = .blocked (.missing [FactKey.inputFact "facts_ordinary_group1_inventory" []]) ∧
+    (bill (ymd 2028 12 2) (some true)).map (·.assessedTaxLei) = .value 0 ∧
+    bill (ymd 2028 3 1) (some true) = .blocked (.missing [FactKey.inputFact "facts_paid_by_may25" []]) := by
   decide +kernel
 
 theorem title_ix_x_bonus_and_conflict_checks :

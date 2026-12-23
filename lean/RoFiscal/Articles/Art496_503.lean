@@ -10,6 +10,7 @@ import RoFiscal.Corpus.CF.T12
 import RoFiscal.Corpus.CF.T13
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Parameters.Profit
+import RoFiscal.Articles.Art499
 
 namespace RoFiscal.Articles.Art496_503
 
@@ -193,7 +194,10 @@ deriving DecidableEq, Repr
       missing Group 1 catalogue or materialization evidence.
     - Requires establishing that a materialized contractual investment's resulting construction itself belongs
       to the state/UAT public or private domain and is covered by the qualifying right before assigning 0.25%
-      under `Art. 498(1)(b)`. -/
+      under `Art. 498(1)(b)`.
+    - The answer is for a fiscal year that starts from `Art499.constructionTaxFirstCoveredYear` to
+      `Art499.constructionTaxLastYear`. When `fiscalYearStartYear` is given, another year is refused
+      (`OUG nr. 54/2026 art. 11`). -/
 def evalArt496And497ConstructionScopeAndAssetEligibility
     (taxpayerKind : Art496TaxpayerCategory)
     (leaseMode : Art496LeaseMode)
@@ -203,8 +207,10 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
     (holdingBasis : Art498HoldingBasis)
     (investmentMaterializedIntoArt497ByPriorFiscalYearEnd : Option Bool)
     (location : Art498TerritorialLocation)
-    (titleIXStatus : Art498TitleIXBuildingStatus) :
+    (titleIXStatus : Art498TitleIXBuildingStatus)
+    (fiscalYearStartYear : Option Nat := none) :
     Verdict Art496_497ScopeResult :=
+  Core.Verdict.bind (Art499.evalConstructionTaxYearCoverage fiscalYearStartYear) fun _ =>
   let inScopeOpt : Option Bool :=
     match taxpayerKind with
     | .romanianLegalPersonCommercial | .foreignLegalPersonWithRoPermanentEstablishment | .euLawCompanySeatInRo => some true
@@ -335,12 +341,13 @@ structure Art498AssessmentResult where
   nextYearCarriedOwnNetBaseArt498_2Lei : Option Rat
   deductibleExpenseUnderTitleIIArt498_3 : Bool
   deductibleAmountTitleIIArt498_3Lei : Rat
+  /-- True for a fiscal year that starts in the last year of the construction tax (`Art499.constructionTaxLastYear`). -/
   titleXRepealedForNextYearIfStart2026 : Bool
 deriving DecidableEq, Repr
 
 /-- Evaluates `Art. 498(1)-(4)` and `HG Titlul X pct. 2(1)-(2)`:
     - A year before `titleXFirstCoveredYear` is before coverage: the stored Title X starts with fiscal year 2025
-      (`Art. 498(4)`, `OUG nr. 156/2024 Art. LXIV pct. 17`). Checks the `OUG 89/2025` 2027 repeal (`startYear ≥ 2027`),
+      (`Art. 498(4)`, `OUG nr. 156/2024 Art. LXIV pct. 17`). Checks the repeal of Title X (`Art499.constructionTaxLastYear`),
       and requires `Art. 16(5)` modified-FY confirmation when `startMonth > 1`.
     - Computes `0.5%` on own-patrimony net book value: gross minus accumulated depreciation minus the net
       accounting value of Title IX-taxed/exempt buildings (`bookValueOfTitleIXTaxedOrExemptBuildingsHg2_2Lei -
@@ -356,7 +363,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
     Verdict Art498AssessmentResult :=
   if inp.startYear < titleXFirstCoveredYear then
     .blocked titleXBeforeCoverage
-  else if inp.startYear ≥ 2027 then -- statutory-date: OUG nr. 89/2025 Art. I pct. 52 (Titlul X)
+  else if Art499.constructionTaxLastYear < inp.startYear then
     .blocked (.outOfScope 4962027)
   else if inp.startMonth < 1 || 12 < inp.startMonth then
     .blocked (.conflict 49840 49840)
@@ -463,7 +470,7 @@ def evalArt498ConstructionBaseMidYearAndCitDeductibility (inp : Art498Assessment
                 nextYearCarriedOwnNetBaseArt498_2Lei := carriedNextOpt
                 deductibleExpenseUnderTitleIIArt498_3 := true
                 deductibleAmountTitleIIArt498_3Lei := assessed
-                titleXRepealedForNextYearIfStart2026 := inp.startYear == 2026 -- statutory-date: OUG nr. 89/2025 Art. I pct. 52
+                titleXRepealedForNextYearIfStart2026 := inp.startYear == Art499.constructionTaxLastYear
               }
 
 /-! ## 5. Rule 3 — Title X^1 Special Tax on High-Value Buildings & Cars, CPF Art. 47 Communication & Inter-Authority Duties (`Arts. 500^1–500^3`) -/
@@ -768,6 +775,19 @@ theorem art500_2_below_or_at_threshold_zero_tax
   · simp [evalArt500SpecialHighValueAssetTax, hYrNotLt, hv0, hvMax]
   · simp [evalArt500SpecialHighValueAssetTax, hYrNotLt, hc0, hcMax]
 
+/-- `OUG nr. 54/2026 art. 11`: a construction of the company is taxed in a fiscal year that starts in 2028, and the
+    question is refused for a year that starts in 2029. -/
+theorem construction_scope_follows_the_repeal :
+    let answer := fun (year : Option Nat) =>
+      (evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
+        (some true) false false .ownPatrimonyOnBalanceSheetArt498_1_a none
+        .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee year).map (·.subjectToTitleXConstructionTax)
+    answer none = .value true ∧
+    answer (some 2024) = .blocked titleXBeforeCoverage ∧
+    answer (some 2028) = .value true ∧
+    answer (some 2029) = .blocked (.outOfScope 4962027) := by
+  decide +kernel
+
 /-- **R1 (Title X `Arts. 496–498` & `HG Titlul X pct. 1–2`)**:
     Covers `NotMatNoCat`, `InvWIP`, `ConcessionOwn`, `CasatedOtherMineral`, `DecommissionedOnly`, `ExcludedOwner`,
     `Gross100`, `Gross100Off`, `Gross100Inv`, `RightInvest`, `LateDec31`, inclusive-pool controls, and Title IX depreciation bounds. -/
@@ -909,6 +929,25 @@ theorem art496_498_title_x_verified :
          rJ1Sold.nextYearCarriedOwnNetBaseArt498_2Lei == some 100000 &&
          rB4.ownPatrimonyNetBaseArt498_1_aLei == 900000 && rB4.assessedConstructionTaxLei == 4500
      | _, _, _, _, _, _, _, _, _, _, _, _, _, _ => false) = true := by
+  decide +kernel
+
+/-- `Art. 498` on both sides of the repeal of Title X (`OUG nr. 89/2025 Art. I pct. 52`, as changed by `OUG nr. 54/2026
+    Art. 11`): fiscal years that start in 2026 to 2028 are taxed at `0.5%`, only the year that starts in 2028 is
+    followed by the repeal, and a year that starts in 2029 owes no construction tax. A cessation on 30 June 2028
+    holds the constructions 182 days of the leap year and pays 182/365 of the annual tax (`Art. 498(2^1)`). -/
+theorem art498_construction_tax_until_repeal :
+    let assess := fun (year month : Nat) (life : Art498Lifecycle) =>
+      (evalArt498ConstructionBaseMidYearAndCitDeductibility {
+        startYear := year, startMonth := month, art16_5EligibilityConfirmedIfModifiedFiscalYear := some true,
+        lifecycle := life, ownPatrimonyGrossBookLei := 100000, ownPatrimonyAccumulatedDepreciationLei := 20000
+      }).map (fun r => (r.assessedConstructionTaxLei, r.titleXRepealedForNextYearIfStart2026))
+    assess 2026 1 .ongoing = .value (400, false) ∧
+    assess 2027 1 .ongoing = .value (400, false) ∧
+    assess 2028 1 .ongoing = .value (400, true) ∧
+    assess 2028 7 .ongoing = .value (400, true) ∧
+    assess 2028 1 (.ceasing (ymd 2028 6 30)) = .value (400 * 182 / 365, true) ∧
+    assess 2029 1 .ongoing = .blocked (.outOfScope 4962027) ∧
+    assess 2029 7 .ongoing = .blocked (.outOfScope 4962027) := by
   decide +kernel
 
 /-- **R2 (Title X^1 `Arts. 500^1–500^3` & Title XI `Arts. 501–502`)**:

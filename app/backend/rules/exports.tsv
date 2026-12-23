@@ -556,7 +556,7 @@ RoFiscal.Articles.Art435.evalArt435HighRiskWholesalerRegime	catalog
 RoFiscal.Articles.Art435.evalArt435RawTobaccoTradingAndSanction	catalog
 RoFiscal.Articles.Art435.evalArt435WholesaleGuaranteesAndAssets	catalog
 RoFiscal.Articles.Art435.evalArt435WholesaleRetailRegistrationAndExemptions	catalog
-RoFiscal.Articles.Art435.otherSmokingTobaccoRateBoundedOpt	internal
+RoFiscal.Articles.Art435.otherSmokingTobaccoRateOpt	internal
 RoFiscal.Articles.Art435.subtractWorkingDaysVerdict	internal
 RoFiscal.Articles.Art439_450.Art449Offence.isMinor	internal
 RoFiscal.Articles.Art439_450.Art449PermitOrAttestation.isAuthorizationArt449_4	internal
@@ -809,6 +809,9 @@ RoFiscal.Articles.CapitalGains.fkPensionArrearsPaymentDay	internal
 RoFiscal.Articles.CapitalGains.fkTotalClaimEntitlement	internal
 RoFiscal.Articles.CapitalGains.insertVintageByYear	internal
 RoFiscal.Articles.CapitalGains.isOwnForestTimberExempt	catalog
+RoFiscal.Articles.CapitalGains.pensionMonthlyNetExactBani	internal
+RoFiscal.Articles.CapitalGains.pensionMonthlyPitExactBani	internal
+RoFiscal.Articles.CapitalGains.pensionMonthlyTaxableExactBani	internal
 RoFiscal.Articles.CapitalGains.rate16Pct	internal
 RoFiscal.Articles.CapitalGains.sumActiveVintageBalances	internal
 RoFiscal.Articles.CapitalGains.sumVintageBalances	internal
@@ -1268,6 +1271,9 @@ RoFiscal.Calculations.CompanyPayout.verifyPayoutCite	internal
 RoFiscal.Calculations.Payslip.OccasionalGift.qualifiesForPerson	internal
 RoFiscal.Calculations.Payslip.artRepealedInTree	internal
 RoFiscal.Calculations.Payslip.citeMatchesPayrollTrees	internal
+RoFiscal.Calculations.Payslip.dayMinimumWageExemptAmountEnd	internal
+RoFiscal.Calculations.Payslip.dayOug54ExemptAmountReduced	internal
+RoFiscal.Calculations.Payslip.dayOug54ExemptAmountStart	internal
 RoFiscal.Calculations.Payslip.dayMinimumWageH2Start	internal
 RoFiscal.Calculations.Payslip.evalAnnualEurAllowance	internal
 RoFiscal.Calculations.Payslip.evalArt77FormulaBps	catalog
@@ -1494,7 +1500,7 @@ RoFiscal.Procedure.Cpf_Full.canBypassAppealAfter6MonthsVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.canMaintainClassicRescheduling	catalog
 RoFiscal.Procedure.Cpf_Full.canMaintainSimplifiedRescheduling	catalog
 RoFiscal.Procedure.Cpf_Full.canOrderSettingAside	catalog
-RoFiscal.Procedure.Cpf_Full.canReactivate	catalog
+RoFiscal.Procedure.Cpf_Full.evalCanReactivate	catalog
 RoFiscal.Procedure.Cpf_Full.canResumeTerminatedInspection	catalog
 RoFiscal.Procedure.Cpf_Full.canSuspendAppealOnRequest	catalog
 RoFiscal.Procedure.Cpf_Full.cpcFreeDaysDeadline	internal

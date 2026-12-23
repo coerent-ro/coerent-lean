@@ -10,6 +10,7 @@ import RoFiscal.Corpus.CF.T02
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.Profit
+import RoFiscal.Articles.Art46s2
 
 namespace RoFiscal.Articles.ProfitDeep
 
@@ -536,6 +537,18 @@ structure Art45DeadlineResult where
   missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
+/-- Whether a fiscal year of `Art. 45(21^4)` can close in `closeYear`: up to the second year after its start for a
+    continuing year, which may include the months up to a new cycle (`Art. 16(5^1) lit. b)`), and up to the next one for a
+    last modified year. A liquidation has no such limit, because its whole duration after the opening year "se consideră
+    un singur an fiscal" (`Art. 16(6)`), and neither has a year whose ending is not known yet. -/
+private def isClosingYearPossible21s4 (fiscalYearStartYear : Nat) (closeYear : Int) (ending : Art45YearEndingKind) : Bool :=
+  decide ((fiscalYearStartYear : Int) ≤ closeYear) &&
+  match ending with
+  | .ordinaryContinuingYear => decide (closeYear ≤ (fiscalYearStartYear + 2 : Nat))
+  | .modifiedFiscalYearReversionToCalendarArt16s5s1a | .modifiedFiscalYearPreMicroEntryArt16s5s2 =>
+      decide (closeYear ≤ (fiscalYearStartYear + 1 : Nat))
+  | .liquidationOrDissolutionArt41s16Or17 | .unknown => true
+
 /-- `Art. 45(8)`, `(11)`, `(12)`, `(15)`, and `(21^4)` + `CPF Art. 155(2)` & `CPF Art. 75` (`2025–2032`):
     - `(8)`: 2022–2026 Q1 advance for annual advance payers (`Art. 41(2)`) at `16% * max(0, q1Profit)`
       (accepting signed accounting loss floored to 0), validating regular 3-month Q1 geometry against
@@ -550,7 +563,9 @@ deriving DecidableEq, Repr
       without asserting a tax payment or Q4 communication obligation (`includesTaxPaymentObligation = false`).
     - `(21^4)`: applies the 6-month (`25 June` / 25th of 6th month, with `CPF Art. 155(2)` pullback)
       deadline to ordinary continuing FYs starting `2026+`; routes `Art. 16(5^1)(a)` reversions and
-      `Art. 16(5^2)` pre-micro final years to `25 March`, and excludes `Art. 41(16)/(17)` exits. -/
+      `Art. 16(5^2)` pre-micro final years to `25 March`, and excludes `Art. 41(16)/(17)` exits. A continuing year may
+      close in the second calendar year after its start, because `Art. 16(5^1) lit. b)` joins the months up to a new
+      cycle to the first year of that cycle (1 April 2026 to 31 January 2028). -/
 private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResult :=
   let finishDay (raw : Day) (amt : Option Rat) (inclPay : Option Bool) (q4Comm : Option Day) :
       Art45DeadlineResult :=
@@ -647,7 +662,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
               finishDay raw none (some false) none
   | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
       let (cy, cm, cd) := Core.dayToYmd closeD
-      if !credibleYear45 fyY || !credibleDay45 closeD || cy < fyY || fyY + 1 < cy then
+      if !credibleYear45 fyY || !credibleDay45 closeD || !isClosingYearPossible21s4 fyY cy endKind then
         ⟨.invalidInput, none, none, none, none, none, []⟩
       else if fyY < 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 14 (Art. 45(21^4))
         ⟨.outsideTransitionalWindow, none, none, none, none, none, []⟩
@@ -688,7 +703,7 @@ private def art45DeadlineDueDay (c : Art45DeadlineScenario) : Day :=
       dayOf25thAfterMonths closeD (if qual153 == some false then 3 else 6)
   | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
       let (cy, cm, cd) := Core.dayToYmd closeD
-      if fyY ≤ cy && cy ≤ fyY + 1 then
+      if isClosingYearPossible21s4 fyY cy endKind then
         match endKind with
         | .modifiedFiscalYearReversionToCalendarArt16s5s1a | .modifiedFiscalYearPreMicroEntryArt16s5s2 =>
             if cm == 12 && cd == 31 then ymd (cy + 1) 3 25 else dayOf25thAfterMonths closeD 6
@@ -871,7 +886,10 @@ deriving DecidableEq, Repr
       IMCA/ICAS financing costs against the EUR 1,000,000 `Art. 40^2(4)` ceiling converted at the BNR
       exchange rate communicated for the last day of the fiscal year.
     - Under `Art. 45(23)`, substitutes `Art. 46^2(2),(7)` for `Art. 18^3(2),(9)` inside `Art. 40^2`
-      starting with fiscal years beginning in `2025`. -/
+      starting with fiscal years beginning in `2025`.
+    - `Art. 45(21^2)` allocates only the costs of assets under `Art. 46^2(2)` `"în vigoare până la data de 31 decembrie
+      2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv"`. `OUG nr. 54/2026`
+      extends `Art. 46^2` and leaves this wording, so the costs of an asset outside that cutoff are not added. -/
 private def art45BorrowingCapOutcome (f : Art45BorrowingCostCapFacts) :
     Art45BorrowingCostCapResult :=
   if !credibleYear45 f.fiscalYearStartYear || f.bnrEurRateLastDayOfFiscalYearLei ≤ 0 ||
@@ -991,6 +1009,20 @@ structure Art45TitleIIs1Result where
   missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
+/-- `Art. 45(21^1)` retention period in months: half of the economic useful life, at most 5 years. -/
+private def para21s1RequiredMonths (lifeM : Nat) : Rat :=
+  RatUtil.minRat ((lifeM : Rat) / 2) 60
+
+/-- `Art. 45(21^1)` breach: a deducted asset left the patrimony before the retention period ended and none of the
+    exceptions `lit. a)-d)` holds. -/
+private def para21s1RetentionBreached (lifeM : Nat) (heldM dedVal : Rat) (exc : Art45RetentionException) : Bool :=
+  let safeHarbor : Bool :=
+    match exc with
+    | .litA_reorganizationTransfer | .litB_liquidationOrBankruptcy | .litD_statutoryLegalObligation => true
+    | .litC_destroyedLostDefectiveReplaced true | .litC_stolenReplaced true => true
+    | _ => false
+  dedVal != 0 && !(safeHarbor || para21s1RequiredMonths lifeM ≤ heldM)
+
 /-- `Art. 45(21)`, `(21^1)`, `(21^3)`, and `(22)`:
     - `(21)` & `(22)`: exempts taxpayers subject to `Art. 46^1`/`46^2` from IMCA while enforcing
       strict **member-level** application in fiscal groups.
@@ -1004,6 +1036,8 @@ deriving DecidableEq, Repr
       `.beforeCoverage`).
       Reports nominal rate impact separately from actual quarterly/annual tax recalculation and
       conditional ("dupa caz") CPF accessories.
+      A breach on an `Art. 46^2` asset deducted outside the cutoff asks for the year of the deduction, because
+      `Art. 46^2` still allows deductions after the cutoff (`Art. 46^2(10)`, `OUG nr. 54/2026`).
     - `(21^3)`: verifies `[2500, 5000]` lei entry value and holding at `2025-12-31` / modified FY
       ending `2026`, computing exact monthly recovery `remainingUnamortizedValueLei / remainingMonths`. -/
 private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
@@ -1027,7 +1061,12 @@ private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
         | none =>
             ⟨.needsEvidence, none, none, none, none,
               [.inputFact "c_para21s1_retention_clawback_deducted_within_cutoff2026_or_mod2027" []]⟩
-        | some false => ⟨.outsideTransitionalScope, none, some 0, some 0, some false, []⟩
+        | some false =>
+            if reg == .icasArt46s2 && dedFyOpt.isNone && para21s1RetentionBreached lifeM heldM dedVal exc then
+              ⟨.needsEvidence, none, none, none, none,
+                [.inputFact "c_para21s1_retention_clawback_deduction_fiscal_year_start_year" []]⟩
+            else
+              ⟨.outsideTransitionalScope, none, some 0, some 0, some false, []⟩
         | some true =>
             let invalidCutFy : Bool := match dedFyOpt with
               | none => false
@@ -1035,16 +1074,11 @@ private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
             if invalidCutFy then
               ⟨.invalidInput, none, none, none, none, []⟩
             else
-              let reqM := RatUtil.minRat ((lifeM : Rat) / 2) 60
+              let reqM := para21s1RequiredMonths lifeM
               if dedVal == 0 then
                 ⟨.outsideTransitionalScope, some reqM, some 0, some 0, some false, []⟩
               else
-                let safeHarbor : Bool :=
-                  match exc with
-                  | .litA_reorganizationTransfer | .litB_liquidationOrBankruptcy | .litD_statutoryLegalObligation => true
-                  | .litC_destroyedLostDefectiveReplaced true | .litC_stolenReplaced true => true
-                  | _ => false
-                if safeHarbor || reqM ≤ heldM then
+                if !para21s1RetentionBreached lifeM heldM dedVal exc then
                   ⟨.retentionCompliantOrSafeHarborNoClawback, some reqM, some 0, some 0, some false, []⟩
                 else match dedFyOpt with
                   | none =>
@@ -1072,17 +1106,32 @@ private def art45TitleIIs1Outcome (c : Art45TitleIIs1Scenario) :
         | some true =>
             ⟨.lowValueAssetMonthlyRecoveryCalculated, none, some (remV / (remM : Rat)), none, some false, []⟩
 
+/-- `Art. 45(21^1)` names only the `Art. 46^2(2)` deductions made while that paragraph was in force `"până la data de
+    31 decembrie 2026 inclusiv/ultima zi a anului fiscal modificat care se încheie în anul 2027 inclusiv"`.
+    `OUG nr. 54/2026 Art. 10(1) pct. 2` extends `Art. 46^2` and leaves this wording. While `Art. 46^2` is in force, its
+    paragraph (11) asks for the recalculation; no stored text says whether the retention duty of a later deduction
+    goes on after `Art. 46^2` ends. True for a breach on an asset deducted after the cutoff, in a fiscal year that
+    `Art. 46^2(10)` can still cover. -/
+private def breachOnIcasDeductionAfterCutoff : Art45TitleIIs1Scenario → Bool
+  | .para21s1_retentionClawback reg (some y) (some false) lifeM heldM dedVal exc =>
+      reg == .icasArt46s2 &&
+      2027 ≤ y && y ≤ Art46s2.art46s2LastModifiedCloseYear && -- statutory-date: Codul fiscal Art. 45(21^1) (OUG nr. 89/2025)
+      0 ≤ heldM && 0 < dedVal && para21s1RetentionBreached lifeM heldM dedVal exc
+  | _ => false
+
 /-- `Art. 45(21)`, `(21^1)`, `(21^3)`, and `(22)` with coverage gate: when `(21^1)` specifies a
     `deductionFyStartYear` before `art45CoveredFrom` (`2025-01-01`), recalculating that pre-2025
     deduction returns `.beforeCoverage`. `(21)/(22)` and `(21^3)` carry no date input and evaluate
-    directly. -/
+    directly. A breach on an `Art. 46^2` asset deducted after the cutoff of `(21^1)` is an open question
+    (`breachOnIcasDeductionAfterCutoff`). -/
 def evalArt45TitleIIs1ExemptionRetentionAndGroup (c : Art45TitleIIs1Scenario) :
     Verdict Art45TitleIIs1Result :=
   let operativeDay : Option Day := match c with
     | .para21_and_22_imcaExemptionAndGroupMember .. => none
     | .para21s1_retentionClawback _ dedFyOpt .. => dedFyOpt.map (fun y => ymd y 1 1)
     | .para21s3_lowValueAsset2500To5000 .. => none
-  art45Gate operativeDay (art45TitleIIs1Outcome c)
+  if breachOnIcasDeductionAfterCutoff c then .blocked (.disputed 45211)
+  else art45Gate operativeDay (art45TitleIIs1Outcome c)
 
 /-- Evaluator invariant on `Art. 45(21^1)`: zero deducted asset value never orders a rectifying
     return or accessories, and `requiredRetentionMonths` is bounded by 60 months. -/
@@ -1101,7 +1150,7 @@ theorem art45_21s1_zero_deducted_never_rectifies (reg : Art45RetentionRegime)
   have hNotLt : ¬ heldM < 0 := Rat.not_lt.mpr hHeld
   have hLifeB : (lifeM == 0) = false := beq_false_of_ne hLife
   simp [hLifeB, hNotLt]
-  unfold RatUtil.minRat
+  unfold para21s1RequiredMonths RatUtil.minRat
   split
   · assumption
   · exact Rat.le_refl
@@ -1255,6 +1304,49 @@ theorem art45_worked_examples :
     (evalArt45Oug115_2023CutoffsAndCashRegisters
       (.para16_and_17_carryforwardAndCashRegisterConversion true true 2025 2024 30 100 (some false))) =
       .value ⟨.convertedToExpenseEquivalentNoDepreciationDisallowed, some false, some 30, some 0, []⟩ := by
+  decide +kernel
+
+/-- `Art. 45(21^1)` for `Art. 46^2` assets on both sides of its cutoff: a deduction of fiscal year 2026 inside the cutoff
+    is recalculated at `0.5%`; a breach on a deduction of 2027 to 2029 is an open question; a kept asset, an exception,
+    a deduction of 2030 and a minimum turnover tax deduction (`Art. 18^1(17)`) owe nothing under `(21^1)`; without the
+    year of the deduction the year is asked for. -/
+theorem art45_21s1_icas_deductions_after_cutoff :
+    let icas := fun (year : Option Nat) (inCutoff : Bool) (held : Rat) (exc : Art45RetentionException) =>
+      evalArt45TitleIIs1ExemptionRetentionAndGroup
+        (.para21s1_retentionClawback .icasArt46s2 year (some inCutoff) 100 held 100000 exc)
+    let owesNothing : Art45TitleIIs1Result := ⟨.outsideTransitionalScope, none, some 0, some 0, some false, []⟩
+    icas (some 2026) true 49 .none =
+      .value ⟨.retentionBreachedRecalculateAndFileRectifyingReturn, some 50, some 100000, some 500, some true, []⟩ ∧
+    icas (some 2027) false 49 .none = .blocked (.disputed 45211) ∧
+    icas (some 2028) false 49 .none = .blocked (.disputed 45211) ∧
+    icas (some 2029) false 49 .none = .blocked (.disputed 45211) ∧
+    icas (some 2030) false 49 .none = .value owesNothing ∧
+    icas (some 2027) false 50 .none = .value owesNothing ∧
+    icas (some 2027) false 49 .litA_reorganizationTransfer = .value owesNothing ∧
+    icas none false 49 .none = .value ⟨.needsEvidence, none, none, none, none,
+      [.inputFact "c_para21s1_retention_clawback_deduction_fiscal_year_start_year" []]⟩ ∧
+    evalArt45TitleIIs1ExemptionRetentionAndGroup
+      (.para21s1_retentionClawback .imcaArt18s1 (some 2027) (some false) 100 49 100000 .none) = .value owesNothing := by
+  decide +kernel
+
+/-- `Art. 16(5^1) lit. b)` and `Art. 45(21^4)`: a cycle that moves from April-March to February-January makes one fiscal
+    year from 1 April 2026 to 31 January 2028, whose return and payment are due on 25 July 2028. A year cannot close in the
+    third calendar year after its start, and a return to the calendar year closes at the latest in the next one. A
+    liquidation opened in 2025 makes one year from 1 January 2026 to its closing day, in 2028 or later, and follows
+    `Art. 41(16)` instead (`Art. 16(6)`). It cannot close before it starts. -/
+theorem art45_21s4_extended_year_deadline :
+    let due := fun (close : Day) (ending : Art45YearEndingKind) =>
+      evalArt45FilingAndPaymentDeadlines (.para21s4_sixMonthReturnFrom2026 2026 close ending false)
+    due (ymd 2028 1 31) .ordinaryContinuingYear =
+      .value ⟨.deadlineCalculated, some (ymd 2028 7 25), some (ymd 2028 7 25), none, some true, none, []⟩ ∧
+    (due (ymd 2028 1 31) .unknown).map (·.status) = .value .needsEvidence ∧
+    (due (ymd 2029 1 31) .ordinaryContinuingYear).map (·.status) = .value .invalidInput ∧
+    [ymd 2026 6 15, ymd 2027 12 31, ymd 2028 1 31, ymd 2030 5 20].all (fun close =>
+      (due close .liquidationOrDissolutionArt41s16Or17).map (·.status) == .value .outsideTransitionalWindow) = true ∧
+    (due (ymd 2025 12 31) .liquidationOrDissolutionArt41s16Or17).map (·.status) = .value .invalidInput ∧
+    (due (ymd 2028 12 31) .modifiedFiscalYearReversionToCalendarArt16s5s1a).map (·.status) = .value .invalidInput ∧
+    due (ymd 2027 12 31) .modifiedFiscalYearReversionToCalendarArt16s5s1a =
+      .value ⟨.deadlineCalculated, some (ymd 2028 3 25), some (ymd 2028 3 27), none, some true, none, []⟩ := by
   decide +kernel
 
 theorem art45_missing_facts_examples :

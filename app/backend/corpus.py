@@ -17,11 +17,12 @@ ROOT = Path(__file__).absolute().parent.parent.parent
 LEAN = ROOT / "lean"
 FC_OFFICIAL_PATH = ROOT / "data/processed/fiscal_code_official.json"
 # The day the last amendment applied to dated lookups took effect; amendment_act names it from the version data.
-FC_LOOKUP_KNOWLEDGE_CUT = date(2026, 12, 11)
+FC_LOOKUP_KNOWLEDGE_CUT = date(2026, 12, 19)
 
+# Group 9 is the last calendar year of an article whose application ends (RoFiscal.Core.Applicability).
 ART_RE = re.compile(
     r"def a_\d+ : ArtRec :=\s*⟨(\d+), (\d+), (true|false), (none|some \(ymd (\d+) (\d+) (\d+)\)), "
-    r"(\.always|\.untilEnd (\d+) (\d+))"
+    r"(\.always|\.(?:untilEnd|startingFromUntilEnd \d+|fiscalYearsStartingUntil) (\d+))"
 )
 REF_RE = re.compile(
     r"\{ id := (\d+), src := \{ art := (\d+), para := (\d+) \}, dst := \{ art := (\d+), para := (\d+) \}, "
@@ -53,8 +54,17 @@ def snapshot_date() -> date:
 @lru_cache(maxsize=1)
 def fiscal_code_versions() -> list[dict[str, Any]]:
     """Read the dated texts used by both the certificate generator and the law viewer."""
-    path = ROOT / "data/processed/fiscal_code_versions.json"
-    versions = json.loads(path.read_text(encoding="utf-8"))
+    return _versions("fiscal_code_versions.json")
+
+
+@lru_cache(maxsize=1)
+def cpf_versions() -> list[dict[str, Any]]:
+    """The Fiscal Procedure Code's texts from acts published after its snapshot."""
+    return _versions("cpf_versions.json")
+
+
+def _versions(name: str) -> list[dict[str, Any]]:
+    versions = json.loads((ROOT / "data/processed" / name).read_text(encoding="utf-8"))
     for v in versions:
         if hashlib.sha256(v["text"].encode("utf-8")).hexdigest() != v["text_sha256"]:
             raise ValueError(f"Incorrect reviewed digest for Art. {v['art']} ({v['para']})")

@@ -1,20 +1,21 @@
 -- ABOUTME: Implements Fiscal Code Article 442 (non-harmonized excise schedule, single-charge rule, HG 170^3(28) stamp settlement-unit rules, and Art. 442(6) oral nicotine base).
--- ABOUTME: Enforces bounded Annex 2 dates, settlement-unit/sale gates, Art. 443/448^2 refund separation, >=2-component mixes, preserved pouch mass, and Art. 442(5) open question.
+-- ABOUTME: Enforces the dated Annex 2 levels, settlement-unit/sale gates, Art. 443/448^2 refund separation, >=2-component mixes, preserved pouch mass, and Art. 442(5) open question.
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Verdict
-import RoFiscal.Corpus.BatchBProvenance
+import RoFiscal.Parameters.Excise
 
 namespace RoFiscal.Articles.Art442
 
-open RoFiscal.Core RoFiscal.Corpus.BatchBProvenance
+open RoFiscal.Core RoFiscal.Parameters.Excise
 
 /-!
 # Fiscal Code Article 442 — Non-Harmonized Excise Rates, Single Charge, Stamp Deduction & Oral Nicotine Base
 
 Primary statutory sources:
 - Law 227/2015 (Fiscal Code, 10 Dec 2026 snapshot): Art. 439(2), Art. 442(1), (4), (5), (6), Art. 443(1)-(3),
-  Art. 444^1(11), Art. 448^1, Art. 448^2, Annex 2 (with OUG 68/2025 Row 7 effective 15 Dec 2025).
+  Art. 444^1(11), Art. 448^1, Art. 448^2, Annex 2 (with OUG 68/2025 Row 7 effective 15 Dec 2025, and the levels of
+  OUG 54/2026 Art. 10(1) pct. 13 effective 1 Apr 2027, Art. 10(4)).
 - Implementing norms: HG 1/2016 Title VIII pt. 165(6), (8) (mixed refills requiring >= 2 positive eligible
   components), pts. 166-168 (conditional Art. 443 refund procedures), and pt. 170^3(28)(a)-(c) (as amended by
   HG 39/2026 effective 2 Feb 2026: monthly settlement strictly on sold domestic quantities / received intra-EU
@@ -43,7 +44,7 @@ Key guarantees:
    settlement unit exceed gross eligible tobacco excise.
 -/
 
-/-! ## Shared Types & Bounded Annex 2 Schedule -/
+/-! ## Shared Types & Annex 2 Levels -/
 
 inductive Art442Operation where
   | domesticProductionSaleInRo
@@ -78,20 +79,6 @@ inductive SingleNonHarmonizedCategory where
   | oralNicotinePouchesArt439_2_f
   | chewingOrNasalTobaccoArt439_2_g
 deriving DecidableEq, Repr
-
-inductive Annex2ScheduleBand where
-  | scheduleAug2025ToMar2026
-  | scheduleApr2026ToMar2027
-  | preAug2025NotPinned
-  | postMar2027NotPinned
-deriving DecidableEq, Repr
-
-/-- Bounded Art. 442(1) Annex 2 effective schedule window (never silently extrapolates past 2027-03-31). -/
-def annex2ScheduleBand (exigDay : Day) : Annex2ScheduleBand :=
-  if exigDay < ymd 2025 8 1 then .preAug2025NotPinned
-  else if exigDay < ymd 2026 4 1 then .scheduleAug2025ToMar2026
-  else if exigDay < ymd 2027 4 1 then .scheduleApr2026ToMar2027
-  else .postMar2027NotPinned
 
 def isChargeableArt442Operation : Art442Operation → Bool
   | .domesticProductionSaleInRo => true
@@ -128,39 +115,21 @@ def settlementUnitMatchesOperation (op : Art442Operation) (unit : StampSettlemen
 def positiveComponentCount (liq tob sub : Rat) : Nat :=
   (if liq > 0 then 1 else 0) + (if tob > 0 then 1 else 0) + (if sub > 0 then 1 else 0)
 
+/-- Art. 442(1): the Annex 2 level of a category, dated by the acts that set it. -/
+def annex2Level : SingleNonHarmonizedCategory → Schedule Nat
+  | .heatedTobaccoArt439_2_a => heatedTobaccoExcise
+  | .liquidArt439_2_b => vapingLiquidExcise
+  | .tobaccoSubstituteArt439_2_c => tobaccoSubstituteExcise
+  | .sugarBeverage5To8gArt439_2_d => sugarDrinkExcise5To8Grams
+  | .sugarBeverageOver8gArt439_2_e => sugarDrinkExciseOver8Grams
+  | .oralNicotinePouchesArt439_2_f => nicotinePouchExcise
+  | .chewingOrNasalTobaccoArt439_2_g => chewingAndNasalTobaccoExcise
+
+/-- Annex 2 level in lei on the chargeability day; `none` before the first stored level of the category. -/
 def annex2UnitRateOpt (exigDay : Day) (cat : SingleNonHarmonizedCategory) : Option Rat :=
-  match cat with
-  | .chewingOrNasalTobaccoArt439_2_g =>
-      if exigDay < ymd 2025 12 15 then none
-      else match annex2ScheduleBand exigDay with
-        | .scheduleAug2025ToMar2026 => some ((annex2Row7ChewingPriorBani : Rat) / 100)
-        | .scheduleApr2026ToMar2027 => some ((annex2Row7ChewingCurrentBani : Rat) / 100)
-        | _ => none
-  | .liquidArt439_2_b =>
-      match annex2ScheduleBand exigDay with
-      | .scheduleAug2025ToMar2026 => some ((109 : Rat) / 100)
-      | .scheduleApr2026ToMar2027 => some ((131 : Rat) / 100)
-      | _ => none
-  | .heatedTobaccoArt439_2_a | .tobaccoSubstituteArt439_2_c =>
-      match annex2ScheduleBand exigDay with
-      | .scheduleAug2025ToMar2026 => some ((117245 : Rat) / 100)
-      | .scheduleApr2026ToMar2027 => some ((119828 : Rat) / 100)
-      | _ => none
-  | .sugarBeverage5To8gArt439_2_d =>
-      match annex2ScheduleBand exigDay with
-      | .scheduleAug2025ToMar2026 => some 44
-      | .scheduleApr2026ToMar2027 => some ((484 : Rat) / 10)
-      | _ => none
-  | .sugarBeverageOver8gArt439_2_e =>
-      match annex2ScheduleBand exigDay with
-      | .scheduleAug2025ToMar2026 => some 66
-      | .scheduleApr2026ToMar2027 => some ((726 : Rat) / 10)
-      | _ => none
-  | .oralNicotinePouchesArt439_2_f =>
-      match annex2ScheduleBand exigDay with
-      | .scheduleAug2025ToMar2026 => some ((1205 : Rat) / 10)
-      | .scheduleApr2026ToMar2027 => some 126
-      | _ => none
+  match (annex2Level cat).on exigDay with
+  | .inForce bani _ => some ((bani : Rat) / 100)
+  | .beforeCoverage _ | .pendingAct _ => none
 
 /-! ## 1. Art. 442(1), (4), (5) — Single-Product Non-Harmonized Excise & Stamp Deduction -/
 
@@ -186,7 +155,6 @@ inductive SingleProductArt442Status where
   | inconsistentPositiveStampsOnZeroQuantity
   | ineligibleWarehouseRegimeArt448_1
   | rateNotPinnedPreEffectiveDate
-  | rateNotPinnedPostMarch2027
   | stampDeductionNotAllowedForProduct
   | stampValueMustExcludeVatPt170_3_28
   | stampsNotUsedOnChargeableQtyPt170_3_28
@@ -231,71 +199,63 @@ def evalArt442SingleProductExcise (f : SingleProductArt442Facts) : SingleProduct
       ⟨.needsEvidence, none, none, none, none, none,
        [.inputFact "f_non_harmonized_excise_already_charged" []]⟩
   | some false =>
-      if f.category = .chewingOrNasalTobaccoArt439_2_g ∧ f.chargeabilityDay < ymd 2025 12 15 then
-        ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, []⟩
-      else match annex2ScheduleBand f.chargeabilityDay with
-      | .preAug2025NotPinned =>
-          ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, []⟩
-      | .postMar2027NotPinned =>
-          ⟨.rateNotPinnedPostMarch2027, none, none, none, none, none, []⟩
-      | .scheduleAug2025ToMar2026 | .scheduleApr2026ToMar2027 =>
-          match annex2UnitRateOpt f.chargeabilityDay f.category with
-          | none => ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, []⟩
-          | some rate =>
-              let gross := f.quantity * rate
-              if f.usedStampValueLei = 0 then
-                ⟨.computed, some rate, some gross, some 0, some 0, some gross, []⟩
-              else if !isStampEligibleCategory f.category then
-                ⟨.stampDeductionNotAllowedForProduct, some rate, some gross, none, none, none, []⟩
-              else if f.quantity = 0 then
-                ⟨.inconsistentPositiveStampsOnZeroQuantity, some rate, some 0, none, none, none, []⟩
-              else if f.stampValueExcludesVat = some false then
-                ⟨.stampValueMustExcludeVatPt170_3_28, some rate, some gross, none, none, none, []⟩
-              else if f.stampsUsedOnChargeableQty = some false then
-                ⟨.stampsNotUsedOnChargeableQtyPt170_3_28, some rate, some gross, none, none, none, []⟩
-              else match f.stampSettlementUnit with
-              | none =>
-                  let mf : List FactKey :=
-                    (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
-                    (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else []) ++
-                    [.inputFact "f_stamp_settlement_unit" []]
-                  ⟨.needsStampSettlementUnitEvidencePt170_3_28, some rate, some gross, none, none, none, mf⟩
-              | some .unknown =>
-                  ⟨.needsStampSettlementUnitEvidencePt170_3_28, some rate, some gross, none, none, none, []⟩
-              | some .warehouseReleaseNotYetSoldInMonth =>
-                  if f.operation = .romanianWarehouseArt448_1ReleaseForConsumption then
-                    ⟨.stampDeductionDeferredNoQualifyingSaleInMonthPt170_3_28_a,
-                     some rate, some gross, none, none, none, []⟩
-                  else
-                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
-              | some .pooledMultipleImportsNotAllowedPt170_3_28_c =>
-                  if f.operation = .importReleaseFreeCirculation then
-                    ⟨.stampDeductionBlockedPooledImportsPt170_3_28_c,
-                     some rate, some gross, none, none, none, []⟩
-                  else
-                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
-              | some unit =>
-                  if !settlementUnitMatchesOperation f.operation unit then
-                    ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
-                  else if f.stampValueExcludesVat = none ∨ f.stampsUsedOnChargeableQty = none then
-                    let mf : List FactKey :=
-                      (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
-                      (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else [])
-                    ⟨.needsEvidence, some rate, some gross, none, none, none, mf⟩
-                  else if f.usedStampValueLei > gross then
-                    ⟨.unresolvedExcessStampExceedsGrossArt442_5,
-                     some rate,
-                     some gross,
-                     none,
-                     some (f.usedStampValueLei - gross),
-                     none, []⟩
-                  else
-                    ⟨.computed,
-                     some rate,
-                     some gross,
-                     some f.usedStampValueLei,
-                     some 0,
-                     some (gross - f.usedStampValueLei), []⟩
+      match annex2UnitRateOpt f.chargeabilityDay f.category with
+      | none => ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, []⟩
+      | some rate =>
+          let gross := f.quantity * rate
+          if f.usedStampValueLei = 0 then
+            ⟨.computed, some rate, some gross, some 0, some 0, some gross, []⟩
+          else if !isStampEligibleCategory f.category then
+            ⟨.stampDeductionNotAllowedForProduct, some rate, some gross, none, none, none, []⟩
+          else if f.quantity = 0 then
+            ⟨.inconsistentPositiveStampsOnZeroQuantity, some rate, some 0, none, none, none, []⟩
+          else if f.stampValueExcludesVat = some false then
+            ⟨.stampValueMustExcludeVatPt170_3_28, some rate, some gross, none, none, none, []⟩
+          else if f.stampsUsedOnChargeableQty = some false then
+            ⟨.stampsNotUsedOnChargeableQtyPt170_3_28, some rate, some gross, none, none, none, []⟩
+          else match f.stampSettlementUnit with
+          | none =>
+              let mf : List FactKey :=
+                (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
+                (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else []) ++
+                [.inputFact "f_stamp_settlement_unit" []]
+              ⟨.needsStampSettlementUnitEvidencePt170_3_28, some rate, some gross, none, none, none, mf⟩
+          | some .unknown =>
+              ⟨.needsStampSettlementUnitEvidencePt170_3_28, some rate, some gross, none, none, none, []⟩
+          | some .warehouseReleaseNotYetSoldInMonth =>
+              if f.operation = .romanianWarehouseArt448_1ReleaseForConsumption then
+                ⟨.stampDeductionDeferredNoQualifyingSaleInMonthPt170_3_28_a,
+                 some rate, some gross, none, none, none, []⟩
+              else
+                ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
+          | some .pooledMultipleImportsNotAllowedPt170_3_28_c =>
+              if f.operation = .importReleaseFreeCirculation then
+                ⟨.stampDeductionBlockedPooledImportsPt170_3_28_c,
+                 some rate, some gross, none, none, none, []⟩
+              else
+                ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
+          | some unit =>
+              if !settlementUnitMatchesOperation f.operation unit then
+                ⟨.stampSettlementUnitMismatchPt170_3_28, some rate, some gross, none, none, none, []⟩
+              else if f.stampValueExcludesVat = none ∨ f.stampsUsedOnChargeableQty = none then
+                let mf : List FactKey :=
+                  (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
+                  (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else [])
+                ⟨.needsEvidence, some rate, some gross, none, none, none, mf⟩
+              else if f.usedStampValueLei > gross then
+                ⟨.unresolvedExcessStampExceedsGrossArt442_5,
+                 some rate,
+                 some gross,
+                 none,
+                 some (f.usedStampValueLei - gross),
+                 none, []⟩
+              else
+                ⟨.computed,
+                 some rate,
+                 some gross,
+                 some f.usedStampValueLei,
+                 some 0,
+                 some (gross - f.usedStampValueLei), []⟩
 
 /-! ## 2. Art. 442(1), (4), (5) & HG 1/2016 pt. 165(6), pt. 170^3(28) — Mixed Refills & Stamp Allocation -/
 
@@ -321,7 +281,6 @@ inductive MixedRefillArt442Status where
   | invalidNegativeQuantityOrStampValue
   | ineligibleWarehouseRegimeNoHeatedTobacco
   | rateNotPinnedPreEffectiveDate
-  | rateNotPinnedPostMarch2027
   | stampDeductionRequiresHeatedTobaccoComponent
   | stampValueMustExcludeVatPt170_3_28
   | stampsNotUsedOnChargeableQtyPt170_3_28
@@ -369,87 +328,81 @@ def evalArt442MixedRefillExcise (f : MixedRefillArt442Facts) : MixedRefillArt442
       ⟨.needsEvidence, none, none, none, none, none, none, none,
        [.inputFact "f_non_harmonized_excise_already_charged" []]⟩
   | some false =>
-      match annex2ScheduleBand f.chargeabilityDay with
-      | .preAug2025NotPinned =>
+      match annex2UnitRateOpt f.chargeabilityDay .liquidArt439_2_b,
+            annex2UnitRateOpt f.chargeabilityDay .heatedTobaccoArt439_2_a,
+            annex2UnitRateOpt f.chargeabilityDay .tobaccoSubstituteArt439_2_c with
+      | some liqRate, some tobRate, some subRate =>
+          let liqGross := f.liquidMl * liqRate
+          let tobGross := f.heatedTobaccoKg * tobRate
+          let subGross := f.tobaccoSubstituteKg * subRate
+          let totalGross := liqGross + tobGross + subGross
+          if f.usedStampValueLei = 0 then
+            ⟨.computed, some liqGross, some tobGross, some subGross, some totalGross,
+             some 0, some 0, some totalGross, []⟩
+          else if f.heatedTobaccoKg = 0 then
+            ⟨.stampDeductionRequiresHeatedTobaccoComponent,
+             some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+          else if f.stampValueExcludesVat = some false then
+            ⟨.stampValueMustExcludeVatPt170_3_28,
+             some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+          else if f.stampsUsedOnChargeableQty = some false then
+            ⟨.stampsNotUsedOnChargeableQtyPt170_3_28,
+             some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+          else match f.stampSettlementUnit with
+          | none =>
+              let mf : List FactKey :=
+                (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
+                (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else []) ++
+                [.inputFact "f_stamp_settlement_unit" []]
+              ⟨.needsStampSettlementUnitEvidencePt170_3_28,
+               some liqGross, some tobGross, some subGross, some totalGross, none, none, none, mf⟩
+          | some .unknown =>
+              ⟨.needsStampSettlementUnitEvidencePt170_3_28,
+               some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+          | some .warehouseReleaseNotYetSoldInMonth =>
+              if f.operation = .romanianWarehouseArt448_1ReleaseForConsumption then
+                ⟨.stampDeductionDeferredNoQualifyingSaleInMonthPt170_3_28_a,
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+              else
+                ⟨.stampSettlementUnitMismatchPt170_3_28,
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+          | some .pooledMultipleImportsNotAllowedPt170_3_28_c =>
+              if f.operation = .importReleaseFreeCirculation then
+                ⟨.stampDeductionBlockedPooledImportsPt170_3_28_c,
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+              else
+                ⟨.stampSettlementUnitMismatchPt170_3_28,
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+          | some unit =>
+              if !settlementUnitMatchesOperation f.operation unit then
+                ⟨.stampSettlementUnitMismatchPt170_3_28,
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
+              else if f.stampValueExcludesVat = none ∨ f.stampsUsedOnChargeableQty = none then
+                let mf : List FactKey :=
+                  (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
+                  (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else [])
+                ⟨.needsEvidence,
+                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, mf⟩
+              else if f.usedStampValueLei > tobGross then
+                ⟨.unresolvedMixedRefillExcessStampExceedsTobaccoComponent,
+                 some liqGross,
+                 some tobGross,
+                 some subGross,
+                 some totalGross,
+                 none,
+                 some (f.usedStampValueLei - tobGross),
+                 none, []⟩
+              else
+                ⟨.computed,
+                 some liqGross,
+                 some tobGross,
+                 some subGross,
+                 some totalGross,
+                 some f.usedStampValueLei,
+                 some 0,
+                 some (totalGross - f.usedStampValueLei), []⟩
+      | _, _, _ =>
           ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, none, none, []⟩
-      | .postMar2027NotPinned =>
-          ⟨.rateNotPinnedPostMarch2027, none, none, none, none, none, none, none, []⟩
-      | .scheduleAug2025ToMar2026 | .scheduleApr2026ToMar2027 =>
-          match annex2UnitRateOpt f.chargeabilityDay .liquidArt439_2_b,
-                annex2UnitRateOpt f.chargeabilityDay .heatedTobaccoArt439_2_a,
-                annex2UnitRateOpt f.chargeabilityDay .tobaccoSubstituteArt439_2_c with
-          | some liqRate, some tobRate, some subRate =>
-              let liqGross := f.liquidMl * liqRate
-              let tobGross := f.heatedTobaccoKg * tobRate
-              let subGross := f.tobaccoSubstituteKg * subRate
-              let totalGross := liqGross + tobGross + subGross
-              if f.usedStampValueLei = 0 then
-                ⟨.computed, some liqGross, some tobGross, some subGross, some totalGross,
-                 some 0, some 0, some totalGross, []⟩
-              else if f.heatedTobaccoKg = 0 then
-                ⟨.stampDeductionRequiresHeatedTobaccoComponent,
-                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-              else if f.stampValueExcludesVat = some false then
-                ⟨.stampValueMustExcludeVatPt170_3_28,
-                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-              else if f.stampsUsedOnChargeableQty = some false then
-                ⟨.stampsNotUsedOnChargeableQtyPt170_3_28,
-                 some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-              else match f.stampSettlementUnit with
-              | none =>
-                  let mf : List FactKey :=
-                    (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
-                    (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else []) ++
-                    [.inputFact "f_stamp_settlement_unit" []]
-                  ⟨.needsStampSettlementUnitEvidencePt170_3_28,
-                   some liqGross, some tobGross, some subGross, some totalGross, none, none, none, mf⟩
-              | some .unknown =>
-                  ⟨.needsStampSettlementUnitEvidencePt170_3_28,
-                   some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-              | some .warehouseReleaseNotYetSoldInMonth =>
-                  if f.operation = .romanianWarehouseArt448_1ReleaseForConsumption then
-                    ⟨.stampDeductionDeferredNoQualifyingSaleInMonthPt170_3_28_a,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-                  else
-                    ⟨.stampSettlementUnitMismatchPt170_3_28,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-              | some .pooledMultipleImportsNotAllowedPt170_3_28_c =>
-                  if f.operation = .importReleaseFreeCirculation then
-                    ⟨.stampDeductionBlockedPooledImportsPt170_3_28_c,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-                  else
-                    ⟨.stampSettlementUnitMismatchPt170_3_28,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-              | some unit =>
-                  if !settlementUnitMatchesOperation f.operation unit then
-                    ⟨.stampSettlementUnitMismatchPt170_3_28,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, []⟩
-                  else if f.stampValueExcludesVat = none ∨ f.stampsUsedOnChargeableQty = none then
-                    let mf : List FactKey :=
-                      (if f.stampValueExcludesVat.isNone then [.inputFact "f_stamp_value_excludes_vat" []] else []) ++
-                      (if f.stampsUsedOnChargeableQty.isNone then [.inputFact "f_stamps_used_on_chargeable_qty" []] else [])
-                    ⟨.needsEvidence,
-                     some liqGross, some tobGross, some subGross, some totalGross, none, none, none, mf⟩
-                  else if f.usedStampValueLei > tobGross then
-                    ⟨.unresolvedMixedRefillExcessStampExceedsTobaccoComponent,
-                     some liqGross,
-                     some tobGross,
-                     some subGross,
-                     some totalGross,
-                     none,
-                     some (f.usedStampValueLei - tobGross),
-                     none, []⟩
-                  else
-                    ⟨.computed,
-                     some liqGross,
-                     some tobGross,
-                     some subGross,
-                     some totalGross,
-                     some f.usedStampValueLei,
-                     some 0,
-                     some (totalGross - f.usedStampValueLei), []⟩
-          | _, _, _ =>
-              ⟨.rateNotPinnedPreEffectiveDate, none, none, none, none, none, none, none, []⟩
 
 /-! ## 3. Art. 442(6) & Art. 439(2)(f) — Oral Nicotine Pouches (Solid Substrate Tax Base) -/
 
@@ -484,7 +437,6 @@ inductive OralNicotineArt442Status where
   | needsSolidSubstrateBreakdownArt442_6
   | invalidNegativeOrExceedingTareWeight
   | rateNotPinnedPreEffectiveDate
-  | rateNotPinnedPostMarch2027
   | needsEvidence
 deriving DecidableEq, Repr
 
@@ -553,15 +505,9 @@ def evalArt442OralNicotineExcise (f : OralNicotineArt442Facts) : OralNicotineArt
       | some none =>
           ⟨.invalidNegativeOrExceedingTareWeight, none, none, none, []⟩
       | some (some kg) =>
-          match annex2ScheduleBand f.chargeabilityDay with
-          | .preAug2025NotPinned =>
-              ⟨.rateNotPinnedPreEffectiveDate, some kg, none, none, []⟩
-          | .postMar2027NotPinned =>
-              ⟨.rateNotPinnedPostMarch2027, some kg, none, none, []⟩
-          | .scheduleAug2025ToMar2026 | .scheduleApr2026ToMar2027 =>
-              match annex2UnitRateOpt f.chargeabilityDay .oralNicotinePouchesArt439_2_f with
-              | none => ⟨.rateNotPinnedPreEffectiveDate, some kg, none, none, []⟩
-              | some rate => ⟨.computed, some kg, some rate, some (kg * rate), []⟩
+          match annex2UnitRateOpt f.chargeabilityDay .oralNicotinePouchesArt439_2_f with
+          | none => ⟨.rateNotPinnedPreEffectiveDate, some kg, none, none, []⟩
+          | some rate => ⟨.computed, some kg, some rate, some (kg * rate), []⟩
 
 /-! ## Kernel-Verified Invariants & Counterexample Regressions -/
 
@@ -651,15 +597,46 @@ theorem finding4_mixed_refill_requires_at_least_two_positive_components :
       .stampDeductionRequiresHeatedTobaccoComponent := by
   decide +kernel
 
-/-- Art. 442(1) date bound: dates on or after 1 April 2027 are never silently priced with 2026 rates. -/
-theorem post_march_2027_not_extrapolated (d : Day) (hd : ¬(d < ymd 2027 4 1)) :
-    annex2ScheduleBand d = .postMar2027NotPinned := by
-  unfold annex2ScheduleBand
-  have h1 : ¬(d < ymd 2025 8 1) := fun hlt =>
-    hd (Int.lt_trans hlt (by decide : ymd 2025 8 1 < ymd 2027 4 1))
-  have h2 : ¬(d < ymd 2026 4 1) := fun hlt =>
-    hd (Int.lt_trans hlt (by decide : ymd 2026 4 1 < ymd 2027 4 1))
-  simp [h1, h2, hd]
+/-- Annex 2 in the wording of OUG 54/2026 (Art. 10(1) pct. 13, (4)): every day from 1 April 2027 takes its levels,
+    and never those of 1 April 2026; the two brackets of sugar drinks do not change. -/
+theorem annex2_levels_in_the_wording_of_oug_54_2026 (d : Day) (hd : ymd 2027 4 1 ≤ d) :
+    annex2UnitRateOpt d .liquidArt439_2_b = some 3 ∧
+    annex2UnitRateOpt d .heatedTobaccoArt439_2_a = some ((148794 : Rat) / 100) ∧
+    annex2UnitRateOpt d .tobaccoSubstituteArt439_2_c = some ((148794 : Rat) / 100) ∧
+    annex2UnitRateOpt d .sugarBeverage5To8gArt439_2_d = some ((484 : Rat) / 10) ∧
+    annex2UnitRateOpt d .sugarBeverageOver8gArt439_2_e = some ((726 : Rat) / 10) ∧
+    annex2UnitRateOpt d .oralNicotinePouchesArt439_2_f = some ((1575 : Rat) / 10) ∧
+    annex2UnitRateOpt d .chewingOrNasalTobaccoArt439_2_g = some ((148794 : Rat) / 100) := by
+  have started (day : Day) (h : day ≤ ymd 2027 4 1) : day ≤ d := Int.le_trans h hd
+  have h1 := started (ymd 2025 8 1) (by decide)
+  have h2 := started (ymd 2025 12 15) (by decide)
+  have h3 := started (ymd 2026 4 1) (by decide)
+  simp only [annex2UnitRateOpt, annex2Level, Schedule.on, Schedule.stepOn, heatedTobaccoExcise, vapingLiquidExcise,
+    tobaccoSubstituteExcise, sugarDrinkExcise5To8Grams, sugarDrinkExciseOver8Grams, nicotinePouchExcise,
+    chewingAndNasalTobaccoExcise, List.foldl, Option.any_none, Int.not_lt.mpr h1, Int.not_lt.mpr h2, h3, hd,
+    ↓reduceIte, Bool.false_eq_true]
+  decide +kernel
+
+/-- Levels on both sides of 1 April 2027: 10 ml of liquid owe 13.10 lei on 31 March and 30 lei on 1 April; a refill
+    of 10 ml and 0.1 kg of heated tobacco 132.928 and 178.794; 10 kg of nicotine pouches 1,260 and 1,575. The level
+    of chewing tobacco starts on 15 December 2025, at 1,172.45 lei per kg (OUG 68/2025 Art. I pct. 20, Art. V(1)). -/
+theorem annex2_levels_start_on_their_first_day :
+    let liquid (day : Day) := (evalArt442SingleProductExcise
+      ⟨day, .domesticProductionSaleInRo, .liquidArt439_2_b, some false, 10, 0, none, none, none⟩).netPayableExciseLei
+    let refill (day : Day) := (evalArt442MixedRefillExcise
+      ⟨day, .domesticProductionSaleInRo, some false, 10, (1 : Rat) / 10, 0, 0, none, none, none⟩).netPayableExciseLei
+    let pouches (day : Day) := (evalArt442OralNicotineExcise
+      ⟨day, .icaInRo, some false, some true, some false, some true, .directSolidSubstrateGrams 10000⟩).exciseDueLei
+    liquid (ymd 2027 3 31) = some ((131 : Rat) / 10) ∧ liquid (ymd 2027 4 1) = some 30 ∧
+    refill (ymd 2027 3 31) = some ((132928 : Rat) / 1000) ∧ refill (ymd 2027 4 1) = some ((178794 : Rat) / 1000) ∧
+    pouches (ymd 2027 3 31) = some 1260 ∧ pouches (ymd 2027 4 1) = some 1575 ∧
+    (evalArt442SingleProductExcise ⟨ymd 2025 7 31, .domesticProductionSaleInRo, .liquidArt439_2_b, some false,
+      10, 0, none, none, none⟩).status = .rateNotPinnedPreEffectiveDate ∧
+    (evalArt442SingleProductExcise ⟨ymd 2025 12 14, .domesticProductionSaleInRo, .chewingOrNasalTobaccoArt439_2_g,
+      some false, 1, 0, none, none, none⟩).status = .rateNotPinnedPreEffectiveDate ∧
+    (evalArt442SingleProductExcise ⟨ymd 2025 12 15, .domesticProductionSaleInRo, .chewingOrNasalTobaccoArt439_2_g,
+      some false, 1, 0, none, none, none⟩).netPayableExciseLei = some ((117245 : Rat) / 100) := by
+  decide +kernel
 
 /-- Art. 442(5) open-question honesty invariant: whenever `evalArt442MixedRefillExcise` returns
     `unresolvedMixedRefillExcessStampExceedsTobaccoComponent`, both `deductibleStampLei` and
@@ -692,58 +669,53 @@ theorem mixed_refill_excess_stamps_never_silently_offset
                 | true => simp [hprev] at h
                 | false =>
                     simp only [hprev] at h ⊢
-                    cases hband : annex2ScheduleBand f.chargeabilityDay with
-                    | preAug2025NotPinned => simp [hband] at h
-                    | postMar2027NotPinned => simp [hband] at h
-                    | scheduleAug2025ToMar2026 | scheduleApr2026ToMar2027 =>
-                        simp only [hband] at h ⊢
-                        cases hr1 : annex2UnitRateOpt f.chargeabilityDay .liquidArt439_2_b with
-                        | none => simp [hr1] at h
-                        | some liqRate =>
-                            cases hr2 : annex2UnitRateOpt f.chargeabilityDay .heatedTobaccoArt439_2_a with
-                            | none => simp [hr1, hr2] at h
-                            | some tobRate =>
-                                cases hr3 : annex2UnitRateOpt f.chargeabilityDay .tobaccoSubstituteArt439_2_c with
-                                | none => simp [hr1, hr2, hr3] at h
-                                | some subRate =>
-                                    simp only [hr1, hr2, hr3] at h ⊢
-                                    by_cases hz : f.usedStampValueLei = 0
-                                    · simp [hz] at h
-                                    · simp only [hz, ↓reduceIte] at h ⊢
-                                      by_cases hht : f.heatedTobaccoKg = 0
-                                      · simp [hht] at h
-                                      · simp only [hht, ↓reduceIte] at h ⊢
-                                        by_cases hvat : f.stampValueExcludesVat = some false
-                                        · simp [hvat] at h
-                                        · simp only [hvat, ↓reduceIte] at h ⊢
-                                          by_cases hqty : f.stampsUsedOnChargeableQty = some false
-                                          · simp [hqty] at h
-                                          · simp only [hqty, ↓reduceIte] at h ⊢
-                                            cases hsu : f.stampSettlementUnit with
-                                            | none => simp [hsu] at h
-                                            | some su =>
-                                                cases su with
-                                                | warehouseReleaseNotYetSoldInMonth =>
-                                                    by_cases hop : f.operation = .romanianWarehouseArt448_1ReleaseForConsumption <;>
-                                                      simp [hsu, hop] at h
-                                                | pooledMultipleImportsNotAllowedPt170_3_28_c =>
-                                                    by_cases hop : f.operation = .importReleaseFreeCirculation <;>
-                                                      simp [hsu, hop] at h
-                                                | unknown => simp [hsu] at h
-                                                | domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a
-                                                | intraEuMonthlyReceivedQtyWithChargeabilityPt170_3_28_b
-                                                | singleMarkedImportOperationPt170_3_28_c =>
-                                                    simp only [hsu, Bool.false_eq_true, ↓reduceIte] at h ⊢
-                                                    split at h
-                                                    · simp at h
-                                                    · rename_i hm
-                                                      simp only [hm]
-                                                      by_cases hmiss : f.stampValueExcludesVat = none ∨ f.stampsUsedOnChargeableQty = none
-                                                      · simp [hmiss] at h
-                                                      · simp only [hmiss, ↓reduceIte] at h ⊢
-                                                        by_cases hex : f.usedStampValueLei > f.heatedTobaccoKg * tobRate
-                                                        · simp [hex]
-                                                        · simp [hex] at h
+                    cases hr1 : annex2UnitRateOpt f.chargeabilityDay .liquidArt439_2_b with
+                    | none => simp [hr1] at h
+                    | some liqRate =>
+                        cases hr2 : annex2UnitRateOpt f.chargeabilityDay .heatedTobaccoArt439_2_a with
+                        | none => simp [hr1, hr2] at h
+                        | some tobRate =>
+                            cases hr3 : annex2UnitRateOpt f.chargeabilityDay .tobaccoSubstituteArt439_2_c with
+                            | none => simp [hr1, hr2, hr3] at h
+                            | some subRate =>
+                                simp only [hr1, hr2, hr3] at h ⊢
+                                by_cases hz : f.usedStampValueLei = 0
+                                · simp [hz] at h
+                                · simp only [hz, ↓reduceIte] at h ⊢
+                                  by_cases hht : f.heatedTobaccoKg = 0
+                                  · simp [hht] at h
+                                  · simp only [hht, ↓reduceIte] at h ⊢
+                                    by_cases hvat : f.stampValueExcludesVat = some false
+                                    · simp [hvat] at h
+                                    · simp only [hvat, ↓reduceIte] at h ⊢
+                                      by_cases hqty : f.stampsUsedOnChargeableQty = some false
+                                      · simp [hqty] at h
+                                      · simp only [hqty, ↓reduceIte] at h ⊢
+                                        cases hsu : f.stampSettlementUnit with
+                                        | none => simp [hsu] at h
+                                        | some su =>
+                                            cases su with
+                                            | warehouseReleaseNotYetSoldInMonth =>
+                                                by_cases hop : f.operation = .romanianWarehouseArt448_1ReleaseForConsumption <;>
+                                                  simp [hsu, hop] at h
+                                            | pooledMultipleImportsNotAllowedPt170_3_28_c =>
+                                                by_cases hop : f.operation = .importReleaseFreeCirculation <;>
+                                                  simp [hsu, hop] at h
+                                            | unknown => simp [hsu] at h
+                                            | domesticMonthlySoldQtyWithChargeabilityPt170_3_28_a
+                                            | intraEuMonthlyReceivedQtyWithChargeabilityPt170_3_28_b
+                                            | singleMarkedImportOperationPt170_3_28_c =>
+                                                simp only [hsu, Bool.false_eq_true, ↓reduceIte] at h ⊢
+                                                split at h
+                                                · simp at h
+                                                · rename_i hm
+                                                  simp only [hm]
+                                                  by_cases hmiss : f.stampValueExcludesVat = none ∨ f.stampsUsedOnChargeableQty = none
+                                                  · simp [hmiss] at h
+                                                  · simp only [hmiss, ↓reduceIte] at h ⊢
+                                                    by_cases hex : f.usedStampValueLei > f.heatedTobaccoKg * tobRate
+                                                    · simp [hex]
+                                                    · simp [hex] at h
 
 /-- Kernel-verified concrete examples covering Art. 442(1), (4), (5) open question, and (6). -/
 theorem art442_examples :

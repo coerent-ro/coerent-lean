@@ -4,6 +4,7 @@
 import RoFiscal.Core.Time
 import RoFiscal.Core.RatUtil
 import RoFiscal.Core.Verdict
+import RoFiscal.Parameters.Excise
 import RoFiscal.Procedure.CpfBridge
 
 namespace RoFiscal.Articles.Art435
@@ -17,8 +18,9 @@ open RoFiscal.Procedure.CpfBridge
 Primary statutory sources:
 - Law 227/2015 (Fiscal Code, 10 Dec 2026 snapshot): Art. 435(1)-(14) including `(3^1)-(3^17)`, `(5^1)`,
   and `(9^1)`, plus cross-referenced Art. 367(1^3) (high fiscal risk criteria), Art. 345(1), Art. 348(1),
-  Art. 359(1), Art. 421, and Annex 1 "other smoking tobacco" rates (`620 lei/kg` for 1 Aug 2025–31 Mar 2026;
-  `634 lei/kg` for 1 Apr 2026–31 Mar 2027).
+  Art. 359(1), Art. 421, and the Annex 1 "other smoking tobacco" rates (`otherSmokingTobaccoExcise`).
+- OUG 54/2026 Art. 10(1) pct. 9: Art. 435(11^1) and (11^2), the bans on cigarette advertising lotteries and free
+  cigarettes, in force from 18 January 2027.
 - Implementing norms: HG 1/2016 Title VIII `pct. 160` (sanitary alcohol consumers, distillates carve-out,
   wholesale exclusions for fuel cards/aviation/NATO-EU forces, alcohol delivery docs), `pct. 161` (energy
   residues and used oils), `pct. 162` (raw/partially processed tobacco warehouse carve-out), and `pct. 163`
@@ -636,9 +638,13 @@ def evalArt435HighRiskRevocationAndAppeal (f : Art435RevocationFacts) : Verdict 
         missingFacts := mf
       }
 
-/-! ## 5. Art. 435(1), (2), (6), (7), (11) & HG pt. 160 — Alcohol, Packaging, Provenance & Premium Sales -/
+/-! ## 5. Art. 435(1), (2), (6), (7), (11)-(11^2) & HG pt. 160 — Alcohol, Packaging, Provenance & Promotions -/
 
-/-- Commercial practice evaluated under Art. 435(1), (2), (6), (7), (11) and HG pt. 160(1), (3)-(6). -/
+/-- First day of the bans of Art. 435(11^1) and (11^2) and of Art. 449(2)(u): 30 days from the publication of
+    OUG 54/2026 on 19 December 2026 (Art. 69(2)(d)). -/
+def cigarettePromotionBanFirstDay : Day := ymd 2026 12 19 + 30
+
+/-- Commercial practice evaluated under Art. 435(1), (2), (6), (7), (11)-(11^2) and HG pt. 160(1), (3)-(6). -/
 inductive Art435CommercialPractice where
   | sanitaryAlcoholBulkSaleToConsumersArt435_1
   | sanitaryAlcoholNonConsumerOrPackagedSale
@@ -649,9 +655,15 @@ inductive Art435CommercialPractice where
   | fermentedBeverageReleaseHg160_6 (hasProducerQualityEvidence : Art435TriStatus) (fruitAlcoholPercent : Option Rat)
   | holdingAlcoholTobaccoOrEnergyByTraderArt435_7
   | premiumSaleToConsumerArt435_11
+  | cigaretteAdvertisingLotteryArt435_11_1
+  | freeCigarettesArt435_11_2
   | unknownPractice
 deriving DecidableEq, Repr
 
+/-- `conductDay` is the day of the practice. Only the bans of Art. 435(11^1) and (11^2) depend on it.
+    `cigaretteLotteryTargetsConsumers` says whether an advertising lottery promotes cigarettes to consumers
+    (Art. 435(11^1), "pentru promovarea către consumatori a țigaretelor"), whoever buys: a lottery for retailers can
+    draw on their sales to consumers. -/
 structure Art435AlcoholAndMarkingFacts where
   practice : Art435CommercialPractice
   hasTrademarkOrLicenceProofAndProducerOnPackaging : Art435TriStatus
@@ -659,6 +671,8 @@ structure Art435AlcoholAndMarkingFacts where
   illegalProvenanceEstablished : Option Bool
   productSubjectToArt421Marking : Art435TriStatus
   buyerIsConsumerOg99_2000 : Art435TriStatus
+  conductDay : Option Day := none
+  cigaretteLotteryTargetsConsumers : Option Bool := none
 deriving DecidableEq, Repr
 
 inductive Art435PracticeComplianceStatus where
@@ -675,6 +689,9 @@ inductive Art435PracticeComplianceStatus where
   | traderLiableForIllegalProvenanceArt435_7
   | prohibitedConsumerPremiumSaleMarkedGoodsArt435_11
   | permittedNotArt435_11ProhibitedPremiumSale
+  | prohibitedCigaretteAdvertisingLotteryArt435_11_1
+  | prohibitedFreeCigarettesToConsumersArt435_11_2
+  | notProhibitedByArt435_11_1_or_11_2
   | undeterminedNeedsEvidence
 deriving DecidableEq, Repr
 
@@ -694,12 +711,18 @@ private def art435AlcoholMissingFacts (f : Art435AlcoholAndMarkingFacts)
         [.inputFact "f_practice_beer_release_hg160_6_cereal_plato_percent" []]
     | .fermentedBeverageReleaseHg160_6 .yes none =>
         [.inputFact "f_practice_fermented_beverage_release_hg160_6_fruit_alcohol_percent" []]
+    | .cigaretteAdvertisingLotteryArt435_11_1 =>
+        (if f.cigaretteLotteryTargetsConsumers.isNone then [.inputFact "f_cigarette_lottery_targets_consumers" []] else []) ++
+        (if f.conductDay.isNone then [.inputFact "f_conduct_date" []] else [])
+    | .freeCigarettesArt435_11_2 =>
+        if f.conductDay.isNone then [.inputFact "f_conduct_date" []] else []
     | _ => []
 
 /-- Evaluates Art. 435(1) bulk sanitary alcohol ban (consumers per HG pt. 160(1)), Art. 435(2) <96.00% ABV
     ethyl alcohol ban (excluding distillates per HG pt. 160(1)), Art. 435(6) producer trademark/packaging
-    requirements, Art. 435(7) trader illegal-provenance liability, and Art. 435(11) consumer premium-sales
-    prohibition on Art. 421 marked products. -/
+    requirements, Art. 435(7) trader illegal-provenance liability, Art. 435(11) consumer premium-sales
+    prohibition on Art. 421 marked products, and, from 18 January 2027, the bans on advertising lotteries (OG 99/2000
+    Art. 41(1)) that promote cigarettes to consumers, whatever the method, and on free cigarettes to consumers. -/
 def evalArt435AlcoholAndMarkingRestrictions (f : Art435AlcoholAndMarkingFacts) :
     Verdict Art435AlcoholAndMarkingResult :=
   let vOut : Verdict Art435PracticeComplianceStatus :=
@@ -735,9 +758,24 @@ def evalArt435AlcoholAndMarkingRestrictions (f : Art435AlcoholAndMarkingFacts) :
         | .yes, .yes => .value .prohibitedConsumerPremiumSaleMarkedGoodsArt435_11
         | .no, _ | _, .no => .value .permittedNotArt435_11ProhibitedPremiumSale
         | _, _ => .value .undeterminedNeedsEvidence
+    | .cigaretteAdvertisingLotteryArt435_11_1 =>
+        .value (cigarettePromotion f.cigaretteLotteryTargetsConsumers .prohibitedCigaretteAdvertisingLotteryArt435_11_1)
+    | .freeCigarettesArt435_11_2 =>
+        let forConsumers := match f.buyerIsConsumerOg99_2000 with
+          | .yes => some true
+          | .no => some false
+          | .unknown => none
+        .value (cigarettePromotion forConsumers .prohibitedFreeCigarettesToConsumersArt435_11_2)
   Core.Verdict.bind vOut fun outcome =>
     .value { complianceOutcome := outcome, missingFacts := art435AlcoholMissingFacts f outcome }
 where
+  /-- Art. 435(11^1), (11^2): the ban covers consumers and starts on `cigarettePromotionBanFirstDay`. -/
+  cigarettePromotion (forConsumers : Option Bool) (prohibited : Art435PracticeComplianceStatus) :
+      Art435PracticeComplianceStatus :=
+    if forConsumers == some false || f.conductDay.any (· < cigarettePromotionBanFirstDay) then
+      .notProhibitedByArt435_11_1_or_11_2
+    else if forConsumers == some true && f.conductDay.isSome then prohibited
+    else .undeterminedNeedsEvidence
   checkQuality (evidence : Art435TriStatus) (share : Option Rat) (limit : Rat) :
       Verdict Art435PracticeComplianceStatus :=
     match share with
@@ -806,13 +844,12 @@ structure Art435RawTobaccoResult where
   missingFacts : List FactKey
 deriving DecidableEq, Repr
 
-/-- Bounded Annex 1 "other smoking tobacco" rate (`620 lei/kg` for 1 Aug 2025–31 Mar 2026;
-    `634 lei/kg` for 1 Apr 2026–31 Mar 2027); returns `none` outside pinned schedule dates. -/
-def otherSmokingTobaccoRateBoundedOpt (d : Day) : Option Rat :=
-  if d < ymd 2025 8 1 then none
-  else if d < ymd 2026 4 1 then some 620
-  else if d < ymd 2027 4 1 then some 634
-  else none
+/-- Annex 1 level of "other smoking tobacco", in lei per kg, on the day of the breach; `none` before the first
+    stored level. -/
+def otherSmokingTobaccoRateOpt (d : Day) : Option Rat :=
+  match RoFiscal.Parameters.Excise.otherSmokingTobaccoExcise.on d with
+  | .inForce bani _ => some ((bani : Rat) / 100)
+  | .beforeCoverage _ | .pendingAct _ => none
 
 private def art435RawTobaccoMissingFacts (f : Art435RawTobaccoFacts)
     (comp : Art435RawTobaccoComplianceStatus) (sanction : Art435RawTobaccoSanctionStatus) : List FactKey :=
@@ -831,7 +868,7 @@ private def art435RawTobaccoMissingFacts (f : Art435RawTobaccoFacts)
   else [])
 
 /-- Evaluates Art. 435(9)(a)-(c), Art. 435(9^1) unprocessed-leaf inclusion, HG pt. 162(2) production-warehouse
-    carve-out, and Art. 435(10) sanction excise calculated at the bounded Annex 1 other-smoking-tobacco rate. -/
+    carve-out, and Art. 435(10) sanction excise calculated at the Annex 1 other-smoking-tobacco rate of the breach day. -/
 def evalArt435RawTobaccoTradingAndSanction (f : Art435RawTobaccoFacts) : Verdict Art435RawTobaccoResult :=
   if f.quantityKg.getD 0 < 0 then
     .blocked (.conflict 435 435)
@@ -846,7 +883,7 @@ def evalArt435RawTobaccoTradingAndSanction (f : Art435RawTobaccoFacts) : Verdict
             match f.breachDay with
             | none => .sanctionDueNeedsBreachDate
             | some day =>
-                match otherSmokingTobaccoRateBoundedOpt day, f.quantityKg with
+                match otherSmokingTobaccoRateOpt day, f.quantityKg with
                 | none, _ => .sanctionExciseDueRateNotPinnedOutsideAug2025ToMar2027
                 | some _, none => .sanctionDueNeedsQuantity
                 | some r, some qty => .sanctionExciseDueOtherSmokingTobaccoRateArt435_10 (qty * r)
@@ -1160,8 +1197,84 @@ theorem art435_10_unauthorized_raw_tobacco_excise_apr2026 (q : Rat) (hq : ¬ q <
         sanctionExciseArt435_10 := .sanctionExciseDueOtherSmokingTobaccoRateArt435_10 (q * 634)
         missingFacts := []
       } := by
-  have hr : otherSmokingTobaccoRateBoundedOpt (ymd 2026 4 15) = some 634 := by decide +kernel
+  have hr : otherSmokingTobaccoRateOpt (ymd 2026 4 15) = some 634 := by decide +kernel
   simp [evalArt435RawTobaccoTradingAndSanction, art435RawTobaccoMissingFacts, hr, hq]
+
+/-- Art. 435(10) reads the level in force on the day of the breach: 1 kg sold on 31 March 2027 owes 634 lei and on
+    1 April 2027 665 lei (Annex 1 row 9 and its footnote 1, Art. 342(2), OUG 54/2026 Art. 10(4)); no level is stored
+    before 1 August 2025. -/
+theorem art435_10_sanction_excise_follows_the_level_of_the_day :
+    let sanction (day : Day) := (evalArt435RawTobaccoTradingAndSanction
+      { material := .rawTobacco
+        sellerIsAuthorizedTobaccoProductionWarehouseHg162_2 := .no
+        sellerHoldsArt435_9_aCustomsAuthorization := .no
+        recipient := .otherUnauthorizedRecipientInRo
+        directTransportToAuthorizedFacility := .no
+        movementInRomaniaByArt435_9_aOperator := none
+        accompaniedByDocWithAuthorizationNumber := .no
+        breachDay := some day
+        quantityKg := some 1 }).map (·.sanctionExciseArt435_10)
+    sanction (ymd 2025 7 31) = .value .sanctionExciseDueRateNotPinnedOutsideAug2025ToMar2027 ∧
+    sanction (ymd 2027 3 31) = .value (.sanctionExciseDueOtherSmokingTobaccoRateArt435_10 634) ∧
+    sanction (ymd 2027 4 1) = .value (.sanctionExciseDueOtherSmokingTobaccoRateArt435_10 665) := by
+  decide +kernel
+
+private def cigarettePromotionFacts (practice : Art435CommercialPractice) (consumer : Art435TriStatus)
+    (day : Option Day) : Art435AlcoholAndMarkingFacts :=
+  { practice := practice
+    hasTrademarkOrLicenceProofAndProducerOnPackaging := .unknown
+    legalProvenanceDocumented := .unknown
+    illegalProvenanceEstablished := none
+    productSubjectToArt421Marking := .unknown
+    buyerIsConsumerOg99_2000 := consumer
+    conductDay := day }
+
+/-- Art. 435(11^1), (11^2): a cigarette lottery or free cigarettes for consumers are prohibited on every day from
+    18 January 2027 and on no earlier day. -/
+theorem art435_11_1_11_2_prohibited_exactly_from_first_day (day : Day) :
+    let outcome (practice : Art435CommercialPractice) :=
+      evalArt435AlcoholAndMarkingRestrictions
+        { cigarettePromotionFacts practice .yes (some day) with cigaretteLotteryTargetsConsumers := some true }
+    outcome .cigaretteAdvertisingLotteryArt435_11_1 =
+      .value ⟨if day < cigarettePromotionBanFirstDay then .notProhibitedByArt435_11_1_or_11_2
+              else .prohibitedCigaretteAdvertisingLotteryArt435_11_1, []⟩ ∧
+    outcome .freeCigarettesArt435_11_2 =
+      .value ⟨if day < cigarettePromotionBanFirstDay then .notProhibitedByArt435_11_1_or_11_2
+              else .prohibitedFreeCigarettesToConsumersArt435_11_2, []⟩ := by
+  by_cases h : day < cigarettePromotionBanFirstDay <;>
+    simp [evalArt435AlcoholAndMarkingRestrictions, evalArt435AlcoholAndMarkingRestrictions.cigarettePromotion,
+      cigarettePromotionFacts, art435AlcoholMissingFacts, Core.Verdict.bind, h]
+
+/-- The bans start on 18 January 2027, need the day of the practice and do not cover persons who are not consumers.
+    A lottery is judged by its audience: one aimed at consumers is prohibited although nobody bought, one for retailers
+    is not although consumers buy from them, and the buyer leaves the question of the audience open.
+    A premium sale of marked products to consumers (Art. 435(11)) is prohibited without asking for the day. -/
+theorem art435_11_1_11_2_first_day_and_facts :
+    let outcome (practice : Art435CommercialPractice) (consumer : Art435TriStatus) (day : Option Day) :=
+      evalArt435AlcoholAndMarkingRestrictions (cigarettePromotionFacts practice consumer day)
+    cigarettePromotionBanFirstDay = ymd 2027 1 18 ∧
+    outcome .freeCigarettesArt435_11_2 .yes none =
+      .value ⟨.undeterminedNeedsEvidence, [.inputFact "f_conduct_date" []]⟩ ∧
+    outcome .freeCigarettesArt435_11_2 .no none = .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ ∧
+    [Art435TriStatus.yes, .no, .unknown].all (fun buyer =>
+      let lottery (targetsConsumers : Option Bool) (day : Option Day) :=
+        evalArt435AlcoholAndMarkingRestrictions
+          { cigarettePromotionFacts .cigaretteAdvertisingLotteryArt435_11_1 buyer day with
+            cigaretteLotteryTargetsConsumers := targetsConsumers }
+      lottery (some true) (some (ymd 2027 1 17)) == .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ &&
+      lottery (some true) (some (ymd 2027 1 18)) ==
+        .value ⟨.prohibitedCigaretteAdvertisingLotteryArt435_11_1, []⟩ &&
+      lottery (some false) none == .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ &&
+      lottery (some false) (some (ymd 2027 1 18)) == .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ &&
+      lottery none (some (ymd 2027 1 17)) == .value ⟨.notProhibitedByArt435_11_1_or_11_2, []⟩ &&
+      lottery none (some (ymd 2027 1 18)) ==
+        .value ⟨.undeterminedNeedsEvidence, [.inputFact "f_cigarette_lottery_targets_consumers" []]⟩ &&
+      lottery none none == .value ⟨.undeterminedNeedsEvidence,
+        [.inputFact "f_cigarette_lottery_targets_consumers" [], .inputFact "f_conduct_date" []]⟩) = true ∧
+    evalArt435AlcoholAndMarkingRestrictions
+      { cigarettePromotionFacts .premiumSaleToConsumerArt435_11 .yes none with productSubjectToArt421Marking := .yes } =
+      .value ⟨.prohibitedConsumerPremiumSaleMarkedGoodsArt435_11, []⟩ := by
+  decide +kernel
 
 /-- Concrete kernel regression checks across all seven Art. 435 evaluators. -/
 theorem art435_kernel_checks :

@@ -40,7 +40,8 @@ deriving DecidableEq, Repr
 /-- Official 2026 INS IPC Total (`Oct 2024–Sep 2025 / Oct 2014–Sep 2015`, rounded factor `1.6202`),
     computed directly from the cryptographically pinned 24-month INS series sums in
     `RoFiscal.Corpus.BatchBProvenance` (`insCpiCurSum100 = 790361762`, `insCpiRefSum100 = 487816535`,
-    SHA-256 `insCpiSeriesSha256Hex`); used strictly for calendar year `2026`. -/
+    SHA-256 `insCpiSeriesSha256Hex`); used for calendar year `2026` and, by `OUG 54/2026 Art. 10(2)`, for the 2027
+    levels of rows 13–18. -/
 def insCpiEvidence : CpiEvidence :=
   let current : Rat := ((insCpiCurSum100 : Int) : Rat) / 100
   let reference : Rat := ((insCpiRefSum100 : Int) : Rat) / 100
@@ -244,13 +245,44 @@ private def evalCpiProceduralTiming (prevY : Int) (insOpt mfOpt : Option Day) (r
     | _, _, _ => .pendingEvidence
   (toBoolOutcome insMetOpt, toBoolOutcome mfUsualOpt, toBoolOutcome mfLatestOpt, timingOut, lateOrOutOfWindow)
 
-/-- Evaluates `Art. 342(1), (1^8), (1^9), (2), (3), (4)` aligned with `TitleVIII`:
+/-- `OUG 54/2026 Art. 10(2)`: by derogation from `Art. 342(1)`, the 2027 level of rows 13–18 is column 3 of Annex 1
+    updated with the price increase computed in September 2025, which is the factor of 2026. The ministry publishes
+    the levels on its site and the ordinance sets no deadline, so the deadlines of `Art. 342(1)` do not apply. A
+    factor of another September contradicts the law. -/
+private def derogatedEnergyIndexation (f : Art342CpiIndexationFacts) (effectiveDay : Day) :
+    Art342CpiIndexationResult :=
+  let factor : Rat := (RoFiscal.Parameters.Excise.exciseCpiFactor.stepOn effectiveDay).value.toRat
+  let indexed : Rat := f.annex1BaseRateLei * factor
+  let (status, applied, unrounded, final) :
+      Art342CpiStatus × Art342BoolStatus × Art342AmountLeiStatus × Art342AmountLeiStatus :=
+    if f.annex1BaseRateLei == 0 then (.zeroBaseRate, .no, .determined 0, .determined 0)
+    else if f.cpiFactor.any (· != factor) then
+      (.contradictsPinned2026Cpi, .notApplicable, .notApplicable, .notApplicable)
+    else (.indexedAndRounded, .yes, .determined indexed,
+      .determined (RoFiscal.Articles.TitleVIII.roundHalfUpCents indexed))
+  { status := status
+    nominalScheduleEffectiveDay := .determined effectiveDay
+    insCommunicationDeadline := .notApplicable
+    mfUsualPublicationDeadline := .notApplicable
+    mfLatestPublicationDeadline := .notApplicable
+    indexationApplied := applied
+    unroundedRateLei := unrounded
+    finalRateLei := final
+    insDeadlineMet := .notApplicable
+    mfUsualDeadlineMet := .notApplicable
+    mfLatestDeadlineMet := .notApplicable
+    proceduralTimingStatus := .notApplicable, missingFacts := [] }
+
+/-- Evaluates `Art. 342(1), (1^8), (1^9), (1^12), (2), (3), (4)` aligned with `TitleVIII`:
     - Explicitly refuses pre-2026 historical years (`.historicalScheduleOutsideScope`) so Law 141/2025
       replacement schedules are never backdated.
-    - Freezes Annex 1 rows 10–12 (leaded/unleaded petrol, diesel, Art. 355(5) motor heavy fuel oil) in
-      `applicationYear == 2026` under `Legea 141/2025 Art. V(1)`, returning the enacted base rate unchanged.
+    - Returns the Annex 1 level of rows 10–12 (leaded/unleaded petrol, diesel, Art. 355(5) motor heavy fuel oil)
+      unchanged: in `applicationYear == 2026` under the freeze of `Legea 141/2025 Art. V(1)`, and from 2027 under
+      `Art. 342(1^12)` (`OUG 54/2026 Art. 10(1) pct. 7`).
     - Pins official INS 2026 CPI (`insCpiEvidence.factor = 1.6202`) for `applicationYear == 2026` indexed rows
-      13–18 (rejecting contradictory 2026 CPI inputs such as `0.99` with `.contradictsPinned2026Cpi`).
+      13–18 (rejecting contradictory 2026 CPI inputs such as `0.99` with `.contradictsPinned2026Cpi`). The 2027
+      levels keep the same factor (`derogatedEnergyIndexation`).
+    - Applies the 2027 levels of rows 2–5 from 1 April 2027 (`OUG 54/2026 Art. 10(3)`).
     - Keeps arithmetic and the nominal statutory schedule date (`nominalScheduleEffectiveDay`) separate from
       INS/MF procedural timing evidence (`proceduralTimingStatus`), preserving `.pendingEvidence` whenever
       INS/MF dates or the CPI factor are missing and `.lateOrOutOfWindowRequiresLegalReview` whenever a
@@ -291,7 +323,9 @@ private def evalArt342CpiIndexationCore (f : Art342CpiIndexationFacts) : Art342C
     match f.productGroup with
     | .beerArt342_1_8 | .otherAlcoholArt342_1_9 =>
         { status := .exemptFromCpiAnnex1Direct
-          nominalScheduleEffectiveDay := .determined (ymd y 1 1)
+          nominalScheduleEffectiveDay := .determined
+            (if f.productGroup == .otherAlcoholArt342_1_9 && f.applicationYear == 2027 then ymd 2027 4 1 -- statutory-date: OUG nr. 54/2026 Art. 10(3)
+             else ymd y 1 1)
           insCommunicationDeadline := .notApplicable
           mfUsualPublicationDeadline := .notApplicable
           mfLatestPublicationDeadline := .notApplicable
@@ -316,122 +350,24 @@ private def evalArt342CpiIndexationCore (f : Art342CpiIndexationFacts) : Art342C
           mfLatestDeadlineMet := .notApplicable
           proceduralTimingStatus := .notApplicable, missingFacts := [] }
     | .fuelRows10To12PetrolDiesel =>
-        if f.applicationYear == 2026 then -- statutory-date: Legea nr. 141/2025 Art. V(1)
-          { status := .frozenByLaw141_2025ArtV_1
-            nominalScheduleEffectiveDay := .determined (ymd 2026 1 1)
-            insCommunicationDeadline := .notApplicable
-            mfUsualPublicationDeadline := .notApplicable
-            mfLatestPublicationDeadline := .notApplicable
-            indexationApplied := .no
-            unroundedRateLei := .determined f.annex1BaseRateLei
-            finalRateLei := .determined f.annex1BaseRateLei
-            insDeadlineMet := .notApplicable
-            mfUsualDeadlineMet := .notApplicable
-            mfLatestDeadlineMet := .notApplicable
-            proceduralTimingStatus := .notApplicable, missingFacts := [] }
-        else
-          -- 2027+ rows 10–12 return to regular Art. 342(1), (3), (4) CPI indexation.
-          let effDay := ymd y 1 1
-          let insDue := ymd prevY 10 15
-          let mfUsual := ymd prevY 10 20
-          let mfLatest := ymd prevY 12 31
-          let pubBeforeIns : Bool :=
-            match f.insCommunicationDay, f.mfPublicationDay with
-            | some insD, some pubD => decide (pubD < insD)
-            | _, _ => false
-          if pubBeforeIns then
-            { status := .invalidInput
-              nominalScheduleEffectiveDay := .determined effDay
-              insCommunicationDeadline := .determined insDue
-              mfUsualPublicationDeadline := .determined mfUsual
-              mfLatestPublicationDeadline := .determined mfLatest
-              indexationApplied := .notApplicable
-              unroundedRateLei := .notApplicable
-              finalRateLei := .notApplicable
-              insDeadlineMet := .notApplicable
-              mfUsualDeadlineMet := .notApplicable
-              mfLatestDeadlineMet := .notApplicable
-              proceduralTimingStatus := .notApplicable, missingFacts := [] }
-          else if f.annex1BaseRateLei == 0 then
-            let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
-              evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
-            { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .zeroBaseRate
-              nominalScheduleEffectiveDay := .determined effDay
-              insCommunicationDeadline := .determined insDue
-              mfUsualPublicationDeadline := .determined mfUsual
-              mfLatestPublicationDeadline := .determined mfLatest
-              indexationApplied := .no
-              unroundedRateLei := .determined 0
-              finalRateLei := .determined 0
-              insDeadlineMet := insMet
-              mfUsualDeadlineMet := mfUsualMet
-              mfLatestDeadlineMet := mfLatestMet
-              proceduralTimingStatus := timingOut, missingFacts := [] }
-          else match f.cpiFactor with
-          | none =>
-              let (insMet, mfUsualMet, mfLatestMet, timingOut, _) :=
-                evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay false
-              { status := .needsCpiFactor
-                nominalScheduleEffectiveDay := .determined effDay
-                insCommunicationDeadline := .determined insDue
-                mfUsualPublicationDeadline := .determined mfUsual
-                mfLatestPublicationDeadline := .determined mfLatest
-                indexationApplied := .pendingEvidence
-                unroundedRateLei := .pendingEvidence
-                finalRateLei := .pendingEvidence
-                insDeadlineMet := insMet
-                mfUsualDeadlineMet := mfUsualMet
-                mfLatestDeadlineMet := mfLatestMet
-                proceduralTimingStatus := timingOut, missingFacts := [] }
-          | some factor =>
-              if factor ≤ 0 then
-                let (insMet, mfUsualMet, mfLatestMet, _, _) :=
-                  evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay false
-                { status := .invalidInput
-                  nominalScheduleEffectiveDay := .determined effDay
-                  insCommunicationDeadline := .determined insDue
-                  mfUsualPublicationDeadline := .determined mfUsual
-                  mfLatestPublicationDeadline := .determined mfLatest
-                  indexationApplied := .notApplicable
-                  unroundedRateLei := .notApplicable
-                  finalRateLei := .notApplicable
-                  insDeadlineMet := insMet
-                  mfUsualDeadlineMet := mfUsualMet
-                  mfLatestDeadlineMet := mfLatestMet
-                  proceduralTimingStatus := .notApplicable, missingFacts := [] }
-              else
-                let (insMet, mfUsualMet, mfLatestMet, timingOut, lateOrBad) :=
-                  evalCpiProceduralTiming prevY f.insCommunicationDay f.mfPublicationDay true
-                if factor < 1 then
-                  { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .deflationBaseUnchanged
-                    nominalScheduleEffectiveDay := .determined effDay
-                    insCommunicationDeadline := .determined insDue
-                    mfUsualPublicationDeadline := .determined mfUsual
-                    mfLatestPublicationDeadline := .determined mfLatest
-                    indexationApplied := .no
-                    unroundedRateLei := .determined f.annex1BaseRateLei
-                    finalRateLei := .determined f.annex1BaseRateLei
-                    insDeadlineMet := insMet
-                    mfUsualDeadlineMet := mfUsualMet
-                    mfLatestDeadlineMet := mfLatestMet
-                    proceduralTimingStatus := timingOut, missingFacts := [] }
-                else
-                  let unrounded := f.annex1BaseRateLei * factor
-                  let rounded := RoFiscal.Articles.TitleVIII.roundHalfUpCents unrounded
-                  { status := if lateOrBad then .indexedRateComputedLateOrInvalidTiming else .indexedAndRounded
-                    nominalScheduleEffectiveDay := .determined effDay
-                    insCommunicationDeadline := .determined insDue
-                    mfUsualPublicationDeadline := .determined mfUsual
-                    mfLatestPublicationDeadline := .determined mfLatest
-                    indexationApplied := .yes
-                    unroundedRateLei := .determined unrounded
-                    finalRateLei := .determined rounded
-                    insDeadlineMet := insMet
-                    mfUsualDeadlineMet := mfUsualMet
-                    mfLatestDeadlineMet := mfLatestMet
-                    proceduralTimingStatus := timingOut, missingFacts := [] }
+        { status :=
+            if f.applicationYear == 2026 then .frozenByLaw141_2025ArtV_1 -- statutory-date: Legea nr. 141/2025 Art. V(1)
+            else .exemptFromCpiAnnex1Direct -- `Art. 342(1^12)`, in force from 1 January 2027
+          nominalScheduleEffectiveDay := .determined (ymd y 1 1)
+          insCommunicationDeadline := .notApplicable
+          mfUsualPublicationDeadline := .notApplicable
+          mfLatestPublicationDeadline := .notApplicable
+          indexationApplied := .no
+          unroundedRateLei := .determined f.annex1BaseRateLei
+          finalRateLei := .determined f.annex1BaseRateLei
+          insDeadlineMet := .notApplicable
+          mfUsualDeadlineMet := .notApplicable
+          mfLatestDeadlineMet := .notApplicable
+          proceduralTimingStatus := .notApplicable, missingFacts := [] }
     | .indexedEnergyRows13To18OrOther =>
         let effDay := ymd y 1 1
+        if f.applicationYear == 2027 then derogatedEnergyIndexation f effDay -- statutory-date: OUG nr. 54/2026 Art. 10(2)
+        else
         let insDue := ymd prevY 10 15
         let mfUsual := ymd prevY 10 20
         let mfLatest := ymd prevY 12 31
@@ -2119,7 +2055,7 @@ def evalArt342CommercialDieselRefund (f : Art342CommercialDieselFacts) : Art342C
 /-- `Art. 342(1), (3), (4)` & `Legea 141/2025 Art. V(1)`:
     - 2026 fuel rows 10–12 (unleaded 3059.80, diesel 2804.29) stay frozen (never indexed by 1.6202).
     - 2026 electricity (2.37) indexes via pinned `insCpiEvidence` (1.6202) to 3.84; contradictory 2026 CPI `0.99` is rejected.
-    - 2027 half-up rounding (`10.044 -> 10.04`, `10.045 -> 10.05`) and September comparison-year timing bounds hold. -/
+    - 2028 half-up rounding (`10.044 -> 10.04`, `10.045 -> 10.05`) and September comparison-year timing bounds hold. -/
 theorem art342_cpi_freeze_pinned_2026_and_rounding :
     let unleaded2026 := evalArt342CpiIndexation {
       applicationYear := 2026
@@ -2146,44 +2082,44 @@ theorem art342_cpi_freeze_pinned_2026_and_rounding :
       mfPublicationDay := none
     }
     let roundDown := evalArt342CpiIndexation {
-      applicationYear := 2027
+      applicationYear := 2028
       productGroup := .indexedEnergyRows13To18OrOther
       annex1BaseRateLei := 10
       cpiFactor := some ((10044 : Rat) / 10000)
-      insCommunicationDay := some (ymd 2026 10 15)
-      mfPublicationDay := some (ymd 2026 10 20)
+      insCommunicationDay := some (ymd 2027 10 15)
+      mfPublicationDay := some (ymd 2027 10 20)
     }
     let roundUp := evalArt342CpiIndexation {
-      applicationYear := 2027
+      applicationYear := 2028
       productGroup := .indexedEnergyRows13To18OrOther
       annex1BaseRateLei := 10
       cpiFactor := some ((10045 : Rat) / 10000)
-      insCommunicationDay := some (ymd 2026 10 15)
-      mfPublicationDay := some (ymd 2026 10 20)
+      insCommunicationDay := some (ymd 2027 10 15)
+      mfPublicationDay := some (ymd 2027 10 20)
     }
     let staleCycle := evalArt342CpiIndexation {
-      applicationYear := 2027
+      applicationYear := 2028
       productGroup := .indexedEnergyRows13To18OrOther
       annex1BaseRateLei := 100
       cpiFactor := some ((99 : Rat) / 100)
-      insCommunicationDay := some (ymd 2025 10 15)
-      mfPublicationDay := some (ymd 2025 10 18)
+      insCommunicationDay := some (ymd 2026 10 15)
+      mfPublicationDay := some (ymd 2026 10 18)
     }
     let insOct16Late := evalArt342CpiIndexation {
-      applicationYear := 2027
+      applicationYear := 2028
       productGroup := .indexedEnergyRows13To18OrOther
       annex1BaseRateLei := (237 : Rat) / 100
       cpiFactor := some ((1005 : Rat) / 1000)
-      insCommunicationDay := some (ymd 2026 10 16)
-      mfPublicationDay := some (ymd 2026 10 20)
+      insCommunicationDay := some (ymd 2027 10 16)
+      mfPublicationDay := some (ymd 2027 10 20)
     }
     let insAbsent := evalArt342CpiIndexation {
-      applicationYear := 2027
+      applicationYear := 2028
       productGroup := .indexedEnergyRows13To18OrOther
       annex1BaseRateLei := (237 : Rat) / 100
       cpiFactor := some ((1005 : Rat) / 1000)
       insCommunicationDay := none
-      mfPublicationDay := some (ymd 2026 10 20)
+      mfPublicationDay := some (ymd 2027 10 20)
     }
     unleaded2026.status = .frozenByLaw141_2025ArtV_1 ∧
     unleaded2026.finalRateLei = .determined ((305980 : Rat) / 100) ∧
@@ -2197,6 +2133,41 @@ theorem art342_cpi_freeze_pinned_2026_and_rounding :
     insOct16Late.status = .indexedRateComputedLateOrInvalidTiming ∧
     insOct16Late.proceduralTimingStatus = .lateOrOutOfWindowRequiresLegalReview ∧
     insAbsent.proceduralTimingStatus = .pendingEvidence := by
+  decide +kernel
+
+private def annex1Row (year : Nat) (group : Art342RateScheduleGroup) (baseLei : Rat) (factor : Option Rat := none) :
+    Art342CpiIndexationFacts :=
+  { applicationYear := year, productGroup := group, annex1BaseRateLei := baseLei, cpiFactor := factor
+    insCommunicationDay := none, mfPublicationDay := none }
+
+/-- `OUG 54/2026 Art. 10(1) pct. 7, (2), (3)`, the levels of 2027 beside those of 2026 and 2028:
+    - unleaded petrol keeps the Annex 1 level (`Art. 342(1^12)`), and a factor given for 2028 does not index it;
+    - commercial electricity (2.37) stays at 3.84 in 2027 by the September 2025 factor, without the deadlines of
+      `Art. 342(1)`; a given factor is compared with that number only, since the facts do not say which September it
+      belongs to, and another number contradicts it; in 2028 the factor is needed again;
+    - the 2027 level of wine starts on 1 April 2027, that of beer on 1 January. -/
+theorem art342_levels_keep_the_pinned_september_factor :
+    let petrol (year : Nat) :=
+      evalArt342CpiIndexation (annex1Row year .fuelRows10To12PetrolDiesel ((305980 : Rat) / 100) (some 2))
+    let electricity (year : Nat) (factor : Option Rat) :=
+      evalArt342CpiIndexation (annex1Row year .indexedEnergyRows13To18OrOther ((237 : Rat) / 100) factor)
+    let firstDay (year : Nat) (group : Art342RateScheduleGroup) :=
+      (evalArt342CpiIndexation (annex1Row year group ((1155 : Rat) / 100))).nominalScheduleEffectiveDay
+    (petrol 2026).status = .frozenByLaw141_2025ArtV_1 ∧
+    [2027, 2028].all (fun year => (petrol year).status == .exemptFromCpiAnnex1Direct &&
+      (petrol year).finalRateLei == .determined ((305980 : Rat) / 100) &&
+      (petrol year).nominalScheduleEffectiveDay == .determined (ymd year 1 1)) = true ∧
+    (electricity 2027 none).status = .indexedAndRounded ∧
+    (electricity 2027 none).finalRateLei = .determined ((384 : Rat) / 100) ∧
+    (electricity 2027 none).mfLatestPublicationDeadline = .notApplicable ∧
+    (electricity 2027 none).proceduralTimingStatus = .notApplicable ∧
+    electricity 2027 (some ((16202 : Rat) / 10000)) = electricity 2027 none ∧
+    (electricity 2027 (some ((17 : Rat) / 10))).status = .contradictsPinned2026Cpi ∧
+    (electricity 2028 none).status = .needsCpiFactor ∧
+    firstDay 2026 .otherAlcoholArt342_1_9 = .determined (ymd 2026 1 1) ∧
+    firstDay 2027 .otherAlcoholArt342_1_9 = .determined (ymd 2027 4 1) ∧
+    firstDay 2028 .otherAlcoholArt342_1_9 = .determined (ymd 2028 1 1) ∧
+    firstDay 2027 .beerArt342_1_8 = .determined (ymd 2027 1 1) := by
   decide +kernel
 
 /-- `Art. 342(1^2), (1^3), (1^4), (1^11)` & `HG 1/2016 pct. 4(3)/5(1^1)`:
@@ -2667,7 +2638,7 @@ theorem art342_prior_year_breach_date_signal_checks :
 
 theorem art342_missing_facts_branches :
     (evalArt342CpiIndexation {
-      applicationYear := 2027
+      applicationYear := 2028
       productGroup := .indexedEnergyRows13To18OrOther
       annex1BaseRateLei := 10
       cpiFactor := none

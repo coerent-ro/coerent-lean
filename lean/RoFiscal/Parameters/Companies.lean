@@ -85,9 +85,10 @@ def creditInstitutionTurnoverTaxRate : Schedule Rate :=
     earliest := { first := ymd 2025 1 1, value := { num := 1, den := 50, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. a)"⟩ }
     later := [
       { first := ymd 2025 7 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. a)"⟩ },
-      { first := ymd 2026 1 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. b)"⟩ }
+      { first := ymd 2026 1 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. b)"⟩ },
+      { first := ymd 2027 1 1, value := { num := 1, den := 25, den_pos := by decide }, source := ⟨"OUG nr. 54/2026", "art. 10 alin. (1) pct. 1, art. 46^1 alin. (1) lit. b)"⟩ }
     ]
-    publishedBefore := some (ymd 2027 1 1) }
+    publishedBefore := some (ymd 2029 1 1) }
 
 theorem creditInstitutionTurnoverTaxRate_wellFormed : creditInstitutionTurnoverTaxRate.wellFormed = true := by decide +kernel
 
@@ -95,8 +96,10 @@ theorem creditInstitutionTurnoverTaxRate_wellFormed : creditInstitutionTurnoverT
 def smallCreditInstitutionTurnoverTaxRate : Schedule Rate :=
   { name := "smallCreditInstitutionTurnoverTaxRate"
     earliest := { first := ymd 2025 7 1, value := { num := 1, den := 50, den_pos := by decide }, source := ⟨"Legea nr. 227/2015", "art. 46^1 alin. (1) lit. c)"⟩ }
-    later := []
-    publishedBefore := some (ymd 2027 1 1) }
+    later := [
+      { first := ymd 2027 1 1, value := { num := 1, den := 50, den_pos := by decide }, source := ⟨"OUG nr. 54/2026", "art. 10 alin. (1) pct. 1, art. 46^1 alin. (1) lit. c)"⟩ }
+    ]
+    publishedBefore := some (ymd 2029 1 1) }
 
 theorem smallCreditInstitutionTurnoverTaxRate_wellFormed : smallCreditInstitutionTurnoverTaxRate.wellFormed = true := by decide +kernel
 

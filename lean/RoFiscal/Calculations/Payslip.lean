@@ -16,6 +16,7 @@ import RoFiscal.Parameters.Payroll
 import RoFiscal.Articles.Art60
 import RoFiscal.Articles.Art76
 import RoFiscal.Articles.Art135_150_Cas
+import RoFiscal.Articles.Art146
 import RoFiscal.Articles.Art77
 import RoFiscal.Articles.Art78_82
 
@@ -25,6 +26,7 @@ open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.Corpus.BatchAProvenance
 open RoFiscal.Corpus.BatchBProvenance
+open RoFiscal.Articles.Art146 (SummedBaseComparison compareSummedBase)
 
 /-!
 ## 1. Provenance Citations (177 Active Statutory Nodes: 54 in `T05` + 123 in `T06`)
@@ -316,6 +318,15 @@ def roundHalfUpToBan (q : Rat) : Bani :=
 def dayOug89Start : Day := ymd 2026 1 1
 def dayMinimumWageH2Start : Day := ymd 2026 7 1
 
+/-- `OUG 54/2026 Art. 60(1) lit. a), (6)`: the exempt amount of the minimum wage for income from January 2027. -/
+def dayOug54ExemptAmountStart : Day := ymd 2027 1 1
+
+/-- `OUG 54/2026 Art. 60(1) lit. b)`: the lower exempt amount from 1 July 2027. -/
+def dayOug54ExemptAmountReduced : Day := ymd 2027 7 1
+
+/-- First day with no exempt amount: `OUG 54/2026 Art. 60(6)` covers income up to December 2027. -/
+def dayMinimumWageExemptAmountEnd : Day := ymd 2028 1 1
+
 /-- Statutory payroll contribution and tax rates (`Art. 64(1)`, `Art. 78(2)`, `Art. 138`, `Art. 156`, `Art. 220^3(1)`),
     read from `Parameters.Payroll`. -/
 def pitSalaryRate : Rate := RoFiscal.Parameters.Payroll.salaryIncomeTaxRate.earliest.value
@@ -356,7 +367,8 @@ inductive PayrollSector where
 deriving DecidableEq, Repr
 
 /-- Employment relationship kind (`DIV-03`: `Art. 146(5^6)` floor applies to CIM only; `300/200` slice
-    applies to BOTH full-time CIM and full-time `raport de serviciu` per `OUG 156/2024 Art. LXVI(3)` / `OUG 89/2025 Art. III(3)`). -/
+    applies to BOTH full-time CIM and full-time `raport de serviciu` per `OUG 156/2024 Art. LXVI(3)` /
+    `OUG 89/2025 Art. III(3)` / `OUG 54/2026 Art. 60(3)`). -/
 inductive EmploymentKind where
   | fullTimeEmploymentContract
   | partTimeEmploymentContract
@@ -463,13 +475,13 @@ theorem jan1MinimumWageBani_eq (year : Nat) (hyear : year = 2025 ∨ year = 2026
   RoFiscal.Articles.Art135_150_Cas.jan1MinimumWageBani_eq year hyear
 
 /-!
-## 4. Non-Taxable Minimum-Wage Slice (`300 -> 200 lei`, `OUG 156/2024 Art. LXVI` & `OUG 89/2025 Art. III`)
+## 4. Non-Taxable Minimum-Wage Slice (`300 -> 200 -> 100 lei`, `OUG 156/2024 Art. LXVI`, `OUG 89/2025 Art. III` & `OUG 54/2026 Art. 60`)
 
 Adjudicated resolution (`DIV-05`):
 - Unknown `baseSalaryNotReduced = none` blocks via `Verdict` UNLESS already disqualified by a known fact!
 - Exact `Rat` cap check `sliceTestGrossRat ≤ grossCapBani` (includes cultural & nursery vouchers; excludes ONLY
   meal vouchers, holiday vouchers, and `indemnizația de hrană` per `alin. (1) lit. b)`).
-- Supports explicit `alin. (4)` proration fraction `fractionAtMinimumWage` (validated `0 ≤ frac ≤ 1`), clamped to
+- Supports explicit `alin. (4)` proration fraction `fractionAtMinimumWage` (at most the part of the month worked), clamped to
   `min sliceTestGrossRat (maxSlice * frac)` so exempt slice never exceeds earned income!
 -/
 
@@ -481,11 +493,12 @@ structure SliceWindowParams where
 deriving DecidableEq, Repr
 
 /-- The exempt amount and its gross limit on a day, read from their dated schedules, or `none` on a day
-    the law holds no exempt amount: before the first stored act, and from `2027-01-01`, because
-    `OUG 89/2025 Art. III(6)` applies the article to income up to December 2026 only. The floor of
-    `Art. 146(5^6)` drops by the same amount (`OUG 156/2024 Art. LXVI(5)`, `OUG 89/2025 Art. III(5)`).
-    `OUG 156/2024 Art. LXVI(1) lit. a)` requires a wage set by Government decision; from `2026-01-01`
-    `OUG 89/2025 Art. III(1) lit. a)` accepts a wage set by any normative act. -/
+    the law holds no exempt amount: before the first stored act, and from `2028-01-01`, because
+    `OUG 54/2026 Art. 60(6)` applies the article to income up to December 2027 only. The floor of
+    `Art. 146(5^6)` and `Art. 168(6^1)` drops by the same amount (`OUG 156/2024 Art. LXVI(5)`,
+    `OUG 89/2025 Art. III(5)`, `OUG 54/2026 Art. 60(5)`). `OUG 156/2024 Art. LXVI(1) lit. a)` requires a
+    wage set by Government decision; from `2026-01-01` `OUG 89/2025 Art. III(1) lit. a)`, and for 2027
+    `OUG 54/2026 Art. 60(1)`, accept a wage set by any normative act. -/
 def sliceWindowParams (d : Day) : Option SliceWindowParams :=
   match RoFiscal.Parameters.Payroll.minimumWageExemptAmount.on d,
         RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit.on d with
@@ -496,8 +509,9 @@ def sliceWindowParams (d : Day) : Option SliceWindowParams :=
              allowsNormativeActSectorMinimumWage := decide (dayOug89Start ≤ d) }
   | _, _ => none
 
-/-- The schedules give the amounts pinned from `OUG 156/2024 Art. LXVI` and `OUG 89/2025 Art. III`,
-    and hold no exempt amount from `2027-01-01`. -/
+/-- The schedules give the amounts pinned from `OUG 156/2024 Art. LXVI` and `OUG 89/2025 Art. III`, then
+    those of `OUG 54/2026 Art. 60(1)`: `200 lei` up to a gross of `4,600 lei` from `2027-01-01` and `100 lei`
+    up to `4,800 lei` from `2027-07-01`. They hold no exempt amount from `2028-01-01`. -/
 theorem sliceWindowParams_eq (d : Day) :
     sliceWindowParams d =
       if d < dayCoverageStart then none
@@ -511,16 +525,27 @@ theorem sliceWindowParams_eq (d : Day) :
                grossCapBani := oug89_2025GrossCapH1Bani
                floorReductionBani := oug89_2025NonTaxableSliceH1Bani
                allowsNormativeActSectorMinimumWage := true }
-      else if d < dayCeiStart then
+      else if d < dayOug54ExemptAmountStart then
         some { maxSliceBani := oug89_2025NonTaxableSliceH2Bani
                grossCapBani := oug89_2025GrossCapH2Bani
                floorReductionBani := oug89_2025NonTaxableSliceH2Bani
+               allowsNormativeActSectorMinimumWage := true }
+      else if d < dayOug54ExemptAmountReduced then
+        some { maxSliceBani := 20000
+               grossCapBani := 460000
+               floorReductionBani := 20000
+               allowsNormativeActSectorMinimumWage := true }
+      else if d < dayMinimumWageExemptAmountEnd then
+        some { maxSliceBani := 10000
+               grossCapBani := 480000
+               floorReductionBani := 10000
                allowsNormativeActSectorMinimumWage := true }
       else none := by
   unfold sliceWindowParams Schedule.on Schedule.stepOn
   simp only [RoFiscal.Parameters.Payroll.minimumWageExemptAmount,
     RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit, List.foldl, dayCoverageStart, dayOug89Start,
-    dayMinimumWageH2Start, dayCeiStart, Option.any_none, Bool.false_eq_true, ite_false,
+    dayMinimumWageH2Start, dayOug54ExemptAmountStart, dayOug54ExemptAmountReduced,
+    dayMinimumWageExemptAmountEnd, Option.any_none, Bool.false_eq_true, ite_false,
     oug156_2024NonTaxableSliceBani, oug156_2024GrossCapBani, oug89_2025NonTaxableSliceH1Bani,
     oug89_2025GrossCapH1Bani, oug89_2025NonTaxableSliceH2Bani, oug89_2025GrossCapH2Bani]
   by_cases h0 : d < ymd 2025 1 1
@@ -528,14 +553,27 @@ theorem sliceWindowParams_eq (d : Day) :
   · by_cases h1 : d < ymd 2026 1 1
     · simp [h0, h1, day_before h1 (Int.le_refl _),
         day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2026 7 1),
-        day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2027 1 1)]
+        day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2027 1 1),
+        day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2027 7 1),
+        day_before h1 (by decide : ymd 2026 1 1 ≤ ymd 2028 1 1)]
     · by_cases h2 : d < ymd 2026 7 1
       · simp [h0, h1, h2, day_from h1 (Int.le_refl _), day_before h2 (Int.le_refl _),
-          day_before h2 (by decide : ymd 2026 7 1 ≤ ymd 2027 1 1)]
+          day_before h2 (by decide : ymd 2026 7 1 ≤ ymd 2027 1 1),
+          day_before h2 (by decide : ymd 2026 7 1 ≤ ymd 2027 7 1),
+          day_before h2 (by decide : ymd 2026 7 1 ≤ ymd 2028 1 1)]
       · by_cases h3 : d < ymd 2027 1 1
         · simp [h0, h1, h2, h3, day_from h1 (Int.le_refl _), day_from h2 (Int.le_refl _),
-            day_before h3 (Int.le_refl _)]
-        · simp [h0, h1, h2, h3, day_from h3 (Int.le_refl _)]
+            day_before h3 (Int.le_refl _),
+            day_before h3 (by decide : ymd 2027 1 1 ≤ ymd 2027 7 1),
+            day_before h3 (by decide : ymd 2027 1 1 ≤ ymd 2028 1 1)]
+        · by_cases h4 : d < ymd 2027 7 1
+          · simp [h0, h1, h2, h3, h4, day_from h1 (Int.le_refl _), day_from h3 (Int.le_refl _),
+              day_before h4 (Int.le_refl _),
+              day_before h4 (by decide : ymd 2027 7 1 ≤ ymd 2028 1 1)]
+          · by_cases h5 : d < ymd 2028 1 1
+            · simp [h0, h1, h2, h3, h4, h5, day_from h1 (Int.le_refl _), day_from h4 (Int.le_refl _),
+                day_before h5 (Int.le_refl _)]
+            · simp [h0, h1, h2, h3, h4, h5, day_from h5 (Int.le_refl _)]
 
 def sliceRequiredBaseBani (s : PayrollSector) (d : Day) : Option Nat :=
   match sliceWindowParams d with
@@ -544,23 +582,32 @@ def sliceRequiredBaseBani (s : PayrollSector) (d : Day) : Option Nat :=
       if p.allowsNormativeActSectorMinimumWage then sectorMinimumWageBani s d
       else generalMinimumWageBani d
 
-/-- Working-time record for the income month (validates `totalWorkingDays > 0`, `active ≤ total`, `0 ≤ frac ≤ 1`). -/
+/-- Working-time record for the income month (validates `totalWorkingDays > 0`, `active ≤ total` and the stated
+    fraction, see `WorkingTime.resolvedFraction`). -/
 structure WorkingTime where
   totalWorkingDays : Nat
   activeWorkingDays : Nat
-  /-- Optional certified `OUG 156/2024 Art. LXVI(4)` / `OUG 89/2025 Art. III(4)` proration fraction at MW.
-      When `none`, uses `activeWorkingDays / totalWorkingDays`. -/
+  /-- The part of the whole month in which the base salary was the minimum wage (`OUG 156/2024 Art. LXVI(4)`,
+      `OUG 89/2025 Art. III(4)`, `OUG 54/2026 Art. 60(4)`), needed when it is shorter than the part worked.
+      When `none`, it is `activeWorkingDays / totalWorkingDays`. The exempt amount shrinks by the day of hiring, the day
+      of leaving and "fracția din lună pentru care se determină veniturile din salarii", so the fraction cannot be
+      larger than the part worked. -/
   fractionAtMinimumWage : Option Rat := none
 deriving DecidableEq, Repr
 
-def WorkingTime.resolvedFraction (w : WorkingTime) : Verdict Rat :=
+/-- The part of the income month that carries the exempt amount. The law does not say whether that part is counted in
+    working days or in calendar days (`OUG 54/2026 Art. 60(4)`), so a stated fraction may follow either count. When `k`
+    working days lie outside the contract, at most `n - k` of the `n` calendar days of the month belong to it. -/
+def WorkingTime.resolvedFraction (w : WorkingTime) (incomeMonthDay : Day) : Verdict Rat :=
   if w.totalWorkingDays == 0 || w.activeWorkingDays > w.totalWorkingDays then
     .blocked (.outOfScope scopeIdInvalidWorkingTime)
   else
     match w.fractionAtMinimumWage with
     | none => .value ((w.activeWorkingDays : Rat) / (w.totalWorkingDays : Rat))
     | some f =>
-        if f < 0 || f > 1 || (w.activeWorkingDays == 0 && f != 0) then
+        let calendarDays := daysInMonth (yearOfDay incomeMonthDay) (monthOfDay incomeMonthDay)
+        if f < 0 || (w.activeWorkingDays == 0 && f != 0) ||
+            (calendarDays : Rat) < f * (calendarDays : Rat) + ((w.totalWorkingDays - w.activeWorkingDays : Nat) : Rat) then
           .blocked (.outOfScope scopeIdInvalidWorkingTime)
         else .value f
 
@@ -570,7 +617,10 @@ structure SliceFacts where
   employment : EmploymentKind
   isBaseFunction : Bool
   contractBaseSalaryBani : Nat
-  /-- Anti-abuse check (`OUG 156/2024 Art. LXVI(2)` / `OUG 89/2025 Art. III(2)`): `none` blocks unless disqualified! -/
+  /-- Anti-abuse check (`OUG 156/2024 Art. LXVI(2)` / `OUG 89/2025 Art. III(2)` / `OUG 54/2026 Art. 60(2)`):
+      `none` blocks unless disqualified! The act in force in the income month sets the period in which the
+      base salary may not have been reduced. For income of 2027 it runs from the entry into force of
+      `OUG 54/2026` (`2026-12-19`) to `2027-12-31`, so a reduction made earlier in 2026 no longer counts. -/
   baseSalaryNotReduced : Option Bool
   /-- Exact `Rat` monthly gross `Art. 76(1)-(3)` excl. meal/holiday vouchers & `indemnizația de hrană` (incl. cultural/nursery!). -/
   sliceTestGrossRat : Rat
@@ -578,12 +628,12 @@ structure SliceFacts where
 deriving DecidableEq, Repr
 
 def evalNonTaxableSliceWith (baseNotReducedKey : FactKey) (inp : SliceFacts) : Verdict Rat :=
-  Core.Verdict.bind inp.workingTime.resolvedFraction fun frac =>
+  Core.Verdict.bind (inp.workingTime.resolvedFraction inp.incomeMonthDay) fun frac =>
     match generalMinimumWageBani inp.incomeMonthDay with
     | none => .blocked beforeWageCoverage
     | some _ =>
         match sliceWindowParams inp.incomeMonthDay, sliceRequiredBaseBani inp.sector inp.incomeMonthDay with
-        -- The law holds no exempt amount in the month (`OUG 89/2025 Art. III(6)`: none after December 2026).
+        -- The law holds no exempt amount in the month (`OUG 54/2026 Art. 60(6)`: none after December 2027).
         | none, _ => .value 0
         | some _, none => .blocked beforeWageCoverage
         | some params, some reqBase =>
@@ -598,7 +648,7 @@ def evalNonTaxableSliceWith (baseNotReducedKey : FactKey) (inp : SliceFacts) : V
                   let rawSlice : Rat := (params.maxSliceBani : Rat) * frac
                   .value (RatUtil.clampNonneg (RatUtil.minRat inp.sliceTestGrossRat rawSlice))
 
-/-- Public `Ask RoFiscal` entrypoint: evaluate exact `300 -> 200 lei` non-taxable minimum-wage slice (in bani). -/
+/-- Public `Ask RoFiscal` entrypoint: evaluate exact `300 -> 200 -> 100 lei` non-taxable minimum-wage slice (in bani). -/
 def evalNonTaxableSlice (inp : SliceFacts) : Verdict Rat :=
   evalNonTaxableSliceWith factKeyBaseSalaryNotReduced inp
 
@@ -776,8 +826,8 @@ Adjudicated resolutions (`DIV-01`, `DIV-02`, `DIV-03`, `DIV-04`):
 - Applies ONLY to `EmploymentKind.isEmploymentContract` (`fullTimeEmploymentContract | partTimeEmploymentContract`), NOT `raport de serviciu` (`DIV-03`).
 - `Art. 146(5^7)` age boundaries: student `< 26`, apprentice `< 18` (`DIV-01`).
 - `Art. 146(5^7) lit. e)` multiple-CIM cumulative base threshold: `partTimeFloorRefBaseBani d` (`3,750 lei` in
-  2025–H1 2026, `4,125 lei` in H2 2026, the full minimum wage from `2027-01-01`) per `OUG 156/2024 Art. LXVI(5)`
-  & `OUG 89/2025 Art. III(5)` (`DIV-02`).
+  2025–H1 2026, `4,125 lei` in H2 2026 and H1 2027, `4,225 lei` in H2 2027, the full minimum wage from
+  `2028-01-01`) per `OUG 156/2024 Art. LXVI(5)`, `OUG 89/2025 Art. III(5)` & `OUG 54/2026 Art. 60(5)` (`DIV-02`).
 - Unknown `partTimeFloorStatus = none` blocks when `isEmploymentContract && belowFloor`; claiming `lit. a), c), d), e)` without
   `Art. 146(5^8)` documentary proof blocks with `factKeyPartTimeFloorEvidence`; `lit. b)` apprentice `< 18`
   needs no external document (`DIV-04`).
@@ -797,11 +847,17 @@ structure PartTimeFloorFacts where
   evidencedStudent : Option Bool := none
   evidencedShortDay : Option Bool := none
   evidencedPension : Option Bool := none
+  /-- The declaration of `OMF 1855/2022 Art. 2(1)` on several contracts: `some false` states that the employee did not
+      file it, and each employer then applies the floor (`Art. 2(5)`). -/
   evidencedMultipleCims : Option Bool := none
+  /-- Working days of the month on which at least one of the employment contracts was active
+      (`Art146.compareSummedBase`), asked only when the summed base does not decide without it. -/
+  employmentContractsActiveWorkingDays : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Monthly full-month floor reference base: the minimum wage less the exempt amount while the law holds one
-    (`3,750` in 2025–H1 2026, `4,125` in H2 2026), and the full minimum wage from 2027. -/
+    (`3,750` in 2025–H1 2026, `4,125` in H2 2026 and H1 2027, `4,225` in H2 2027), and the full minimum
+    wage from 2028. -/
 def partTimeFloorRefBaseBani (d : Day) : Option Nat :=
   match lowestActiveMinimumWageBani d, sliceWindowParams d with
   | some mw, some p => some (mw - p.floorReductionBani)
@@ -823,12 +879,14 @@ private inductive FloorGroundStatus where
   | ruledOut
   | missingStatus
   | missingEvidence
+  | contradictoryWorkingTime
 deriving DecidableEq, Repr
 
 /-- Evaluate whether a CIM employee is exempt from the `Art. 146(5^6)`/`168(6^1)` floor under `Art. 146(5^7)-(5^8)`.
     Never silently defaults unknown status flags to `false`:
     - returns `.value true` if ANY statutory ground (`lit. a)-e)`) is established (with `Art. 146(5^8)` proof where required);
-    - blocks on `factKeyPartTimeFloorEvidence` if a claimed substantive ground lacks documentary evidence;
+    - blocks on `factKeyPartTimeFloorEvidence` if a claimed substantive ground lacks documentary evidence. A
+      declaration on several contracts that the employee did not file rules that ground out (`OMF 1855/2022 Art. 2(5)`);
     - blocks on `factKeyPartTimeFloorStatus` if any still-possible ground has unknown (`none`) status;
     - returns `.value false` ONLY when every statutory ground is explicitly ruled out! -/
 private def partTimeFloorEvidenceKeys (gStudent gShortDay gPension gMultiple : FloorGroundStatus) :
@@ -838,7 +896,8 @@ private def partTimeFloorEvidenceKeys (gStudent gShortDay gPension gMultiple : F
   (if gPension == .missingEvidence then [.inputFact "facts_part_time_floor_status_evidenced_pension" []] else []) ++
   (if gMultiple == .missingEvidence then [.inputFact "facts_part_time_floor_status_evidenced_multiple_cims" []] else [])
 
-private def partTimeFloorStatusKeys (f : PartTimeFloorFacts) : List FactKey :=
+private def partTimeFloorStatusKeys (f : PartTimeFloorFacts) (summedBase : Option SummedBaseComparison) :
+    List FactKey :=
   (if f.employeeAgeYears < 26 && f.enrolledStudent.isNone then
      [.inputFact "facts_part_time_floor_status_enrolled_student" []] else []) ++
   (if f.employeeAgeYears < 18 && f.apprentice.isNone then
@@ -849,15 +908,22 @@ private def partTimeFloorStatusKeys (f : PartTimeFloorFacts) : List FactKey :=
      [.inputFact "facts_part_time_floor_status_public_old_age_pension" []] else []) ++
   (if f.publicOldAgePension == some true && f.specialOrNonIntegratedPension.isNone then
      [.inputFact "facts_part_time_floor_status_special_or_non_integrated_pension" []] else []) ++
-  (if f.employmentContractCount.isNone then
-     [.inputFact "facts_part_time_floor_status_employment_contract_count" []] else []) ++
-  (if f.employmentContractCount.any (2 ≤ ·) && f.cumulativeEmploymentContractBaseBani.isNone then
-     [.inputFact "facts_part_time_floor_status_cumulative_employment_contract_base_lei" []] else [])
+  -- Without the declaration on several contracts no fact about them can lift the floor.
+  (if f.evidencedMultipleCims == some false then [] else
+    (if f.employmentContractCount.isNone then
+       [.inputFact "facts_part_time_floor_status_employment_contract_count" []] else []) ++
+    (if f.employmentContractCount.any (2 ≤ ·) && f.cumulativeEmploymentContractBaseBani.isNone then
+       [.inputFact "facts_part_time_floor_status_cumulative_employment_contract_base_lei" []] else []) ++
+    (if f.employmentContractCount.any (2 ≤ ·) && summedBase == some .needsActiveDays then
+       [.inputFact "facts_part_time_floor_status_employment_contracts_active_working_days" []] else []))
 
-def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
+def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (w : WorkingTime) (f : PartTimeFloorFacts) :
+    Verdict Bool :=
   match partTimeFloorRefBaseBani d with
   | none => .blocked beforeWageCoverage
   | some refBase =>
+      let summedBase : Option SummedBaseComparison := f.cumulativeEmploymentContractBaseBani.map
+        (compareSummedBase refBase w.totalWorkingDays w.activeWorkingDays f.employmentContractsActiveWorkingDays)
       let gStudent : FloorGroundStatus :=
         if !(f.employeeAgeYears < 26) then .ruledOut
         else match f.enrolledStudent with
@@ -888,31 +954,35 @@ def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (f : PartTimeF
             | some false =>
                 if f.evidencedPension == some true then .exempt else .missingEvidence
       let gMultiple : FloorGroundStatus :=
-        match f.employmentContractCount with
+        if f.evidencedMultipleCims == some false then .ruledOut
+        else match f.employmentContractCount with
         | none => .missingStatus
         | some cnt =>
             if cnt < 2 then .ruledOut
-            else match f.cumulativeEmploymentContractBaseBani with
-              | none => .missingStatus
-              | some cumBase =>
-                  if cumBase < refBase then .ruledOut
-                  else if f.evidencedMultipleCims == some true then .exempt
-                  else .missingEvidence
+            else match summedBase with
+              | none | some .needsActiveDays => .missingStatus
+              | some .activeDaysOutOfRange => .contradictoryWorkingTime
+              | some .belowMinimum => .ruledOut
+              | some .reachesMinimum => if f.evidencedMultipleCims == some true then .exempt else .missingEvidence
       let outcomes : List FloorGroundStatus :=
         [gStudent, gApprentice, gShortDay, gPension, gMultiple]
       if outcomes.any (· == .exempt) then
         .value true
+      else if gMultiple == .contradictoryWorkingTime then
+        .blocked (.outOfScope scopeIdInvalidWorkingTime)
       else if outcomes.any (· == .missingEvidence) then
         .blocked (.missing (if useCatalogKeys then partTimeFloorEvidenceKeys gStudent gShortDay gPension gMultiple
           else [factKeyPartTimeFloorEvidence]))
       else if outcomes.any (· == .missingStatus) then
-        .blocked (.missing (if useCatalogKeys then partTimeFloorStatusKeys f
+        .blocked (.missing (if useCatalogKeys then partTimeFloorStatusKeys f summedBase
           else [factKeyPartTimeFloorStatus]))
       else
         .value false
 
-def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
-  evalPartTimeFloorExemptWith false d f
+/-- `evalPartTimeFloorExemptWith` for a contract active in the whole month, unless `w` says otherwise. -/
+def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts)
+    (w : WorkingTime := { totalWorkingDays := 20, activeWorkingDays := 20 }) : Verdict Bool :=
+  evalPartTimeFloorExemptWith false d w f
 
 /-!
 ## 7. Personal Deductions (`Art. 77(1)-(14)`), Dependants, & Employee Deductions (`Art. 78(2) lit. a)`)
@@ -1086,7 +1156,8 @@ structure PayrollFacts where
   earnedBaseSalaryExactBani : Option Rat := none
   cashBonusesAndWageSupplementsBani : Nat := 0
   publicFoodAllowanceBani : Nat := 0
-  /-- `OUG 156/2024 Art. LXVI(2)` / `OUG 89/2025 Art. III(2)` anti-abuse confirmation (`none` blocks if slice otherwise qualifies!). -/
+  /-- `OUG 156/2024 Art. LXVI(2)` / `OUG 89/2025 Art. III(2)` / `OUG 54/2026 Art. 60(2)` anti-abuse confirmation
+      for the period of the act in force in the income month (`none` blocks if slice otherwise qualifies!). -/
   baseSalaryNotReduced : Option Bool
   workingTime : WorkingTime
   /-- Individual nominal amounts of granted meal vouchers (validated `≤ statutory cap` per `Legea 165/2018 Art. 14`). -/
@@ -1236,7 +1307,7 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
         .blocked (.outOfScope scopeIdContractBelowMinimumWage)
       else
         -- 1b. Validate working-time & resolve earned base salary separate from contractual monthly base (B4)
-        Core.Verdict.bind inp.workingTime.resolvedFraction fun _ =>
+        Core.Verdict.bind (inp.workingTime.resolvedFraction inp.incomeMonthDay) fun _ =>
         let earnedBaseVerdict : Verdict Rat :=
           match inp.earnedBaseSalaryExactBani with
           | some e =>
@@ -1272,7 +1343,7 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
               hasMealVouchers hasHolidayVouchers inp.bnrEurRon4
               (inp.fringeBenefits33.map (FringeBenefitItem.atPlaceOfWork inp.isBaseFunction))
         Core.Verdict.bind fringeVerdict fun fr33 =>
-        -- 5. Non-taxable 300/200 slice (OUG 156/2024 Art. LXVI & OUG 89/2025 Art. III, DIV-05, B4)
+        -- 5. Non-taxable 300/200/100 slice (OUG 156/2024 Art. LXVI, OUG 89/2025 Art. III & OUG 54/2026 Art. 60, DIV-05, B4)
         let grossCashRat : Rat :=
           earnedBaseRat + ((inp.cashBonusesAndWageSupplementsBani + inp.publicFoodAllowanceBani : Nat) : Rat)
         let grossCashExclFoodAllowRat : Rat :=
@@ -1349,7 +1420,8 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
                 else
                   .blocked (.missing [factKeyPartTimeFloorStatus])
             | some facts =>
-                Core.Verdict.bind (evalPartTimeFloorExemptWith useCatalogKeys inp.incomeMonthDay facts) fun isEx =>
+                Core.Verdict.bind (evalPartTimeFloorExemptWith useCatalogKeys inp.incomeMonthDay inp.workingTime
+                  facts) fun isEx =>
                   if isEx then .value (0, 0, 0, 0)
                   else .value (casFloorDiffExactRaw, cassFloorDiffExactRaw, casFloorDiffBaniRaw, cassFloorDiffBaniRaw)
         Core.Verdict.bind floorVerdict fun (casTopExact, cassTopExact, casTopBani, cassTopBani) =>
@@ -1617,15 +1689,15 @@ theorem cap33_step_conservation (remCap adm gross : Rat) :
       | inr h2 => exact absurd h2 h
     exact ⟨hle, Rat.le_refl, by grind⟩
 
-/-- Disqualifier short-circuiting for the `300/200` slice (`DIV-05`): even with
+/-- Disqualifier short-circuiting for the `300/200/100` slice (`DIV-05`): even with
     `baseSalaryNotReduced = none` (unknown anti-abuse history), a part-time employee OR an employee
     outside `funcția de bază` resolves to `.value 0`. The statement assumes a day from `2025-01-01`
-    to `2026-12-31`, a positive number of working days, active days within them, and no stated
+    to `2027-12-31`, a positive number of working days, active days within them, and no stated
     fraction at the minimum wage. Working time is validated first, so malformed working-time facts
     still block. -/
 theorem slice_disqualifier_short_circuits
     (d : Day) (s : PayrollSector) (baseBani : Nat) (grossRat : Rat) (w : WorkingTime)
-    (hd1 : dayCoverageStart ≤ d) (hd2 : d < dayCeiStart)
+    (hd1 : dayCoverageStart ≤ d) (hd2 : d < dayMinimumWageExemptAmountEnd)
     (hw : w.totalWorkingDays > 0 ∧ w.activeWorkingDays ≤ w.totalWorkingDays ∧ w.fractionAtMinimumWage = none) :
     evalNonTaxableSlice
       { incomeMonthDay := d, sector := s, employment := .partTimeEmploymentContract, isBaseFunction := true
@@ -1636,7 +1708,7 @@ theorem slice_disqualifier_short_circuits
         contractBaseSalaryBani := baseBani, baseSalaryNotReduced := none
         sliceTestGrossRat := grossRat, workingTime := w } = .value 0 := by
   rcases hw with ⟨htot, hact, hfrac⟩
-  have hwf : w.resolvedFraction = .value ((w.activeWorkingDays : Rat) / (w.totalWorkingDays : Rat)) := by
+  have hwf : w.resolvedFraction d = .value ((w.activeWorkingDays : Rat) / (w.totalWorkingDays : Rat)) := by
     unfold WorkingTime.resolvedFraction
     have h0 : (w.totalWorkingDays == 0) = false := by
       cases h : w.totalWorkingDays with | zero => omega | succ _ => rfl
@@ -1650,7 +1722,11 @@ theorem slice_disqualifier_short_circuits
     · simp only [h26, ↓reduceIte]; exact ⟨_, rfl, by decide⟩
     · by_cases h26j : d < dayMinimumWageH2Start
       · simp only [h26, h26j, ↓reduceIte]; exact ⟨_, rfl, by decide⟩
-      · simp only [h26, h26j, hd2, ↓reduceIte]; exact ⟨_, rfl, by decide⟩
+      · by_cases h27 : d < dayOug54ExemptAmountStart
+        · simp only [h26, h26j, h27, ↓reduceIte]; exact ⟨_, rfl, by decide⟩
+        · by_cases h27j : d < dayOug54ExemptAmountReduced
+          · simp only [h26, h26j, h27, h27j, ↓reduceIte]; exact ⟨_, rfl, by decide⟩
+          · simp only [h26, h26j, h27, h27j, hd2, ↓reduceIte]; exact ⟨_, rfl, by decide⟩
   have hreq : ∃ r, sliceRequiredBaseBani s d = some r := by
     rcases hparams with ⟨p, hp, _⟩
     unfold sliceRequiredBaseBani
@@ -1675,13 +1751,17 @@ theorem slice_disqualifier_short_circuits
   unfold evalNonTaxableSlice evalNonTaxableSliceWith Core.Verdict.bind
   simp [hwf, hg, hp, hr, EmploymentKind.isFullTime]
 
-/-- Universal part-time floor reference trajectory (`OUG 156/2024 Art. LXVI(5)` + `OUG 89/2025 Art. III(5)`):
-    `3,750 lei` (2025–H1 2026) -> `4,125 lei` (H2 2026) -> `4,325 lei` from 2027, when no exempt amount is left. -/
+/-- Universal part-time floor reference trajectory (`OUG 156/2024 Art. LXVI(5)`, `OUG 89/2025 Art. III(5)` &
+    `OUG 54/2026 Art. 60(5)`): `3,750 lei` (2025–H1 2026) -> `4,125 lei` (H2 2026 and H1 2027) -> `4,225 lei`
+    (H2 2027) -> `4,325 lei` from 2028, when no exempt amount is left. -/
 theorem part_time_floor_ref_trajectory (d : Day) :
     (dayCoverageStart ≤ d ∧ d < dayMinimumWageH2Start → partTimeFloorRefBaseBani d = some 375000) ∧
-    (dayMinimumWageH2Start ≤ d ∧ d < dayCeiStart → partTimeFloorRefBaseBani d = some 412500) ∧
-    (dayCeiStart ≤ d → partTimeFloorRefBaseBani d = some 432500) := by
-  refine ⟨?_, ?_, ?_⟩
+    (dayMinimumWageH2Start ≤ d ∧ d < dayOug54ExemptAmountReduced → partTimeFloorRefBaseBani d = some 412500) ∧
+    (dayOug54ExemptAmountReduced ≤ d ∧ d < dayMinimumWageExemptAmountEnd →
+      partTimeFloorRefBaseBani d = some 422500) ∧
+    (dayMinimumWageExemptAmountEnd ≤ d → partTimeFloorRefBaseBani d = some 432500) := by
+  have notBefore {a b : Day} (hab : a ≤ b) (h : b ≤ d) : ¬(d < a) := Int.not_lt.mpr (Int.le_trans hab h)
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro ⟨h1, h2⟩
     have hn1 : ¬(d < dayCoverageStart) := Int.not_lt.mpr h1
     unfold partTimeFloorRefBaseBani lowestActiveMinimumWageBani
@@ -1691,21 +1771,35 @@ theorem part_time_floor_ref_trajectory (d : Day) :
     · simp only [h26, ↓reduceIte]; decide
     · simp only [h26, ↓reduceIte]; decide
   · intro ⟨h1, h2⟩
-    have hn1 : ¬(d < dayCoverageStart) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : dayCoverageStart < dayMinimumWageH2Start)) h1)
-    have hn26 : ¬(d < dayOug89Start) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : dayOug89Start < dayMinimumWageH2Start)) h1)
+    have hn1 := notBefore (by decide : dayCoverageStart ≤ dayMinimumWageH2Start) h1
+    have hn26 := notBefore (by decide : dayOug89Start ≤ dayMinimumWageH2Start) h1
     have hn26j : ¬(d < dayMinimumWageH2Start) := Int.not_lt.mpr h1
     unfold partTimeFloorRefBaseBani lowestActiveMinimumWageBani
     rw [sliceWindowParams_eq, generalMinimumWageBani_eq]
     simp only [hn1, hn26, hn26j, h2, ↓reduceIte]
-    decide
-  · intro h1
-    have hn1 : ¬(d < dayCoverageStart) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : dayCoverageStart < dayCeiStart)) h1)
-    have hn26 : ¬(d < dayOug89Start) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : dayOug89Start < dayCeiStart)) h1)
-    have hn26j : ¬(d < dayMinimumWageH2Start) := Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (by decide : dayMinimumWageH2Start < dayCeiStart)) h1)
-    have hn27 : ¬(d < dayCeiStart) := Int.not_lt.mpr h1
+    by_cases h27 : d < dayOug54ExemptAmountStart
+    · simp only [h27, ↓reduceIte]; decide
+    · simp only [h27, ↓reduceIte]; decide
+  · intro ⟨h1, h2⟩
+    have hn1 := notBefore (by decide : dayCoverageStart ≤ dayOug54ExemptAmountReduced) h1
+    have hn26 := notBefore (by decide : dayOug89Start ≤ dayOug54ExemptAmountReduced) h1
+    have hn26j := notBefore (by decide : dayMinimumWageH2Start ≤ dayOug54ExemptAmountReduced) h1
+    have hn27 := notBefore (by decide : dayOug54ExemptAmountStart ≤ dayOug54ExemptAmountReduced) h1
+    have hn27j : ¬(d < dayOug54ExemptAmountReduced) := Int.not_lt.mpr h1
     unfold partTimeFloorRefBaseBani lowestActiveMinimumWageBani
     rw [sliceWindowParams_eq, generalMinimumWageBani_eq]
-    simp only [hn1, hn26, hn26j, hn27, ↓reduceIte]
+    simp only [hn1, hn26, hn26j, hn27, hn27j, h2, ↓reduceIte]
+    decide
+  · intro h1
+    have hn1 := notBefore (by decide : dayCoverageStart ≤ dayMinimumWageExemptAmountEnd) h1
+    have hn26 := notBefore (by decide : dayOug89Start ≤ dayMinimumWageExemptAmountEnd) h1
+    have hn26j := notBefore (by decide : dayMinimumWageH2Start ≤ dayMinimumWageExemptAmountEnd) h1
+    have hn27 := notBefore (by decide : dayOug54ExemptAmountStart ≤ dayMinimumWageExemptAmountEnd) h1
+    have hn27j := notBefore (by decide : dayOug54ExemptAmountReduced ≤ dayMinimumWageExemptAmountEnd) h1
+    have hn28 : ¬(d < dayMinimumWageExemptAmountEnd) := Int.not_lt.mpr h1
+    unfold partTimeFloorRefBaseBani lowestActiveMinimumWageBani
+    rw [sliceWindowParams_eq, generalMinimumWageBani_eq]
+    simp only [hn1, hn26, hn26j, hn27, hn27j, hn28, ↓reduceIte]
     decide
 
 /-- Universal personal-deduction zeroing outside `funcția de bază`, for permanent mission abroad
@@ -1877,8 +1971,9 @@ theorem official_minimum_wage_payslips_2025_and_h2_2026 :
 /-- **Regression DIV-01, DIV-02, DIV-03, DIV-04 (`Art. 146(5^6)-(5^9)` & `Art. 168(6^1)` Part-Time Floor)**:
     - `DIV-01`: Student age `25` exempt (`< 26`), age `26` NOT exempt; apprentice age `17` exempt (`< 18`), age `18` NOT exempt.
     - `DIV-02`: 2 CIMs cumulating `3,750 lei` in Jun 2026 (and `4,125 lei` in Jul 2026) ARE exempt (`reducedFloor`!);
-      `3,749.99 lei` is NOT exempt; in Jan 2027 the reference is the full minimum wage of `4,325 lei`, so `4,125 lei`
-      is NOT exempt and `4,325 lei` is.
+      `3,749.99 lei` is NOT exempt. In Jun 2027 the reference is still `4,125 lei`, in Jul 2027 it is `4,225 lei`,
+      so `4,125 lei` is NOT exempt, and in Jan 2028 it is the full minimum wage of `4,325 lei`, so `4,225 lei` is
+      NOT exempt and `4,325 lei` is.
     - `DIV-03`: Low-pay `partTimePublicService` (`1,500 lei`) incurs `0` employer floor top-up (CIM-only rule!),
       while `partTimeEmploymentContract` (`1,500 lei`) incurs employer top-up (`563` CAS + `225` CASS).
     - `DIV-04`: Missing `partTimeFloorStatus = none` blocks with `factKeyPartTimeFloorStatus`; unevidenced student
@@ -1893,7 +1988,7 @@ theorem div01_to_div04_part_time_floor :
       { employeeAgeYears := 17, apprentice := some true } = .value true ∧
     evalPartTimeFloorExempt (ymd 2026 6 15)
       { (noPartTimeExemptions 18) with apprentice := some true } = .value false ∧
-    -- DIV-02: multiple CIMs threshold = reducedFloor (3,750 / 4,125), unsupported after 2026
+    -- DIV-02: multiple CIMs threshold = the floor of the month (3,750 / 4,125 / 4,225 / 4,325)
     evalPartTimeFloorExempt (ymd 2026 6 15)
       { employeeAgeYears := 35, employmentContractCount := some 2, cumulativeEmploymentContractBaseBani := some 375000,
         evidencedMultipleCims := some true } = .value true ∧
@@ -1907,12 +2002,27 @@ theorem div01_to_div04_part_time_floor :
         employmentContractCount := some 2
         cumulativeEmploymentContractBaseBani := some 412500
         evidencedMultipleCims := some true } = .value true ∧
-    evalPartTimeFloorExempt (ymd 2027 1 15)
+    evalPartTimeFloorExempt (ymd 2027 6 15)
+      { (noPartTimeExemptions 35) with
+        employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 412500
+        evidencedMultipleCims := some true } = .value true ∧
+    evalPartTimeFloorExempt (ymd 2027 7 15)
       { (noPartTimeExemptions 35) with
         employmentContractCount := some 2
         cumulativeEmploymentContractBaseBani := some 412500
         evidencedMultipleCims := some true } = .value false ∧
-    evalPartTimeFloorExempt (ymd 2027 1 15)
+    evalPartTimeFloorExempt (ymd 2027 7 15)
+      { (noPartTimeExemptions 35) with
+        employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 422500
+        evidencedMultipleCims := some true } = .value true ∧
+    evalPartTimeFloorExempt (ymd 2028 1 15)
+      { (noPartTimeExemptions 35) with
+        employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 422500
+        evidencedMultipleCims := some true } = .value false ∧
+    evalPartTimeFloorExempt (ymd 2028 1 15)
       { (noPartTimeExemptions 35) with
         employmentContractCount := some 2
         cumulativeEmploymentContractBaseBani := some 432500
@@ -1944,7 +2054,7 @@ theorem div01_to_div04_part_time_floor :
       .blocked (.missing [factKeyPartTimeFloorEvidence]) := by
   decide +kernel
 
-/-- **Regression DIV-05 & DIV-06 (`300/200` Slice & `Legea 165/2018 Art. 14` Meal Vouchers)**:
+/-- **Regression DIV-05 & DIV-06 (`300/200/100` Slice & `Legea 165/2018 Art. 14` Meal Vouchers)**:
     - `DIV-05`: Unknown `baseSalaryNotReduced = none` blocks when slice qualifies; partial-month slice is clamped
       to actual earned gross (`100 lei < 150 lei -> 100 lei`); cultural vouchers ARE counted in `4,300` slice cap
       (while meal vouchers, holiday vouchers, and `indemnizația de hrană` are excluded); full-time public service
@@ -2275,7 +2385,7 @@ theorem check_B4_G13_G14_M3_closed :
   decide +kernel
 
 /-!
-## 11. Payslips from January 2027 (`Legea 202/2026`, end of the `OUG 89/2025 Art. III` exempt amount)
+## 11. Payslips from January 2027 (`OUG 54/2026 Art. 60` exempt amount, `Legea 202/2026` accounts)
 -/
 
 private theorem fringe_day_covered {d : Day} (hd : dayCoverageStart ≤ d) :
@@ -2352,10 +2462,152 @@ private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat
   exemptFromCasArt141 := false
 }
 
+/-- **The payslip of the `4,325 lei` minimum wage around each start date of `OUG 54/2026 Art. 60`**, always with
+    the basic deduction of `865 lei` (`20%` of `4,325`):
+    - December 2026 (`OUG 89/2025 Art. III`) and January to June 2027 (`Art. 60(1) lit. a)`): `200 lei` exempt,
+      CAS `1,031` (exact `1,031.25`), CASS `413` (exact `412.50`), PIT `182`, **Net `2,699 lei`**.
+    - July to December 2027 (`Art. 60(1) lit. b)`): `100 lei` exempt, CAS `1,056` (exact `1,056.25`), CASS `423`
+      (exact `422.50`), PIT `188`, **Net `2,658 lei`**.
+    - January 2028 (`Art. 60(6)`): no exempt amount, CAS `1,081` (exact `1,081.25`), CASS `433` (exact `432.50`),
+      PIT `195`, **Net `2,616 lei`**. -/
+theorem minimum_wage_payslip_by_exempt_amount :
+    [ymd 2026 12 1, ymd 2027 1 1, ymd 2027 6 1].all (fun month =>
+      holdsOnValue (evalMonthlyPayroll (fullTimePayslip month 432500)) (fun r =>
+        r.nonTaxableSliceExactBani == 20000 &&
+        r.casEmployeeExactRat == 103125 &&
+        r.casEmployeeBani == 103100 &&
+        r.cassEmployeeExactRat == 41250 &&
+        r.cassEmployeeBani == 41300 &&
+        r.basicPersonalDeductionBani == 86500 &&
+        r.pitTaxableBaseExactBani == 181600 &&
+        r.pitDueBani == 18200 &&
+        r.employeeNetCashBani == 269900)) = true ∧
+    [ymd 2027 7 1, ymd 2027 12 1].all (fun month =>
+      holdsOnValue (evalMonthlyPayroll (fullTimePayslip month 432500)) (fun r =>
+        r.nonTaxableSliceExactBani == 10000 &&
+        r.casEmployeeExactRat == 105625 &&
+        r.casEmployeeBani == 105600 &&
+        r.cassEmployeeExactRat == 42250 &&
+        r.cassEmployeeBani == 42300 &&
+        r.basicPersonalDeductionBani == 86500 &&
+        r.pitTaxableBaseExactBani == 188100 &&
+        r.pitDueBani == 18800 &&
+        r.employeeNetCashBani == 265800)) = true ∧
+    holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2028 1 1) 432500)) (fun r =>
+      r.nonTaxableSliceExactBani == 0 &&
+      r.casEmployeeExactRat == 108125 &&
+      r.casEmployeeBani == 108100 &&
+      r.cassEmployeeExactRat == 43250 &&
+      r.cassEmployeeBani == 43300 &&
+      r.basicPersonalDeductionBani == 86500 &&
+      r.pitTaxableBaseExactBani == 194600 &&
+      r.pitDueBani == 19500 &&
+      r.employeeNetCashBani == 261600) = true := by
+  decide +kernel
+
+/-- Two part-time contracts of the same employee in February 2027 (`Art. 146(5^7) lit. e)`, `OMF 1855/2022`), seen by one
+    employer:
+    - both active on 10 of 20 working days with a base of `1,200 lei` each: their `2,400 lei` reach the
+      `2,062.50 lei` of those days, so there is no top-up. The days are asked when they are not given, and days
+      outside the month are refused;
+    - `2,200 lei` each for the whole month, together `4,400 lei`: exempt with the declaration of `Art. 2(1)`. Without
+      it (`Art. 2(5), (7)`) the employee still pays CAS `550 lei` and CASS `220 lei`, and the employer adds
+      `481.25 lei` and `192.50 lei` to reach the floor of `4,125 lei`. An unknown declaration is asked;
+    - without the declaration the days and the sum of the contracts decide nothing, so an open question about a
+      disability or a right to reduced hours is the only one asked. -/
+theorem multiple_contracts_floor_by_days_and_declaration :
+    let contract (grossBani activeDays summedBani : Nat) (contractsDays : Option Nat) (declared : Option Bool) :=
+      evalMonthlyPayrollWith true { fullTimePayslip (ymd 2027 2 1) grossBani with
+        employment := .partTimeEmploymentContract
+        baseSalaryNotReduced := none
+        earnedBaseSalaryExactBani := some grossBani
+        workingTime := { totalWorkingDays := 20, activeWorkingDays := activeDays }
+        partTimeFloorStatus := some { noPartTimeExemptions 30 with
+          employmentContractCount := some 2
+          cumulativeEmploymentContractBaseBani := some summedBani
+          evidencedMultipleCims := declared
+          employmentContractsActiveWorkingDays := contractsDays } }
+    let topUps (result : Verdict PayrollResult) :=
+      result.map fun r => (r.employerCasFloorTopUpExactRat, r.employerCassFloorTopUpExactRat)
+    topUps (contract 120000 10 240000 (some 10) (some true)) = .value (0, 0) ∧
+    topUps (contract 120000 10 206249 (some 10) (some true)) = .value (21562 + 1 / 2, 8625) ∧
+    topUps (contract 120000 10 240000 none (some true)) = .blocked (.missing
+      [.inputFact "facts_part_time_floor_status_employment_contracts_active_working_days" []]) ∧
+    topUps (contract 120000 10 240000 (some 21) (some true)) = .blocked (.outOfScope scopeIdInvalidWorkingTime) ∧
+    topUps (contract 220000 20 440000 none (some true)) = .value (0, 0) ∧
+    topUps (contract 220000 20 440000 none (some false)) = .value (48125, 19250) ∧
+    (contract 220000 20 440000 none (some false)).map (fun r => (r.casEmployeeBani, r.cassEmployeeBani)) =
+      .value (55000, 22000) ∧
+    topUps (contract 220000 20 440000 none none) = .blocked (.missing
+      [.inputFact "facts_part_time_floor_status_evidenced_multiple_cims" []]) ∧
+    evalPartTimeFloorExemptWith true (ymd 2027 2 1) { totalWorkingDays := 20, activeWorkingDays := 10 }
+      { noPartTimeExemptions 35 with
+        disabilityOrReducedHoursRight := none, employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 240000, evidencedMultipleCims := some false } =
+      .blocked (.missing [.inputFact "facts_part_time_floor_status_disability_or_reduced_hours_right" []]) ∧
+    evalPartTimeFloorExemptWith true (ymd 2027 2 1) { totalWorkingDays := 20, activeWorkingDays := 10 }
+      { noPartTimeExemptions 35 with
+        employmentContractCount := none, cumulativeEmploymentContractBaseBani := none
+        evidencedMultipleCims := some false } = .value false := by
+  decide +kernel
+
+/-- The conditions of `OUG 54/2026 Art. 60` on both sides of each amount:
+    - `(1)`: a gross income of `4,600 lei` in June 2027 and of `4,800 lei` in July 2027 keeps the exempt amount,
+      and one ban more loses it. Meal vouchers, holiday vouchers and the food allowance stay outside that gross
+      income, as `Art. 60(1)` states for each half-year; cultural and nursery vouchers count.
+    - `(1)`: the base salary must equal the minimum wage "stabilit prin act normativ", so the construction wage
+      of `4,582 lei` keeps the exempt amount and `4,400 lei` does not.
+    - `(2)`: a base salary reduced in the period of the act loses it, and an unknown answer is asked for.
+    - `(3)`: the same holds for a full-time service relation.
+    - `(4)`: half of the working time of the month carries half of the amount, and a wage at the minimum for a
+      quarter of the month a quarter of it. A stated fraction above the part worked is refused, so a hire from
+      15 February 2027 cannot claim the whole amount. After a hire on 11 March 2027 with 15 of 23 working days
+      left, 21 of 31 calendar days are accepted and 24 are refused. -/
+theorem minimum_wage_exempt_amount_conditions :
+    let slice (month : Day) (grossBani : Rat) : SliceFacts := {
+      incomeMonthDay := month, sector := .general, employment := .fullTimeEmploymentContract, isBaseFunction := true
+      contractBaseSalaryBani := 432500, baseSalaryNotReduced := some true, sliceTestGrossRat := grossBani
+      workingTime := { totalWorkingDays := 20, activeWorkingDays := 20 } }
+    evalNonTaxableSlice (slice (ymd 2027 6 30) 460000) = .value 20000 ∧
+    evalNonTaxableSlice (slice (ymd 2027 6 30) 460001) = .value 0 ∧
+    evalNonTaxableSlice (slice (ymd 2027 7 1) 480000) = .value 10000 ∧
+    evalNonTaxableSlice (slice (ymd 2027 7 1) 480001) = .value 0 ∧
+    evalNonTaxableSlice (slice (ymd 2027 12 31) 432500) = .value 10000 ∧
+    evalNonTaxableSlice (slice (ymd 2028 1 1) 432500) = .value 0 ∧
+    [ymd 2027 1 1, ymd 2027 7 1].all (fun month =>
+      let amount : Rat := if month < ymd 2027 7 1 then 20000 else 10000
+      evalNonTaxableSlice { slice month 458200 with sector := .construction, contractBaseSalaryBani := 458200 } ==
+        .value amount &&
+      evalNonTaxableSlice { slice month 440000 with contractBaseSalaryBani := 440000 } == .value 0 &&
+      evalNonTaxableSlice { slice month 432500 with baseSalaryNotReduced := some false } == .value 0 &&
+      evalNonTaxableSlice { slice month 432500 with baseSalaryNotReduced := none } ==
+        .blocked (.missing [factKeyBaseSalaryNotReduced]) &&
+      evalNonTaxableSlice { slice month 432500 with employment := .fullTimePublicService } == .value amount &&
+      evalNonTaxableSlice { slice month 216250 with
+        workingTime := { totalWorkingDays := 20, activeWorkingDays := 10 } } == .value (amount / 2) &&
+      evalNonTaxableSlice { slice month 216250 with
+        workingTime := ⟨20, 10, some (1 / 4)⟩ } == .value (amount / 4) &&
+      evalNonTaxableSlice { slice month 216250 with
+        workingTime := ⟨20, 10, some (1 / 2)⟩ } == .value (amount / 2) &&
+      evalNonTaxableSlice { slice month 216250 with
+        workingTime := ⟨20, 10, some 1⟩ } == .blocked (.outOfScope scopeIdInvalidWorkingTime)) = true ∧
+    evalNonTaxableSlice { slice (ymd 2027 3 1) 300000 with workingTime := ⟨23, 15, some (21 / 31)⟩ } =
+      .value (20000 * 21 / 31) ∧
+    evalNonTaxableSlice { slice (ymd 2027 3 1) 300000 with workingTime := ⟨23, 15, some (24 / 31)⟩ } =
+      .blocked (.outOfScope scopeIdInvalidWorkingTime) ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 432500 with
+      cashBonusesAndWageSupplementsBani := 27500
+      publicFoodAllowanceBani := 20000
+      receivesMealVouchers := true
+      mealVouchersBani := [4500, 4500]
+      receivesHolidayVouchers := true
+      holidayVouchersWithinCapBani := 10000 }) (fun r => r.nonTaxableSliceExactBani == 20000) = true ∧
+    holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 432500 with
+      cashBonusesAndWageSupplementsBani := 27500
+      culturalAndNurseryVouchersBani := 100 }) (fun r => r.nonTaxableSliceExactBani == 0) = true := by
+  decide +kernel
+
 /-- **January 2027 payslips under the law in force**:
-    - `4,325 lei` minimum wage: no exempt amount is left (`OUG 89/2025 Art. III(6)`), CAS `1,081`
-      (exact `1,081.25`), CASS `433` (exact `432.50`), basic deduction `865` (`20%` of `4,325`), PIT `195`,
-      **Net `2,616 lei`**. The same salary in December 2026 keeps the `200 lei` exempt amount, **Net `2,699 lei`**.
     - `8,000 lei`: CAS `2,000`, CASS `800`, no deduction above `6,325 lei`, PIT `520`, **Net `4,680 lei`**.
     - `8,000 lei` with a `1,000 lei` employer CEI-D contribution and `500 lei` paid by the employee: the employer
       contribution stays outside every base within the `33%` ceiling of `2,640 lei`, and the employee
@@ -2378,20 +2630,7 @@ private def fullTimePayslip (incomeMonthDay : Day) (contractBaseSalaryBani : Nat
     - A contribution that the law refuses needs no payment day: the employer contribution on a payslip
       that is not the base function is taxed, PIT `585`, and the employee contribution with no supporting
       document is not deducted, PIT `520`. -/
-theorem payslips_after_exempt_amount_ends :
-    holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2027 1 1) 432500)) (fun r =>
-      r.nonTaxableSliceExactBani == 0 &&
-      r.casEmployeeExactRat == 108125 &&
-      r.casEmployeeBani == 108100 &&
-      r.cassEmployeeExactRat == 43250 &&
-      r.cassEmployeeBani == 43300 &&
-      r.basicPersonalDeductionBani == 86500 &&
-      r.pitTaxableBaseExactBani == 194600 &&
-      r.pitDueBani == 19500 &&
-      r.employeeNetCashBani == 261600) = true ∧
-    holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2026 12 1) 432500)) (fun r =>
-      r.nonTaxableSliceExactBani == 20000 &&
-      r.employeeNetCashBani == 269900) = true ∧
+theorem payslips_with_cei_contributions :
     holdsOnValue (evalMonthlyPayroll (fullTimePayslip (ymd 2027 1 1) 800000)) (fun r =>
       r.casEmployeeBani == 200000 &&
       r.cassEmployeeBani == 80000 &&

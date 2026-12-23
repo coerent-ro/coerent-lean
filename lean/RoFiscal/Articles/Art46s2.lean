@@ -57,6 +57,25 @@ theorem art46s2_cites_fresh :
 
 /-! ## Shared Calendar & Working-Day Helpers -/
 
+/-- `Art. 46^2(10)`, as changed by `OUG nr. 54/2026 Art. 10(1) pct. 2`: the tax applies `"până la data de 31 decembrie 2028
+    inclusiv"`, the last calendar year that owes it. -/
+def art46s2LastCalendarYear : Nat := 2028
+
+/-- `Art. 46^2(10)`, as changed by `OUG nr. 54/2026 Art. 10(1) pct. 2`: `"respectiv ultima zi a anului fiscal modificat care
+    se încheie în anul 2029 inclusiv"`, the last year in which a modified fiscal year that owes the tax can end. -/
+def art46s2LastModifiedCloseYear : Nat := 2029
+
+/-- Last day of the tax for a calendar fiscal year (`Art. 46^2(10)`). -/
+def art46s2LastCalendarDay : Day := ymd art46s2LastCalendarYear 12 31
+
+/-- Last day on which a modified fiscal year that owes the tax can end (`Art. 46^2(10)`). -/
+def art46s2LastModifiedCloseDay : Day := ymd art46s2LastModifiedCloseYear 12 31
+
+/-- The first and the last years of the rules are the ones the corpus holds for `Art. 46^2`. -/
+theorem art46s2_last_years_match_corpus :
+    RoFiscal.Generated.CF.T03.a_4602.app = .startingFromUntilEnd 2025 art46s2LastCalendarYear art46s2LastModifiedCloseYear := by
+  decide +kernel
+
 private def credibleYear46 (y : Nat) : Bool :=
   decide (1990 ≤ y ∧ y ≤ 2100)
 
@@ -185,7 +204,7 @@ deriving DecidableEq, Repr
       incorporation `2026-07-02..2026-12-31`), while rejecting cross-year non-modified periods and
       calendar years disguised as modified FYs.
     - Enforces `Art. 46^2(10)` & `OG 3/2025 Art. III(2)`: modified fiscal years enter `Art. 46^2`
-      starting with modified FYs beginning in `2025` through `2027-12-31` inclusive (excluding `2028-01-01`).
+      starting with modified FYs beginning in `2025` and leave it after those that end by `2029-12-31`.
       For a straddling `2024–2025` modified FY, `OG 3/2025 Art. IV` retains legacy `Art. 18^3` when
       `wasSubjectToArt18s3At2024Dec31 = some true` and excludes the earlier `2024`-start modified FY
       from current `Art. 46^2` when `some false` (never creating a converse!).
@@ -221,8 +240,8 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
     ⟨.invalidInput, none, none, none, []⟩
   else if f.quarterEndDay < ymd 2025 1 1 then
     ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false, []⟩
-  else if (!f.isModifiedFiscalYear && ymd 2026 12 31 < f.fiscalYearCloseDay) ||
-          (f.isModifiedFiscalYear && ymd 2027 12 31 < f.fiscalYearCloseDay) then
+  else if (!f.isModifiedFiscalYear && art46s2LastCalendarDay < f.fiscalYearCloseDay) ||
+          (f.isModifiedFiscalYear && art46s2LastModifiedCloseDay < f.fiscalYearCloseDay) then
     ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false, []⟩
   else if f.isModifiedFiscalYear && sy == 2024 then -- statutory-date: OG nr. 3/2025 Art. III(2), Art. IV (Art. 46^2)
     -- Law 290/2024 & OG 3/2025 Art. III(2): modified FYs enter Art. 46^2 starting with modified FYs
@@ -236,7 +255,7 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
   else if f.isModifiedFiscalYear && sy < 2024 then -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
     ⟨.outsideTemporalSunsetArt46s2Para10, some false, none, some false, []⟩
   else
-    -- Standard 2025-2026 calendar FY (full or Art. 16(2)-(3) partial) or modified FY starting 2025-2027 ending <= 2027-12-31
+    -- Standard 2025-2028 calendar FY (full or Art. 16(2)-(3) partial) or modified FY starting from 2025 and ending <= 2029-12-31
     let evalInactiveCaen (isNonPe : Bool) : Art46s2ScopeResult :=
       match f.activityCessationDay with
       | some cD =>
@@ -301,26 +320,26 @@ def evalArt46s2ScopeAndTemporalRegime (f : Art46s2ScopeFacts) : Art46s2ScopeResu
                   | some true => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishment, some true, some true, some false, []⟩
                   | some false => ⟨.preliminarySubjectToArt46s2ForeignWithoutPermanentEstablishmentUnverifiedVtDocs, some true, some true, some false, []⟩
 
-theorem art46s2_10_mod_fiscal_year_ending_2028_jan1_outside_sunset (f : Art46s2ScopeFacts)
+theorem art46s2_10_mod_fiscal_year_ending_after_last_close_day_outside_sunset (f : Art46s2ScopeFacts)
     (hMod : f.isModifiedFiscalYear = true)
-    (hStart : f.fiscalYearStartDay = ymd 2027 1 2)
-    (hClose : f.fiscalYearCloseDay = ymd 2028 1 1)
-    (hQ : f.quarterEndDay = ymd 2028 1 1)
+    (hStart : f.fiscalYearStartDay = ymd 2029 1 2)
+    (hClose : f.fiscalYearCloseDay = ymd 2030 1 1)
+    (hQ : f.quarterEndDay = ymd 2030 1 1)
     (hCess : f.activityCessationDay = none)
     (hExcl : f.conductsExclusivelyElectricityOrGasDistSupplyTransport = some false) :
     (evalArt46s2ScopeAndTemporalRegime f).status = .outsideTemporalSunsetArt46s2Para10 ∧
     (evalArt46s2ScopeAndTemporalRegime f).art46s2Applies = some false := by
   unfold evalArt46s2ScopeAndTemporalRegime
-  have hc1 : credibleDay46 (ymd 2027 1 2) = true := by decide
-  have hc2 : credibleDay46 (ymd 2028 1 1) = true := by decide
-  have hlt1 : ¬ ymd 2028 1 1 < ymd 2027 1 2 := by decide
-  have hlt2 : ¬ ymd 2028 1 1 < ymd 2025 1 1 := by decide
-  have hlt3 : ymd 2027 12 31 < ymd 2028 1 1 := by decide
-  have hSpan : ymd 2028 1 1 - ymd 2027 1 2 < 731 := by decide
-  have hy : (Core.dayToYmd (ymd 2028 1 1)).1 ≤
-      (Core.dayToYmd (ymd 2027 1 2)).1 + 2 := by decide
-  have hNotCal : ¬ (ymd 2027 1 2 = ymd (Core.dayToYmd (ymd 2027 1 2)).1 1 1 ∧
-      ymd 2028 1 1 = ymd (Core.dayToYmd (ymd 2027 1 2)).1 12 31) := by decide
+  have hc1 : credibleDay46 (ymd 2029 1 2) = true := by decide
+  have hc2 : credibleDay46 (ymd 2030 1 1) = true := by decide
+  have hlt1 : ¬ ymd 2030 1 1 < ymd 2029 1 2 := by decide
+  have hlt2 : ¬ ymd 2030 1 1 < ymd 2025 1 1 := by decide
+  have hlt3 : art46s2LastModifiedCloseDay < ymd 2030 1 1 := by decide
+  have hSpan : ymd 2030 1 1 - ymd 2029 1 2 < 731 := by decide
+  have hy : (Core.dayToYmd (ymd 2030 1 1)).1 ≤
+      (Core.dayToYmd (ymd 2029 1 2)).1 + 2 := by decide
+  have hNotCal : ¬ (ymd 2029 1 2 = ymd (Core.dayToYmd (ymd 2029 1 2)).1 1 1 ∧
+      ymd 2030 1 1 = ymd (Core.dayToYmd (ymd 2029 1 2)).1 12 31) := by decide
   simp [hMod, hStart, hClose, hQ, hCess, hExcl, hc1, hc2, hlt1, hlt2, hlt3, hSpan, hy, hNotCal]
 
 theorem art46s2_og3_2024_start_mod_fiscal_year_never_enters_art46s2 (f : Art46s2ScopeFacts) (was18s3 : Bool)
@@ -340,7 +359,7 @@ theorem art46s2_og3_2024_start_mod_fiscal_year_never_enters_art46s2 (f : Art46s2
   have h2 : ¬ ymd 2025 3 31 < ymd 2024 7 1 := by decide
   have h3 : ¬ ymd 2025 6 30 < ymd 2025 3 31 := by decide
   have h4 : ¬ ymd 2025 3 31 < ymd 2025 1 1 := by decide
-  have h5 : ¬ ymd 2027 12 31 < ymd 2025 6 30 := by decide
+  have h5 : ¬ art46s2LastModifiedCloseDay < ymd 2025 6 30 := by decide
   have h6 : ymd 2025 6 30 - ymd 2024 7 1 < 731 := by decide
   have hSy : (Core.dayToYmd (ymd 2024 7 1)).1 = 2024 := by decide
   have hEy : (Core.dayToYmd (ymd 2025 6 30)).1 = 2025 := by decide
@@ -686,12 +705,13 @@ structure Art46s2DeadlineFacts where
   isForeignWithoutPermanentEstablishment : Bool                             -- Art. 46^2(3^1) vs (3)
   isModifiedFiscalYear : Bool
   fiscalYearStartYear : Nat
-  fiscalYearCloseDay : Option Day := none                       -- required for modified FY non-final quarters to enforce Art. 46^2(10) <= 2027-12-31
+  fiscalYearCloseDay : Option Day := none                       -- required for modified FY non-final quarters to enforce Art. 46^2(10) <= 2029-12-31
   quarterNumber : Nat                                   -- 1..4 (real quarter or 4 allowed for mid-year dissolution)
   quarterEndDay : Day                                   -- for final quarter / dissolution, equals fiscalYearCloseDay
   yearEndingKind : Option Art46s2YearEndingKind := none -- needed for Q4 / closing dissolution general/PE taxpayers
   qualifiesOug153ForFiscalYear2025 : Option Bool := none        -- needed ONLY for Q4 general FY 2025 ordinary year
   specialArt41s16Or17FilingDeadlineDay : Option Day := none -- Art. 41(16): liquidation FS date (>= close); Art. 41(17): optional date <= close (defaults to close)
+  annualCitReturnDay : Option Day := none                       -- Art. 46^2(3)(b): day the annual profit tax return was filed, for Q4 of a general/PE taxpayer
 deriving DecidableEq, Repr
 
 structure Art46s2DeadlineResult where
@@ -702,6 +722,9 @@ structure Art46s2DeadlineResult where
   missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
+/-- OUG 153/2020 Art. VI: the last modified fiscal year of the ordinance is the one that closes in 2026. -/
+private def oug153LastClosingYear46 : Int := 2026
+
 /-- `Art. 46^2(3)`, `(3^1)`, and `(5)` + `Art. 16(5^1)(a)/(5^2)`, `Art. 41(16)–(17)`, `Art. 42`,
     `Art. 45(21^4)`, `OUG 153/2020`, `CPF Art. 155(2)` / `Art. 75` (`2025–2032`):
     - Strictly validates calendar quarter ends (`Mar 31`, `Jun 30`, `Sep 30`, `Dec 31`) for non-dissolution
@@ -709,18 +732,30 @@ deriving DecidableEq, Repr
       Art. 16(5^1)(b) extended cycles), while accepting mid-year close dates (e.g. `2026-08-15`) for
       `dissolutionWithLiquidationArt41s16` and `dissolutionWithoutLiquidationArt41s17`!
     - Excludes pre-2025 modified FYs (`Law 290/2024` / `OG 3/2025 Art. III(2)`) and post-sunset periods
-      (`> 2026` calendar or `> 2027-12-31` modified).
+      (`> 2028` calendar or `> 2029-12-31` modified).
     - Separates `Art. 41(16)` (liquidation: requires `specialArt41s16Or17FilingDeadlineDay ≥ quarterEndDay`)
       from `Art. 41(17)` (dissolution without liquidation: deadline is `quarterEndDay` or an explicit date
       `≤ quarterEndDay`, rejecting post-close dates such as `2028-07-14` for a `2026` dissolution!).
     - Rejects impossible `ordinaryContinuingYear` modified FYs whose Q4 closes in `fiscalYearStartYear`
-      (e.g. `fiscalYearStartYear = 2026, quarterEndDay = 2026-06-30`) or on `31 December`. -/
+      (e.g. `fiscalYearStartYear = 2026, quarterEndDay = 2026-06-30`) or on `31 December`.
+    - Q4 of a general/PE taxpayer is due "până la data depunerii declarației anuale privind impozitul pe profit"
+      (`Art. 46^2(3) lit. b)`): on `annualCitReturnDay` when the return was filed before its last day, otherwise on that
+      last day. The last day of 25 December is 21 December (`CPF Art. 155(2)`), so a return of 23 December is late. A
+      return filed before the quarter ended is refused, except on dissolution without liquidation.
+    - The six months of `OUG 153/2020` are asked for a year that starts in 2025, unless it closes after 2026, the last
+      closing year of that ordinance, or the return was filed within the three months that hold without it. -/
 def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineResult :=
   let (qy, qm, qd) := Core.dayToYmd f.quarterEndDay
   let finish (raw : Day) : Art46s2DeadlineResult :=
     match rollCentralBudget46 raw with
     | some eff => ⟨.deadlineCalculated, some raw, some eff, some true, []⟩
     | none => ⟨.holidayTableOutOfRange, some raw, none, some true, []⟩
+  let finishWithReturn (lastFilingDay : Day) : Art46s2DeadlineResult :=
+    match f.annualCitReturnDay, rollCentralBudget46 lastFilingDay with
+    | some d, some lastEffectiveDay =>
+        finish (if d < lastFilingDay && d ≤ lastEffectiveDay then d else lastFilingDay)
+    | some d, none => finish (min d lastFilingDay)
+    | none, _ => finish lastFilingDay
   let isDissolutionKind : Bool :=
     f.yearEndingKind == some .dissolutionWithLiquidationArt41s16 ||
     f.yearEndingKind == some .dissolutionWithoutLiquidationArt41s17
@@ -756,18 +791,24 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
         f.isForeignWithoutPermanentEstablishment || !credibleDay46 d ||
         d < ymd f.fiscalYearStartYear 1 1 || f.quarterEndDay < d
     | _, some _ => true
+  let badAnnualReturn : Bool :=
+    match f.annualCitReturnDay with
+    | none => false
+    | some d =>
+        !credibleDay46 d || d < ymd f.fiscalYearStartYear 1 1 ||
+        (d < f.quarterEndDay && f.yearEndingKind != some .dissolutionWithoutLiquidationArt41s17)
   if !credibleYear46 f.fiscalYearStartYear || !credibleDay46 f.quarterEndDay ||
-     f.quarterNumber == 0 || 4 < f.quarterNumber || !geometryOk || badFyClose || badSpecialDeadline then
+     f.quarterNumber == 0 || 4 < f.quarterNumber || !geometryOk || badFyClose || badSpecialDeadline || badAnnualReturn then
     ⟨.invalidInput, none, none, none, []⟩
   else if f.quarterEndDay < ymd 2025 1 1 ||
           (f.isModifiedFiscalYear && f.fiscalYearStartYear < 2025) || -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
-          (!f.isModifiedFiscalYear && 2026 < f.fiscalYearStartYear) || -- statutory-date: OUG nr. 89/2025 Art. I pct. 3 (Art. 46^2(10))
-          (f.isModifiedFiscalYear && ymd 2027 12 31 < f.quarterEndDay) then
+          (!f.isModifiedFiscalYear && art46s2LastCalendarYear < f.fiscalYearStartYear) ||
+          (f.isModifiedFiscalYear && art46s2LastModifiedCloseDay < f.quarterEndDay) then
     ⟨.outsideArt46s2Sunset, none, none, none, []⟩
   else if f.isModifiedFiscalYear && !isClosingQuarter && f.fiscalYearCloseDay.isNone then
-    -- Non-final modified-FY quarter: require fiscalYearCloseDay so 2027-start/extended FYs closing in 2028+ are excluded!
+    -- Non-final modified-FY quarter: require fiscalYearCloseDay so 2029-start/extended FYs closing in 2030+ are excluded!
     ⟨.needsEvidence, none, none, some true, [.inputFact "f_fiscal_year_close_date" []]⟩
-  else if f.isModifiedFiscalYear && (match f.fiscalYearCloseDay with | some cd => decide (ymd 2027 12 31 < cd) | none => false) then
+  else if f.isModifiedFiscalYear && (match f.fiscalYearCloseDay with | some cd => decide (art46s2LastModifiedCloseDay < cd) | none => false) then
     ⟨.outsideArt46s2Sunset, none, none, none, []⟩
   else if f.isForeignWithoutPermanentEstablishment || !isClosingQuarter then
     finish (dayOf25thAfterMonths46 f.quarterEndDay 1)
@@ -777,29 +818,65 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
     | none => ⟨.needsEvidence, none, none, some true, [.inputFact "f_year_ending_kind" []]⟩
     | some .dissolutionWithLiquidationArt41s16 =>
         match f.specialArt41s16Or17FilingDeadlineDay with
-        | some d => finish d
+        | some d => finishWithReturn d
         | none => ⟨.specialArt41s16Or17FilingDeadlineRequired, none, none, some true, [.inputFact "f_special_art41s16_or17_filing_deadline_date" []]⟩
     | some .dissolutionWithoutLiquidationArt41s17 =>
         match f.specialArt41s16Or17FilingDeadlineDay with
-        | some d => finish d
-        | none => finish f.quarterEndDay
+        | some d => finishWithReturn d
+        | none => finishWithReturn f.quarterEndDay
     | some .modifiedFiscalYearReversionToCalendarArt16s5s1a
     | some .modifiedFiscalYearPreMicroFinalYearArt16s5s2 =>
         -- Both Art. 16(5^1)(a) reversion and Art. 16(5^2) pre-micro final modified FY end on 31 December!
         if !f.isModifiedFiscalYear || qm != 12 || qd != 31 then
           ⟨.invalidInput, none, none, none, []⟩
         else
-          finish (dayOf25thAfterMonths46 f.quarterEndDay 3)
+          finishWithReturn (dayOf25thAfterMonths46 f.quarterEndDay 3)
     | some .ordinaryContinuingYear =>
         if f.isModifiedFiscalYear && (qy == f.fiscalYearStartYear || (qm == 12 && qd == 31)) then
           ⟨.invalidInput, none, none, none, []⟩
         else if 2026 ≤ f.fiscalYearStartYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 12, Art. 10(2) (Art. 42(1))
-          finish (dayOf25thAfterMonths46 f.quarterEndDay 6)
+          finishWithReturn (dayOf25thAfterMonths46 f.quarterEndDay 6)
         else
+          let shortDeadline := dayOf25thAfterMonths46 f.quarterEndDay 3
+          let isAnswerIndependent := oug153LastClosingYear46 < qy || f.annualCitReturnDay.any (· ≤ shortDeadline)
           match f.qualifiesOug153ForFiscalYear2025 with
-          | none => ⟨.needsEvidence, none, none, some true, [.inputFact "f_qualifies_oug153_for_fiscal_year2025" []]⟩
-          | some true => finish (dayOf25thAfterMonths46 f.quarterEndDay 6)
-          | some false => finish (dayOf25thAfterMonths46 f.quarterEndDay 3)
+          | some true => finishWithReturn (if oug153LastClosingYear46 < qy then shortDeadline
+              else dayOf25thAfterMonths46 f.quarterEndDay 6)
+          | some false => finishWithReturn shortDeadline
+          | none =>
+              if isAnswerIndependent then finishWithReturn shortDeadline
+              else ⟨.needsEvidence, none, none, some true, [.inputFact "f_qualifies_oug153_for_fiscal_year2025" []]⟩
+
+/-- `Art. 46^2(3) lit. b)`: the day the annual return was filed, on both sides of its last day.
+    - Fiscal year July 2026-June 2027: the last day is 25 December 2027, brought forward to 21 December. A return of 20 or
+      21 December sets the day, one of 23 December does not move it.
+    - Calendar year 2025: a return filed by 25 March 2026 sets the day without the question about `OUG 153/2020`. A return
+      of 26 March, or none, needs the answer.
+    - Year from April 2025 to January 2027: the ordinance has ended, so the last day is 25 April 2027 (a Sunday) and
+      nothing is asked. -/
+theorem art46s2_annual_return_day_within_its_last_day :
+    let modified := fun (start : Nat) (close : Day) (filed : Option Day) (qualifies : Option Bool) =>
+      evalArt46s2DeadlinesAndFiling
+        ⟨false, true, start, none, 4, close, some .ordinaryContinuingYear, qualifies, none, filed⟩
+    let calendar2025 := fun (filed : Option Day) (qualifies : Option Bool) => evalArt46s2DeadlinesAndFiling
+      ⟨false, false, 2025, none, 4, ymd 2025 12 31, some .ordinaryContinuingYear, qualifies, none, filed⟩
+    let due := fun (nominal effective : Day) =>
+      Art46s2DeadlineResult.mk .deadlineCalculated (some nominal) (some effective) (some true) []
+    let asked : Art46s2DeadlineResult :=
+      ⟨.needsEvidence, none, none, some true, [.inputFact "f_qualifies_oug153_for_fiscal_year2025" []]⟩
+    [none, some (ymd 2027 12 20), some (ymd 2027 12 21), some (ymd 2027 12 22), some (ymd 2027 12 23),
+      some (ymd 2028 1 10)].map (modified 2026 (ymd 2027 6 30) · none) =
+      [due (ymd 2027 12 25) (ymd 2027 12 21), due (ymd 2027 12 20) (ymd 2027 12 20), due (ymd 2027 12 21) (ymd 2027 12 21),
+        due (ymd 2027 12 25) (ymd 2027 12 21), due (ymd 2027 12 25) (ymd 2027 12 21),
+        due (ymd 2027 12 25) (ymd 2027 12 21)] ∧
+    [calendar2025 (some (ymd 2026 3 16)) none, calendar2025 (some (ymd 2026 3 25)) none,
+      calendar2025 (some (ymd 2026 3 26)) none, calendar2025 none none,
+      calendar2025 (some (ymd 2026 3 26)) (some true), calendar2025 (some (ymd 2026 3 26)) (some false)] =
+      [due (ymd 2026 3 16) (ymd 2026 3 16), due (ymd 2026 3 25) (ymd 2026 3 25), asked, asked,
+        due (ymd 2026 3 26) (ymd 2026 3 26), due (ymd 2026 3 25) (ymd 2026 3 25)] ∧
+    [none, some true, some false].map (modified 2025 (ymd 2027 1 31) none) =
+      List.replicate 3 (due (ymd 2027 4 25) (ymd 2027 4 26)) := by
+  decide +kernel
 
 /-! ## 6. Asset Retention & Clawback (`Art. 46^2(11)`) -/
 
@@ -824,9 +901,9 @@ deriving DecidableEq, Repr
 structure Art46s2RetentionFacts where
   originalDeductionYear : Nat
   originalDeductionQuarter : Nat                 -- 1..4
-  isModifiedFiscalYear : Option Bool := none     -- required for 2025..2027 to exclude 2024-start mod FYs, calendar 2027, and 2028+ close
+  isModifiedFiscalYear : Option Bool := none     -- required for 2025..2029 to exclude 2024-start mod FYs, calendar 2029, and 2030+ close
   originalDeductionFiscalYearStartYear : Option Nat := none -- required when isModifiedFiscalYear = some true
-  originalDeductionFiscalYearCloseDay : Option Day := none  -- required when isModifiedFiscalYear = some true to enforce Art. 46^2(10) <= 2027-12-31
+  originalDeductionFiscalYearCloseDay : Option Day := none  -- required when isModifiedFiscalYear = some true to enforce Art. 46^2(10) <= 2029-12-31
   originalDeductionQuarterEndDay : Option Day := none -- actual quarter-end/deduction day when modified-FY boundaries alone cannot rule out post-close quarter
   economicUsefulLifeMonths : Nat
   heldMonths : Rat
@@ -845,12 +922,12 @@ structure Art46s2RetentionResult where
 deriving DecidableEq, Repr
 
 /-- Shared standalone temporal-scope gate for `Art. 46^2(10)` & `OG 3/2025 Art. III(2)`:
-    - Calendar years `2025..2026` are in scope; calendar `2027` is outside scope.
-    - Modified fiscal years starting in `2025..2027` AND closing on or before `2027-12-31` are in scope;
+    - Calendar years `2025..2028` are in scope; calendar `2029` is outside scope.
+    - Modified fiscal years starting in `2025..2029` AND closing on or before `2029-12-31` are in scope;
       ALL `2024`-start modified FYs (including extended `2024..2026`) and ALL modified FYs closing in
-      `2028+` (including `2027-07-01..2028-06-30`) are strictly outside `Art. 46^2`!
-    - Never assumes a `2026` event with omitted `isModifiedFiscalYear` is automatically in scope
-      (it could belong to a `2024`-start extended FY or a `2026`-start FY closing in `2028`).
+      `2030+` (including `2029-07-01..2030-06-30`) are strictly outside `Art. 46^2`!
+    - Never assumes a `2026` or `2028` event with omitted `isModifiedFiscalYear` is automatically in scope
+      (it could belong to a `2024`-start extended FY or a `2028`-start FY closing in `2030`).
     - Returns `(invalidInput, inScopeOpt)` where `inScopeOpt` is `some true`, `some false`, or `none`. -/
 private def checkStandaloneTemporalScope46 (eventYear : Nat)
     (isModOpt : Option Bool) (fiscalYearStartOpt : Option Nat) (fiscalYearCloseDayOpt : Option Day) : Bool × Option Bool :=
@@ -867,7 +944,7 @@ private def checkStandaloneTemporalScope46 (eventYear : Nat)
          | some y => cy < y || y + 2 < cy)
   if badStart || badClose then
     (true, none)
-  else if eventYear < 2025 || 2027 < eventYear then -- statutory-date: Legea nr. 290/2024 Art. I pct. 5, OUG nr. 89/2025 Art. I pct. 3 (Art. 46^2(10))
+  else if eventYear < 2025 || art46s2LastModifiedCloseYear < eventYear then -- statutory-date: Legea nr. 290/2024 Art. I pct. 5 (Art. 46^2)
     (false, some false)
   else match isModOpt with
     | some false =>
@@ -877,8 +954,8 @@ private def checkStandaloneTemporalScope46 (eventYear : Nat)
            | none => false
            | some cd => (Core.dayToYmd cd).1 != eventYear)
         if badCal then (true, none)
-        else if eventYear ≤ 2026 then (false, some true) -- statutory-date: OUG nr. 89/2025 Art. I pct. 3 (Art. 46^2(10))
-        else (false, some false) -- calendar 2027 is outside Art. 46^2(10)!
+        else if eventYear ≤ art46s2LastCalendarYear then (false, some true)
+        else (false, some false) -- calendar 2029 is outside Art. 46^2(10)!
     | some true =>
         match fiscalYearStartOpt with
         | none => (false, none)
@@ -886,15 +963,15 @@ private def checkStandaloneTemporalScope46 (eventYear : Nat)
             if fyS < 2025 then -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
               (false, some false) -- 2024-start modified FY outside Art. 46^2 (OG 3/2025 Art. III(2))!
             else match fiscalYearCloseDayOpt with
-            | none => (false, none) -- require fiscalYearCloseDay to enforce Art. 46^2(10) <= 2027-12-31!
+            | none => (false, none) -- require fiscalYearCloseDay to enforce Art. 46^2(10) <= 2029-12-31!
             | some cd =>
-                if ymd 2027 12 31 < cd then
-                  (false, some false) -- modified FY closing in 2028+ is outside Art. 46^2(10)!
+                if art46s2LastModifiedCloseDay < cd then
+                  (false, some false) -- modified FY closing in 2030+ is outside Art. 46^2(10)!
                 else
                   (false, some true)
     | none =>
         let outsideByStart : Bool := match fiscalYearStartOpt with | some fyS => decide (fyS < 2025) | none => false -- statutory-date: OG nr. 3/2025 Art. III(2) (Art. 46^2)
-        let outsideByClose : Bool := match fiscalYearCloseDayOpt with | some cd => decide (ymd 2027 12 31 < cd) | none => false
+        let outsideByClose : Bool := match fiscalYearCloseDayOpt with | some cd => decide (art46s2LastModifiedCloseDay < cd) | none => false
         if outsideByStart || outsideByClose then (false, some false)
         else (false, none)
 
@@ -945,24 +1022,50 @@ theorem art46s2_standalone_gate_2024_start_always_outside (eventYear : Nat)
             · contradiction
             · simp [hCred, hCred24, hNotLtEv, hNotLt24, hLe]
 
-/-- Mutant-killing universal theorem (`P1-1`): a modified FY starting `2027` and closing in `2028`
-    is ALWAYS outside `checkStandaloneTemporalScope46`. -/
-theorem art46s2_standalone_gate_mod_2027_closing_2028_outside :
-    checkStandaloneTemporalScope46 2027 (some true) (some 2027) (some (ymd 2028 6 30)) = (false, some false) ∧
-    checkStandaloneTemporalScope46 2027 (some true) (some 2027) none = (false, none) ∧
-    checkStandaloneTemporalScope46 2027 (some true) (some 2027) (some (ymd 2027 12 31)) = (false, some true) := by
+/-- Mutant-killing universal theorem (`P1-1`): a modified FY that closes on ANY day after `2029-12-31` is outside
+    `checkStandaloneTemporalScope46`, for every year it can start in and every event year inside it. -/
+theorem art46s2_standalone_gate_mod_closing_after_last_close_day_outside (eventYear startYear : Nat) (closeDay : Day)
+    (hStart : credibleYear46 startYear = true) (hClose : credibleDay46 closeDay = true)
+    (hEvent : startYear ≤ eventYear) (hEventSpan : eventYear ≤ startYear + 2)
+    (hEventClose : (eventYear : Int) ≤ (Core.dayToYmd closeDay).1)
+    (hCloseSpan : (Core.dayToYmd closeDay).1 ≤ (startYear : Int) + 2)
+    (hAfter : art46s2LastModifiedCloseDay < closeDay) :
+    checkStandaloneTemporalScope46 eventYear (some true) (some startYear) (some closeDay) = (false, some false) := by
+  have h1 : ¬ eventYear < startYear := by omega
+  have h2 : ¬ startYear + 2 < eventYear := by omega
+  have h3 : ¬ (Core.dayToYmd closeDay).1 < (eventYear : Int) := by omega
+  have h4 : ¬ (Core.dayToYmd closeDay).1 < (startYear : Int) := by omega
+  have h5 : ¬ (startYear : Int) + 2 < (Core.dayToYmd closeDay).1 := by omega
+  simp [checkStandaloneTemporalScope46, hStart, hClose, h1, h2, h3, h4, h5, hAfter]
+
+/-- `checkStandaloneTemporalScope46` around the end of `Art. 46^2(10)`: a modified FY that starts in `2029` is inside
+    when it closes by `2029-12-31` and outside when it closes in January or June `2030`; modified FYs that close in
+    `2028` and `2029` are inside; calendar `2028` is inside and calendar `2029` is outside. -/
+theorem art46s2_standalone_gate_around_last_close_day :
+    checkStandaloneTemporalScope46 2029 (some true) (some 2029) (some (ymd 2030 1 31)) = (false, some false) ∧
+    checkStandaloneTemporalScope46 2029 (some true) (some 2029) (some (ymd 2030 6 30)) = (false, some false) ∧
+    checkStandaloneTemporalScope46 2029 (some true) (some 2029) none = (false, none) ∧
+    checkStandaloneTemporalScope46 2029 (some true) (some 2029) (some (ymd 2029 12 31)) = (false, some true) ∧
+    checkStandaloneTemporalScope46 2028 (some true) (some 2028) (some (ymd 2029 6 30)) = (false, some true) ∧
+    checkStandaloneTemporalScope46 2027 (some true) (some 2027) (some (ymd 2028 6 30)) = (false, some true) ∧
+    checkStandaloneTemporalScope46 2028 (some false) none none = (false, some true) ∧
+    checkStandaloneTemporalScope46 2029 (some false) none none = (false, some false) ∧
+    checkStandaloneTemporalScope46 2029 none none none = (false, none) ∧
+    checkStandaloneTemporalScope46 2030 none none none = (false, some false) := by
   decide +kernel
 
 /-- `Art. 46^2(11)` asset retention & clawback:
     - Enforces `Art. 46^2(10)` & `OG 3/2025 Art. III(2)` temporal scope before concluding: requires
       `isModifiedFiscalYear` (and `originalDeductionFiscalYearStartYear` when modified) for `2025` (to exclude
-      `2024`-start modified FYs) and `2027` (to exclude calendar `2027`), while preserving later
+      `2024`-start modified FYs) and `2029` (to exclude calendar `2029`), while preserving later
       post-sunset clawback of earlier valid deductions.
     - Requires an actual positive in-regime `Art. 46^2` deduction (`deductedAssetValueLei > 0`).
     - Computes exact `min(economicUsefulLifeMonths / 2, 60)` months and checks all `lit. a)–d)` exceptions.
     - On breach with positive original-quarter delta (`0 < addIcas`), requires recalculation, rectifying
       return, and CPF accessories where applicable from the deduction quarter; on zero delta (`NoDelta`),
-      defers (`none`) accessories and rectifying return pending later cumulative quarters. -/
+      defers (`none`) accessories and rectifying return pending later cumulative quarters.
+    - The duty of paragraph (11) holds while `Art. 46^2` is in force. For a breach after that, `Art. 45(21^1)` keeps it
+      for deductions up to `2026-12-31` / the modified FY that ends in 2027 and says nothing of later deductions. -/
 def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionResult :=
   let (badScope, inScopeOpt) :=
     checkStandaloneTemporalScope46 f.originalDeductionYear f.isModifiedFiscalYear
@@ -1072,7 +1175,7 @@ theorem art46s2_11_eval_caps_required_months_at_60 (lifeM : Nat) (hLife : 120 �
     · rfl
   have h60n : ¬ (60 : Rat) < 0 := by decide +kernel
   have h200n : ¬ (200000 : Rat) < 0 := by decide +kernel
-  simp [credibleYear46, hPos, hMin, h60n, h200n]
+  simp [credibleYear46, hPos, hMin, h60n, h200n, art46s2LastModifiedCloseYear, art46s2LastCalendarYear]
 
 /-! ## 7. Non-Resident Representation, 1M EUR Guarantee, `OG 3/2025 Art. II`, `CPF Art. 211(b)` & Customs/Excise Sanctions (`Art. 46^2(13)`, `(14)`, `(16)`, `(17)`, `(19)`, `(20)`, `(21)`, `(22)`) -/
 
@@ -1513,8 +1616,8 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
       if !credibleDay46 regD || !credibleDay46 assessD ||
          assessD < regD || constLei < 0 || badConstD || badBnr || badRegClose then
         ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
-      else if assessD < ymd 2025 2 3 || ymd 2027 12 31 < regD then
-        -- OG 3/2025 Art. 46^2(16)-(22) entered into force on 3 February 2025; fresh 2028+ registrations are post-sunset!
+      else if assessD < ymd 2025 2 3 || art46s2LastModifiedCloseDay < regD then
+        -- OG 3/2025 Art. 46^2(16)-(22) entered into force on 3 February 2025; fresh 2030+ registrations are post-sunset!
         ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none, []⟩
       else
         let (ry, _, _) := Core.dayToYmd regD
@@ -1616,7 +1719,7 @@ def evalArt46s2NonResidentRepGuaranteeAndSanctions (c : Art46s2NonResidentScenar
          evalD < qEnd || unpaidLei < 0 || bnrOrig ≤ 0 || remLei < 0 ||
          badPay || badInitCure || badCalQuarter || badQClose || badScope then
         ⟨.invalidInput, none, none, none, none, none, none, none, none, []⟩
-      else if qEnd < ymd 2025 1 1 || evalD < ymd 2025 2 3 || ymd 2027 12 31 < qEnd then
+      else if qEnd < ymd 2025 1 1 || evalD < ymd 2025 2 3 || art46s2LastModifiedCloseDay < qEnd then
         ⟨.outsideArt46s2TemporalScope, none, none, none, none, none, none, none, none, []⟩
       else match inScopeOpt with
         | none =>
@@ -1678,9 +1781,10 @@ theorem art46s2_og3_artII_1_direct_clock_feb_19 (assessD : Day)
   have hNotBeforeFeb3 : ¬ assessD < ymd 2025 2 3 := Int.not_lt.mpr hAss1
   have hDue : freeDaysRolled46 (ymd 2025 2 3) 15 = some (ymd 2025 2 19) := by decide +kernel
   have hRegCred : credibleDay46 (ymd 2025 1 6) = true := by decide
-  have hNot2028 : ¬ ymd 2027 12 31 < ymd 2025 1 6 := by decide
+  have hNotAfterWindow : ¬ art46s2LastModifiedCloseDay < ymd 2025 1 6 := by decide
   have hY : (Core.dayToYmd (ymd 2025 1 6)).1 = 2025 := by decide
-  simp [hCred, hNotBeforeReg, hNotBeforeFeb3, hDue, hRegCred, hNot2028, hY]
+  simp [hCred, hNotBeforeReg, hNotBeforeFeb3, hDue, hRegCred, hNotAfterWindow, hY,
+        art46s2LastModifiedCloseYear, art46s2LastCalendarYear]
   split <;> rfl
 
 /-- Mutant-killing universal theorem: late full cover in Stage 2 sets BOTH Annex Art. 2(3) initial notice
@@ -1712,14 +1816,15 @@ theorem art46s2_stage2_late_full_cover_both_annex_art2_notices (constD assessD :
   have hNotLtR1 : ¬ constD < ymd 2026 3 2 := Int.not_lt.mpr (Int.le_trans h2 hLateLe)
   have hNotLtR2 : ¬ assessD < ymd 2026 3 2 := Int.not_lt.mpr (Int.le_trans (Int.le_trans h2 hLateLe) hLe)
   have hNotLtFeb3 : ¬ assessD < ymd 2025 2 3 := Int.not_lt.mpr (Int.le_trans (Int.le_trans h3 hLateLe) hLe)
-  have hNot2028 : ¬ ymd 2027 12 31 < ymd 2026 3 2 := by decide
+  have hNotAfterWindow : ¬ art46s2LastModifiedCloseDay < ymd 2026 3 2 := by decide
   have hNotRegFeb3 : ¬ ymd 2026 3 2 < ymd 2025 2 3 := by decide
   have hNotNeg5M : ¬ (5000000 : Rat) < 0 := by decide +kernel
   have hNotLe5 : ¬ (5 : Rat) ≤ 0 := by decide +kernel
   have hNotZero5M : ¬ (5000000 : Rat) = 0 := by decide +kernel
   have hNotShort : ¬ (5000000 : Rat) < (1000000 : Rat) * 5 := by decide +kernel
   simp [hCredC, hCredAss, hDue, hRegCred, hY, hNotLe, hNotLtA, hNotLtR1, hNotLtR2,
-        hNotLtFeb3, hNot2028, hNotRegFeb3, hNotNeg5M, hNotLe5, hNotZero5M, hNotShort]
+        hNotLtFeb3, hNotAfterWindow, hNotRegFeb3, hNotNeg5M, hNotLe5, hNotZero5M, hNotShort,
+        art46s2LastModifiedCloseYear, art46s2LastCalendarYear]
 
 /-- Mutant-killing concrete theorem: 30-day grace boundary on Q4 2025 (`2026-02-26` compliant with intact 5M vs `2026-02-27` execution). -/
 theorem art46s2_19_grace_30_free_days_exact_boundary :
@@ -1735,33 +1840,33 @@ theorem art46s2_19_grace_30_free_days_exact_boundary :
 /-! ## 8. Kernel-Verified Boundary & Worked-Example Suite (All Opus P1, P2 & P3 Items Closed!) -/
 
 theorem art46s2_worked_examples :
-    -- P1-1 (f4440395): Modified FY 2027-07-01..2028-06-30 is OUTSIDE Art. 46^2(10) on Stage 2, Stage 3, Retention, Deadlines;
-    --                  omitting fiscalYearCloseDay asks needsEvidence; closing 2027-12-31 is IN SCOPE!
+    -- P1-1 (f4440395): Modified FY 2029-07-01..2030-06-30 is OUTSIDE Art. 46^2(10) on Stage 2, Stage 3, Retention, Deadlines;
+    --                  omitting fiscalYearCloseDay asks needsEvidence; closing 2029-12-31 is IN SCOPE!
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
-      (.stage2_guaranteeConstitutionArt16And17 (ymd 2027 7 2) none (ymd 2027 7 25)
-        (some true) (some 2027) (some (ymd 2028 6 30)) (some .ordinaryRegistrationArt46s2s18) none 0
+      (.stage2_guaranteeConstitutionArt16And17 (ymd 2029 7 2) none (ymd 2029 7 25)
+        (some true) (some 2029) (some (ymd 2030 6 30)) (some .ordinaryRegistrationArt46s2s18) none 0
         .treasuryCashDeposit none .romania none none)).status = .outsideArt46s2TemporalScope ∧
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
-      (.stage2_guaranteeConstitutionArt16And17 (ymd 2027 7 2) none (ymd 2027 7 25)
-        (some true) (some 2027) none (some .ordinaryRegistrationArt46s2s18) none 0
+      (.stage2_guaranteeConstitutionArt16And17 (ymd 2029 7 2) none (ymd 2029 7 25)
+        (some true) (some 2029) none (some .ordinaryRegistrationArt46s2s18) none 0
         .treasuryCashDeposit none .romania none none)).status = .needsEvidence ∧
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
-      (.stage3_executionReplenishmentAndSanctions (ymd 2027 9 30) (ymd 2027 12 10)
-        (some true) (some 2027) (some (ymd 2028 6 30)) 500000 none none (some true) none 5 none 4500000 none none)).status =
+      (.stage3_executionReplenishmentAndSanctions (ymd 2029 9 30) (ymd 2029 12 10)
+        (some true) (some 2029) (some (ymd 2030 6 30)) 500000 none none (some true) none 5 none 4500000 none none)).status =
       .outsideArt46s2TemporalScope ∧
     (evalArt46s2NonResidentRepGuaranteeAndSanctions
-      (.stage3_executionReplenishmentAndSanctions (ymd 2027 9 30) (ymd 2027 12 10)
-        (some true) (some 2027) (some (ymd 2027 12 31)) 500000 none none (some true) none 5 none 4500000 none none)).status =
+      (.stage3_executionReplenishmentAndSanctions (ymd 2029 9 30) (ymd 2029 12 10)
+        (some true) (some 2029) (some (ymd 2029 12 31)) 500000 none none (some true) none 5 none 4500000 none none)).status =
       .executionObligationTriggeredSimultaneousNoticeRequired ∧
-    (evalArt46s2RetentionClawback ⟨2027, 3, some true, some 2027, some (ymd 2028 6 30), none, 61, 30, 100000, 200000, .none⟩).status =
+    (evalArt46s2RetentionClawback ⟨2029, 3, some true, some 2029, some (ymd 2030 6 30), none, 61, 30, 100000, 200000, .none⟩).status =
       .outsideScopeNoInRegimeDeduction ∧
-    (evalArt46s2RetentionClawback ⟨2027, 3, some true, some 2027, some (ymd 2027 12 31), none, 61, 30, 100000, 200000, .none⟩).status =
+    (evalArt46s2RetentionClawback ⟨2029, 3, some true, some 2029, some (ymd 2029 12 31), none, 61, 30, 100000, 200000, .none⟩).status =
       .breachedRecalculateAndFileRectifyingReturn ∧
-    (evalArt46s2DeadlinesAndFiling ⟨false, true, 2027, some (ymd 2028 6 30), 1, ymd 2027 9 30, none, none, none⟩).status =
+    (evalArt46s2DeadlinesAndFiling ⟨false, true, 2029, some (ymd 2030 6 30), 1, ymd 2029 9 30, none, none, none, none⟩).status =
       .outsideArt46s2Sunset ∧
-    (evalArt46s2DeadlinesAndFiling ⟨false, true, 2027, none, 1, ymd 2027 9 30, none, none, none⟩).status =
+    (evalArt46s2DeadlinesAndFiling ⟨false, true, 2029, none, 1, ymd 2029 9 30, none, none, none, none⟩).status =
       .needsEvidence ∧
-    (evalArt46s2DeadlinesAndFiling ⟨false, true, 2027, some (ymd 2027 12 31), 1, ymd 2027 9 30, none, none, none⟩).status =
+    (evalArt46s2DeadlinesAndFiling ⟨false, true, 2029, some (ymd 2029 12 31), 1, ymd 2029 9 30, none, none, none, none⟩).status =
       .deadlineCalculated ∧
     -- P2-3 (f4440395): Quarter-end cessation 2026-06-30 consistent across both inputs; Q4 prior-year -> Q1 supported!
     (evalArt46s2ScopeAndTemporalRegime
@@ -1783,9 +1888,9 @@ theorem art46s2_worked_examples :
     (evalArt46s2RetentionClawback ⟨2026, 2, none, some 2024, none, none, 61, 30, 100000, 200000, .none⟩).status =
       .outsideScopeNoInRegimeDeduction ∧
     -- P2-5 (f4440395): Mid-year dissolution 2026-08-15 works with real quarterNumber = 3 (and 4)!
-    (evalArt46s2DeadlinesAndFiling ⟨false, false, 2026, none, 3, ymd 2026 8 15, some .dissolutionWithoutLiquidationArt41s17, none, none⟩) =
+    (evalArt46s2DeadlinesAndFiling ⟨false, false, 2026, none, 3, ymd 2026 8 15, some .dissolutionWithoutLiquidationArt41s17, none, none, none⟩) =
       ⟨.deadlineCalculated, some (ymd 2026 8 15), some (ymd 2026 8 17), some true, []⟩ ∧
-    (evalArt46s2DeadlinesAndFiling ⟨false, false, 2026, none, 4, ymd 2026 8 15, some .dissolutionWithoutLiquidationArt41s17, none, none⟩) =
+    (evalArt46s2DeadlinesAndFiling ⟨false, false, 2026, none, 4, ymd 2026 8 15, some .dissolutionWithoutLiquidationArt41s17, none, none, none⟩) =
       ⟨.deadlineCalculated, some (ymd 2026 8 15), some (ymd 2026 8 17), some true, []⟩ ∧
     -- P2-6 (f4440395): Two executed quarters (5M -> 4.7M -> 4.2M with 500k unpaid) asks prior balance when omitted,
     --                  and certifies execution duty with 800k shortfall when priorBal=4.7M; rejects 5M -> 0 with 100k unpaid!
@@ -1918,6 +2023,48 @@ theorem art46s2_worked_examples :
       .invalidInput := by
   decide +kernel
 
+/-- `Art. 46^2(10)` in the scope, deadline, retention and guarantee rules, on both sides of its end
+    (`OUG nr. 54/2026 Art. 10(1) pct. 2`): the calendar years 2027 and 2028 and the modified years that close in 2028
+    and 2029 are taxed; the calendar year 2029 and a modified year that closes in 2030 are not. The fourth quarter of 2028
+    is due when the annual profit tax return is filed and no later than 25 June 2029. -/
+theorem art46s2_10_last_taxed_years :
+    let scope := fun (mod : Bool) (start close : Day) => (evalArt46s2ScopeAndTemporalRegime
+      ⟨.romanianLegalPerson, some false, none, none, [610], none, none, some false, some false,
+        mod, start, close, close, none⟩).status
+    let retention := fun (year : Nat) => (evalArt46s2RetentionClawback
+      ⟨year, 1, some false, none, none, none, 61, 30, 100000, 200000, .none⟩).recomputedAdditionalIcasLei
+    let registration := fun (day assessed : Day) => (evalArt46s2NonResidentRepGuaranteeAndSanctions
+      (.stage2_guaranteeConstitutionArt16And17 day none assessed (some false) none none
+        (some .ordinaryRegistrationArt46s2s18) none 0 .treasuryCashDeposit none .romania none none)).status
+    let fourthQuarter := fun (returnFiled : Day) => evalArt46s2DeadlinesAndFiling
+      ⟨false, false, 2028, none, 4, ymd 2028 12 31, some .ordinaryContinuingYear, none, none, some returnFiled⟩
+    let execution := fun (quarterEnd evaluated : Day) => (evalArt46s2NonResidentRepGuaranteeAndSanctions
+      (.stage3_executionReplenishmentAndSanctions quarterEnd evaluated (some false) none none
+        500000 none none (some true) none 5 none 4500000 none none)).status
+    scope false (ymd 2026 1 1) (ymd 2026 12 31) = .preliminarySubjectToArt46s2General ∧
+    scope false (ymd 2027 1 1) (ymd 2027 12 31) = .preliminarySubjectToArt46s2General ∧
+    scope false (ymd 2028 1 1) (ymd 2028 12 31) = .preliminarySubjectToArt46s2General ∧
+    scope false (ymd 2029 1 1) (ymd 2029 12 31) = .outsideTemporalSunsetArt46s2Para10 ∧
+    scope true (ymd 2027 7 1) (ymd 2028 6 30) = .preliminarySubjectToArt46s2General ∧
+    scope true (ymd 2028 7 1) (ymd 2029 6 30) = .preliminarySubjectToArt46s2General ∧
+    scope true (ymd 2029 7 1) (ymd 2030 6 30) = .outsideTemporalSunsetArt46s2Para10 ∧
+    evalArt46s2DeadlinesAndFiling ⟨false, false, 2027, none, 1, ymd 2027 3 31, none, none, none, none⟩ =
+      ⟨.deadlineCalculated, some (ymd 2027 4 25), some (ymd 2027 4 26), some true, []⟩ ∧
+    evalArt46s2DeadlinesAndFiling
+      ⟨false, false, 2028, none, 4, ymd 2028 12 31, some .ordinaryContinuingYear, none, none, none⟩ =
+      ⟨.deadlineCalculated, some (ymd 2029 6 25), some (ymd 2029 6 25), some true, []⟩ ∧
+    fourthQuarter (ymd 2029 3 15) = ⟨.deadlineCalculated, some (ymd 2029 3 15), some (ymd 2029 3 15), some true, []⟩ ∧
+    fourthQuarter (ymd 2029 9 30) = ⟨.deadlineCalculated, some (ymd 2029 6 25), some (ymd 2029 6 25), some true, []⟩ ∧
+    (fourthQuarter (ymd 2028 12 30)).status = .invalidInput ∧
+    (evalArt46s2DeadlinesAndFiling ⟨false, false, 2029, none, 1, ymd 2029 3 31, none, none, none, none⟩).status =
+      .outsideArt46s2Sunset ∧
+    retention 2027 = some 1000 ∧ retention 2028 = some 1000 ∧ retention 2029 = some 0 ∧
+    registration (ymd 2028 10 2) (ymd 2028 11 6) = .guaranteeNonCompliantPastDeadlineCustomsBlocked ∧
+    registration (ymd 2029 1 8) (ymd 2029 2 12) = .outsideArt46s2TemporalScope ∧
+    execution (ymd 2028 9 30) (ymd 2028 12 11) = .executionObligationTriggeredSimultaneousNoticeRequired ∧
+    execution (ymd 2029 3 31) (ymd 2029 6 11) = .outsideArt46s2TemporalScope := by
+  decide +kernel
+
 theorem art46s2_missing_facts_examples :
     (evalArt46s2ScopeAndTemporalRegime
       ⟨.romanianLegalPerson, some false, none, none, [610], none, none,
@@ -1929,7 +2076,7 @@ theorem art46s2_missing_facts_examples :
       ⟨.unregulated, 100000, 0, 0, 0, 0, 0, 0, 0, 1000, 0, 0, 0, 0, 0, none, none, none, 0⟩).missingFacts =
       [.inputFact "f_omf_order_asset_eligibility_verified" []] ∧
     (evalArt46s2DeadlinesAndFiling
-      ⟨false, false, 2026, none, 4, ymd 2026 8 15, some .dissolutionWithLiquidationArt41s16, none, none⟩).missingFacts =
+      ⟨false, false, 2026, none, 4, ymd 2026 8 15, some .dissolutionWithLiquidationArt41s16, none, none, none⟩).missingFacts =
       [.inputFact "f_special_art41s16_or17_filing_deadline_date" []] ∧
     (evalArt46s2RetentionClawback
       ⟨2027, 3, some true, some 2026, some (ymd 2027 6 30), none, 61, 30, 100000, 200000, .none⟩).missingFacts =

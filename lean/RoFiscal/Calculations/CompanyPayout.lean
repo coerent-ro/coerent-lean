@@ -261,7 +261,8 @@ def statutoryMonthMinimumWageBani (year : Nat) (isH2 : Bool) (minimumWageJan1Ban
   else minimumWageJan1Bani
 
 /-- Non-taxable minimum-wage amount in bani on the first day of the half-year (`OUG 156/2024 Art. LXVI`,
-    `OUG 89/2025 Art. III`), or `0` where the law holds none: from 2027 (`OUG 89/2025 Art. III(6)`). -/
+    `OUG 89/2025 Art. III`, `OUG 54/2026 Art. 60`), or `0` where the law holds none: from 2028
+    (`OUG 54/2026 Art. 60(6)`). -/
 def nonTaxableSliceAmtBani (year : Nat) (isH2 : Bool) : Nat :=
   match RoFiscal.Calculations.Payslip.sliceWindowParams (halfYearStartDay year isH2) with
   | some window => window.maxSliceBani
@@ -719,9 +720,11 @@ def inArt77FractionalGap (monthMinimumWageBani : Nat) (monthlyGrossRat : Rat) : 
     else decide (excess < (((row - 1) * 5000 + 100 : Nat) : Rat))
 
 /-- Exact minimum lawful full-time monthly employer payroll cost (`Labour Code Art. 164`, `HG 1506/2024`,
-    `HG 146/2026`, `OUG 156/2024 Art. LXVI`, `OUG 89/2025 Art. III`):
-    - With slice (`salarySliceEligible = true`): `4,134.375` lei (MW `4,050`, 300 slice) or `4,417.8125` lei (H2 2026 MW `4,325`, 200 slice).
-    - Without slice (`salarySliceEligible = false`): `4,141.125` lei (MW `4,050`) or `4,422.3125` lei (H2 2026 MW `4,325`). -/
+    `HG 146/2026`, `OUG 156/2024 Art. LXVI`, `OUG 89/2025 Art. III`, `OUG 54/2026 Art. 60`):
+    - With slice (`salarySliceEligible = true`): `4,134.375` lei (MW `4,050`, 300 slice), `4,417.8125` lei (H2 2026 and
+      H1 2027, MW `4,325`, 200 slice) or `4,420.0625` lei (H2 2027, 100 slice).
+    - Without slice (`salarySliceEligible = false`, and every month from 2028): `4,141.125` lei (MW `4,050`) or
+      `4,422.3125` lei (MW `4,325`). -/
 def minLawfulMonthEmployerCost (year : Nat) (isH2 : Bool) (minimumWageJan1Bani : Nat)
     (salarySliceEligible : Bool) : Rat :=
   let monthMw := statutoryMonthMinimumWageBani year isH2 minimumWageJan1Bani
@@ -764,7 +767,7 @@ deriving DecidableEq, Repr
 
 /-- Evaluate one lawful month at a fixed contracted base gross `baseGross ≥ monthMw` given total
     monthly budget `monthlyBudgetRat`, pre-validated `Art. 76(4^1)` non-meal fringe request, and
-    meal voucher request capped at `voucherCapBani`. Checks `nonTaxableSliceCapBani` (`4,300`/`4,600`)
+    meal voucher request capped at `voucherCapBani`. Checks `nonTaxableSliceCapBani` (`4,300`/`4,600`/`4,800`)
     and `salarySliceEligible` explicitly! -/
 def evalSalaryMonthAtGross (year : Nat) (isH2 : Bool) (minimumWageJan1Bani voucherCapBani : Nat)
     (salarySliceEligible : Bool) (monthlyBudgetRat baseGross : Rat)
@@ -775,8 +778,8 @@ def evalSalaryMonthAtGross (year : Nat) (isH2 : Bool) (minimumWageJan1Bani vouch
   else
     let sliceAmt := nonTaxableSliceAmtBani year isH2
     let sliceCap := nonTaxableSliceCapBani year isH2
-    -- OUG 156/2024 Art. LXVI / OUG 89/2025 Art. III: slice applies ONLY when eligible, contracted base == MW,
-    -- and test gross (excl. meal vouchers & exempt Art. 76(4^1) benefits) <= 4,300 / 4,600 cap!
+    -- OUG 156/2024 Art. LXVI / OUG 89/2025 Art. III / OUG 54/2026 Art. 60: slice applies ONLY when eligible,
+    -- contracted base == MW, and test gross (excl. meal vouchers & exempt Art. 76(4^1) benefits) <= 4,300 / 4,600 / 4,800 cap!
     let sliceUsed : Rat :=
       if salarySliceEligible && baseGross == mwR && decide (baseGross ≤ (sliceCap : Rat)) && sliceAmt ≤ monthMw
       then (sliceAmt : Rat)
@@ -820,9 +823,12 @@ def evalSalaryMonthAtGross (year : Nat) (isH2 : Bool) (minimumWageJan1Bani vouch
 /-- Evaluate one month of Route 3 (Lawful Full-Time Salary Extraction) from employer budget `monthlyBudgetRat`.
     - Enforces `baseGross ≥ statutoryMonthMinimumWageBani` (`Labour Code Art. 164` & `FC Arts. 146(5^6)/168(6^1)`).
     - Returns `lawful = false` when `monthlyBudgetRat < minLawfulMonthEmployerCost`.
-    - Maximizes net in pocket across lawful configurations (MW + slice + optional unspent reserve in the
+    - Takes the higher net in pocket of two configurations (MW + slice + optional unspent reserve in the
       slice/Art. 77 notch vs full-budget above-MW salary), guaranteeing strict monotonicity in `monthlyBudgetRat`
-      and exact conservation `netTotal + totalTax + unspentReserve = monthlyBudgetRat`! -/
+      and exact conservation `netTotal + totalTax + unspentReserve = monthlyBudgetRat`!
+    - All cash pay is contractual base salary. Bonuses on top of a minimum base salary keep the slice up to its gross
+      limit (`OUG 54/2026 Art. 60(1)`: the base salary counts "fără a include sporuri și alte adaosuri"). They are no
+      configuration here and can leave a higher net from the same budget. -/
 def evalSalaryMonth (year : Nat) (isH2 : Bool) (minimumWageJan1Bani voucherCapBani : Nat)
     (salarySliceEligible : Bool) (monthlyBudgetRat : Rat)
     (fringeReqBani mealVouchersReqBani : Nat) (primaryJob : Bool := true) : SalaryMonthBreakdown :=
@@ -838,7 +844,7 @@ def evalSalaryMonth (year : Nat) (isH2 : Bool) (minimumWageJan1Bani voucherCapBa
       match bOpt with
       | none => a
       | some b => if a.netTotalRat < b.netTotalRat then b else a
-    -- Candidate 1: exact statutory MW (retains 300/200 slice when eligible, keeps any notch excess in unspentReserve)
+    -- Candidate 1: exact statutory MW (retains 300/200/100 slice when eligible, keeps any notch excess in unspentReserve)
     let candMwRaw : SalaryMonthBreakdown :=
       match evalSalaryMonthAtGross (primaryJob := primaryJob) year isH2 minimumWageJan1Bani voucherCapBani salarySliceEligible
               monthlyBudgetRat mwR fringeReqBani mealVouchersReqBani with
@@ -962,7 +968,7 @@ def evalSalaryAnnualSchedule (year : Nat) (minimumWageJan1Bani workingDays : Nat
         (mealVoucherMonthlyCapBani voucherCeilingBani workingDays) salarySliceEligible
         (if isH2 then bH2 else bH1) monthlyFringeBani monthlyMealVouchersBani))
 
-/-- Route 3 (Forward): Annual Salary Extraction optimizing over the 3 lawful schedule families
+/-- Route 3 (Forward): Annual Salary Extraction, the best of 3 lawful schedule families of the contractual base salary
     (Schedule B: H1 at MW + H2 surplus; Schedule C: H2 at MW + H1 surplus; Schedule D: uniform `B/12`),
     marking `eligible = false` (`.insufficientSurplusForFullTimeMinimumWage`) whenever `surplus < evalMinLawfulAnnualSalaryBudget`.
     Guaranteed monotone non-decreasing in `surplusBani` and 100% consistent with `solveAnnualSalaryForTarget`! -/
@@ -1020,7 +1026,7 @@ def evalSalaryBudget (year : Nat) (minimumWageJan1Bani workingDays : Nat)
 /-- Mandatory full-time employment annual figures (`Art. 51(4)(a)/(b)`, `HG 1506/2024`, `HG 146/2026`).
     - Administrator mandate (`microUseEmploymentContractInsteadOfMandate = false`): no slice, no Art. 77 deduction
       (`50,250` lei gross, `51,380.625` lei employer cost, `29,396.25` lei owner net in 2026).
-    - Full-time MW CIM (`microUseEmploymentContractInsteadOfMandate = true`): includes `300/200` slice (when eligible)
+    - Full-time MW CIM (`microUseEmploymentContractInsteadOfMandate = true`): includes `300/200/100` slice (when eligible)
       and `Art. 77(4)` 20% personal deduction (`51,313.125` lei cost, `31,646.25` lei net in 2026). -/
 structure MandatoryMandateAnnual where
   grossBani : Nat
@@ -1052,7 +1058,7 @@ def computeMandatoryMandateAnnual (year : Nat) (minimumWageJan1Bani : Nat) : Man
     employerCostRat := empCost }
 
 /-- Full-time MW CIM mandatory employment option (`Art. 51(4)(a)`): `6 × H1 MW + 6 × H2 MW` with
-    `300/200` slice (when `salarySliceEligible = true`) and `Art. 77(4)` 20% personal deduction! -/
+    `300/200/100` slice (when `salarySliceEligible = true`) and `Art. 77(4)` 20% personal deduction! -/
 def computeMandatoryEmploymentContractAnnual (year : Nat) (minimumWageJan1Bani : Nat)
     (salarySliceEligible : Bool) (primaryJob : Bool := true) : MandatoryMandateAnnual :=
   let mwH1 : Nat := statutoryMonthMinimumWageBani year false minimumWageJan1Bani
@@ -1603,7 +1609,7 @@ def solveSalaryMonthForTarget (year : Nat) (isH2 : Bool) (minimumWageJan1Bani : 
     - Family C: H2 at statutory MW (`minH2`), H1 solved for remaining net `(T - 6*netH2) / 6`
     - Family D: uniform monthly budget `b ≥ max(minH1, minH2)` solving `6*netH1(b) + 6*netH2(b) ≥ T`
     Returns `(bH1, bH2)` minimal within the 3 disclosed annual schedule families (note that an 11-month-MW +
-    1-month-bonus contract lies outside these 3 families).
+    1-month-bonus contract and bonuses on top of a minimum base salary lie outside these 3 families).
     Guaranteed consistent with `evalSalaryBudget`: for EVERY `T > 0` and EVERY `B ≥ 6*bH1 + 6*bH2`
     (including `ceil(6*bH1 + 6*bH2)` in whole bani), `evalSalaryBudget(B).netInPocketRat ≥ T`! -/
 def solveAnnualSalaryScheduleForTarget (year : Nat) (minimumWageJan1Bani : Nat)
@@ -2020,7 +2026,8 @@ theorem payout_year_values_from_schedules :
 
 /-- The minimum annual salary budget keeps its 2025 and 2026 amounts and is blocked before coverage. For 2027
     it is the `53,067.75` lei of the `4,325` lei wage of `HG 146/2026`, also when the `4,050` lei wage is given,
-    and a given `1,000` lei does not change the 2025 amount. -/
+    and `53,027.25` lei with the `200` and `100` lei of `OUG 54/2026 Art. 60(1)`. From 2028 no exempt amount
+    changes it. A given `1,000` lei does not change the 2025 amount. -/
 theorem minLawfulAnnualSalaryBudget_by_year :
     evalMinLawfulAnnualSalaryBudget 2025 none true = .value 4961250 ∧
     evalMinLawfulAnnualSalaryBudget 2026 none true = .value ((10262625 : Rat) / 2) ∧
@@ -2028,6 +2035,8 @@ theorem minLawfulAnnualSalaryBudget_by_year :
     evalMinLawfulAnnualSalaryBudget 2024 (some 405000) true = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalMinLawfulAnnualSalaryBudget 2027 none false = .value 5306775 ∧
     evalMinLawfulAnnualSalaryBudget 2027 (some 405000) false = .value 5306775 ∧
+    evalMinLawfulAnnualSalaryBudget 2027 none true = .value 5302725 ∧
+    evalMinLawfulAnnualSalaryBudget 2028 none true = .value 5306775 ∧
     evalMinLawfulAnnualSalaryBudget 2025 (some 100000) false = evalMinLawfulAnnualSalaryBudget 2025 none false := by
   decide +kernel
 
@@ -2047,7 +2056,8 @@ theorem minLawfulAnnualSalaryBudget_keeps_the_stored_wage (year : Nat) (givenWag
   rw [evalOr_not_pending _ givenWageBani _ hnot, evalOr_not_pending _ none _ hnot]
 
 /-- A year before 2025 is before coverage, for the fiscal year and for the dividend year. From 2027 the wage of
-    `HG 146/2026` holds in both half-years with no exempt amount, the single `1%` rate and the `16%` dividend
+    `HG 146/2026` holds in both half-years, the exempt amount and its limit are those of `OUG 54/2026 Art. 60(1)`
+    for each half of 2027 and there is none in 2028 (`Art. 60(6)`), the single `1%` rate and the `16%` dividend
     rate stay, and the year-end rate of 31 December 2026 is pending: the rate the user gives stands in, and a
     given rate never replaces the published rate of an earlier year. -/
 theorem payout_year_values_outside_the_published_years :
@@ -2060,8 +2070,10 @@ theorem payout_year_values_outside_the_published_years :
     evalPreviousYearEndEurRon4 2026 (some 51000) = .value bnrPriorYearEndEurRon4 ∧
     RoFiscal.Calculations.Payslip.evalJan1MinimumWageBani 2027 = some (minimumWageH2GrossLei * 100) ∧
     ([false, true].map fun isH2 => statutoryMonthMinimumWageBani 2027 isH2 432500) = [432500, 432500] ∧
-    ([false, true].map (nonTaxableSliceAmtBani 2027)) = [0, 0] ∧
-    ([false, true].map (nonTaxableSliceCapBani 2027)) = [0, 0] ∧
+    ([false, true].map (nonTaxableSliceAmtBani 2027)) = [20000, 10000] ∧
+    ([false, true].map (nonTaxableSliceCapBani 2027)) = [460000, 480000] ∧
+    ([false, true].map (nonTaxableSliceAmtBani 2028)) = [0, 0] ∧
+    ([false, true].map (nonTaxableSliceCapBani 2028)) = [0, 0] ∧
     microHigherRateTier 2027 51000 = none ∧
     dividendWithholdingRate 2027 = (16 : Rat) / 100 ∧
     pfaCassCapMul 2027 = 72 ∧

@@ -41,7 +41,9 @@ def minimumWageExemptAmount : Schedule (Option Nat) :=
     later := [
       { first := ymd 2026 1 1, value := some 30000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ },
       { first := ymd 2026 7 1, value := some 20000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1)"⟩ },
-      { first := ymd 2027 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. III alin. (6)"⟩ }
+      { first := ymd 2027 1 1, value := some 20000, source := ⟨"OUG nr. 54/2026", "art. 60 alin. (1)"⟩ },
+      { first := ymd 2027 7 1, value := some 10000, source := ⟨"OUG nr. 54/2026", "art. 60 alin. (1)"⟩ },
+      { first := ymd 2028 1 1, value := none, source := ⟨"OUG nr. 54/2026", "art. 60 alin. (6)"⟩ }
     ] }
 
 theorem minimumWageExemptAmount_wellFormed : minimumWageExemptAmount.wellFormed = true := by decide +kernel
@@ -53,7 +55,9 @@ def minimumWageExemptAmountGrossLimit : Schedule (Option Nat) :=
     later := [
       { first := ymd 2026 1 1, value := some 430000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1) lit. b)"⟩ },
       { first := ymd 2026 7 1, value := some 460000, source := ⟨"OUG nr. 89/2025", "art. III alin. (1) lit. b)"⟩ },
-      { first := ymd 2027 1 1, value := none, source := ⟨"OUG nr. 89/2025", "art. III alin. (6)"⟩ }
+      { first := ymd 2027 1 1, value := some 460000, source := ⟨"OUG nr. 54/2026", "art. 60 alin. (1) lit. b)"⟩ },
+      { first := ymd 2027 7 1, value := some 480000, source := ⟨"OUG nr. 54/2026", "art. 60 alin. (1) lit. b)"⟩ },
+      { first := ymd 2028 1 1, value := none, source := ⟨"OUG nr. 54/2026", "art. 60 alin. (6)"⟩ }
     ] }
 
 theorem minimumWageExemptAmountGrossLimit_wellFormed : minimumWageExemptAmountGrossLimit.wellFormed = true := by decide +kernel

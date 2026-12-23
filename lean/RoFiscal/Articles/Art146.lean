@@ -1,5 +1,5 @@
 -- ABOUTME: Level 2 Gold formalization of Fiscal Code Art. 146(1)-(12) (Titlul V — CAS duty allocation, third-party benefits, per-source 5x cap with sourceId aggregation, dated Art. 141-gated floor/exemptions/docs, retroactive arrears/reclassification differentials/capped cumulative benefits, and foreign management CAS).
--- ABOUTME: Enforces Romanian CAS nexus, Art. 146(4) presence exclusions, sourceId aggregation, OUG 156/2024 & OUG 89/2025 dated floor reductions, D112 rounding alignment, prior-rate differentials for (9^2), per-month 5xG caps for (10)/(11), Law 296/2020 effective-date gating for (12), and preserves the open Art. 146(5^7) birthday-month question.
+-- ABOUTME: Enforces Romanian CAS nexus, Art. 146(4) presence exclusions, sourceId aggregation, OUG 156/2024, OUG 89/2025 & OUG 54/2026 dated floor reductions, D112 rounding alignment, prior-rate differentials for (9^2), per-month 5xG caps for (10)/(11), Law 296/2020 effective-date gating for (12), and preserves the open Art. 146(5^7) birthday-month question.
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
@@ -512,10 +512,11 @@ def evalArt146InstitutionalSourcesCap (f : Art146InstitutionalSourcesFacts) : Ar
 ## 5. Art. 146(5^6), (5^7), (5^8) — Dated, Art. 141-Gated Minimum-Base CAS Floor & Open Birthday-Month Question
 -/
 
-/-- Statutory minimum wage and OUG 156/2024 LXVI(5) / OUG 89/2025 III(5) floor reduction in bani
-    for a calendar month, read from the dated payroll schedules on the first day of the month
-    (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`; `2026-07..2026-12`: `4,325 - 200 = 4,125 lei`;
-    from `2027-01` the law holds no exempt amount, so nothing reduces the floor). A month before the
+/-- Statutory minimum wage and OUG 156/2024 LXVI(5) / OUG 89/2025 III(5) / OUG 54/2026 60(5) floor
+    reduction in bani for a calendar month, read from the dated payroll schedules on the first day of the
+    month (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`; `2026-07..2027-06`: `4,325 - 200 = 4,125 lei`;
+    `2027-07..2027-12`: `4,325 - 100 = 4,225 lei`; from `2028-01` the law holds no exempt amount, so nothing
+    reduces the floor). A month before the
     first stored wage is answered with `beforeCoverage` and that wage's first day. The caller checks
     that `month` is a calendar month. -/
 def evalStatutoryFloorParams (year month : Nat) : Verdict (Nat × Nat) :=
@@ -524,16 +525,19 @@ def evalStatutoryFloorParams (year month : Nat) : Verdict (Nat × Nat) :=
   Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumWageExemptAmount.eval firstDay) fun reductionBani =>
     .value (wageBani, reductionBani.getD 0)
 
-/-- For every month of 2025 and 2026 the schedules give the pinned wage and reduction. -/
-theorem evalStatutoryFloorParams_eq (year month : Nat) (hyear : year = 2025 ∨ year = 2026)
+/-- For every month of 2025 to 2028 the schedules give the pinned wage and reduction. -/
+theorem evalStatutoryFloorParams_eq (year month : Nat)
+    (hyear : year = 2025 ∨ year = 2026 ∨ year = 2027 ∨ year = 2028)
     (hmonth : 1 ≤ month ∧ month ≤ 12) :
     evalStatutoryFloorParams year month =
       if year == 2025 then .value (405000, 30000)
       else if year == 2026 && month ≤ 6 then .value (405000, 30000)
-      else .value (432500, 20000) := by
+      else if year == 2026 || year == 2027 && month ≤ 6 then .value (432500, 20000)
+      else if year == 2027 then .value (432500, 10000)
+      else .value (432500, 0) := by
   have hrange : month = 1 ∨ month = 2 ∨ month = 3 ∨ month = 4 ∨ month = 5 ∨ month = 6 ∨
       month = 7 ∨ month = 8 ∨ month = 9 ∨ month = 10 ∨ month = 11 ∨ month = 12 := by omega
-  rcases hyear with rfl | rfl <;>
+  rcases hyear with rfl | rfl | rfl | rfl <;>
     rcases hrange with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     decide +kernel
 
@@ -553,6 +557,51 @@ inductive Art146AgeLimitTiming where
   | reachesLimitInMonth
   | aboveLimit
 deriving DecidableEq, Repr
+
+/-- How the summed contribution base of several employment contracts compares with the minimum wage of
+    `Art. 146(5^7) lit. e)`. -/
+inductive SummedBaseComparison where
+  | reachesMinimum
+  | belowMinimum
+  | needsActiveDays
+  | activeDaysOutOfRange
+deriving DecidableEq, Repr
+
+/-- `Art. 146(5^7) lit. e)` for a month in which the contracts were active on some working days only.
+    `OMF 1855/2022`, the procedure of `Art. 146(5^8)`, prorates the minimum wage by the days worked (`Art. 1(3)`) and
+    compares the summed base with the minimum wage "aferent zilelor lucrate în care contractele au fost active"
+    (`Art. 5`, example 3). `activeDays` counts the working days on which at least one of the contracts was active. It
+    lies between the active days of one contract and the whole month: another number is refused, and without it only a
+    sum for which both ends give the same answer is decided. `minimumWageBani` is the wage of the month less its exempt amount. -/
+def compareSummedBase (minimumWageBani totalDays contractActiveDays : Nat) (activeDays : Option Nat)
+    (summedBaseBani : Nat) : SummedBaseComparison :=
+  let reaches (days : Nat) : Bool := decide (minimumWageBani * days ≤ summedBaseBani * totalDays)
+  match activeDays with
+  | some days =>
+      if days < contractActiveDays || totalDays < days then .activeDaysOutOfRange
+      else if reaches days then .reachesMinimum
+      else .belowMinimum
+  | none =>
+      if reaches totalDays then .reachesMinimum
+      else if reaches contractActiveDays then .needsActiveDays
+      else .belowMinimum
+
+/-- Without the days on which the contracts were active, a decided comparison holds for every possible number of
+    them. -/
+theorem compareSummedBase_none_agrees (minimumWageBani totalDays contractActiveDays days summedBaseBani : Nat)
+    (hlow : contractActiveDays ≤ days) (hhigh : days ≤ totalDays)
+    (hdecided : compareSummedBase minimumWageBani totalDays contractActiveDays none summedBaseBani ≠ .needsActiveDays) :
+    compareSummedBase minimumWageBani totalDays contractActiveDays none summedBaseBani =
+      compareSummedBase minimumWageBani totalDays contractActiveDays (some days) summedBaseBani := by
+  have h1 : minimumWageBani * contractActiveDays ≤ minimumWageBani * days := Nat.mul_le_mul_left _ hlow
+  have h2 : minimumWageBani * days ≤ minimumWageBani * totalDays := Nat.mul_le_mul_left _ hhigh
+  have hrange : ¬ (days < contractActiveDays ∨ totalDays < days) := by omega
+  unfold compareSummedBase at hdecided ⊢
+  by_cases ht : minimumWageBani * totalDays ≤ summedBaseBani * totalDays
+  · simp [ht, hrange, Nat.le_trans h2 ht]
+  · by_cases hc : minimumWageBani * contractActiveDays ≤ summedBaseBani * totalDays
+    · simp [ht, hc] at hdecided
+    · simp [ht, hc, hrange, show ¬ minimumWageBani * days ≤ summedBaseBani * totalDays from fun h => hc (Nat.le_trans h1 h)]
 
 /-- Claimed exemption ground under Art. 146(5^7) lit. a)-e). -/
 inductive Art146FloorExemptionGround where
@@ -575,12 +624,13 @@ inductive Art146FloorStatus where
   | missingSupportingDocuments
   | needsSupportingDocsConfirmation
   | needsMinisterialOrderProcedure
+  | needsContractsActiveWorkingDays
   | invalidFloorInputs
 deriving DecidableEq, Repr
 
 /-- Inputs for Art. 146(5^6)-(5^8) dated CAS minimum-base floor, Art. 141 liability gate, exemptions,
-    and Art. 146(5^8) proof obligations. Derives minimum wage and OUG 156/2024 / OUG 89/2025 floor
-    reduction directly from `(incomeYear, incomeMonth)` (2025-2026). -/
+    and Art. 146(5^8) proof obligations. Derives minimum wage and OUG 156/2024 / OUG 89/2025 /
+    OUG 54/2026 floor reduction directly from `(incomeYear, incomeMonth)`. -/
 structure Art146FloorFacts where
   isEmploymentContract : Bool
   exemptFromCasArt141 : Bool
@@ -594,9 +644,12 @@ structure Art146FloorFacts where
   specialOrNonIntegratedPension : Option Bool
   cumulativeEmploymentContractBaseBani : Option Nat
   supportingDocsProvided : Option Bool
+  /-- Working days of the month on which at least one of the employment contracts was active (`compareSummedBase`),
+      asked only when the summed base does not decide without it. -/
+  employmentContractsActiveWorkingDays : Option Nat := none
 deriving DecidableEq, Repr
 
-/-- Result for Art. 146(5^6)-(5^8): derives dated statutory floor base (`3,750` or `4,125` lei),
+/-- Result for Art. 146(5^6)-(5^8): derives dated statutory floor base (`3,750` to `4,325` lei),
     preserves known `actualEmployeeCasExactBani` even on `birthdayMonthAgeLimitOpen`, and aligns
     `employerCasTopUpD112RoundedBani` with `Payslip` (`max 0 (round minCas - round actualCas)`). -/
 structure Art146FloorResult where
@@ -627,10 +680,11 @@ private def art146FloorMissingFacts (f : Art146FloorFacts) (st : Art146FloorStat
       let m1 := if f.supportingDocsProvided.isNone
         then [.inputFact "f_supporting_docs_provided" []] else []
       m0 ++ m1
+  | .needsContractsActiveWorkingDays => [.inputFact "f_employment_contracts_active_working_days" []]
   | _ => []
 
 /-- Art. 146(5^6), (5^7), (5^8): Assess the dated CAS minimum-base floor on full-time or part-time CIM
-    contracts with an explicit Art. 141 CAS-exemption gate, statutory OUG 156/2024 / OUG 89/2025 floor reduction,
+    contracts with an explicit Art. 141 CAS-exemption gate, statutory OUG 156/2024 / OUG 89/2025 / OUG 54/2026 floor reduction,
     known-CAS preservation on open birthday months, immediate zero-top-up resolution when `actualCas >= minCas`,
     and D112 rounding reconciled with `Payslip.lean`. A month before the first stored minimum wage
     is answered with `beforeCoverage`. -/
@@ -735,16 +789,19 @@ def evalArt146FloorAndExemptions (f : Art146FloorFacts) : Verdict Art146FloorRes
                 | some false => checkDocs false
                 | none => pending .needsSupportingDocsConfirmation true false
             | .multipleEmploymentContractsLitE =>
-                match f.cumulativeEmploymentContractBaseBani with
+                -- OMF 1855/2022 Art. 2(5): without the employee's declaration each employer applies the floor.
+                if f.supportingDocsProvided == some false then applied false true
+                else match f.cumulativeEmploymentContractBaseBani with
                 | none => pending .needsMinisterialOrderProcedure false true
                 | some cumBase =>
-                    if cumBase < effectiveMinWage then
-                      applied false true
-                    else
-                      match f.supportingDocsProvided with
-                      | some true => exempt false true
-                      | some false => pending .missingSupportingDocuments false true
-                      | none => pending .needsMinisterialOrderProcedure false true
+                    match compareSummedBase effectiveMinWage f.totalWorkingDays f.activeWorkingDays
+                        f.employmentContractsActiveWorkingDays cumBase with
+                    | .belowMinimum => applied false true
+                    | .needsActiveDays => pending .needsContractsActiveWorkingDays false true
+                    | .activeDaysOutOfRange => pending .invalidFloorInputs false true
+                    | .reachesMinimum =>
+                      if f.supportingDocsProvided == some true then exempt false true
+                      else pending .needsMinisterialOrderProcedure false true
 
 /-!
 ## 6. Art. 146(9), (9^1), (9^2), (10), (11) — Retroactive Arrears, `(9^2)` Differentials, and Capped `(10)/(11)` Benefits
@@ -1355,7 +1412,7 @@ theorem art146_first_covered_month :
     let r4 : Rate := { num := 4, den := 100, den_pos := by omega }
     let r8 : Rate := { num := 8, den := 100, den_pos := by omega }
     let floor (year month : Nat) := evalArt146FloorAndExemptions
-      ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none⟩
+      ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none, none⟩
     let arrears (year month : Nat) (rate : Rate) := evalArt146RetroactiveCas
       ⟨.judicialSalaryArrearsArt146_9, 2026, 8, some true, none, none, [⟨year, month, 1, 500000, rate, none, none⟩]⟩
     let duty (year month : Nat) := evalArt146CasDutyAndDeadline
@@ -1376,6 +1433,58 @@ theorem art146_first_covered_month :
     (arrears 2025 1 r2025).map (·.status) = .value .invalidHistoricalRateOrPriorRate ∧
     evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none,
       [⟨2021, 1, 1, 1000000, r8, some r4, none⟩]⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+set_option synthInstance.maxSize 1024 in
+/-- The floor of a contract with a base of `2,000 lei` around each start date of `OUG 54/2026 Art. 60`: the
+    reduction of `Art. 60(5)` is `200 lei` to June 2027 and `100 lei` to December 2027, and from January 2028
+    the floor is the full minimum wage of `4,325 lei`. A sum of bases of `4,125 lei` over several contracts
+    (`Art. 146(5^7) lit. e)`) reaches the floor of June 2027 and not that of July 2027. -/
+theorem art146_floor_follows_exempt_amount :
+    let floor (year month : Nat) :=
+      (evalArt146FloorAndExemptions
+        ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none, none⟩).map
+        (fun r => (r.status, r.statutoryFloorReductionBani, r.proratedFloorBaseBani, r.employerCasTopUpExactBani))
+    let severalContracts (year month : Nat) :=
+      (evalArt146FloorAndExemptions
+        ⟨true, false, year, month, 21, 21, 200000, .multipleEmploymentContractsLitE, .aboveLimit, none, some 412500,
+          some true, none⟩).map (·.status)
+    floor 2026 12 = .value (.floorApplied, some 20000, some 412500, some 53125) ∧
+    floor 2027 1 = floor 2026 12 ∧
+    floor 2027 6 = floor 2026 12 ∧
+    floor 2027 7 = .value (.floorApplied, some 10000, some 422500, some 55625) ∧
+    floor 2027 12 = floor 2027 7 ∧
+    floor 2028 1 = .value (.floorApplied, some 0, some 432500, some 58125) ∧
+    severalContracts 2027 6 = .value .exemptFromFloor ∧
+    severalContracts 2027 7 = .value .floorApplied := by
+  decide +kernel
+
+set_option synthInstance.maxSize 1024 in
+/-- Two contracts with a base of `1,200 lei` each in February 2027, both active on 10 of 20 working days
+    (`OMF 1855/2022 Art. 1(3)` and `Art. 5` example 3): the sum of `2,400 lei` is compared with
+    `4,125 * 10 / 20 = 2,062.50 lei` and reaches it. The number of days decides: the same sum misses the `4,125 lei` of
+    a whole month, and is asked for the days when they are not given. Contracts active all month keep the whole
+    amount, and fewer days than those of the contract itself are refused. An employee who did not file the
+    declaration of `Art. 2(1)` leaves each employer with the floor (`Art. 2(5)`), whatever the sum. -/
+theorem art146_summed_base_follows_active_days :
+    let contract (active : Nat) (summed : Nat) (activeDays : Option Nat) (filed : Option Bool := some true) :=
+      (evalArt146FloorAndExemptions
+        ⟨true, false, 2027, 2, 20, active, 120000, .multipleEmploymentContractsLitE, .aboveLimit, none, some summed,
+          filed, activeDays⟩).map
+        (fun r => (r.status, r.employerCasTopUpD112RoundedBani, r.missingFacts))
+    contract 10 240000 (some 10) = .value (.exemptFromFloor, some 0, []) ∧
+    contract 10 206250 (some 10) = .value (.exemptFromFloor, some 0, []) ∧
+    contract 10 206249 (some 10) = .value (.floorApplied, some 21600, []) ∧
+    contract 10 240000 (some 20) = .value (.floorApplied, some 21600, []) ∧
+    contract 10 240000 none = .value (.needsContractsActiveWorkingDays, none,
+      [.inputFact "f_employment_contracts_active_working_days" []]) ∧
+    contract 10 206249 none = .value (.floorApplied, some 21600, []) ∧
+    contract 10 412500 none = .value (.exemptFromFloor, some 0, []) ∧
+    contract 20 412499 none = .value (.floorApplied, some 73100, []) ∧
+    contract 10 240000 (some 9) = .value (.invalidFloorInputs, none, []) ∧
+    contract 10 240000 (some 10) (some false) = .value (.floorApplied, some 21600, []) ∧
+    contract 10 240000 (some 10) none = .value (.needsMinisterialOrderProcedure, none,
+      [.inputFact "f_supporting_docs_provided" []]) := by
   decide +kernel
 
 set_option synthInstance.maxSize 1024 in
@@ -1412,11 +1521,11 @@ theorem art146_review_counterexample_checks :
     let f5BadCombo := evalArt146CasDutyAndDeadline ⟨.thirdPartyDirectByNonResidentPayer, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer, some true, none, .monthly, none, some true, 2026, 6⟩
     let f5Dec2032 := evalArt146CasDutyAndDeadline ⟨.domesticOrAssimilatedEmployer, .notThirdParty, .notApplicableDirectPay, .romanianResidentEmployer, some true, none, .monthly, none, none, 2032, 12⟩
     -- F6: Art. 141 exempt; July 2026 2,000 -> 531.25; July 2026 1,999 -> exact 531.50, D112 531; birthday at 5,000 vs 2,000
-    let f6Art141 := evalArt146FloorAndExemptions ⟨true, true, 2026, 7, 23, 23, 0, .noneClaimed, .aboveLimit, none, none, none⟩
-    let f6Jul2k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 200000, .noneClaimed, .aboveLimit, none, none, none⟩
-    let f6Jul1999 := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 199900, .noneClaimed, .aboveLimit, none, none, none⟩
-    let f6Bday5k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 500000, .studentLitA, .reachesLimitInMonth, none, none, some true⟩
-    let f6Bday2k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 200000, .studentLitA, .reachesLimitInMonth, none, none, some true⟩
+    let f6Art141 := evalArt146FloorAndExemptions ⟨true, true, 2026, 7, 23, 23, 0, .noneClaimed, .aboveLimit, none, none, none, none⟩
+    let f6Jul2k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 200000, .noneClaimed, .aboveLimit, none, none, none, none⟩
+    let f6Jul1999 := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 199900, .noneClaimed, .aboveLimit, none, none, none, none⟩
+    let f6Bday5k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 500000, .studentLitA, .reachesLimitInMonth, none, none, some true, none⟩
+    let f6Bday2k := evalArt146FloorAndExemptions ⟨true, false, 2026, 7, 23, 23, 200000, .studentLitA, .reachesLimitInMonth, none, none, some true, none⟩
     -- F7: a 2016 director is before coverage; confirmed RO + missing gross preserves 25%
     let f7Pre2021 := evalArt146ForeignManagementCas ⟨true, true, true, some true, some 1200000, 2016⟩
     let f7MissGross := evalArt146ForeignManagementCas ⟨true, true, true, some true, none, 2026⟩
@@ -1558,7 +1667,7 @@ theorem art146_missing_facts_examples :
     let r25 : Rate := { num := 25, den := 100, den_pos := by omega }
     (evalArt146InstitutionalSourcesCap ⟨.anofmUnemploymentLitD, none, [⟨1, 500000⟩]⟩).missingFacts =
       [.inputFact "f_avg_gross_salary_lei" []] ∧
-    (evalArt146FloorAndExemptions ⟨true, false, 2026, 5, 20, 20, 100000, .publicOldAgePensionerLitD, .aboveLimit, none, none, none⟩).map (·.missingFacts) =
+    (evalArt146FloorAndExemptions ⟨true, false, 2026, 5, 20, 20, 100000, .publicOldAgePensionerLitD, .aboveLimit, none, none, none, none⟩).map (·.missingFacts) =
       .value [.inputFact "f_special_or_non_integrated_pension" [], .inputFact "f_supporting_docs_provided" []] ∧
     (evalArt146RetroactiveCas ⟨.cumulativeUnemploymentArt146_10, 2026, 8, some true, none, none, [
       ⟨2026, 5, 1, 0, r25, none, none⟩,

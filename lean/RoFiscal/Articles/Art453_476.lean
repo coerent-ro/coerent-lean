@@ -1167,6 +1167,7 @@ inductive Art469Status where
   | invalidInput
 deriving DecidableEq, Repr
 
+/-- `documentFiling` is asked for the exemption of `Art. 469(1)(b)` from 2027 only (`Art. 469(1^1)`). -/
 structure Art469VehicleExemptionFacts where
   route : Art469Route
   taxYear : Nat
@@ -1190,6 +1191,7 @@ structure Art469VehicleExemptionFacts where
   councilReliefDurationYearsArt489_1_1 : Option Nat
   secondYearReliefMaintainedArt489_1_1 : Option Bool
   withinFivePercentCapOrExemptArt489_1_3_4 : Option Bool
+  documentFiling : Option RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind := none
 deriving DecidableEq, Repr
 
 structure Art469VehicleExemptionResult where
@@ -1200,6 +1202,19 @@ structure Art469VehicleExemptionResult where
   missingFacts : List FactKey
 deriving DecidableEq, Repr
 
+/-- Whether `Art. 469(1^1)` governs the documents of the tax year. -/
+private def isGovernedByArt469_1_1 (f : Art469VehicleExemptionFacts) : Bool :=
+  decide (RoFiscal.Articles.TitleIX_X.exemptionDocumentsFirstYear ≤ f.taxYear)
+
+/-- `Art. 469(1^1)`, second sentence: no documents are filed for the year by a person exempt before on documents
+    still valid, or where the law asks for none. -/
+private def isExemptWithoutFiling (f : Art469VehicleExemptionFacts) : Bool :=
+  isGovernedByArt469_1_1 f && f.documentFiling.any (fun filing => filing == .coveredByEarlierExemption || filing == .notRequiredByLaw)
+
+/-- `Art. 469(1^1)`, first sentence: the owner filed no documents valid for the year by the first payment term. -/
+private def hasNoValidDocuments (f : Art469VehicleExemptionFacts) : Bool :=
+  isGovernedByArt469_1_1 f && f.documentFiling == some .noValidDocumentsFiled
+
 private def art469MissingFacts (f : Art469VehicleExemptionFacts) : List FactKey :=
   match f.route with
   | .publicPassengerTransportArt469_1_b =>
@@ -1208,7 +1223,11 @@ private def art469MissingFacts (f : Art469VehicleExemptionFacts) : List FactKey 
         (if f.extraUrbanPublicTariffApplies == some true then [] else optFact f.usedForUrbanOrSuburbanPublicTransport (FactKey.inputFact "f_used_for_urban_or_suburban_public_transport" []))
       else if f.usedForUrbanOrSuburbanPublicTransport != some true && f.extraUrbanPublicTariffApplies.isNone then
         [FactKey.inputFact "f_extra_urban_public_tariff_applies" []]
+      else if isExemptWithoutFiling f || hasNoValidDocuments f then []
       else
+        (if isGovernedByArt469_1_1 f then
+          optFact f.documentFiling (FactKey.inputFact "f_document_filing" [])
+        else []) ++
         optFact f.validDocsOnPriorDec31 (FactKey.inputFact "f_valid_docs_on_prior_dec31" []) ++
         optFact f.supportingDocsFiledTimely (FactKey.inputFact "f_supporting_docs_filed_timely" [])
   | .disabilityAnnualUnder2000CmcArt469_2_1To2_3 =>
@@ -1276,7 +1295,7 @@ def vehicleReliefFirstCoveredYear : Nat := 2026
     disability reduction of `Art. 469(2^1)-(2^3)` (OUG 9/2026) and the council relief of `Art. 469(2)-(3)`.
     - Public transport needs documents valid on the previous 31 December and filed in time: during
       the previous year for 2026 (`HG 1/2016 Titlul IX pct. 102, 104`), by the first payment date from
-      2027 (`Art. 469(1^1)`, OUG 52/2026).
+      2027, unless they need not be filed for the year (`Art. 469(1^1)`, OUG 54/2026).
     - The disability reduction tests a cylinder capacity below 2,000 cmc. The text does not settle a
       vehicle without cylinders, so 0 cmc has its own outcome.
     - Council relief starts on 1 January after the year of the decision, lasts at most 2 years, needs
@@ -1303,8 +1322,14 @@ private def vehicleReliefOfCoveredYear (f : Art469VehicleExemptionFacts) : Art46
         | some true, _ | _, some true => some true
         | some false, some false => some false
         | _, _ => none
-      let conditions := [f.isLegalPersonOwner, publicTransport, f.validDocsOnPriorDec31, f.supportingDocsFiledTimely]
-      if anyRefuted conditions then vehicleReliefDenied
+      let documents :=
+        if isExemptWithoutFiling f then [] else if hasNoValidDocuments f then [some false]
+        else [f.validDocsOnPriorDec31, f.supportingDocsFiledTimely]
+      let conditions := [f.isLegalPersonOwner, publicTransport] ++ documents
+      if anyRefuted [f.isLegalPersonOwner, publicTransport] then vehicleReliefDenied
+      else if anyRefuted documents then
+        if isGovernedByArt469_1_1 f && f.documentFiling.isNone then vehicleReliefPending (art469MissingFacts f)
+        else vehicleReliefDenied
       else if anyUnknown conditions then vehicleReliefPending (art469MissingFacts f)
       else vehicleReliefFor 1 12 f.taxYear
   | .disabilityAnnualUnder2000CmcArt469_2_1To2_3 =>
@@ -1808,6 +1833,34 @@ theorem art469_disability_ge_2000cmc_never_qualifies
   refine ⟨by simp [evalArt469VehicleExemptionsAndDisabilityAnnual, hNew], ?_⟩
   simp [vehicleReliefOfCoveredYear, vehicleReliefDenied, anyRefuted,
     hRoute, hRed, hMonth, hRes, hDur, hCmc, hCap]
+
+/-- `Art. 469(1)(b), (1^1)`: vehicles of public transport whose documents were not filed in time. For 2026 the
+    exemption is refused. For 2027 the rule asks whether the owner must file for the year: the exemption stays for
+    an owner exempt before on documents still valid, and is refused for an owner who had to file or who filed no valid
+    documents. Documents in time are enough on their own. -/
+theorem art469_public_transport_follows_the_document_rule :
+    let relief (year : Nat) (filing : Option RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind) (inTime : Bool) :=
+      (evalArt469VehicleExemptionsAndDisabilityAnnual
+        { route := .publicPassengerTransportArt469_1_b, taxYear := year
+        , isLegalPersonOwner := some true, usedForUrbanOrSuburbanPublicTransport := some true
+        , extraUrbanPublicTariffApplies := none, disabilityGrade := none, engineCapacityCmc := none
+        , isChosenSingleVehicle := none, ownedByDisabledOrActiveLegalRep := none
+        , validDocsOnPriorDec31 := some true, firstFilingMonthInCurrentYear := none, optionalGround := none
+        , councilResolutionAdopted := none, councilResolutionYear := none, councilReductionRatePct := none
+        , supportingDocsFiledTimely := some inTime, priorYearTaxPaidTimely := none
+        , stateAidCompliantIfLegalPerson := none, costBenefitAnalysisAndCriteriaArt489_1_1 := none
+        , councilReliefDurationYearsArt489_1_1 := none, secondYearReliefMaintainedArt489_1_1 := none
+        , withinFivePercentCapOrExemptArt489_1_3_4 := none, documentFiling := filing }).map
+          fun r => (r.annualTaxableMultiplier, r.missingFacts)
+    relief 2026 none false = .value (.determined 1, []) ∧
+    relief 2026 (some .coveredByEarlierExemption) false = .value (.determined 1, []) ∧
+    relief 2027 none false = .value (.pendingEvidence, [FactKey.inputFact "f_document_filing" []]) ∧
+    relief 2027 (some .coveredByEarlierExemption) false = .value (.determined 0, []) ∧
+    relief 2027 (some .fileForTheYear) false = .value (.determined 1, []) ∧
+    relief 2027 (some .noValidDocumentsFiled) false = .value (.determined 1, []) ∧
+    relief 2027 (some .noValidDocumentsFiled) true = .value (.determined 1, []) ∧
+    relief 2027 none true = .value (.determined 0, []) := by
+  decide +kernel
 
 /-- A tax year before `vehicleReliefFirstCoveredYear` is before coverage: no earlier year receives a multiplier. -/
 theorem art469_before_first_covered_year_is_before_coverage

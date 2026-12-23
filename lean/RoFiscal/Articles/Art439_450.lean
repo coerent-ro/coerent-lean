@@ -7,6 +7,7 @@ import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T09
 import RoFiscal.Resolve.Resolve
 import RoFiscal.Procedure.CpfBridge
+import RoFiscal.Articles.Art435
 
 namespace RoFiscal.Articles.Art439_450
 
@@ -19,6 +20,7 @@ open RoFiscal.Procedure.CpfBridge
 Primary statutory sources:
 - Law 227/2015 (Fiscal Code, 10 Dec 2026 snapshot): Arts. 439(2), (4), 445, 447(1)-(2), 448^1(1), (2),
   (4), (5), 448^3(1), (2), (5), (6), 449(1)-(5), and 450(1), (1^1), (2).
+- OUG 54/2026 Art. 10(1) pct. 10, 11: Art. 449(2)(u) and (3)(a^3), in force from 18 January 2027.
 - Implementing norms: HG 1/2016 Title VIII `pct. 165(1)-(3)` (non-alcoholic beverage scope, the
   three `pct. 165(2)` exclusions and the `pct. 165(3)` restaurant/catering rule) and `pct. 165(8)`
   (mixed refills made in Romanian production warehouses), plus CPF Arts. 75 and 155(2) with
@@ -693,7 +695,9 @@ def evalArt448s3PrivateIndividualTobacco (f : Art448_3TravelerFacts) : Verdict A
 
 /-! ## 5. Article 449 — Excise Contraventions, Fine Ranges, Ancillary & Permit Sanctions (Art. 449(1)-(5)) -/
 
-/-- Complete statutory catalogue of Title VIII contraventions under Art. 449(1)(a)-(l) and Art. 449(2)(a)-(tComma). -/
+/-- Complete statutory catalogue of Title VIII contraventions under Art. 449(1)(a)-(l) and Art. 449(2)(a)-(u).
+    Letter (u), the breach of Art. 435(11), (11^1) or (11^2), covers deeds from 18 January 2027
+    (`Art435.cigarettePromotionBanFirstDay`). -/
 inductive Art449Offence where
   | minor_a | minor_b | minor_c | minor_d | minor_e | minor_f | minor_g
   | minor_h | minor_i | minor_j | minor_k | minor_k1 | minor_l
@@ -701,7 +705,7 @@ inductive Art449Offence where
   | major_g | major_g1 | major_g2 | major_h | major_i | major_j | major_k
   | major_l | major_m | major_n | major_o435_3_4 | major_o435_13_14
   | major_p | major_p1 | major_q | major_r | major_s | major_sComma
-  | major_t | major_tComma
+  | major_t | major_tComma | major_u
 deriving DecidableEq, Repr
 
 /-- Criminal-law boundary under Art. 449(1)-(2) and Art. 452(1)(h), (m). Letters (k) and (t-comma) of
@@ -736,6 +740,7 @@ inductive Art449PermitOrAttestation where
   | unknownPermitOrAttestation
 deriving DecidableEq, Repr
 
+/-- `offenceDay` and `goodsGivenAwayFree` are asked for letter (u) of Art. 449(2) only. -/
 structure Art449SanctionFacts where
   offence : Art449Offence
   criminalBoundary : Art449CriminalBoundary
@@ -745,6 +750,8 @@ structure Art449SanctionFacts where
   cigaretteExcessDifference : Option Art449CigaretteExcessDifference
   heldPermitOrAttestation : Art449PermitOrAttestation
   hasControlBodyProposal : Art439TriStatus
+  offenceDay : Option Day := none
+  goodsGivenAwayFree : Option Bool := none
 deriving DecidableEq, Repr
 
 inductive Art449ContraventionStatus where
@@ -765,6 +772,8 @@ inductive Art449ConfiscationStatus where
   | confiscateProducts
   | confiscateSaleProceeds
   | confiscateProductsOrProceedsIfSold
+  | payMarketPriceOfGoodsGivenAwayArt449_3_a3
+  | confiscateProductsOrPayMarketPriceIfGivenAwayArt449_3_a3
   | noProductOrProceedsConfiscation
   | notApplicableCriminalOffence
   | undeterminedNeedsEvidence
@@ -892,6 +901,9 @@ private def art449MissingFacts (f : Art449SanctionFacts) (res : Art449SanctionRe
   (if res.confiscation == .confiscateProductsOrProceedsIfSold && f.goodsAlreadySold == .unknown then
     [.inputFact "f_goods_already_sold" []]
   else []) ++
+  (if res.confiscation == .confiscateProductsOrPayMarketPriceIfGivenAwayArt449_3_a3 then
+    [.inputFact "f_goods_given_away_free" []]
+  else []) ++
   (if res.tradingSuspension == .needsTraderStatusForArt449_3_c &&
       f.isWholesaleOrRetailTrader == .unknown then
     [.inputFact "f_is_wholesale_or_retail_trader" []]
@@ -915,7 +927,8 @@ private def art449MissingFacts (f : Art449SanctionFacts) (res : Art449SanctionRe
 
 /-- Evaluates Art. 449(1)-(5) excise contraventions, fine ranges, all Art. 449(3) ancillary sanctions
     (including exact Art. 449(3)(a^2) cigarette excise-difference arithmetic and Art. 435(3)-(4) vs
-    (13)-(14) confiscation separation), and Art. 449(4)-(5) competent-authority permit measures. -/
+    (13)-(14) confiscation separation), and Art. 449(4)-(5) competent-authority permit measures. A breach of
+    Art. 435(11) before 18 January 2027 is outside Art. 449: letter (u) did not exist. -/
 def evalArt449ExciseContraventionSanction (f : Art449SanctionFacts) : Verdict Art449SanctionResult :=
   let vRes : Verdict Art449SanctionResult :=
     match f.criminalBoundary with
@@ -947,6 +960,10 @@ def evalArt449ExciseContraventionSanction (f : Art449SanctionFacts) : Verdict Ar
         if f.offence == .major_k || f.offence == .major_tComma then .blocked (.outOfScope 44903)
         else .blocked (.conflict 44904 44904)
     | .notCriminalBelowArt452Limits =>
+        if f.offence == .major_u && f.offenceDay.isNone then .blocked (.missing [.inputFact "f_offence_date" []])
+        else if f.offence == .major_u && f.offenceDay.any (· < Art435.cigarettePromotionBanFirstDay) then
+          .blocked (.outOfScope 44905)
+        else
         let measure : Art449PermitMeasureKind :=
           if Art449PermitMeasureKind.suspensionArt449_4.listsOffence f.offence then .suspensionArt449_4
           else .revocationArt449_5
@@ -982,6 +999,13 @@ def evalArt449ExciseContraventionSanction (f : Art449SanctionFacts) : Verdict Ar
               | .unknown => .confiscateProductsOrProceedsIfSold
             else if f.offence == .major_p1 then
               .confiscateSaleProceeds
+            else if f.offence == .major_u then
+              -- Art. 449(3)(a^3) names the products or, for products given away, the price of the market. It has no
+              -- rule on the proceeds of products already sold.
+              match f.goodsGivenAwayFree with
+              | some true => .payMarketPriceOfGoodsGivenAwayArt449_3_a3
+              | some false => .confiscateProducts
+              | none => .confiscateProductsOrPayMarketPriceIfGivenAwayArt449_3_a3
             else
               .noProductOrProceedsConfiscation
           let transportOutcome : Art449TransportConfiscationStatus :=
@@ -1411,6 +1435,34 @@ private def belowCriminalLimits (off : Art449Offence) (perm : Art449PermitOrAtte
     cigaretteExcessDifference := none
     heldPermitOrAttestation := perm
     hasControlBodyProposal := prop }
+
+/-- Art. 449(2)(u), (3)(a^3): the contravention exists for deeds from 18 January 2027. Products given away are paid
+    at the market price, other products are confiscated, and the fact is asked for when it is not stated. An
+    offence that existed before needs neither fact. -/
+theorem art449_2_u_and_3_a3_start_with_the_promotion_bans :
+    let sanction (day : Option Day) (givenAway : Option Bool) := evalArt449ExciseContraventionSanction
+      { belowCriminalLimits .major_u .noListedPermitOrAttestation .no with
+        offenceDay := day, goodsGivenAwayFree := givenAway }
+    let expected (confiscation : Art449ConfiscationStatus) (missing : List FactKey) :
+        Verdict Art449SanctionResult := .value {
+      contraventionStatus := .majorContraventionArt449_2
+      fineBand := .lei20000To100000Art449_3
+      confiscation := confiscation
+      transportConfiscation := .noTransportConfiscation
+      tradingSuspension := .noTradingSuspension
+      productionSealing := .noProductionSealing
+      exciseDifference := .noExciseDifferenceSanction
+      permitMeasure := .noPermitMeasureForOffenceOrInstrument
+      missingFacts := missing }
+    sanction none (some true) = .blocked (.missing [.inputFact "f_offence_date" []]) ∧
+    sanction (some (ymd 2027 1 17)) (some true) = .blocked (.outOfScope 44905) ∧
+    sanction (some (ymd 2027 1 18)) (some true) = expected .payMarketPriceOfGoodsGivenAwayArt449_3_a3 [] ∧
+    sanction (some (ymd 2027 1 18)) (some false) = expected .confiscateProducts [] ∧
+    sanction (some (ymd 2027 1 18)) none =
+      expected .confiscateProductsOrPayMarketPriceIfGivenAwayArt449_3_a3 [.inputFact "f_goods_given_away_free" []] ∧
+    (evalArt449ExciseContraventionSanction
+      (belowCriminalLimits .major_b .noListedPermitOrAttestation .no)).map (·.missingFacts) = .value [] := by
+  decide +kernel
 
 private def licensingAuthorityActs (off : Art449Offence) (measure : Art450EnforcementMeasure)
     (perm : Art449PermitOrAttestation) (prop : Art439TriStatus) : Art450EnforcementFacts :=

@@ -422,6 +422,7 @@ private def art82RetroKeys (idx : Nat) : RoFiscal.Calculations.Payslip.EmployeeA
 def scopeIdArt78InvalidMonth            : Nat := 780001
 def scopeIdArt78ExcessContributions     : Nat := 780003
 def scopeIdArt78ForeignBenefitScope     : Nat := 780004
+def scopeIdArt78MinimumWageExemptAmount : Nat := 780005
 def scopeIdArt78InvalidLedger           : Nat := 780502
 def scopeIdArt78NonEnforceableJudgment  : Nat := 780401
 def scopeIdArt80InvalidPriorD112        : Nat := 800301
@@ -574,6 +575,10 @@ structure Art78MonthlyTaxFacts where
   changedEmployerMidYear : Bool
   priorEmployerDeductionCertProvided : Option Bool
   intermediateTaxAlreadyWithheldBani : Nat
+  /-- The part of a minimum-wage salary that owes no income tax, as the payslip calculation shows it, `0` when the
+      conditions are not met (`Art135_150_Cas.statedExemptAmount`). The contributions are stated without it. Outside the
+      main function there is none. -/
+  minimumWageExemptAmountExactBani : Option Rat := none
 deriving DecidableEq, Repr
 
 structure Art78MonthlyTaxResult where
@@ -592,14 +597,27 @@ structure Art78MonthlyTaxResult where
   overwithheldRefundableBani : Bani
 deriving DecidableEq, Repr
 
+/-- The part of a gross salary that may lie outside the gross limit of the exempt amount (`OUG 54/2026 Art. 60(1) lit. b)`),
+    in exact bani. Meal vouchers owe no CAS (`Art. 142 lit. r)`) and the exempt amount no contribution, so contributions
+    on the whole gross leave neither. The two contributions are each rounded to a leu, so they fall short of the full
+    rates by more than `1 leu` only when a part of the pay owes less. That part is then taken as the highest value of the
+    vouchers of a month, one for each of `23` working days. -/
+private def uncountedPay (monthDay : Day) (grossExactBani : Rat) (contributionsBani : Nat) : Rat :=
+  let cas := (RoFiscal.Parameters.Payroll.casEmployeeRate.stepOn monthDay).value
+  let cass := (RoFiscal.Parameters.Payroll.cassEmployeeRate.stepOn monthDay).value
+  if (contributionsBani : Rat) + 100 < grossExactBani * (cas.toRat + cass.toRat) then
+    (23 * (RoFiscal.Parameters.Payroll.mealVoucherMaximumValue.stepOn monthDay).value : Nat)
+  else 0
+
 /-- Public `Ask RoFiscal` entrypoint: monthly salary income tax under `Art. 78(1)-(2)` and
     `HG 1/2016 Titlul IV pct. 14 & 16(3)-(4)`, including domestic, international social-security,
     and individual state-budget contributions, main vs secondary function deductions, same-month
     job-change personal-deduction exclusion, mid-year prior-employer certificate check, and
     intermediate-payment withholding reconciliation. The tax rate is the one in force on the first day
-    of the income month. -/
+    of the income month. The exempt part of a minimum-wage salary (`OUG 54/2026 Art. 60(1)` and the acts before it) leaves
+    the taxable base at the main function. -/
 private def evalArt78MonthlyTaxWith (keys : RoFiscal.Calculations.Payslip.EmployeeArt78FactKeys)
-    (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxResult :=
+    (exemptAmountKey : FactKey) (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxResult :=
   if inp.incomeMonth < 1 || inp.incomeMonth > 12 then
     .blocked (.outOfScope scopeIdArt78InvalidMonth)
   else
@@ -622,8 +640,8 @@ private def evalArt78MonthlyTaxWith (keys : RoFiscal.Calculations.Payslip.Employ
       | .mainFunctionSingleEmployer | .mainFunctionDeclaredHere =>
           min netSalary inp.personalDeductionGrantedBani
       | .mainFunctionSameMonthTransferSecondEmployer | .secondaryOrOtherPlace => 0
-    let assess (union eur : Rat) (noCert : Bool) : Verdict Art78MonthlyTaxResult :=
-      let base := RatUtil.clampNonneg ((netSalary : Rat) - (appliedPersonal : Rat) - union - eur)
+    let assess (union eur : Rat) (noCert : Bool) (exempt : Rat) : Verdict Art78MonthlyTaxResult :=
+      let base := RatUtil.clampNonneg ((netSalary : Rat) - exempt - (appliedPersonal : Rat) - union - eur)
       let tax := salaryTaxArt66 taxRate base
       let withheld := (inp.intermediateTaxAlreadyWithheldBani : Int)
       .value {
@@ -641,7 +659,7 @@ private def evalArt78MonthlyTaxWith (keys : RoFiscal.Calculations.Payslip.Employ
         taxToWithholdAtFinalPayBani := if art82Ex then 0 else max 0 (tax - withheld)
         overwithheldRefundableBani := max 0 (withheld - tax)
       }
-    if !isMain then assess 0 0 false
+    if !isMain then assess 0 0 false 0
     else
       -- Check union dues direct-payment documentation (HG 1/2016 IV pct. 14(8))
       let unionGateVerdict : Verdict RoFiscal.Calculations.Payslip.EmployeeArt78Facts :=
@@ -686,10 +704,18 @@ private def evalArt78MonthlyTaxWith (keys : RoFiscal.Calculations.Payslip.Employ
       let appliedUnion : Rat := RatUtil.minRat (empReady.unionDuesPaidBani : Rat) unionCap
       Core.Verdict.bind
         (RoFiscal.Calculations.Payslip.evalEmployeeArt78With keys incomeMonthDay true grossRat inp.bnrEurRon4 (zeroUnionDues empReady)) fun appliedEur =>
-      assess appliedUnion appliedEur disallowedNoPriorCert
+      match RoFiscal.Articles.Art135_150_Cas.statedExemptAmount [incomeMonthDay] inp.minimumWageExemptAmountExactBani
+          grossRat (uncountedPay incomeMonthDay grossRat totalMandatory) with
+      | .needsAmount =>
+          -- A base that the deductions already use up owes no tax with or without the exempt amount.
+          if (netSalary : Rat) ≤ (appliedPersonal : Rat) + appliedUnion + appliedEur then
+            assess appliedUnion appliedEur disallowedNoPriorCert 0
+          else .blocked (.missing [exemptAmountKey])
+      | .aboveMaximum => .blocked (.outOfScope scopeIdArt78MinimumWageExemptAmount)
+      | .applies exempt => assess appliedUnion appliedEur disallowedNoPriorCert exempt
 
 def evalArt78MonthlyTax (inp : Art78MonthlyTaxFacts) : Verdict Art78MonthlyTaxResult :=
-  evalArt78MonthlyTaxWith art78MonthlyKeys inp
+  evalArt78MonthlyTaxWith art78MonthlyKeys (.inputFact "inp_minimum_wage_exempt_amount_lei" []) inp
 
 /-!
 ## 4. Entrypoint 2 — `evalArt78SpecialPayments` (`Arts. 78(2^1), 78(3), 78(4)` + `Arts. 82(2^1)-(2^2)`)
@@ -1262,6 +1288,8 @@ structure Art82RetroMonthEntry where
   personalDeductionGrantedBani : Nat
   taxAlreadyDeclaredPaidBani : Nat
   deductions : Option Art82DeductionEvidence := none
+  /-- As `Art78MonthlyTaxFacts.minimumWageExemptAmountExactBani`. -/
+  minimumWageExemptAmountExactBani : Option Rat := none
 deriving DecidableEq, Repr
 
 inductive Art82ScenarioMode where
@@ -1275,6 +1303,7 @@ inductive Art82ScenarioMode where
       (isMainFunction : Bool)
       (personalDeductionGrantedBani : Nat)
       (deductions : Option Art82DeductionEvidence)
+      (minimumWageExemptAmountExactBani : Option Rat)
   | foreignThirdPartyBenefit
       (incomeYear : Nat)
       (incomeMonth : Nat)
@@ -1341,10 +1370,10 @@ private def retroMonthsValidAndUnique (ms : List Art82RetroMonthEntry) : Bool ×
   (allValid, noDup (ms.map fun e => (e.year, e.month)) [])
 
 -- Art. 82(2) imports the full Art. 78 formula, including documentary and annual cap gates.
-private def art82MonthlyTax (keys : RoFiscal.Calculations.Payslip.EmployeeArt78FactKeys)
+private def art82MonthlyTax (keys : RoFiscal.Calculations.Payslip.EmployeeArt78FactKeys) (exemptAmountKey : FactKey)
     (e : Art82RetroMonthEntry) : Verdict Art78MonthlyTaxResult :=
   let d := e.deductions.getD {}
-  evalArt78MonthlyTaxWith keys {
+  evalArt78MonthlyTaxWith keys exemptAmountKey {
     incomeYear := e.year
     incomeMonth := e.month
     payerRegime := .foreignEmployerWorkInRo
@@ -1364,12 +1393,14 @@ private def art82MonthlyTax (keys : RoFiscal.Calculations.Payslip.EmployeeArt78F
     changedEmployerMidYear := d.changedEmployerMidYear
     priorEmployerDeductionCertProvided := d.priorEmployerDeductionCertProvided
     intermediateTaxAlreadyWithheldBani := 0
+    minimumWageExemptAmountExactBani := e.minimumWageExemptAmountExactBani
   }
 
 private def retroPeriodBalance (months : List Art82RetroMonthEntry) : Verdict (Rat × Bani) :=
   months.zipIdx.foldl (fun acc (e, idx) =>
     Core.Verdict.bind acc fun (base, balance) =>
-    Core.Verdict.bind (art82MonthlyTax (art82RetroKeys idx) e) fun r =>
+    Core.Verdict.bind (art82MonthlyTax (art82RetroKeys idx) (.inputFact
+      "inp_scenario_treaty_stay_overrun_retrospective_months_minimum_wage_exempt_amount_lei" [idx]) e) fun r =>
     .value (base + r.taxableBaseExactBani,
       balance + r.monthlyTaxDueBani - (e.taxAlreadyDeclaredPaidBani : Int))) (.value (0, 0))
 
@@ -1456,8 +1487,10 @@ def evalArt82ForeignAndMissionSalary (inp : Art82ForeignSalaryFacts) : Verdict A
                   taxableBaseBani := some (base : Rat)
                   taxDueBani := some (salaryTaxArt66 taxRate (base : Rat))
                   dueDay := some dueDay }
-        | .monthlySalaryOrMission y m gross ro intl state isMain personal deductions =>
-            Core.Verdict.bind (art82MonthlyTax art82MonthlyKeys ⟨y, m, gross, ro, intl, state, isMain, personal, 0, deductions⟩) fun r =>
+        | .monthlySalaryOrMission y m gross ro intl state isMain personal deductions exempt =>
+            Core.Verdict.bind (art82MonthlyTax art82MonthlyKeys (.inputFact
+              "inp_scenario_monthly_salary_or_mission_minimum_wage_exempt_amount_lei" [])
+              ⟨y, m, gross, ro, intl, state, isMain, personal, 0, deductions, exempt⟩) fun r =>
             Core.Verdict.bind (due25FollowingMonthVerdict y m) fun dueDay =>
             .value { salary with
               taxableBaseBani := some r.taxableBaseExactBani
@@ -1742,8 +1775,8 @@ theorem art82_period_credit_check :
     Core.Verdict.map (fun r => (r.taxDueBani, r.excessTaxPaidBani, r.liableParty))
       (evalArt82ForeignAndMissionSalary ⟨true, true, false, some true, .internationalBodyRepAuthorizedInRo,
         true, some true, .treatyStayOverrun 183 184 (some (ymd 2026 7 3))
-          [⟨2026, 1, 10000, 0, 0, 0, true, 0, 1500, none⟩,
-           ⟨2026, 2, 10000, 0, 0, 0, true, 0, 500, none⟩]⟩) =
+          [⟨2026, 1, 10000, 0, 0, 0, true, 0, 1500, none, some 0⟩,
+           ⟨2026, 2, 10000, 0, 0, 0, true, 0, 500, none, some 0⟩]⟩) =
       .value (some 0, some 0, .taxpayerTreatyReconciliation) := by
   decide +kernel
 
@@ -1852,7 +1885,7 @@ theorem art78_82_first_covered_month :
       (evalArt78AnnualTaxAndCertificate ⟨2025, false, [⟨1, 500000, 0, 50000, 0, 0⟩], false, none⟩) =
       .value 50000 ∧
     evalArt82ForeignAndMissionSalary ⟨true, true, false, some true, .foreignEmployerWithoutAuthorizedRoRep,
-      false, none, .monthlySalaryOrMission 2024 12 1000000 150000 0 0 true 81000 none⟩ =
+      false, none, .monthlySalaryOrMission 2024 12 1000000 150000 0 0 true 81000 none none⟩ =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt82ForeignAndMissionSalary ⟨true, true, false, some true,
       .roResidentEmployerWithForeignThirdPartyBenefit, false, none,
@@ -1860,8 +1893,58 @@ theorem art78_82_first_covered_month :
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalArt82ForeignAndMissionSalary ⟨true, true, false, some true, .foreignEmployerWithoutAuthorizedRoRep,
       false, none, .treatyStayOverrun 183 184 (some (ymd 2025 2 3))
-        [⟨2024, 12, 1000000, 150000, 0, 0, true, 81000, 0, none⟩]⟩ =
+        [⟨2024, 12, 1000000, 150000, 0, 0, true, 81000, 0, none, none⟩]⟩ =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+/-- A full-time minimum-wage salary of `4,325 lei` at the main function, with a personal deduction of `865 lei`:
+    - in February 2027 `200 lei` of it owe nothing (`OUG 54/2026 Art. 60(1)`), so the contributions are `1,444 lei` on `4,125 lei`
+      and the tax is `182 lei` on `1,816 lei`. Without the exempt part it is `202 lei`;
+    - the amount is asked up to a gross of `4,600 lei` and refused above `200 lei`. From January 2028 nothing is asked;
+    - `400 lei` of meal vouchers raise the gross to `4,725 lei` and not the pay that is measured against the limit. With
+      contributions of `1,484 lei` and a deduction of `692 lei` the amount is asked, and `200 lei` leave a tax of `235 lei`
+      on `2,349 lei`. Contributions of `1,654 lei` on the whole `4,725 lei` leave no room for vouchers, so nothing is asked;
+    - `10` of the `23` working days of March 2027 exempt `2,000/23 lei` of `1,886.96 lei`, and the tax of `30.5003 lei` rounds
+      to `31 lei`. Rounded to `86.96 lei` first, the exempt amount would leave `30 lei`;
+    - a base that the deductions use up is not asked about: `865 - 289 - 576 lei`;
+    - a second job has no exempt part. `Art. 82(2)` follows the same formula. -/
+theorem art78_minimum_wage_exempt_amount :
+    let month (year month gross : Nat) (place : Art78PlaceOfRealization) (exempt : Option Rat)
+        (contributions deduction : Nat := 0) :=
+      Core.Verdict.map (fun r => (r.taxableBaseExactBani, r.monthlyTaxDueBani))
+        (evalArt78MonthlyTax { plainSalaryMonth year month with
+          placeOfRealization := place, grossMonthlyBani := gross
+          mandatoryRoSocialContribBani := if contributions == 0 then 144400 else contributions
+          personalDeductionGrantedBani := if deduction == 0 then 86500 else deduction
+          minimumWageExemptAmountExactBani := exempt })
+    let main := Art78PlaceOfRealization.mainFunctionSingleEmployer
+    let abroad (exempt : Option Rat) :=
+      Core.Verdict.map (·.taxDueBani) (evalArt82ForeignAndMissionSalary ⟨true, true, false, some true,
+        .foreignEmployerWithoutAuthorizedRoRep, false, none,
+        .monthlySalaryOrMission 2027 2 432500 144400 0 0 true 86500 none exempt⟩)
+    month 2027 2 432500 main (some 20000) = .value (181600, 18200) ∧
+    month 2027 2 432500 main (some 0) = .value (201600, 20200) ∧
+    month 2027 2 432500 main none = .blocked (.missing [.inputFact "inp_minimum_wage_exempt_amount_lei" []]) ∧
+    month 2027 2 460000 main none 161000 = .blocked (.missing [.inputFact "inp_minimum_wage_exempt_amount_lei" []]) ∧
+    month 2027 2 460001 main none 161000 = .value (212501, 21300) ∧
+    month 2027 2 432500 main (some 20001) = .blocked (.outOfScope scopeIdArt78MinimumWageExemptAmount) ∧
+    month 2028 1 432500 main none = .value (201600, 20200) ∧
+    month 2027 2 472500 main none 148400 69200 =
+      .blocked (.missing [.inputFact "inp_minimum_wage_exempt_amount_lei" []]) ∧
+    month 2027 2 472500 main (some 20000) 148400 69200 = .value (234900, 23500) ∧
+    month 2027 2 472500 main none 165400 69200 = .value (237900, 23800) ∧
+    month 2027 2 563500 main none 100000 69200 =
+      .blocked (.missing [.inputFact "inp_minimum_wage_exempt_amount_lei" []]) ∧
+    month 2027 2 563600 main none 100000 69200 = .value (394400, 39400) ∧
+    month 2027 3 188696 main (some (200000 / 23)) 63000 = .value (701508 / 23, 3100) ∧
+    month 2027 3 188696 main (some 8696) 63000 = .value (30500, 3000) ∧
+    month 2027 2 86500 main none 28900 57600 = .value (0, 0) ∧
+    month 2027 2 86500 main none 28900 57599 =
+      .blocked (.missing [.inputFact "inp_minimum_wage_exempt_amount_lei" []]) ∧
+    month 2027 2 432500 .secondaryOrOtherPlace none = .value (288100, 28800) ∧
+    abroad (some 20000) = .value (some 18200) ∧
+    abroad none = .blocked (.missing [.inputFact
+      "inp_scenario_monthly_salary_or_mission_minimum_wage_exempt_amount_lei" []]) := by
   decide +kernel
 
 theorem art78_82_checks :

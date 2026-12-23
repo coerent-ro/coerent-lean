@@ -27,6 +27,7 @@ inductive AlcoholProduct where
   | sparklingWine
   | fermented (abvPercent : Rat) (isSparkling : Bool) (isCiderHidromelBerryRecipe : Bool)
   | sparklingApplePearCider (abvPercent : Rat)   -- Art. 351(5): >= 3 bar apple/pear cider (Annex 1 row 3.2.1 if < 8.5%)
+  | sparklingMead (abvPercent : Rat)             -- Art. 351(4): mead under NC 2206 00 39 (Annex 1 row 3.1.2 if < 8.5%)
   | intermediateProduct
   | ethylAlcohol (abvPercent : Rat)
 deriving DecidableEq, Repr
@@ -43,15 +44,18 @@ def standardAlcoholUnitRate (day : Day) (prod : AlcoholProduct) : Verdict Rat :=
   | .fermented abv isSparkling isSpecialRecipe =>
       if abv ≤ (12 : Rat) / 10 || abv > 15 then .blocked (.conflict 351 352)
       else if isSparkling then
-        -- Annex 1 row 3.2: sparkling fermented beverages (other than apple/pear cider row 3.2.1, Art. 351(5))
-        exciseLevelOn sparklingFermentedBeverageExcise day
+        -- Annex 1 row 3.2. Under 8.5% vol (Art. 351(1^2)) the recipe alone does not give the row: mead is in row 3.1.2
+        -- (Art. 351(4), NC 2206 00 39), apple/pear cider in row 3.2.1 (Art. 351(5)), a forest-fruit beverage in row 3.2.
+        if isSpecialRecipe && decide (abv < (85 : Rat) / 10) then .blocked (.disputed 3514)
+        else exciseLevelOn sparklingFermentedBeverageExcise day
       else if isSpecialRecipe && decide (abv < (85 : Rat) / 10) then
         -- Art. 351(1^2), (3), (4): still cider / hidromel / forest-fruit < 8.5% vol -> Annex 1 pct. 3.1.1-3.1.3
         exciseLevelOn ciderAndMeadExcise day
       else
         exciseLevelOn stillFermentedBeverageExcise day
-  | .sparklingApplePearCider abv =>
-      -- Art. 351(1^2), (5): sparkling apple/pear cider (>= 3 bar) < 8.5% vol -> Annex 1 row 3.2.1; else row 3.2
+  | .sparklingApplePearCider abv | .sparklingMead abv =>
+      -- Art. 351(1^2), (4), (5): sparkling apple/pear cider (>= 3 bar) or mead < 8.5% vol -> Annex 1 row 3.2.1 or
+      -- 3.1.2; else row 3.2
       if abv ≤ (12 : Rat) / 10 || abv > 15 then .blocked (.conflict 351 352)
       else if decide (abv < (85 : Rat) / 10) then
         exciseLevelOn ciderAndMeadExcise day

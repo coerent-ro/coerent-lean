@@ -639,6 +639,71 @@ def evalArt136And137CasTaxpayerAndScope (f : Art136_137Facts) : Verdict Art136_1
 ## 5. Arts. 139(1), 139(4) & 140(1) — Monthly Salary/Assimilated CAS Base, Art. 139(4) Invariance & Employer Aggregation
 -/
 
+/-- The exempt part of a minimum-wage salary, for a calculation that takes the amount as a stated fact. -/
+inductive StatedExemptAmount where
+  | applies (exactBani : Rat)
+  | needsAmount
+  | aboveMaximum
+deriving DecidableEq, Repr
+
+/-- `OUG 156/2024 Art. LXVI`, `OUG 89/2025 Art. III` and `OUG 54/2026 Art. 60` leave a fixed monthly part of a
+    minimum-wage salary without income tax, CAS, CASS and CAM: "Prin derogare de la prevederile art. 78, art. 139
+    alin. (1), art. 140, art. 157 alin. (1) și ale art. 220^4 alin. (1)". Its conditions are decided by the payslip
+    calculation (`Calculations.Payslip.evalNonTaxableSlice`), and the calculations of one charge take its exact result as
+    `statedExactBani`, a fraction of a ban for a part of the month. `grossExactBani` is the pay under the employment
+    contract, of which `uncountedExactBani` may be meal vouchers, holiday vouchers or the food allowance, which do not
+    count towards the gross limit. On `days`, the days on which the salary month may begin:
+    - an unstated amount is asked while the counted pay may be within the highest gross limit, and is `0` above it;
+    - a stated amount is refused above the highest exempt amount or above the gross pay. Gross pay above the limit does
+      not refuse it, because all of the excess may be uncounted pay;
+    - without an exempt amount in force, as from `2028-01-01`, nothing is asked and only `0` is accepted. -/
+def statedExemptAmount (days : List Day) (statedExactBani : Option Rat) (grossExactBani : Rat)
+    (uncountedExactBani : Rat := 0) : StatedExemptAmount :=
+  let highest (s : Schedule (Option Nat)) : Nat := (days.map fun d => ((s.stepOn d).value).getD 0).foldl max 0
+  let maximum := highest RoFiscal.Parameters.Payroll.minimumWageExemptAmount
+  let grossLimit := highest RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit
+  match statedExactBani with
+  | some amount =>
+      if 0 ≤ amount ∧ amount ≤ (maximum : Rat) ∧ amount ≤ grossExactBani then .applies amount else .aboveMaximum
+  | none =>
+      if 0 < grossLimit ∧ 0 < grossExactBani ∧ grossExactBani - uncountedExactBani ≤ (grossLimit : Rat) then .needsAmount
+      else .applies 0
+
+/-- Every day on which the exempt amount changes, for a calculation that does not know the month of the salary. -/
+def exemptAmountStepDays : List Day := RoFiscal.Parameters.Payroll.minimumWageExemptAmount.steps.map (·.first)
+
+set_option synthInstance.maxSize 1024 in
+/-- On both sides of each date and limit: `200 lei` and a gross of `4,600 lei` in June 2027, `100 lei` and `4,800 lei` in
+    July 2027, nothing in January 2028. Without a month the highest amounts of all periods decide, `300 lei` and
+    `4,800 lei`. Pay outside the limit keeps the question open, and a fraction of a ban is accepted. -/
+theorem statedExemptAmount_by_day :
+    let june := [ymd 2027 6 1]
+    let july := [ymd 2027 7 1]
+    let january := [ymd 2028 1 1]
+    statedExemptAmount june (some 20000) 432500 = .applies 20000 ∧
+    statedExemptAmount june (some 20001) 432500 = .aboveMaximum ∧
+    statedExemptAmount july (some 10000) 432500 = .applies 10000 ∧
+    statedExemptAmount july (some 20000) 432500 = .aboveMaximum ∧
+    statedExemptAmount january (some 10000) 432500 = .aboveMaximum ∧
+    statedExemptAmount january (some 0) 432500 = .applies 0 ∧
+    statedExemptAmount june none 460000 = .needsAmount ∧
+    statedExemptAmount june none 460001 = .applies 0 ∧
+    statedExemptAmount july none 480000 = .needsAmount ∧
+    statedExemptAmount july none 480001 = .applies 0 ∧
+    statedExemptAmount january none 432500 = .applies 0 ∧
+    statedExemptAmount june none 0 = .applies 0 ∧
+    statedExemptAmount june none 500000 40000 = .needsAmount ∧
+    statedExemptAmount june none 500000 39999 = .applies 0 ∧
+    statedExemptAmount january none 432500 432500 = .applies 0 ∧
+    statedExemptAmount june (some (200000 / 23)) 188696 = .applies (200000 / 23) ∧
+    statedExemptAmount june (some (-1)) 432500 = .aboveMaximum ∧
+    statedExemptAmount june (some 20000) 19999 = .aboveMaximum ∧
+    statedExemptAmount exemptAmountStepDays (some 30000) 405000 = .applies 30000 ∧
+    statedExemptAmount exemptAmountStepDays (some 30001) 405000 = .aboveMaximum ∧
+    statedExemptAmount exemptAmountStepDays none 480000 = .needsAmount ∧
+    statedExemptAmount exemptAmountStepDays none 480001 = .applies 0 := by
+  decide +kernel
+
 /-- Working conditions category under Art. 138 & Art. 140(1). -/
 inductive Art140WorkingConditions where
   | normalConditions
@@ -678,6 +743,8 @@ inductive Art139_140Status where
   | needsTravelDurationOver12hCheck
   | invalidWorkingDaysInMonth
   | invalidTravelDaysInMonth
+  | needsMinimumWageExemptAmount
+  | invalidMinimumWageExemptAmount
 deriving DecidableEq, Repr
 
 /-- Inputs for `evalArt139And140SalaryAndEmployerCasBase` (`Arts. 139(1), 139(4), 140(1)`).
@@ -709,6 +776,10 @@ structure Art139_140Facts where
   employerEntriesArt140 : List Art140EmployeeBaseEntry
   incomeMonth : Option Nat
   standardCasRateAppliesArt138a : Option Bool
+  /-- The part of a minimum-wage salary that owes no contributions, as the payslip calculation shows it, `0` when the
+      conditions are not met (`statedExemptAmount`). It leaves the individual base. The bases of the employer entries
+      are stated without it. It belongs to the salary alone: "în baza aceluiași contract individual de muncă". -/
+  minimumWageExemptAmountExactBani : Option Rat := none
 deriving DecidableEq, Repr
 
 /-- Result for `evalArt139And140SalaryAndEmployerCasBase`. -/
@@ -730,6 +801,7 @@ private def art139_140MissingFacts (f : Art139_140Facts)
     (st : Art139_140Status) : List FactKey :=
   match st with
   | .needsDelegationKind => [.inputFact "f_delegation_kind" []]
+  | .needsMinimumWageExemptAmount => [.inputFact "f_minimum_wage_exempt_amount_lei" []]
   | .needsCoordinationCheck =>
       if f.roSocialSecurityCoordinationApplies.isNone
       then [.inputFact "f_ro_social_security_coordination_applies" []] else []
@@ -788,7 +860,8 @@ private def delegationAmounts (f : Art139_140Facts) : Except Art139_140Status (R
     - Computes the individual monthly CAS base including `Art. 139(1)(d)/(f)` administrator/censor/committee
       sums unconditionally (`Art. 139(4)`: regardless of entity affiliation, pensioner status, or CIM status),
       plus exact `Rat` delegation/detachment allowance excess under `Art. 139(1)(j)-(m)` (with the `> 12h` rule
-      for `lit. l)-m)` / `Art. 142(i)-(j)` and exact 1x foreign-country ceiling for `lit. k), m)`).
+      for `lit. l)-m)` / `Art. 142(i)-(j)` and exact 1x foreign-country ceiling for `lit. k), m)`), less the exempt
+      part of a minimum-wage salary (`statedExemptAmount`, for an unknown month with the highest amounts of the year).
     - Aggregates employer monthly CAS bases across all supplied employees under `Art. 140(1)` separately for
       deosebite (`4%`), speciale (`8%`) and other (`0%`) working conditions, excluding `Art. 141`-exempt rows per
       `HG 1/2016 Titlul V pct. 4`. -/
@@ -844,13 +917,26 @@ def evalArt139And140SalaryAndEmployerCasBase (f : Art139_140Facts) : Verdict Art
                 (f.adminCensorCommitteeArt139_4Bani : Rat) +
                 delExcess +
                 (f.taxableGiftVoucherAnd33PctExcessBani : Rat)
-              { employer .calculated with
-                delegationNonTaxableCeilingBani := some delCeil
-                delegationTaxableExcessBani := some delExcess
-                adminCensorIncludedArt139_4 := adminFlag
-                individualMonthlyCasBaseExactBani := some indBase
-                individualCasDue25ExactBani := some (indBase * casRate.toRat)
-              }
+              let months := match f.incomeMonth with
+                | some m => [m]
+                | none => List.range' 1 12
+              -- Pay under a mandate is no part of the salary that carries the exempt amount.
+              let underMandate := match f.delegationKind with
+                | .adminDirectorDomesticLitL1 | .adminDirectorAbroadLitL2 | .foreignAdminDirectorInRomaniaLitM => delExcess
+                | _ => 0
+              let salary : Rat := indBase - (f.adminCensorCommitteeArt139_4Bani : Rat) - underMandate
+              match statedExemptAmount (months.map fun m => ymd f.taxYear m 1) f.minimumWageExemptAmountExactBani salary with
+              | .needsAmount => employer .needsMinimumWageExemptAmount
+              | .aboveMaximum => employer .invalidMinimumWageExemptAmount
+              | .applies exempt =>
+                  let owedBase : Rat := indBase - exempt
+                  { employer .calculated with
+                    delegationNonTaxableCeilingBani := some delCeil
+                    delegationTaxableExcessBani := some delExcess
+                    adminCensorIncludedArt139_4 := adminFlag
+                    individualMonthlyCasBaseExactBani := some owedBase
+                    individualCasDue25ExactBani := some (owedBase * casRate.toRat)
+                  }
 
 /-!
 ## 6. Arts. 141 & 142 — Specific CAS Exemptions & Excluded Salary/Assimilated Items
@@ -1691,10 +1777,13 @@ theorem art137_2_preserves_salary_cas_under_art60 (y : Nat) (hy : evalCasYearCov
 theorem art139_4_invariant_to_affiliation_pensioner_employment_contract (y base adm exc : Nat)
     (ext1 pen1 cim1 ext2 pen2 cim2 : Bool) (entries : List Art140EmployeeBaseEntry) :
     evalArt139And140SalaryAndEmployerCasBase
-      ⟨y, some true, false, base, adm, ext1, pen1, cim1, .none, 0, none, none, none, none, none, exc, entries, none, none⟩ =
+      ⟨y, some true, false, base, adm, ext1, pen1, cim1, .none, 0, none, none, none, none, none, exc, entries, none, none, none⟩ =
     evalArt139And140SalaryAndEmployerCasBase
-      ⟨y, some true, false, base, adm, ext2, pen2, cim2, .none, 0, none, none, none, none, none, exc, entries, none, none⟩ := by
-  rfl
+      ⟨y, some true, false, base, adm, ext2, pen2, cim2, .none, 0, none, none, none, none, none, exc, entries, none, none, none⟩ := by
+  have noAllowance (ext pen cim : Bool) : delegationAmounts
+      ⟨y, some true, false, base, adm, ext, pen, cim, .none, 0, none, none, none, none, none, exc, entries, none, none, none⟩ =
+        .ok (0, 0) := rfl
+  simp only [evalArt139And140SalaryAndEmployerCasBase, noAllowance, art139_140MissingFacts, Bool.false_eq_true, ite_false]
 
 /-- Universal Art. 144 + Art. 146(6) invariant: in every tax year with a stored CAS rate, CNAS sickness
     CAS base NEVER exceeds `5 * G`. -/
@@ -1760,7 +1849,7 @@ theorem art135_150_cas_checks :
       ⟨2026, some true, false, 1000000, 500000, true, true, false,
        .employeeDomesticLitJ1, 100000, some 2300, some 10, none, some 1000000, some 20, 0,
        [⟨.particularConditions4Pct, 1000000, false⟩, ⟨.specialConditions8Pct, 500000, false⟩,
-        ⟨.normalConditions, 800000, false⟩, ⟨.specialConditions8Pct, 300000, true⟩], none, none⟩
+        ⟨.normalConditions, 800000, false⟩, ⟨.specialConditions8Pct, 300000, true⟩], none, none, none⟩
     -- 4. Art. 141(b) requires compulsory own-system obligation; Art. 142(b) 300 lei gift cap (500 -> 300 excl, 200 taxable)
     let r141Own := evalArt141And142CasExemptionsAndExclusions
       ⟨2026, .ownSocialInsuranceSystemLitB, some true, .noneArt142TaxableSalary, none, 500000, none, none, none, none, 0, none⟩
@@ -1830,7 +1919,7 @@ theorem art135_150_crossval_checks :
     -- B1: Individual exemptUnderArt141 = true preserves employer Art. 140(1) 4% deosebite base & 400 lei CAS!
     let b1Emp := evalArt139And140SalaryAndEmployerCasBase
       ⟨2026, some true, true, 0, 0, false, false, false, .none, 0, none, none, none, none, none, 0,
-       [⟨.particularConditions4Pct, 1000000, false⟩], none, none⟩
+       [⟨.particularConditions4Pct, 1000000, false⟩], none, none, none⟩
     -- B2: Pre-enactment historical regimes referred (2020 Art. 148, 2021 Art. 142(b) 300 lei, 2022 Art. 142(aa^1) 33%,
     --     2017 Art. 139/140 & Art. 144/145); Art. 148(4) rejects Art. 150(2)-exempt IP-only and zero-income voluntary options!
     let b2_2020 := evalArt148To150AnnualCasBaseAndExemptions
@@ -1840,7 +1929,7 @@ theorem art135_150_crossval_checks :
     let b2_33_22 := evalArt141And142CasExemptionsAndExclusions
       ⟨2022, .noneArt141, none, .monthly33PctCappedBenefitLitAA1, some true, 50000, none, none, some 500000, some 100000, 0, none⟩
     let b2_sal17 := evalArt139And140SalaryAndEmployerCasBase
-      ⟨2017, some true, false, 1000000, 0, false, false, false, .none, 0, none, none, none, none, none, 0, [], none, none⟩
+      ⟨2017, some true, false, 1000000, 0, false, false, false, .none, 0, none, none, none, none, none, 0, [], none, none, none⟩
     let b2_144_17 := evalArt144And145SpecialInstitutionalCasBase
       ⟨.cnasSicknessArt1_2OptionalOug158, 2017, some 1000000, some 313100, none, none⟩
     let b2_volIpEx := evalArt148To150AnnualCasBaseAndExemptions
@@ -1852,7 +1941,7 @@ theorem art135_150_crossval_checks :
       ⟨.nonResidentIndividualLitB, .independentActivityOrdinaryLitB, 2026, some true, some true, some true, some 500, none, none, none, false⟩
     -- N3: Delegation travelDays = 100 rejected
     let n3Trav100 := evalArt139And140SalaryAndEmployerCasBase
-      ⟨2026, some true, false, 1000000, 0, false, false, false, .employeeDomesticLitJ1, 100000, some 2300, some 100, none, some 1000000, some 20, 0, [], none, none⟩
+      ⟨2026, some true, false, 1000000, 0, false, false, false, .employeeDomesticLitJ1, 100000, some 2300, some 100, none, some 1000000, some 20, 0, [], none, none, none⟩
     -- N4: Art. 139^1 / 147^1 gross = 0 -> zeroRemunerationNoCasDue, d212FilingRequired = .no
     let n4Zero := evalArt139s1And147s1ForeignBoardCasAndD212
       ⟨.boardMemberCA, true, false, false, 2025, some true, some 0⟩
@@ -1898,7 +1987,7 @@ theorem art139_142_independent_limits :
       ⟨2026, some true, false, 1000000, 0, false, false, true, .employeeDomesticLitJ1,
        100000, some 2000, some 20, none, some 30000, some 20, 0,
        [⟨.otherConditions0Pct, 1000000, false⟩, ⟨.particularConditions4Pct, 1000000, false⟩],
-       some 5, none⟩
+       some 5, none, none⟩
     let may := evalArt139And140SalaryAndEmployerCasBase f
     let beforeCoverage := evalArt139And140SalaryAndEmployerCasBase { f with taxYear := 2024 }
     let incomplete := evalArt139And140SalaryAndEmployerCasBase { f with travelDays := none }
@@ -1913,6 +2002,36 @@ theorem art139_142_independent_limits :
     incomplete.map (·.employerCasDueExactBani) = .value (some 40000) ∧
     gifts.map (·.excludedAmountBani) = .value (some 40000) ∧
     gifts.map (·.taxableExcessInCasBaseBani) = .value (some 20000) := by
+  decide +kernel
+
+set_option synthInstance.maxSize 1024 in
+/-- The CAS of a minimum-wage salary of `4,325 lei` without its exempt part (`OUG 54/2026 Art. 60(1)`), as (status, base,
+    CAS, missing facts): `1,031.25 lei` on `4,125 lei` in February 2027, `1,056.25 lei` on `4,225 lei` in July 2027, and
+    `1,081.25 lei` on the whole salary in January 2028. The amount is asked while a salary may contain it. An amount above
+    the one in force is refused. `500 lei` of administrator pay beside the salary enter the base in full and change
+    neither the question nor the amount: `1,156.25 lei` on `4,625 lei`. Administrator pay alone carries no exempt part:
+    `1,000 lei` on `4,000 lei`, and a stated amount is refused. -/
+theorem art139_minimum_wage_exempt_amount :
+    let cas (year month gross : Nat) (exempt : Option Rat) (administrator : Nat := 0) :=
+      (evalArt139And140SalaryAndEmployerCasBase
+        ⟨year, some true, false, gross, administrator, false, false, decide (0 < gross), .none, 0, none, none, none, none,
+         none, 0, [], some month, none, exempt⟩).map
+        fun r => (r.status, r.individualMonthlyCasBaseExactBani, r.individualCasDue25ExactBani, r.missingFacts)
+    let asked := Verdict.value (Art139_140Status.needsMinimumWageExemptAmount, (none : Option Rat), (none : Option Rat),
+      [FactKey.inputFact "f_minimum_wage_exempt_amount_lei" []])
+    cas 2027 2 432500 (some 20000) = .value (.calculated, some 412500, some 103125, []) ∧
+    cas 2027 2 432500 (some 0) = .value (.calculated, some 432500, some 108125, []) ∧
+    cas 2027 2 432500 none = asked ∧
+    cas 2027 2 460000 none = asked ∧
+    cas 2027 2 460001 none = .value (.calculated, some 460001, some (460001 / 4), []) ∧
+    cas 2027 2 432500 none 50000 = asked ∧
+    cas 2027 2 432500 (some 20000) 50000 = .value (.calculated, some 462500, some 115625, []) ∧
+    cas 2027 2 0 none 400000 = .value (.calculated, some 400000, some 100000, []) ∧
+    cas 2027 2 0 (some 20000) 400000 = .value (.invalidMinimumWageExemptAmount, none, none, []) ∧
+    cas 2027 7 432500 (some 10000) = .value (.calculated, some 422500, some 105625, []) ∧
+    cas 2027 7 432500 (some 20000) = .value (.invalidMinimumWageExemptAmount, none, none, []) ∧
+    cas 2028 1 432500 none = .value (.calculated, some 432500, some 108125, []) ∧
+    cas 2028 1 432500 (some 10000) = .value (.invalidMinimumWageExemptAmount, none, none, []) := by
   decide +kernel
 
 /-!
@@ -1985,7 +2104,7 @@ theorem art135_150_missing_facts_examples :
       ⟨.nonResidentIndividualLitB, .salaryOrAssimilatedLitA, 2026, some true, none, none, none, none, none, none, false⟩).map (·.missingFacts) =
       .value [.inputFact "f_is_digital_nomad_oug194" []] ∧
     (evalArt139And140SalaryAndEmployerCasBase
-      ⟨2026, some true, false, 100000, 0, false, false, true, .foreignEmployeeInRomaniaLitK, 50000, none, none, none, none, none, 0, [], none, none⟩).map (·.missingFacts) =
+      ⟨2026, some true, false, 100000, 0, false, false, true, .foreignEmployeeInRomaniaLitK, 50000, none, none, none, none, none, 0, [], none, none, none⟩).map (·.missingFacts) =
       .value [.inputFact "f_public_daily_diurna_lei" [], .inputFact "f_travel_days" []] ∧
     (evalArt141And142CasExemptionsAndExclusions
       ⟨2026, .noneArt141, none, .monthly33PctCappedBenefitLitAA1, some true, 50000, none, none, none, none, 0, none⟩).map (·.missingFacts) =

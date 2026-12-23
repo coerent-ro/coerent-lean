@@ -314,7 +314,7 @@ def pitSscResidual_t06_cites : List Cite := [
   { art := 22008, para :=  100, textSha := 0xc7910005b7493cf2ee86b03f9ec9bab2d9ea0a4a4c4e8830c8dd03493f20ff6e }, -- Art. 220^8(1)
   { art := 22008, para :=  200, textSha := 0x29e51cc5abfa269821e7fe0b538600ff8d81dd44157f42cefea411650d0f4619 }, -- Art. 220^8(2)
   { art := 22008, para :=  300, textSha := 0x8fe37ca2d112f316405df99b5d5b996bf379d1f5a78f4cad127e43d3ad08ff8c }, -- Art. 220^8(3)
-  { art := 22008, para :=  400, textSha := 0xf5e42678c05206ad64ed3a20b2eba0321945f3dbfe23dbeff7f2c6c7a4906250 }, -- Art. 220^8(4)
+  { art := 22008, para :=  400, textSha := 0xf5e42678c05206ad64ed3a20b2eba0321945f3dbfe23dbeff7f2c6c7a4906250 }, -- Art. 220^8(4), repealed from 2028-01-01 by OUG 54/2026 Art. 10(1) pct. 6
   { art := 22008, para :=  500, textSha := 0xfd8f21308614d34a8402413bbdc476c74f6edd8bcc8392bc0c05ef84c801e5e0 }, -- Art. 220^8(5)
   { art := 22008, para :=  600, textSha := 0xac19dda5d5d9b8cba34ce8c02d4487c819a35ebfa706d8eb8d6649ca4ba27215 }, -- Art. 220^8(6)
   { art := 22008, para :=  700, textSha := 0x6e61a3e67d1bba0ee03057fec4e80300a08ea03bb8c1c107e1119e501847c831 }  -- Art. 220^8(7)
@@ -2743,9 +2743,19 @@ def evalArt216CrossBorderSsc (roLawDeterminedByAuthority : Bool)
           owesCassOnForeignIncome := true, owesCamOnForeignIncome := false
           usesSalaryBasesArts139_157_220_sup4 := false, usesIndependentBasesArts148_170 := true }
 
-/-- `Art. 220^8(4)`: Pensioners are exempt from CASS on pension income starting `2028-01-01`. -/
+/-- `Art. 220^8(4)`: the CASS exemption of pensioners on pension income "începând cu 1 ianuarie 2028", added by
+    `Legea nr. 141/2025 Art. II pct. 40` and repealed from that same day by `OUG nr. 54/2026 Art. 10(1) pct. 6` and
+    `Art. 69(3)`, so it exempts no income day. The exemptions of `Art. 154(1)` are other rules. -/
 def isArt220s8PensionCassExempt (incomeDay : Day) : Bool :=
-  decide (ymd 2028 1 1 ≤ incomeDay)
+  Window.contains { first := ymd 2028 1 1, stop := some (ymd 2028 1 1) } incomeDay
+
+/-- `Art. 220^8(4)` exempts no income day: neither before `2028-01-01`, when it was to start, nor from its repeal on
+    that day. -/
+theorem art220_8_4_exempts_no_income_day (incomeDay : Day) : isArt220s8PensionCassExempt incomeDay = false := by
+  unfold isArt220s8PensionCassExempt Window.contains
+  by_cases h : ymd 2028 1 1 ≤ incomeDay
+  · simp [Int.not_lt.mpr h]
+  · simp [h]
 
 /-- **Div 11 Resolution (`Art. 220^8(2), (3)`)**: Payment deadline for `Art. 180` opt-in:
     - `< 2025-01-01`: `.blocked (.beforeCoverage firstCoveredDay)` (no stored law text before 2025);
