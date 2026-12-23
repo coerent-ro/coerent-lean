@@ -53,7 +53,7 @@ def constructionTaxBeforeCoverage : Blocker := .beforeCoverage (ymd construction
 
 /-- Refuses a stated fiscal year in which Title X does not apply. Without a year the caller's answer is for the covered
     years only. -/
-def constructionTaxYearCovered : Option Nat → Verdict Unit
+def evalConstructionTaxYearCoverage : Option Nat → Verdict Unit
   | none => .value ()
   | some startYear =>
       if startYear < constructionTaxFirstCoveredYear then .blocked constructionTaxBeforeCoverage
@@ -389,7 +389,7 @@ def evalArt499AdministrationAndBudget
     (proposedFormIssuer : Option Art499FormCompetence)
     (fiscalYearStartYear : Option Nat := none) :
     Verdict Art499AdministrationResult :=
-  Core.Verdict.bind (constructionTaxYearCovered fiscalYearStartYear) fun _ =>
+  Core.Verdict.bind (evalConstructionTaxYearCoverage fiscalYearStartYear) fun _ =>
   match inScopeArt496? taxpayerKind with
   | none => .blocked (.missing [FactKey.inputFact "taxpayer_kind" []])
   | some false =>
@@ -1089,7 +1089,7 @@ theorem art499_in_scope_always_state_budget_and_anaf
       proposedAdminAuthorityValid := none
       proposedFormIssuerValid := none
     } := by
-  simp [evalArt499AdministrationAndBudget, constructionTaxYearCovered, Core.Verdict.bind, hk]
+  simp [evalArt499AdministrationAndBudget, evalConstructionTaxYearCoverage, Core.Verdict.bind, hk]
 
 /-- **R1 (`CPF Art. 155(2)` — All 4 December 25 schedules)**:
     - Aug 2025 ongoing filing: `2025-12-25` -> `2025-12-19` (Friday, since 2025-12-21 is Sunday)
@@ -1252,7 +1252,7 @@ theorem art499_cessation_chronology_and_pre_obs_trigger_checks :
 
 /-- `due` is the first working day on or after the statutory day `stat` (`CPF Art. 75`): it is a working day of the
     holiday table and every day from `stat` to the day before it is not. -/
-private def firstWorkingDayFrom (stat due : Day) : Bool :=
+private def isFirstWorkingDayFrom (stat due : Day) : Bool :=
   let working := fun (d : Day) => evalNextWorkingDayVerdict d == .value d
   stat ≤ due && working due &&
     (List.range (due - stat).toNat).all fun n => !working (stat + (n : Int))
@@ -1276,8 +1276,8 @@ theorem art499_every_start_month_schedule_verified :
                   if m == 8 then
                     dStat == ymd (y : Int) 12 25 &&
                     dEff == (if y == 2025 then ymd 2025 12 19 else ymd (y : Int) 12 21)
-                  else firstWorkingDayFrom dStat dEff
-                declOk && firstWorkingDayFrom i1s i1e && firstWorkingDayFrom i2s i2e &&
+                  else isFirstWorkingDayFrom dStat dEff
+                declOk && isFirstWorkingDayFrom i1s i1e && isFirstWorkingDayFrom i2s i2e &&
                   dEff < i1e && i1e < i2e && a1 == 500 && a2 == 500
             | _, _, _ => false
         | _ => false)) = true := by

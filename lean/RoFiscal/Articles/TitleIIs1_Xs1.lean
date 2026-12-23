@@ -164,7 +164,7 @@ theorem titleIIs1_Xs1_cites_rejects_single_bit_mutation :
 /-- Applicability and legislative-act provenance sentinels verified against `T02`/`T03`/`T12` and `Corpus.BatchAProvenance`. -/
 theorem titleIIs1_Xs1_corpus_sentinels :
     RoFiscal.Generated.CF.T03.a_4601.app = .untilEnd 2028 2028 ∧
-    RoFiscal.Generated.CF.T03.a_4602.app = .untilEnd 2028 2029 ∧
+    RoFiscal.Generated.CF.T03.a_4602.app = .startingFromUntilEnd 2025 2028 2029 ∧
     RoFiscal.Generated.CF.T12.a_50001.app = .always ∧
     RoFiscal.Generated.CF.T12.a_50002.app = .always ∧
     RoFiscal.Generated.CF.T12.a_50003.app = .always ∧
@@ -349,7 +349,7 @@ def bankWindowEndIncl : Day := ymd 2028 12 31
     the modified fiscal year of `Art. 16(5)` rests, but not to credit institutions ("Prevederile alin. (3) nu se
     aplică: instituțiilor de credit"). `true` for a taxpayer of `Art. 46^1` with a modified fiscal year or one that runs over
     1 January. -/
-def bankWithNonCalendarFiscalYear (entity : BankEntityKind) (fiscalYear : FiscalYear) : Bool :=
+def isBankWithNonCalendarFiscalYear (entity : BankEntityKind) (fiscalYear : FiscalYear) : Bool :=
   entity.inScope &&
     (fiscalYear.isModified || yearOfDay fiscalYear.startDay != yearOfDay (fiscalYear.endDayExcl - 1))
 
@@ -548,12 +548,12 @@ def bankTaxEffectiveDeadlineForFiscalYear (fiscalYear : FiscalYear) (q : Quarter
 
 /-- End-to-end single-period `Art. 46^1` evaluator. A reference day before `bankWindowStart` is before
     coverage, whatever the other facts say. A credit institution has no modified fiscal year
-    (`bankWithNonCalendarFiscalYear`). -/
+    (`isBankWithNonCalendarFiscalYear`). -/
 def evalBankTurnoverTax (entity : BankEntityKind) (fiscalYear : FiscalYear) (refDay : Day)
     (priorYearObs : List MarketShareObservation) (c : BankTurnoverComponents) : Verdict Rat :=
   if refDay < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
   else if !entity.inScope then .value 0
-  else if bankWithNonCalendarFiscalYear entity fiscalYear then .blocked (.outOfScope 46102)
+  else if isBankWithNonCalendarFiscalYear entity fiscalYear then .blocked (.outOfScope 46102)
   else match bankTaxRateForFiscalYear fiscalYear refDay priorYearObs with
     | .value r => .value (bankTurnoverTax r c)
     | .blocked (.missing [.transitionalAct 4601]) => .blocked (.missing [.inputFact "prior_year_obs" []])
@@ -688,9 +688,9 @@ Adjudicated resolutions integrated:
 - **Div 12**: Derived statutory representative joint liability + `Option BnrRate` missing-fixing guard + exact 30-day execution predicate & `GuaranteeSanction`!
 -/
 
-/-- Applicability of `Art. 46^2` (matches `T03.a_4602.app = .untilEnd 2028 2029`: `Art. 46^2(10)` as changed by
-    `OUG nr. 54/2026 art. 10 alin. (1) pct. 2`). -/
-def icasApplicability : Applicability := .untilEnd 2028 2029
+/-- Applicability of `Art. 46^2` (matches `T03.a_4602.app`): from fiscal year 2025 (`OG nr. 3/2025 art. III alin. (2)`) to
+    the last years of `Art. 46^2(10)`, as changed by `OUG nr. 54/2026 art. 10 alin. (1) pct. 2`. -/
+def icasApplicability : Applicability := .startingFromUntilEnd 2025 2028 2029
 
 /-- Statutory `0.5%` ICAS rate (`5 / 1000`, `Art. 46^2(2)`). -/
 def icasRate : Rate := { num := 5, den := 1000, den_pos := by omega }
@@ -1136,11 +1136,22 @@ def calendarAnnualCitReturnDay (year : Nat) : Day :=
   if 2025 ≤ year then ymd ((year + 1 : Nat) : Int) 6 25 -- statutory-date: OUG nr. 153/2020 Art. I(13), OUG nr. 8/2026 Art. 6 pct. 12 (Art. 42(1))
   else ymd ((year + 1 : Nat) : Int) 3 25
 
+/-- The last day on which the annual profit tax return can be in time: `calendarAnnualCitReturnDay` for a calendar year and
+    the 25th of the sixth month after the closing of a modified year (`Art. 42(2)`). A modified year that returns to the
+    calendar year ends earlier, on 25 March, which `evalArt46s2DeadlinesAndFiling` tells apart. -/
+def lastAnnualCitReturnDay (fiscalYear : FiscalYear) : Day :=
+  if !fiscalYear.isModified then calendarAnnualCitReturnDay fiscalYear.startYear
+  else
+    let (y, m, _) := Core.dayToYmd (fiscalYear.endDayExcl - 1)
+    let (dueYear, dueMonth) := addMonthsYM y m 6
+    ymd dueYear dueMonth 25
+
 /-- Nominal ICAS quarterly filing & payment deadline (`Art. 46^2(3)` & `(3^1)`, Div 7 & B3 resolution):
     - Q1–Q3: 25th of the calendar month following the actual quarter end of `fiscalYear`
       (e.g., calendar FY -> `Apr 25`, `Jul 25`, `Oct 25`; modified `Jul 2026–Jun 2027` -> `Oct 25 2026`, `Jan 25 2027`, `Apr 25 2027`!).
     - Q4 non-resident without PE (`(3^1)`): 25th of the calendar month following Q4 end (`Jan 25` for calendar FY; `Jul 25` for `Jul–Jun`).
-    - Q4 general (`(3) lit. b)`): uses explicit `annualCitReturnDay` if supplied; for calendar FY uses
+    - Q4 general (`(3) lit. b)`): uses explicit `annualCitReturnDay` if supplied, but no later day than
+      `lastAnnualCitReturnDay`, because a late return does not move the deadline; for calendar FY uses
       verbatim `Art. 42(1)` `calendarAnnualCitReturnDay fy.startYear` (`2027-06-25` for FY 2026!);
       for modified FY blocks with `.missing [.transitionalAct 4202]` when `annualCitReturnDay = none`. -/
 def icasNominalDeadlineVerdict (regime : IcasRegime) (fiscalYear : FiscalYear) (q : Quarter)
@@ -1155,7 +1166,12 @@ def icasNominalDeadlineVerdict (regime : IcasRegime) (fiscalYear : FiscalYear) (
       | .q1 | .q2 | .q3 => .value (nextMonth25 (fiscalYearQuarterBounds fiscalYear q).2)
       | .q4 =>
           match annualCitReturnDay with
-          | some d => .value d
+          | some d =>
+              let lastDay := lastAnnualCitReturnDay fiscalYear
+              let isInTime := match centralBudgetEffectiveDeadline lastDay with
+                | .value lastEffectiveDay => decide (d < lastDay ∧ d ≤ lastEffectiveDay)
+                | _ => decide (d < lastDay)
+              .value (if isInTime then d else lastDay)
           | none =>
               if !fiscalYear.isModified then .value (calendarAnnualCitReturnDay fiscalYear.startYear)
               else .blocked (.missing [.transitionalAct 4202])
@@ -1264,11 +1280,14 @@ def icasCoveredByDoubleTaxTreaty : Bool := false
 
 /-- `Art. 46^2(13)`: Non-EU non-residents without PE MUST appoint a fiscal representative (`some true`);
     EU non-residents without PE may comply directly (`some false`); others `none`. The duty binds "persoanele juridice
-    străine prevăzute la alin. (1^1)", so a company without supplies in or from Romania is not among them. -/
-def evalIcasRequiresFiscalRepresentative : IcasEntityStatus → Option Bool
-  | .foreignWithoutPermanentEstablishment _ (some false) => none
-  | .foreignWithoutPermanentEstablishment eu _ => some (!eu)
-  | _ => none
+    străine prevăzute la alin. (1^1)", so a company without supplies in or from Romania is not among them, and a non-EU
+    company is asked about them. An EU company has no duty either way. -/
+def evalIcasRequiresFiscalRepresentative : IcasEntityStatus → Verdict (Option Bool)
+  | .foreignWithoutPermanentEstablishment _ (some false) => .value none
+  | .foreignWithoutPermanentEstablishment false none =>
+      .blocked (.missing [.inputFact "a_foreign_without_permanent_establishment_supplies_in_or_from_romania" []])
+  | .foreignWithoutPermanentEstablishment eu _ => .value (some (!eu))
+  | _ => .value none
 
 /-- `Art. 46^2(14)-(15)` representative record (Div 12 resolution: joint & several liability is a DERIVED
     statutory consequence, never an input flag!). -/
@@ -1351,10 +1370,10 @@ def evalGuaranteeSanction (compliedWithParas16To20 : Bool) : GuaranteeSanction :
 -/
 
 /-- `Art. 45(21)`: Exact IMCA mutual-exclusion predicate respecting `Art. 46^1` (`[2025-01-01, 2028-12-31]`)
-    and `Art. 46^2` (`.untilEnd 2028 2029`) distinct sunsets (Div 8 & D1 resolution):
+    and `Art. 46^2` (`.startingFromUntilEnd 2025 2028 2029`) distinct sunsets (Div 8 & D1 resolution):
     - When `refDay = some d`: checks whether `d` falls in `fiscalYear` and inside the active statutory window
       (so for modified FY `Jul 2028–Jun 2029`, a bank IS IMCA-exempt on `2028-09-30` and NOT exempt on `2029-03-31`!).
-    - When `refDay = none`: checks whole-FY applicability (`.untilEnd 2028 2028` vs `.untilEnd 2028 2029`).
+    - When `refDay = none`: checks whole-FY applicability (`.untilEnd 2028 2028` vs `.startingFromUntilEnd 2025 2028 2029`).
     The predicate says only whether `Art. 46^1` or `Art. 46^2` applies. The minimum turnover tax itself ends earlier,
     by `Art. 18^1(17)`: 31 December 2026 or the last day of the modified FY that ends in 2027. -/
 def isExemptFromImcaArt45_21 (bank : BankEntityKind) (oilGasLiableInFiscalYear : Bool) (fiscalYear : FiscalYear)
@@ -2261,7 +2280,7 @@ theorem check_div_07_deadlines_and_cpf_rolling :
   decide +kernel
 
 /-- **Regression Div 8**: `Art. 45(21)` IMCA exemption enforces `Art. 46^1` (`[2025-01-01, 2028-12-31]`)
-    vs `Art. 46^2` (`.untilEnd 2028 2029`) distinct sunsets on modified FY `2028-07..2029-06`! -/
+    vs `Art. 46^2` (`.startingFromUntilEnd 2025 2028 2029`) distinct sunsets on modified FY `2028-07..2029-06`! -/
 theorem check_div_08_imca_sunset_asymmetry :
     let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
     let mod28 := mkModifiedFiscalYear 2028 7 1 2029 7 1
@@ -2941,13 +2960,13 @@ structure Art46s1BankTurnoverFacts where
 deriving DecidableEq, Repr
 
 /-- Single-record `Art. 46^1` bank turnover tax calculation refusing a modified fiscal year of a credit institution
-    (`bankWithNonCalendarFiscalYear`) and enforcing quarter-end reference dates, observation bounds, complete-mean confirmation, and split-base period consistency before delegating
+    (`isBankWithNonCalendarFiscalYear`) and enforcing quarter-end reference dates, observation bounds, complete-mean confirmation, and split-base period consistency before delegating
     to `evalBankTurnoverTaxQuote`. -/
 def evalArt46s1BankTurnoverTax (f : Art46s1BankTurnoverFacts) : Verdict BankTaxQuote :=
   let qEnd := (fiscalYearQuarterBounds f.fiscalYear f.quarter).2
   if f.referenceDay < bankWindowStart || qEnd < bankWindowStart then
     .blocked (.beforeCoverage bankWindowStart)
-  else if bankWithNonCalendarFiscalYear f.entity f.fiscalYear then
+  else if isBankWithNonCalendarFiscalYear f.entity f.fiscalYear then
     .blocked (.outOfScope 46102)
   else if f.referenceDay != qEnd then
     .blocked (.conflict 4601 46013)
@@ -3322,7 +3341,7 @@ theorem creditInstitution_modifiedFiscalYear_refused (entity : BankEntityKind) (
     (hScope : entity.inScope = true) (hModified : fiscalYear.isModified = true) (hCovered : bankWindowStart ≤ refDay) :
     evalBankTurnoverTax entity fiscalYear refDay obs c = .blocked (.outOfScope 46102) := by
   have h : ¬ refDay < bankWindowStart := Int.not_lt.mpr hCovered
-  simp [evalBankTurnoverTax, bankWithNonCalendarFiscalYear, hScope, hModified, h]
+  simp [evalBankTurnoverTax, isBankWithNonCalendarFiscalYear, hScope, hModified, h]
 
 /-- The public bank tax on both sides of its limits: the turnover of April-June 2028 belongs to the second calendar
     quarter and is due on 25 July 2028, the same turnover in a fiscal year July 2027-June 2028 is refused, and a company
@@ -3386,12 +3405,33 @@ theorem icasTurnoverTax_closing_day_cutoff_and_mixed_operator :
       .blocked (.conflict 4602 4602) := by
   decide +kernel
 
+/-- `Art. 46^2(3) lit. b)`: the fourth quarter is due on the day of the annual return and no later than the last day of
+    that return. Calendar 2028: 15 March 2029 stays, 28 September 2029 becomes 25 June. Fiscal year July 2026-June 2027:
+    a return of 23 December 2027 is after the 21 December of `CPF Art. 155(2)` and does not move it. -/
+theorem icas_fourth_quarter_ends_with_the_annual_return :
+    let due := fun (fiscalYear : FiscalYear) (filed : Day) =>
+      icasEffectiveDeadline .general fiscalYear .q4 (some filed)
+    let modified := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    due (mkCalendarFiscalYear 2028) (ymd 2029 3 15) = .value (ymd 2029 3 15) ∧
+    due (mkCalendarFiscalYear 2028) (ymd 2029 6 25) = .value (ymd 2029 6 25) ∧
+    due (mkCalendarFiscalYear 2028) (ymd 2029 9 28) = .value (ymd 2029 6 25) ∧
+    due modified (ymd 2027 12 20) = .value (ymd 2027 12 20) ∧
+    due modified (ymd 2027 12 21) = .value (ymd 2027 12 21) ∧
+    due modified (ymd 2027 12 23) = .value (ymd 2027 12 21) := by
+  decide +kernel
+
 /-- `Art. 46^2(13)` binds the companies of `(1^1)`, which make supplies in or from Romania. -/
 theorem icas_fiscal_representative_needs_supplies_in_romania :
-    evalIcasRequiresFiscalRepresentative (.foreignWithoutPermanentEstablishment false (some true)) = some true ∧
-    evalIcasRequiresFiscalRepresentative (.foreignWithoutPermanentEstablishment true (some true)) = some false ∧
-    evalIcasRequiresFiscalRepresentative (.foreignWithoutPermanentEstablishment false (some false)) = none ∧
-    evalIcasRequiresFiscalRepresentative (.foreignWithoutPermanentEstablishment true (some false)) = none := by
+    let answer := evalIcasRequiresFiscalRepresentative
+    answer (.foreignWithoutPermanentEstablishment false (some true)) = .value (some true) ∧
+    answer (.foreignWithoutPermanentEstablishment false (some false)) = .value none ∧
+    answer (.foreignWithoutPermanentEstablishment false none) = .blocked (.missing
+      [.inputFact "a_foreign_without_permanent_establishment_supplies_in_or_from_romania" []]) ∧
+    answer (.foreignWithoutPermanentEstablishment true (some true)) = .value (some false) ∧
+    answer (.foreignWithoutPermanentEstablishment true (some false)) = .value none ∧
+    answer (.foreignWithoutPermanentEstablishment true none) = .value (some false) ∧
+    answer (.foreignWithPermanentEstablishment none) = .value none ∧
+    answer (.roLegalPerson false) = .value none := by
   decide
 
 theorem title_iis1_xs1_missing_facts_examples :

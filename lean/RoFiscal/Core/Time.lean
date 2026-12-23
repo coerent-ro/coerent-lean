@@ -574,6 +574,7 @@ inductive Applicability where
   | fiscalYearsStartingFrom (year : Nat)               -- Art. 45 alin. (23): FY 2025 or modified FY starting in 2025
   | fiscalYearsStartingUntil (year : Nat)              -- OUG 89/2025 Art. I pct. 52: FY 2028 or modified FY starting in 2028
   | untilEnd (calendarStopYear : Nat) (modEndYear : Nat) -- Art. 18^1 alin. (17): 31.12.2026 or modified FY ending in 2027
+  | startingFromUntilEnd (firstYear : Nat) (calendarStopYear : Nat) (modEndYear : Nat) -- Art. 46^2 alin. (10), OG 3/2025 Art. III(2): FY 2025 to 31.12.2028, modified FY starting from 2025 and ending by 2029
   | cohortIncomeYear (year : Nat)                      -- Art. 133 alin. (28): 2023 income cohort
   | modifiedFiscalYearStartedIn (year : Nat)                   -- OG 3/2025 Art. IV: modified FY begun in 2024
 deriving DecidableEq, Repr
@@ -586,6 +587,9 @@ def Applicability.matches (app : Applicability) (fiscalYear : FiscalYear) (incom
   | .untilEnd calStop modStop =>
       if fiscalYear.isModified then decide (fiscalYear.endYear ≤ modStop)
       else decide (fiscalYear.endYear ≤ calStop)
+  | .startingFromUntilEnd first calStop modStop =>
+      decide (first ≤ fiscalYear.startYear ∧
+        fiscalYear.endYear ≤ if fiscalYear.isModified then modStop else calStop)
   | .cohortIncomeYear y => decide (incomeYear == y)
   | .modifiedFiscalYearStartedIn y => fiscalYear.isModified && decide (fiscalYear.startYear == y)
 
@@ -607,6 +611,17 @@ theorem fiscalYearsStartingUntil_covers_the_year_that_starts_in_time :
     (Applicability.fiscalYearsStartingUntil 2028).matches (mkModifiedFiscalYear 2028 7 1 2029 7 1) 2028 = true ∧
     (Applicability.fiscalYearsStartingUntil 2028).matches (mkCalendarFiscalYear 2029) 2029 = false ∧
     (Applicability.fiscalYearsStartingUntil 2028).matches (mkModifiedFiscalYear 2029 7 1 2030 7 1) 2029 = false := by
+  decide +kernel
+
+/-- A rule from fiscal year 2025 to 31 December 2028, or to the last day of a modified year that ends in 2029, leaves out
+    the modified year that began in 2024 and the calendar year 2029. -/
+theorem startingFromUntilEnd_covers_years_between_both_limits :
+    let applies := fun (fiscalYear : FiscalYear) =>
+      (Applicability.startingFromUntilEnd 2025 2028 2029).matches fiscalYear fiscalYear.startYear
+    [mkCalendarFiscalYear 2025, mkCalendarFiscalYear 2028, mkModifiedFiscalYear 2025 7 1 2026 7 1,
+      mkModifiedFiscalYear 2028 7 1 2030 1 1].all applies = true ∧
+    [mkCalendarFiscalYear 2024, mkCalendarFiscalYear 2029, mkModifiedFiscalYear 2024 7 1 2025 7 1,
+      mkModifiedFiscalYear 2028 7 1 2030 2 1].any applies = false := by
   decide +kernel
 
 end RoFiscal.Core

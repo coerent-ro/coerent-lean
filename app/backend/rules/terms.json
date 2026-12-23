@@ -176120,8 +176120,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ConstructionTaxBillFacts.filedByMay25": [
-    "Return filed by 25 May",
-    "Declarație depusă până la 25 mai",
+    "Return filed by 25 May, or by the next working day when 25 May is not one, as on 26 May 2025?",
+    "Declarație depusă până la 25 mai sau, dacă 25 mai nu este zi lucrătoare, până în următoarea zi lucrătoare, ca 26 mai 2025?",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ConstructionTaxBillFacts.netConstructionValueLei": [
@@ -176135,8 +176135,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ConstructionTaxBillFacts.paidByMay25": [
-    "Paid in full by May 25 (Art. 499(4^1))?",
-    "Plătit integral până la 25 mai (art. 499(4^1))?",
+    "Paid in full by 25 May, or by the next working day when 25 May is not one, as on 26 May 2025 (Art. 499(4^1))?",
+    "Plătit integral până la 25 mai sau, dacă 25 mai nu este zi lucrătoare, până în următoarea zi lucrătoare, ca 26 mai 2025 (art. 499 alin. (4^1))?",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ConstructionTaxBillFacts.publicDomainValueLei": [

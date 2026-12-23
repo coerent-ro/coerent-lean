@@ -210,7 +210,7 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
     (titleIXStatus : Art498TitleIXBuildingStatus)
     (fiscalYearStartYear : Option Nat := none) :
     Verdict Art496_497ScopeResult :=
-  Core.Verdict.bind (Art499.constructionTaxYearCovered fiscalYearStartYear) fun _ =>
+  Core.Verdict.bind (Art499.evalConstructionTaxYearCoverage fiscalYearStartYear) fun _ =>
   let inScopeOpt : Option Bool :=
     match taxpayerKind with
     | .romanianLegalPersonCommercial | .foreignLegalPersonWithRoPermanentEstablishment | .euLawCompanySeatInRo => some true

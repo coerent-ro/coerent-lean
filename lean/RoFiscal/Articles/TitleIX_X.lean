@@ -1094,8 +1094,8 @@ def constructionTaxFirstCoveredYear : Nat := 2025
     - `newEntity d`: 30th day = `d + 29`; if `d + 29 ≥ stop`, a bill of 0 lei without payments, because the declaration
       of `Art. 499(4)` stays due (`CPF Art. 101(3)(c)`); else prorated `(stop - d) / 365`, due 25th of month 13
     - `ceasing d`: prorated `(d - start + 1) / 365`, due on `d`, `rectifies := filing < d`. After an advance payment the
-      bonus is 10% of the prorated tax (`Art. 499(4^2)`) and nothing is left to pay, since the annual tax less 10% is
-      never below the prorated tax less 10%
+      bonus is 10% of the prorated tax (`Art. 499(4^2)`) and only what the prorated tax less 10% exceeds the prepaid
+      annual tax less 10% is left to pay, which happens on 31 December of a leap year (366 days over 365)
     - `ongoing`: observed on `start - 1`, filing 25th of month 5, equal halves end of month 6 & end of month 10
     - `Art. 499(4^1)` dual gate: 10% bonificatie iff BOTH `declarationDay` AND `paidInFullDay` keep their last day!
     - Every declaration and payment day that is not a working day moves (`CPF Art. 75, 155(2)`,
@@ -1151,7 +1151,11 @@ def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : Entit
                   let discount := if prepaid then tax * rateTitleXBonus else 0
                   let dues :=
                     match life with
-                    | .ceasing _ => if prepaid then [] else [Due.mk declareBy tax]
+                    | .ceasing _ =>
+                        let prepaidLei := annualSum - annualSum * rateTitleXBonus
+                        if !prepaid then [Due.mk declareBy tax]
+                        else if prepaidLei < tax - discount then [Due.mk declareBy (tax - discount - prepaidLei)]
+                        else []
                     | .newEntity _ => [Due.mk (if prepaid then advancePaymentDue else declareBy) (tax - discount)]
                     | .ongoing =>
                         if prepaid then [Due.mk advancePaymentDue (tax - discount)]
@@ -2136,7 +2140,9 @@ def evalLocalTaxInstalments (facts : LocalTaxInstalmentsFacts) : Verdict LocalTa
             instalmentCount := dues.length
             instalments := dues }
 
-/-- Single-record input for calendar-year Title X construction tax (`Arts. 496-499`, `OUG 21/2025`). -/
+/-- Single-record input for calendar-year Title X construction tax (`Arts. 496-499`, `OUG 21/2025`).
+    `paidByMay25` and `filedByMay25` say whether the last day of `Art. 499(4^1)` was kept. That is 25 May, or the next
+    working day when 25 May is not one (`CPF Art. 75`): 26 May in 2025. -/
 structure ConstructionTaxBillFacts where
   taxYear : Nat
   taxpayerKind : TaxpayerKindX
@@ -2160,8 +2166,21 @@ structure ConstructionTaxBillResult where
   rectifies : Bool
 deriving DecidableEq, Repr
 
+/-- Whether the thirtieth day of a new taxpayer falls after the year, so that no inventory of the year exists and no tax is
+    owed for it (`Art. 498(2^2)`). -/
+private def isWithoutInventoryDay (facts : ConstructionTaxBillFacts) : Bool :=
+  match facts.entityLife with
+  | .newEntity d => decide (ymd (facts.taxYear : Int) 12 31 < d + 29)
+  | .ongoing | .ceasing _ => false
+
+/-- Whether the taxpayer existed in May and can have paid by the last day of `Art. 499(4^1)`. -/
+private def hasExistedInMay (facts : ConstructionTaxBillFacts) : Bool :=
+  match facts.entityLife with
+  | .newEntity d => decide (d < ymd (facts.taxYear : Int) 6 1)
+  | .ongoing | .ceasing _ => true
+
 /-- Whether a payment by 25 May can be the advance payment of `Art. 499(4^1)` for this taxpayer. -/
-private def advancePaymentFits (facts : ConstructionTaxBillFacts) : Bool :=
+private def isAdvancePaymentAccepted (facts : ConstructionTaxBillFacts) : Bool :=
   match facts.entityLife with
   | .ongoing => true
   | .ceasing d => decide (ymd (facts.taxYear : Int) 5 25 ≤ d)
@@ -2171,7 +2190,8 @@ private def advancePaymentFits (facts : ConstructionTaxBillFacts) : Bool :=
     Group 1 inventory confirmation, and `Art. 499(4^1)` early-settlement guards while certifying `netPayableLei`.
     An advance payment by 25 May goes with an ongoing taxpayer or one that ceases on 25 May or later (`Art. 499(4^2)`).
     For a cessation before 25 May and for a new taxpayer the two yes-or-no facts do not say that the payment came in
-    time, so the combination is refused. -/
+    time, so the combination is refused. The inventory is asked only when the year has a day on which it is observed, and
+    the advance payment only of a taxpayer that existed in May. -/
 def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict ConstructionTaxBillResult :=
   if facts.taxYear < constructionTaxFirstCoveredYear then
     .blocked (.beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1))
@@ -2206,15 +2226,15 @@ def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict Constru
               declareBy := none
               payments := []
               rectifies := false }
-        else if facts.ordinaryGroup1Inventory.isNone then
+        else if !isWithoutInventoryDay facts && facts.ordinaryGroup1Inventory.isNone then
           .blocked (.missing [FactKey.inputFact "facts_ordinary_group1_inventory" []])
-        else if facts.ordinaryGroup1Inventory != some true then
+        else if !isWithoutInventoryDay facts && facts.ordinaryGroup1Inventory != some true then
           .blocked (.disputed 49701)
-        else if facts.paidByMay25.isNone then
+        else if hasExistedInMay facts && facts.paidByMay25.isNone then
           .blocked (.missing [FactKey.inputFact "facts_paid_by_may25" []])
         else if facts.paidByMay25 == some true && facts.filedByMay25.isNone then
           .blocked (.missing [FactKey.inputFact "facts_filed_by_may25" []])
-        else if facts.paidByMay25 == some true && !advancePaymentFits facts then
+        else if facts.paidByMay25 == some true && !isAdvancePaymentAccepted facts then
           .blocked (.conflict 49941 4981)
         else
           let period : TaxPeriodX := { startYear := facts.taxYear, startMonth := ⟨0, by decide⟩ }
@@ -2481,7 +2501,8 @@ theorem construction_tax_bill_until_repeal :
     - ceased on Saturday 31 July 2027: declaration and payment on Monday 2 August;
     - founded on 3 December 2028, so that the thirtieth day falls in 2029: 0 lei, and the declaration on 25 January 2029.
       One day earlier the tax is owed for 30 days;
-    - 25 May 2025 is a Sunday, so the declaration is due on Monday 26 May (`CPF Art. 75`). -/
+    - 25 May 2025 is a Sunday, so the declaration and the advance payment are due on Monday 26 May (`CPF Art. 75`). A
+      company that kept that day pays 3,285 lei instead of 3,650. -/
 theorem construction_tax_bill_ceasing_new_and_working_days :
     let bill := fun (year : Nat) (life : EntityLifeX) (paidEarly : Bool) => evalConstructionTaxBill
       { taxYear := year, taxpayerKind := .romanianCompany, entityLife := life, ordinaryGroup1Inventory := some true
@@ -2501,7 +2522,38 @@ theorem construction_tax_bill_ceasing_new_and_working_days :
       .value ⟨true, false, 300, 0, 300, some (ymd 2029 1 25), [Due.mk (ymd 2029 1 25) 300], false⟩ ∧
     bill 2025 .ongoing false =
       .value ⟨true, false, 3650, 0, 3650, some (ymd 2025 5 26),
-        [Due.mk (ymd 2025 6 30) 1825, Due.mk (ymd 2025 10 31) 1825], false⟩ := by
+        [Due.mk (ymd 2025 6 30) 1825, Due.mk (ymd 2025 10 31) 1825], false⟩ ∧
+    bill 2025 .ongoing true =
+      .value ⟨true, false, 3650, 365, 3285, some (ymd 2025 5 26), [Due.mk (ymd 2025 5 26) 3285], false⟩ := by
+  decide +kernel
+
+/-- `Art. 499(4^2)` after an advance payment of 3,285 lei (730,000 lei of net value): a cessation on 31 December 2028
+    owes 3,294 lei, of which 9 lei are left to pay by 3 January 2029. One day earlier and on the last day of a year of
+    365 days nothing is left. -/
+theorem construction_tax_bill_rest_after_advance_payment :
+    let bill := fun (year : Nat) (lastDay : Day) => evalConstructionTaxBill
+      { taxYear := year, taxpayerKind := .romanianCompany, entityLife := .ceasing lastDay
+        ordinaryGroup1Inventory := some true, netConstructionValueLei := 730000, publicDomainValueLei := 0
+        paidByMay25 := some true, filedByMay25 := some true }
+    bill 2028 (ymd 2028 12 31) = .value ⟨true, false, 3660, 366, 3294, some (ymd 2029 1 3), [Due.mk (ymd 2029 1 3) 9], true⟩ ∧
+    bill 2028 (ymd 2028 12 30) = .value ⟨true, false, 3650, 365, 3285, some (ymd 2029 1 3), [], true⟩ ∧
+    (bill 2027 (ymd 2027 12 31)).map (fun r => (r.netPayableLei, r.payments)) = .value (3285, []) := by
+  decide +kernel
+
+/-- `Art. 498(2^2)`: a company founded on 3 December 2028 has its thirtieth day in 2029. It gets the bill of 0 lei without
+    being asked for an inventory or an advance payment. One founded on 2 December is asked for the inventory of 31
+    December but not for a payment in May, and one founded in March is asked for both. -/
+theorem construction_tax_bill_asks_a_new_company_only_what_counts :
+    let bill := fun (founded : Day) (inventory : Option Bool) => evalConstructionTaxBill
+      { taxYear := 2028, taxpayerKind := .romanianCompany, entityLife := .newEntity founded
+        ordinaryGroup1Inventory := inventory, netConstructionValueLei := 0, publicDomainValueLei := 0
+        paidByMay25 := none, filedByMay25 := none }
+    let zeroBill := Verdict.value (ConstructionTaxBillResult.mk true false 0 0 0 (some (ymd 2029 1 25)) [] false)
+    bill (ymd 2028 12 3) none = zeroBill ∧
+    bill (ymd 2028 12 3) (some false) = zeroBill ∧
+    bill (ymd 2028 12 2) none = .blocked (.missing [FactKey.inputFact "facts_ordinary_group1_inventory" []]) ∧
+    (bill (ymd 2028 12 2) (some true)).map (·.assessedTaxLei) = .value 0 ∧
+    bill (ymd 2028 3 1) (some true) = .blocked (.missing [FactKey.inputFact "facts_paid_by_may25" []]) := by
   decide +kernel
 
 theorem title_ix_x_bonus_and_conflict_checks :
