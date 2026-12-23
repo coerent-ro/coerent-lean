@@ -3857,7 +3857,8 @@
     ["hg_norme", "Titlul X | pct. 2"],
     ["oug_156_2024", "overview"],
     ["oug_21_2025", "overview"],
-    ["oug_89_2025", "overview"]
+    ["oug_89_2025", "overview"],
+    ["oug_54_2026", "11"]
   ],
   "art499_administration_and_budget": [
     ["fiscal_code", "499"],
@@ -3872,7 +3873,8 @@
     ["cpf", "101"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
-    ["codul_muncii", "139"]
+    ["codul_muncii", "139"],
+    ["oug_54_2026", "11"]
   ],
   "art499_early_payment_bonus": [
     ["fiscal_code", "499"],
@@ -3880,7 +3882,8 @@
     ["cpf", "155"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
-    ["codul_muncii", "139"]
+    ["codul_muncii", "139"],
+    ["oug_54_2026", "11"]
   ],
   "art499_modified_fiscal_year_eligibility": [
     ["fiscal_code", "499"],
@@ -3888,7 +3891,8 @@
     ["fiscal_code", "498"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
-    ["codul_muncii", "139"]
+    ["codul_muncii", "139"],
+    ["oug_54_2026", "11"]
   ],
   "art49_and53_micro_tax_base_and_transition_fx": [
     ["fiscal_code", "49"],
@@ -4831,7 +4835,8 @@
     ["fiscal_code", "497"],
     ["fiscal_code", "498"],
     ["fiscal_code", "499"],
-    ["oug_21_2025", "overview"]
+    ["oug_21_2025", "overview"],
+    ["oug_54_2026", "11"]
   ],
   "cpf_deadline_and_accessories": [
     ["cpf", "75"],
