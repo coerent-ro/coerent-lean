@@ -522,11 +522,14 @@ def bankTaxNominalDeadlineForFiscalYear (fiscalYear : FiscalYear) (q : Quarter) 
         ymd (ey + 1) 3 25
 
 /-- Effective bank turnover tax deadline rolled via `centralBudgetEffectiveDeadline`
-    (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.evalNextWorkingDayVerdict`). -/
+    (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.evalNextWorkingDayVerdict`). A quarter after the last
+    day of `Art. 46^1(1)` has no rate and so no deadline: it waits for the act that sets one (`pendingAct`). -/
 def evalBankTaxEffectiveDeadline (year : Nat) (q : Quarter)
     (holidays : List Day := roHolidaysFullSpan) : Verdict Day :=
-  if (fiscalYearQuarterBounds (mkCalendarFiscalYear year) q).2 < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
-  else centralBudgetEffectiveDeadline (bankTaxNominalDeadline year q) holidays
+  let quarterEnd := (fiscalYearQuarterBounds (mkCalendarFiscalYear year) q).2
+  if quarterEnd < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
+  else (Parameters.Companies.creditInstitutionTurnoverTaxRate.eval quarterEnd).bind fun _ =>
+    centralBudgetEffectiveDeadline (bankTaxNominalDeadline year q) holidays
 
 /-- Effective bank turnover tax deadline for any calendar or modified FY
     (`CPF Art. 155(2)` Dec 25 -> Dec 21 pullback + `CpfBridge.evalNextWorkingDayVerdict`). -/
@@ -3249,7 +3252,7 @@ theorem banks_icas_luxury_wrappers_sanity :
 
 /-- The public calculations of `Art. 46^1` and `Art. 46^2` around the last days of `OUG nr. 54/2026 art. 10 alin. (1)
     pct. 1-2`: the first quarters of 2027 and 2028 are taxed (`4%` and `2%` of 1,000 lei, `0.5%` of 1,000 lei); the first
-    quarter of 2029 has no bank rate and is outside `Art. 46^2`. -/
+    quarter of 2029 has no bank rate, no bank deadline and is outside `Art. 46^2`. -/
 theorem bank_and_icas_turnover_taxes_follow_the_last_day_of_the_law :
     let turnover := { zeroBankTurnover with interestIncome := 100000 }
     let bank := fun (y : Nat) (netAssets : Nat) => (evalArt46s1BankTurnoverTax {
@@ -3271,6 +3274,9 @@ theorem bank_and_icas_turnover_taxes_follow_the_last_day_of_the_law :
     bank 2026 100 = .value 2000 ∧ bank 2027 100 = .value 2000 ∧ bank 2028 100 = .value 2000 ∧
     bank 2029 500 = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) ∧
     bank 2029 100 = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) ∧
+    evalBankTaxEffectiveDeadline 2028 .q4 = .value (ymd 2029 3 26) ∧
+    evalBankTaxEffectiveDeadline 2029 .q1 =
+      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) ∧
     icas 2026 = .value 500 ∧ icas 2027 = .value 500 ∧ icas 2028 = .value 500 ∧
     icas 2029 = .blocked (.outOfScope 4602) := by
   decide +kernel
