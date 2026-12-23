@@ -537,11 +537,17 @@ structure Art45DeadlineResult where
   missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
-/-- Last calendar year in which a fiscal year of `Art. 45(21^4)` can close: the second after its start for a continuing
-    year, which may include the months up to a new cycle (`Art. 16(5^1) lit. b)`), and the next one otherwise. -/
-private def lastClosingYear21s4 (fiscalYearStartYear : Nat) : Art45YearEndingKind → Nat
-  | .ordinaryContinuingYear | .unknown => fiscalYearStartYear + 2
-  | _ => fiscalYearStartYear + 1
+/-- Whether a fiscal year of `Art. 45(21^4)` can close in `closeYear`: up to the second year after its start for a
+    continuing year, which may include the months up to a new cycle (`Art. 16(5^1) lit. b)`), and up to the next one for a
+    last modified year. A liquidation has no such limit, because its whole duration after the opening year "se consideră
+    un singur an fiscal" (`Art. 16(6)`), and neither has a year whose ending is not known yet. -/
+private def isClosingYearPossible21s4 (fiscalYearStartYear : Nat) (closeYear : Int) (ending : Art45YearEndingKind) : Bool :=
+  decide ((fiscalYearStartYear : Int) ≤ closeYear) &&
+  match ending with
+  | .ordinaryContinuingYear => decide (closeYear ≤ (fiscalYearStartYear + 2 : Nat))
+  | .modifiedFiscalYearReversionToCalendarArt16s5s1a | .modifiedFiscalYearPreMicroEntryArt16s5s2 =>
+      decide (closeYear ≤ (fiscalYearStartYear + 1 : Nat))
+  | .liquidationOrDissolutionArt41s16Or17 | .unknown => true
 
 /-- `Art. 45(8)`, `(11)`, `(12)`, `(15)`, and `(21^4)` + `CPF Art. 155(2)` & `CPF Art. 75` (`2025–2032`):
     - `(8)`: 2022–2026 Q1 advance for annual advance payers (`Art. 41(2)`) at `16% * max(0, q1Profit)`
@@ -656,7 +662,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
               finishDay raw none (some false) none
   | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
       let (cy, cm, cd) := Core.dayToYmd closeD
-      if !credibleYear45 fyY || !credibleDay45 closeD || cy < fyY || lastClosingYear21s4 fyY endKind < cy then
+      if !credibleYear45 fyY || !credibleDay45 closeD || !isClosingYearPossible21s4 fyY cy endKind then
         ⟨.invalidInput, none, none, none, none, none, []⟩
       else if fyY < 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 14 (Art. 45(21^4))
         ⟨.outsideTransitionalWindow, none, none, none, none, none, []⟩
@@ -697,7 +703,7 @@ private def art45DeadlineDueDay (c : Art45DeadlineScenario) : Day :=
       dayOf25thAfterMonths closeD (if qual153 == some false then 3 else 6)
   | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
       let (cy, cm, cd) := Core.dayToYmd closeD
-      if fyY ≤ cy && cy ≤ lastClosingYear21s4 fyY endKind then
+      if isClosingYearPossible21s4 fyY cy endKind then
         match endKind with
         | .modifiedFiscalYearReversionToCalendarArt16s5s1a | .modifiedFiscalYearPreMicroEntryArt16s5s2 =>
             if cm == 12 && cd == 31 then ymd (cy + 1) 3 25 else dayOf25thAfterMonths closeD 6
@@ -1325,7 +1331,9 @@ theorem art45_21s1_icas_deductions_after_cutoff :
 
 /-- `Art. 16(5^1) lit. b)` and `Art. 45(21^4)`: a cycle that moves from April-March to February-January makes one fiscal
     year from 1 April 2026 to 31 January 2028, whose return and payment are due on 25 July 2028. A year cannot close in the
-    third calendar year after its start, and a return to the calendar year closes at the latest in the next one. -/
+    third calendar year after its start, and a return to the calendar year closes at the latest in the next one. A
+    liquidation opened in 2025 makes one year from 1 January 2026 to its closing day, in 2028 or later, and follows
+    `Art. 41(16)` instead (`Art. 16(6)`). It cannot close before it starts. -/
 theorem art45_21s4_extended_year_deadline :
     let due := fun (close : Day) (ending : Art45YearEndingKind) =>
       evalArt45FilingAndPaymentDeadlines (.para21s4_sixMonthReturnFrom2026 2026 close ending false)
@@ -1333,6 +1341,9 @@ theorem art45_21s4_extended_year_deadline :
       .value ⟨.deadlineCalculated, some (ymd 2028 7 25), some (ymd 2028 7 25), none, some true, none, []⟩ ∧
     (due (ymd 2028 1 31) .unknown).map (·.status) = .value .needsEvidence ∧
     (due (ymd 2029 1 31) .ordinaryContinuingYear).map (·.status) = .value .invalidInput ∧
+    [ymd 2026 6 15, ymd 2027 12 31, ymd 2028 1 31, ymd 2030 5 20].all (fun close =>
+      (due close .liquidationOrDissolutionArt41s16Or17).map (·.status) == .value .outsideTransitionalWindow) = true ∧
+    (due (ymd 2025 12 31) .liquidationOrDissolutionArt41s16Or17).map (·.status) = .value .invalidInput ∧
     (due (ymd 2028 12 31) .modifiedFiscalYearReversionToCalendarArt16s5s1a).map (·.status) = .value .invalidInput ∧
     due (ymd 2027 12 31) .modifiedFiscalYearReversionToCalendarArt16s5s1a =
       .value ⟨.deadlineCalculated, some (ymd 2028 3 25), some (ymd 2028 3 27), none, some true, none, []⟩ := by

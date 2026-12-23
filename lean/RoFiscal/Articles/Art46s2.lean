@@ -722,6 +722,9 @@ structure Art46s2DeadlineResult where
   missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
+/-- OUG 153/2020 Art. VI: the last modified fiscal year of the ordinance is the one that closes in 2026. -/
+private def oug153LastClosingYear46 : Int := 2026
+
 /-- `Art. 46^2(3)`, `(3^1)`, and `(5)` + `Art. 16(5^1)(a)/(5^2)`, `Art. 41(16)–(17)`, `Art. 42`,
     `Art. 45(21^4)`, `OUG 153/2020`, `CPF Art. 155(2)` / `Art. 75` (`2025–2032`):
     - Strictly validates calendar quarter ends (`Mar 31`, `Jun 30`, `Sep 30`, `Dec 31`) for non-dissolution
@@ -737,7 +740,10 @@ deriving DecidableEq, Repr
       (e.g. `fiscalYearStartYear = 2026, quarterEndDay = 2026-06-30`) or on `31 December`.
     - Q4 of a general/PE taxpayer is due "până la data depunerii declarației anuale privind impozitul pe profit"
       (`Art. 46^2(3) lit. b)`): on `annualCitReturnDay` when the return was filed before its last day, otherwise on that
-      last day. A return filed before the quarter ended is refused, except on dissolution without liquidation. -/
+      last day. The last day of 25 December is 21 December (`CPF Art. 155(2)`), so a return of 23 December is late. A
+      return filed before the quarter ended is refused, except on dissolution without liquidation.
+    - The six months of `OUG 153/2020` are asked for a year that starts in 2025, unless it closes after 2026, the last
+      closing year of that ordinance, or the return was filed within the three months that hold without it. -/
 def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineResult :=
   let (qy, qm, qd) := Core.dayToYmd f.quarterEndDay
   let finish (raw : Day) : Art46s2DeadlineResult :=
@@ -745,7 +751,11 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
     | some eff => ⟨.deadlineCalculated, some raw, some eff, some true, []⟩
     | none => ⟨.holidayTableOutOfRange, some raw, none, some true, []⟩
   let finishWithReturn (lastFilingDay : Day) : Art46s2DeadlineResult :=
-    finish (match f.annualCitReturnDay with | some d => min d lastFilingDay | none => lastFilingDay)
+    match f.annualCitReturnDay, rollCentralBudget46 lastFilingDay with
+    | some d, some lastEffectiveDay =>
+        finish (if d < lastFilingDay && d ≤ lastEffectiveDay then d else lastFilingDay)
+    | some d, none => finish (min d lastFilingDay)
+    | none, _ => finish lastFilingDay
   let isDissolutionKind : Bool :=
     f.yearEndingKind == some .dissolutionWithLiquidationArt41s16 ||
     f.yearEndingKind == some .dissolutionWithoutLiquidationArt41s17
@@ -827,10 +837,46 @@ def evalArt46s2DeadlinesAndFiling (f : Art46s2DeadlineFacts) : Art46s2DeadlineRe
         else if 2026 ≤ f.fiscalYearStartYear then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 12, Art. 10(2) (Art. 42(1))
           finishWithReturn (dayOf25thAfterMonths46 f.quarterEndDay 6)
         else
+          let shortDeadline := dayOf25thAfterMonths46 f.quarterEndDay 3
+          let isAnswerIndependent := oug153LastClosingYear46 < qy || f.annualCitReturnDay.any (· ≤ shortDeadline)
           match f.qualifiesOug153ForFiscalYear2025 with
-          | none => ⟨.needsEvidence, none, none, some true, [.inputFact "f_qualifies_oug153_for_fiscal_year2025" []]⟩
-          | some true => finishWithReturn (dayOf25thAfterMonths46 f.quarterEndDay 6)
-          | some false => finishWithReturn (dayOf25thAfterMonths46 f.quarterEndDay 3)
+          | some true => finishWithReturn (if oug153LastClosingYear46 < qy then shortDeadline
+              else dayOf25thAfterMonths46 f.quarterEndDay 6)
+          | some false => finishWithReturn shortDeadline
+          | none =>
+              if isAnswerIndependent then finishWithReturn shortDeadline
+              else ⟨.needsEvidence, none, none, some true, [.inputFact "f_qualifies_oug153_for_fiscal_year2025" []]⟩
+
+/-- `Art. 46^2(3) lit. b)`: the day the annual return was filed, on both sides of its last day.
+    - Fiscal year July 2026-June 2027: the last day is 25 December 2027, brought forward to 21 December. A return of 20 or
+      21 December sets the day, one of 23 December does not move it.
+    - Calendar year 2025: a return filed by 25 March 2026 sets the day without the question about `OUG 153/2020`. A return
+      of 26 March, or none, needs the answer.
+    - Year from April 2025 to January 2027: the ordinance has ended, so the last day is 25 April 2027 (a Sunday) and
+      nothing is asked. -/
+theorem art46s2_annual_return_day_within_its_last_day :
+    let modified := fun (start : Nat) (close : Day) (filed : Option Day) (qualifies : Option Bool) =>
+      evalArt46s2DeadlinesAndFiling
+        ⟨false, true, start, none, 4, close, some .ordinaryContinuingYear, qualifies, none, filed⟩
+    let calendar2025 := fun (filed : Option Day) (qualifies : Option Bool) => evalArt46s2DeadlinesAndFiling
+      ⟨false, false, 2025, none, 4, ymd 2025 12 31, some .ordinaryContinuingYear, qualifies, none, filed⟩
+    let due := fun (nominal effective : Day) =>
+      Art46s2DeadlineResult.mk .deadlineCalculated (some nominal) (some effective) (some true) []
+    let asked : Art46s2DeadlineResult :=
+      ⟨.needsEvidence, none, none, some true, [.inputFact "f_qualifies_oug153_for_fiscal_year2025" []]⟩
+    [none, some (ymd 2027 12 20), some (ymd 2027 12 21), some (ymd 2027 12 22), some (ymd 2027 12 23),
+      some (ymd 2028 1 10)].map (modified 2026 (ymd 2027 6 30) · none) =
+      [due (ymd 2027 12 25) (ymd 2027 12 21), due (ymd 2027 12 20) (ymd 2027 12 20), due (ymd 2027 12 21) (ymd 2027 12 21),
+        due (ymd 2027 12 25) (ymd 2027 12 21), due (ymd 2027 12 25) (ymd 2027 12 21),
+        due (ymd 2027 12 25) (ymd 2027 12 21)] ∧
+    [calendar2025 (some (ymd 2026 3 16)) none, calendar2025 (some (ymd 2026 3 25)) none,
+      calendar2025 (some (ymd 2026 3 26)) none, calendar2025 none none,
+      calendar2025 (some (ymd 2026 3 26)) (some true), calendar2025 (some (ymd 2026 3 26)) (some false)] =
+      [due (ymd 2026 3 16) (ymd 2026 3 16), due (ymd 2026 3 25) (ymd 2026 3 25), asked, asked,
+        due (ymd 2026 3 26) (ymd 2026 3 26), due (ymd 2026 3 25) (ymd 2026 3 25)] ∧
+    [none, some true, some false].map (modified 2025 (ymd 2027 1 31) none) =
+      List.replicate 3 (due (ymd 2027 4 25) (ymd 2027 4 26)) := by
+  decide +kernel
 
 /-! ## 6. Asset Retention & Clawback (`Art. 46^2(11)`) -/
 
