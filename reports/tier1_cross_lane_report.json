@@ -1,20 +1,20 @@
 {
-  "generated_at_utc": "2026-12-21T12:01:08.826651+00:00",
-  "git_head": "40e0bc5ff65874bbddd185958c0e0acf1c46e995",
-  "total_duration_seconds": 2.335,
+  "generated_at_utc": "2026-12-23T11:33:12.707249+00:00",
+  "git_head": "cb8c7cc7d9558ae8fd4168ec8030eccd9fbd03bc",
+  "total_duration_seconds": 10.821,
   "overall_passed": true,
   "summary": {
     "checks_passed": 3,
     "checks_failed": 0,
     "checks_total": 3,
-    "lean_files_checked": 196,
-    "aboutme_passed": 196,
+    "lean_files_checked": 197,
+    "aboutme_passed": 197,
     "aboutme_failed": 0,
     "forbidden_token_hits": 0,
     "struct_default_modules_passed": 16,
     "struct_default_modules_failed": 0,
     "fact_asserting_struct_defaults": 0,
-    "option_none_struct_defaults": 77,
+    "option_none_struct_defaults": 80,
     "zero_amount_or_empty_collection_defaults": 25,
     "cross_lane_invariants_passed": 60,
     "cross_lane_invariants_failed": 0,
@@ -22,9 +22,9 @@
   },
   "check_1_lean_hygiene": {
     "passed": true,
-    "actual_file_count": 196,
+    "actual_file_count": 197,
     "file_count_ok": true,
-    "aboutme_passed_count": 196,
+    "aboutme_passed_count": 197,
     "aboutme_failed_count": 0,
     "aboutme_failures": [],
     "forbidden_tokens_checked": [
@@ -47,7 +47,7 @@
     "modules_passed_count": 16,
     "modules_failed_count": 0,
     "total_fact_asserting_defaults": 0,
-    "total_option_none_defaults": 77,
+    "total_option_none_defaults": 80,
     "total_zero_amount_or_empty_collection_defaults": 25,
     "per_module": [
       {
@@ -65,7 +65,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "WorkingTime",
             "field": "fractionAtMinimumWage",
-            "line": 553,
+            "line": 590,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -74,7 +74,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "enrolledStudent",
-            "line": 773,
+            "line": 829,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -83,7 +83,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "apprentice",
-            "line": 774,
+            "line": 830,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -92,7 +92,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "disabilityOrReducedHoursRight",
-            "line": 775,
+            "line": 831,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -101,7 +101,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "publicOldAgePension",
-            "line": 776,
+            "line": 832,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -110,7 +110,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "specialOrNonIntegratedPension",
-            "line": 777,
+            "line": 833,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -119,7 +119,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "employmentContractCount",
-            "line": 778,
+            "line": 834,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -128,7 +128,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "cumulativeEmploymentContractBaseBani",
-            "line": 779,
+            "line": 835,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -137,7 +137,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "evidencedStudent",
-            "line": 781,
+            "line": 837,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -146,7 +146,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "evidencedShortDay",
-            "line": 782,
+            "line": 838,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -155,7 +155,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "evidencedPension",
-            "line": 783,
+            "line": 839,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -164,7 +164,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PartTimeFloorFacts",
             "field": "evidencedMultipleCims",
-            "line": 784,
+            "line": 840,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -173,7 +173,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "earnedBaseSalaryExactBani",
-            "line": 1032,
+            "line": 1127,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -182,7 +182,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "femaleEmployee",
-            "line": 1047,
+            "line": 1143,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -191,7 +191,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "bnrEurRon4",
-            "line": 1052,
+            "line": 1148,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -200,7 +200,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "partTimeFloorStatus",
-            "line": 1054,
+            "line": 1150,
             "type": "Option PartTimeFloorFacts",
             "default": "none",
             "classification": "option_none"
@@ -209,7 +209,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "postedEmployeeSocialLei",
-            "line": 1060,
+            "line": 1156,
             "type": "Option (Nat \u00d7 Nat)",
             "default": "none",
             "classification": "option_none"
@@ -220,7 +220,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionFacts",
             "field": "dependants",
-            "line": 931,
+            "line": 1016,
             "type": "List DependantSpec",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -229,7 +229,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionFacts",
             "field": "verifiedExtraDependantsCount",
-            "line": 932,
+            "line": 1017,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -238,7 +238,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PersonalDeductionFacts",
             "field": "schoolChildren",
-            "line": 933,
+            "line": 1018,
             "type": "List SchoolChildSpec",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -247,7 +247,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "cashBonusesAndWageSupplementsBani",
-            "line": 1033,
+            "line": 1128,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -256,7 +256,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "publicFoodAllowanceBani",
-            "line": 1034,
+            "line": 1129,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -265,7 +265,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "mealVouchersBani",
-            "line": 1039,
+            "line": 1135,
             "type": "List Nat",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -274,7 +274,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "holidayVouchersWithinCapBani",
-            "line": 1040,
+            "line": 1136,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -283,7 +283,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "culturalAndNurseryVouchersBani",
-            "line": 1041,
+            "line": 1137,
             "type": "Nat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -292,7 +292,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "occasionalGifts",
-            "line": 1048,
+            "line": 1144,
             "type": "List OccasionalGift",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -301,7 +301,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "fringeBenefits33",
-            "line": 1050,
+            "line": 1146,
             "type": "List FringeBenefitItem",
             "default": "[]",
             "classification": "zero_amount_or_empty_collection"
@@ -310,7 +310,7 @@
             "module": "RoFiscal/Calculations/Payslip.lean",
             "struct": "PayrollFacts",
             "field": "empArt78Deductions",
-            "line": 1056,
+            "line": 1152,
             "type": "EmployeeArt78Facts",
             "default": "{}",
             "classification": "zero_amount_or_empty_collection"
@@ -350,7 +350,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "LiquidationFacts",
             "field": "ceiIncomeDuringHolding",
-            "line": 508,
+            "line": 510,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -359,7 +359,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "LiquidationFacts",
             "field": "ceiAdministratorInRomania",
-            "line": 509,
+            "line": 511,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -368,7 +368,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "DividendFacts",
             "field": "ceiIncomeDuringHolding",
-            "line": 564,
+            "line": 571,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -377,7 +377,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "DividendFacts",
             "field": "ceiAdministratorInRomania",
-            "line": 565,
+            "line": 572,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -386,7 +386,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "BrokerSaleFacts",
             "field": "ceiIncomeDuringHolding",
-            "line": 661,
+            "line": 670,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -395,7 +395,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "OtherSourceFacts",
             "field": "priorTimberVolumeTenthsMc",
-            "line": 1784,
+            "line": 1818,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -404,7 +404,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "OtherSourceFacts",
             "field": "timberExcessValueBani",
-            "line": 1785,
+            "line": 1819,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -413,7 +413,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "SurvivorPensionFacts",
             "field": "recipientAgeYears",
-            "line": 3945,
+            "line": 4044,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -422,7 +422,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "SurvivorPensionFacts",
             "field": "hasSevereOrPronouncedDisability",
-            "line": 3946,
+            "line": 4045,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -431,7 +431,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "SurvivorPensionFacts",
             "field": "personalCassExempt",
-            "line": 3947,
+            "line": 4046,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -440,7 +440,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "SurvivorPensionFacts",
             "field": "nonContributoryPart",
-            "line": 3948,
+            "line": 4047,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -449,7 +449,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "MultiRightPensionFacts",
             "field": "recipientAgeYears",
-            "line": 3975,
+            "line": 4075,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -458,7 +458,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "MultiRightPensionFacts",
             "field": "hasSevereOrPronouncedDisability",
-            "line": 3976,
+            "line": 4076,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -467,7 +467,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "MultiRightPensionFacts",
             "field": "personalCassExempt",
-            "line": 3977,
+            "line": 4077,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -476,7 +476,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "MultiRightPensionFacts",
             "field": "nonContributoryPart",
-            "line": 3978,
+            "line": 4078,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -485,7 +485,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "PublicMonthlyPensionFacts",
             "field": "recipientAgeYears",
-            "line": 4009,
+            "line": 4110,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -494,7 +494,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "PublicMonthlyPensionFacts",
             "field": "hasSevereOrPronouncedDisability",
-            "line": 4010,
+            "line": 4111,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -503,7 +503,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "PublicMonthlyPensionFacts",
             "field": "personalCassExempt",
-            "line": 4011,
+            "line": 4112,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -512,7 +512,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "PublicMonthlyPensionFacts",
             "field": "nonContributoryPart",
-            "line": 4012,
+            "line": 4113,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -521,7 +521,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "VirtualCurrencyAnnualFacts",
             "field": "expectedTransactionCount",
-            "line": 4042,
+            "line": 4144,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -530,7 +530,7 @@
             "module": "RoFiscal/Articles/CapitalGains.lean",
             "struct": "AgriculturalNormFacts",
             "field": "taxYearDays",
-            "line": 4080,
+            "line": 4182,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -553,7 +553,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "AtadBorrowingFacts",
             "field": "affiliatedShelteredOpt",
-            "line": 867,
+            "line": 893,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -564,7 +564,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "VehicleExpenseFacts",
             "field": "leasingFxExpense",
-            "line": 281,
+            "line": 282,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -573,7 +573,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "VehicleExpenseFacts",
             "field": "leasingFxIncome",
-            "line": 282,
+            "line": 283,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -582,7 +582,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "AtadBorrowingFacts",
             "field": "euPublicInfraProjectEbc",
-            "line": 863,
+            "line": 889,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -591,7 +591,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "AtadBorrowingFacts",
             "field": "openingCarryforward",
-            "line": 865,
+            "line": 891,
             "type": "EbcBuckets",
             "default": "\u27e80, 0\u27e9",
             "classification": "zero_amount_or_empty_collection"
@@ -600,7 +600,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "financialAssetIncome",
-            "line": 1310,
+            "line": 1336,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -609,7 +609,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "intellectualPropertyIncome",
-            "line": 1311,
+            "line": 1337,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -618,7 +618,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "dividendsAndShareDisposals",
-            "line": 1312,
+            "line": 1338,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -627,7 +627,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "financeLeasing",
-            "line": 1313,
+            "line": 1339,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -636,7 +636,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "insuranceBankingOtherFinancial",
-            "line": 1314,
+            "line": 1340,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -645,7 +645,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcListedIncome",
             "field": "lowValueAssociatedInvoicing",
-            "line": 1315,
+            "line": 1341,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -654,7 +654,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcFacts",
             "field": "previouslyIncludedDistributedProfit",
-            "line": 1337,
+            "line": 1363,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -663,7 +663,7 @@
             "module": "RoFiscal/Articles/ProfitDeep.lean",
             "struct": "CfcFacts",
             "field": "previouslyIncludedDisposalProceeds",
-            "line": 1338,
+            "line": 1364,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -685,7 +685,7 @@
             "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "IcasQuarterProfile",
             "field": "priorQuarterActivity",
-            "line": 750,
+            "line": 764,
             "type": "Option PriorQuarterActivityStatus",
             "default": "none",
             "classification": "option_none"
@@ -694,7 +694,7 @@
             "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "IcasQuarterProfile",
             "field": "ceasedDuringPriorQuarter",
-            "line": 751,
+            "line": 765,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -703,7 +703,7 @@
             "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "HighValueBuilding",
             "field": "communicatedTaxableValueBani",
-            "line": 1417,
+            "line": 1464,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -726,7 +726,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "advertisesEconomicActivity",
-            "line": 660,
+            "line": 751,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -735,7 +735,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "hclRateOpt",
-            "line": 661,
+            "line": 752,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -744,7 +744,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "hclAdditionalQuotaRate",
-            "line": 662,
+            "line": 753,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -753,7 +753,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "DisplayBoardFacts",
             "field": "hclRateOpt",
-            "line": 749,
+            "line": 840,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -762,7 +762,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "ShowTaxFacts",
             "field": "writtenCharityContractBeforeTicketSales",
-            "line": 869,
+            "line": 972,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -771,7 +771,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "ShowTaxFacts",
             "field": "hclRateOpt",
-            "line": 871,
+            "line": 974,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -780,7 +780,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "ShowTaxFacts",
             "field": "hclAdditionalQuotaRate",
-            "line": 872,
+            "line": 975,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -791,7 +791,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "AdvertisingServiceFacts",
             "field": "decorationAndMaintenanceExclVat",
-            "line": 658,
+            "line": 749,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -800,7 +800,7 @@
             "module": "RoFiscal/Articles/TitleIX_Rem.lean",
             "struct": "ShowTaxFacts",
             "field": "charityContributionLei",
-            "line": 868,
+            "line": 971,
             "type": "Rat",
             "default": "0",
             "classification": "zero_amount_or_empty_collection"
@@ -812,9 +812,9 @@
         "passed": true,
         "total_structs": 13,
         "public_input_structs": 12,
-        "total_defaults_on_public_inputs": 8,
+        "total_defaults_on_public_inputs": 9,
         "fact_asserting_count": 0,
-        "option_none_count": 8,
+        "option_none_count": 9,
         "zero_amount_or_empty_collection_count": 0,
         "fact_asserting_defaults": [],
         "option_none_defaults": [
@@ -822,7 +822,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "SmallProducerProfile",
             "field": "fromAnotherEUMemberState",
-            "line": 644,
+            "line": 653,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -831,7 +831,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "SmallProducerProfile",
             "field": "euCertOrDocsSatisfied",
-            "line": 645,
+            "line": 654,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -840,7 +840,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "CigaretteLot",
             "field": "rollLengthMmExclFilter",
-            "line": 929,
+            "line": 939,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -849,7 +849,16 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "CigaretteLot",
             "field": "specificPer1000Override",
-            "line": 931,
+            "line": 941,
+            "type": "Option Rat",
+            "default": "none",
+            "classification": "option_none"
+          },
+          {
+            "module": "RoFiscal/Articles/TitleVIII.lean",
+            "struct": "CigaretteLot",
+            "field": "weightedAverageRetailPricePer1000",
+            "line": 945,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -858,7 +867,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "isEnergyFuelOrAlcoholSubjectToOug89ArtV",
-            "line": 1574,
+            "line": 1617,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -867,7 +876,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "reapplicationFiledMar31ToMay31_2026",
-            "line": 1576,
+            "line": 1619,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -876,7 +885,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "reapplicationStillPending",
-            "line": 1578,
+            "line": 1621,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -885,7 +894,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "coveredByArtVPara4Exception",
-            "line": 1581,
+            "line": 1624,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -950,12 +959,31 @@
         "passed": true,
         "total_structs": 26,
         "public_input_structs": 19,
-        "total_defaults_on_public_inputs": 0,
+        "total_defaults_on_public_inputs": 2,
         "fact_asserting_count": 0,
-        "option_none_count": 0,
+        "option_none_count": 2,
         "zero_amount_or_empty_collection_count": 0,
         "fact_asserting_defaults": [],
-        "option_none_defaults": [],
+        "option_none_defaults": [
+          {
+            "module": "RoFiscal/Procedure/Cpf_Full.lean",
+            "struct": "ReactivationFacts",
+            "field": "reactivationDay",
+            "line": 433,
+            "type": "Option Day",
+            "default": "none",
+            "classification": "option_none"
+          },
+          {
+            "module": "RoFiscal/Procedure/Cpf_Full.lean",
+            "struct": "ReactivationFacts",
+            "field": "noLitHGround",
+            "line": 434,
+            "type": "Option Bool",
+            "default": "none",
+            "classification": "option_none"
+          }
+        ],
         "zero_amount_or_empty_collection_defaults": []
       },
       {
@@ -1044,42 +1072,6 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "roomsCount",
-            "line": 1455,
-            "type": "Option Nat",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/Articles/PitSscResidual.lean",
-            "struct": "Art85ShortTermFacts",
-            "field": "maxContinuousDaysSingleGuest",
-            "line": 1457,
-            "type": "Option Nat",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/Articles/PitSscResidual.lean",
-            "struct": "Art85ShortTermFacts",
-            "field": "isArt68_sup3_TourismOperator",
-            "line": 1458,
-            "type": "Option Bool",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/Articles/PitSscResidual.lean",
-            "struct": "Art85ShortTermFacts",
-            "field": "grossReceiptsBani",
-            "line": 1460,
-            "type": "Option Nat",
-            "default": "none",
-            "classification": "option_none"
-          },
-          {
-            "module": "RoFiscal/Articles/PitSscResidual.lean",
-            "struct": "Art85ShortTermFacts",
-            "field": "platformCommissionRetainedBani",
             "line": 1462,
             "type": "Option Nat",
             "default": "none",
@@ -1088,8 +1080,44 @@
           {
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
+            "field": "maxContinuousDaysSingleGuest",
+            "line": 1464,
+            "type": "Option Nat",
+            "default": "none",
+            "classification": "option_none"
+          },
+          {
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
+            "struct": "Art85ShortTermFacts",
+            "field": "isArt68_sup3_TourismOperator",
+            "line": 1465,
+            "type": "Option Bool",
+            "default": "none",
+            "classification": "option_none"
+          },
+          {
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
+            "struct": "Art85ShortTermFacts",
+            "field": "grossReceiptsBani",
+            "line": 1467,
+            "type": "Option Nat",
+            "default": "none",
+            "classification": "option_none"
+          },
+          {
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
+            "struct": "Art85ShortTermFacts",
+            "field": "platformCommissionRetainedBani",
+            "line": 1469,
+            "type": "Option Nat",
+            "default": "none",
+            "classification": "option_none"
+          },
+          {
+            "module": "RoFiscal/Articles/PitSscResidual.lean",
+            "struct": "Art85ShortTermFacts",
             "field": "annualNormIncomeBani",
-            "line": 1466,
+            "line": 1473,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -1098,7 +1126,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "longestYearlyStayDays",
-            "line": 1470,
+            "line": 1477,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -1107,7 +1135,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art85ShortTermFacts",
             "field": "roomLimitPassedEarlier",
-            "line": 1475,
+            "line": 1482,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -1116,7 +1144,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art69ReportedActivity",
             "field": "schedulePage",
-            "line": 4374,
+            "line": 4446,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -1125,7 +1153,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art69IncomeNormFacts",
             "field": "priorYearBnrAnnualAvg",
-            "line": 4386,
+            "line": 4458,
             "type": "Option BnrRate",
             "default": "none",
             "classification": "option_none"
@@ -1134,7 +1162,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art69IncomeNormFacts",
             "field": "optedRealSystemYear",
-            "line": 4387,
+            "line": 4459,
             "type": "Option Int",
             "default": "none",
             "classification": "option_none"
@@ -1143,7 +1171,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art69IncomeNormFacts",
             "field": "requestedRevertYear",
-            "line": 4388,
+            "line": 4460,
             "type": "Option Int",
             "default": "none",
             "classification": "option_none"
@@ -1152,7 +1180,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art69IncomeNormFacts",
             "field": "timelyRevertD212Filed",
-            "line": 4389,
+            "line": 4461,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -1161,7 +1189,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art69IncomeNormFacts",
             "field": "jan1MinimumWageBani",
-            "line": 4392,
+            "line": 4464,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -1170,7 +1198,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art69IncomeNormFacts",
             "field": "totalDaysInYear",
-            "line": 4393,
+            "line": 4465,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -1179,7 +1207,7 @@
             "module": "RoFiscal/Articles/PitSscResidual.lean",
             "struct": "Art68s2AnrpSettlementFacts",
             "field": "annualRealSystemPitDueBani",
-            "line": 4466,
+            "line": 4542,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -1192,7 +1220,7 @@
   "check_3_cross_lane_invariants": {
     "passed": true,
     "exit_code": 0,
-    "duration_seconds": 1.152,
+    "duration_seconds": 7.976,
     "total_invariants": 60,
     "passed_count": 60,
     "failed_count": 0,
@@ -1295,13 +1323,13 @@
         "errors": []
       },
       {
-        "id": "inv07_capgains_pension_cass_3000_matches_payroll_and_d212",
+        "id": "inv07_capgains_pension_cass_matches_payroll_and_d212",
         "lanes": [
           "CapitalGains",
           "Payslip",
           "AnnualReturn"
         ],
-        "description": "CapitalGains Art. 157^6 3,000 lei pension CASS window [2025-08-01, 2028-01-01) and 10% CASS/PIT rates match Payslip & AnnualReturn.",
+        "description": "CapitalGains Art. 157^6 pension CASS starts on 2025-08-01, deducts 3,000 lei a month until 2027 and 3,500 lei in 2028, and its 10% CASS/PIT rates match Payslip & AnnualReturn.",
         "passed": true,
         "axioms": [
           "propext",
@@ -2053,7 +2081,7 @@
           "PitSscResidual",
           "CapitalGains"
         ],
-        "description": "PitSscResidual Art. 220^8(4) pension CASS exemption starting 2028-01-01 is the exact complement of CapitalGains.pensionCassAppliesOn, and Art. 130 foreign pension PIT aligns with CapitalGains 3,000 lei threshold.",
+        "description": "PitSscResidual Art. 220^8(4) exempts no pension day (OUG 54/2026 repeals it on 2028-01-01, its first day) while pension CASS goes on in 2028, and Art. 130 foreign pension PIT aligns with the monthly pension amount.",
         "passed": true,
         "axioms": [
           "propext",
