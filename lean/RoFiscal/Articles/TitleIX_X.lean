@@ -13,6 +13,7 @@ import RoFiscal.Articles.Art455_465
 import RoFiscal.Articles.Art457
 import RoFiscal.Articles.Art460
 import RoFiscal.Articles.Art461_462
+import RoFiscal.Articles.Art499
 
 namespace RoFiscal.Articles.TitleIX_X
 
@@ -1074,13 +1075,9 @@ deriving DecidableEq, Repr
     `Arts. 498, 499` from 1 January 2025, and the corpus holds no law text before that day. -/
 def constructionTaxFirstCoveredYear : Nat := 2025
 
-/-- The last fiscal year of the construction tax: `OUG nr. 89/2025 art. I pct. 52` repeals Title X "începând
-    cu anul 2027/anul fiscal modificat care începe în anul 2027". -/
-def constructionTaxLastYear : Nat := 2026
-
 /-- Exact Title X assessment & payment schedule (`Arts. 496–499`, `OUG 21/2025`, `D18` & `VX-F5` fixes!):
     - `startYear` before `constructionTaxFirstCoveredYear`: blocked as before coverage
-    - `startYear` after `constructionTaxLastYear`: `.value none`, no construction tax is owed
+    - `startYear` after `Art499.constructionTaxLastYear`: `.value none`, no construction tax is owed
     - `!inScope496 person`: `.value none`
     - `newEntity d`: 30th day = `d + 29`; if `d + 29 ≥ stop`, `.value none` (0 tax); else prorated `(stop - d) / 365`, due 25th of month 13
     - `ceasing d`: prorated `(d - start + 1) / 365`, due on `d`, `rectifies := filing < d`
@@ -1091,7 +1088,7 @@ def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : Entit
     Verdict (Option ConstructionBillX) :=
   if p.startYear < constructionTaxFirstCoveredYear then
     .blocked (.beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1))
-  else if constructionTaxLastYear < p.startYear then .value none
+  else if Art499.constructionTaxLastYear < p.startYear then .value none
   else if !inScope496 person then .value none
   else
     let start  := monthDayX p 0 (some 1)
@@ -1138,9 +1135,9 @@ def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : Entit
                     if isSpecial then [Due.mk deadline (tax - discount)]
                     else if prepaid then [Due.mk filing (tax - discount)]
                     else
-                      -- CPF 75, CPC 181(2): Saturday 31 October 2026 rolls to Monday.
-                      let statutory := monthDayX p 9 none
-                      let effective := if statutory == ymd 2026 10 31 then ymd 2026 11 2 else statutory
+                      -- CPF 75, CPC 181(2): Saturday 31 October 2026 and Sunday 31 October 2027 roll to Monday.
+                      let effective := RoFiscal.Procedure.CpfBridge.nextWorkingDay (monthDayX p 9 none)
+                        RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan
                       [Due.mk (monthDayX p 5 none) (tax / 2), Due.mk effective (tax / 2)]
                   .value (some (ConstructionBillX.mk tax discount deadline dues rectifies))
 
@@ -1329,7 +1326,8 @@ theorem check_D10_to_D16_vehicle_and_relief_fixes :
 
 /-- **R17–R18 (`D17`–`D18`)**: Title X construction tax fixes:
     - `D17`: `dep > gross` blocks `.conflict 4981 49812`; unknown Title IX status blocks `.disputed 49814`.
-    - `D18` & `VX-F5`: `2027` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`), `2024` is before coverage;
+    - `D18` & `VX-F5`: `2029` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`, as changed by
+      `OUG nr. 54/2026 art. 11`), `2028` does, `2024` is before coverage;
       dual May 25 gate rejects May 26 declaration; new entity on `2026-12-03` returns `.value none`;
       modified FY July 1 uses `Nov 25 / Dec 31 / Apr 30`! -/
 theorem check_D17_to_D18_titleX_fixes :
@@ -1344,8 +1342,13 @@ theorem check_D17_to_D18_titleX_fixes :
       .blocked (.conflict 4981 49812) ∧
     evalConstructionAssetTax { aOwn with localStatus := none } =
       .blocked (.missing [FactKey.inputFact "a_local_status" []]) ∧
-    -- VX-F5: Title X is repealed from fiscal year 2027, and the stored text starts with fiscal year 2025
-    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none = .value none ∧
+    -- VX-F5: Title X is repealed from fiscal year 2029, and the stored text starts with fiscal year 2025
+    evalConstructionBill ⟨2029, 0⟩ .romanianCompany .ongoing none none = .value none ∧
+    evalConstructionBill ⟨2029, 6⟩ .romanianCompany .ongoing none none = .value none ∧
+    evalConstructionBill ⟨2028, 0⟩ .romanianCompany .ongoing (some ⟨ymd 2027 12 31, [aOwn, aPub]⟩) none =
+      .value (some ⟨6000, 0, ymd 2028 5 25, [Due.mk (ymd 2028 6 30) 3000, Due.mk (ymd 2028 10 31) 3000], false⟩) ∧
+    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing (some ⟨ymd 2026 12 31, [aOwn, aPub]⟩) none =
+      .value (some ⟨6000, 0, ymd 2027 5 25, [Due.mk (ymd 2027 6 30) 3000, Due.mk (ymd 2027 11 1) 3000], false⟩) ∧
     evalConstructionBill ⟨2024, 0⟩ .romanianCompany .ongoing none none =
       .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     -- D18: Dual May 25 gate (both timely -> 10% bonificatie; declaration May 26 -> no bonificatie!)
@@ -1363,7 +1366,7 @@ theorem check_D17_to_D18_titleX_fixes :
       .value (some ⟨6000 * 181 / 365, 6000 * 181 / 365 * (10 / 100), ymd 2026 6 30,
         [Due.mk (ymd 2026 6 30) (6000 * 181 / 365 - 6000 * 181 / 365 * (10 / 100))], true⟩) ∧
     evalConstructionBill ⟨2026, 6⟩ (.foreignEntity true) .ongoing invJul none =
-      .value (some ⟨4000, 0, ymd 2026 11 25, [Due.mk (ymd 2026 12 31) 2000, Due.mk (ymd 2027 4 30) 2000], false⟩) := by
+      .value (some ⟨4000, 0, ymd 2026 11 25, [Due.mk (ymd 2026 12 31) 2000, Due.mk (ymd 2027 5 4) 2000], false⟩) := by
   decide +kernel
 
 /-!
@@ -1550,7 +1553,8 @@ theorem check_B3_trailer_indexation_and_combination_guard :
     - `BL-05` & `BL-07`: `Art. 464(2^4)–(2^6)` land reliefs (`50%`/`50%`/`25%`) apply on `evalLandTax`, and
       indexed `Art. 465(2)` rates below the statutory 2016 floor block `.conflict 4652 4911`.
     - `VX-F2`: Vehicles not registered in Romania on Dec 31 or deregistered before tax year owe `0` (`Art. 471(1),(4)`).
-    - `VX-F5`: Title X `startYear ≥ 2027` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`).
+    - `VX-F5`: Title X `startYear ≥ 2029` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`, as changed by
+      `OUG nr. 54/2026 art. 11`).
     - `VX-F7`: Electric vehicles with disability relief block `.disputed 46921` instead of silent `< 2000 cmc` cut. -/
 theorem bugs_closure :
     let cell500 : IndexedCell465_2 := ⟨.zoneD, .rankV, (142, 356), 200, 500, true, some 500⟩
@@ -1587,8 +1591,8 @@ theorem bugs_closure :
       (evalMotorVehicleTax .car (some 1800) (.combustion (some .euro6)) (some false)) true true = .value 0 ∧
     evalOwnerAnnualTax 2026 (some ⟨ymd 2020 1 1, none⟩) (some 1)
       (evalMotorVehicleTax .car (some 1800) (.combustion (some .euro6)) (some false)) true false = .value 226 ∧
-    -- VX-F5: Title X startYear >= 2027 owes no construction tax
-    evalConstructionBill ⟨2027, 0⟩ .romanianCompany .ongoing none none = .value none ∧
+    -- VX-F5: Title X startYear >= 2029 owes no construction tax
+    evalConstructionBill ⟨2029, 0⟩ .romanianCompany .ongoing none none = .value none ∧
     -- VX-F7: Electric vehicles with disability relief block .disputed 46921 (no silent < 2000 cmc cut!)
     evalMotorVehicleTax .car none .electric (some false) .severe = .blocked (.disputed 46921) ∧
     evalMotorVehicleTax .car none .electric (some false) .accentuated = .blocked (.disputed 46921) ∧
@@ -2102,7 +2106,7 @@ deriving DecidableEq, Repr
 def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict ConstructionTaxBillResult :=
   if facts.taxYear < constructionTaxFirstCoveredYear then
     .blocked (.beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1))
-  else if constructionTaxLastYear < facts.taxYear then
+  else if Art499.constructionTaxLastYear < facts.taxYear then
     .value
       { inScope := false
         repealedForYear := true
@@ -2355,6 +2359,27 @@ theorem vehicle_instalments_and_construction_bill_sanity :
         paidByMay25 := some true
         filedByMay25 := some true }).map (fun r => (r.assessedTaxLei, r.bonusSavedLei, r.netPayableLei)) =
       .value (5000, 500, 4500) := by
+  decide +kernel
+
+/-- The yearly construction tax bill on both sides of the repeal of Title X (`OUG nr. 89/2025 art. I pct. 52`, as
+    changed by `OUG nr. 54/2026 art. 11`): 2026, 2027 and 2028 pay `0.5%` of the net value, `10%` less when declared and
+    paid by 25 May; 2029 owes nothing. -/
+theorem construction_tax_bill_until_repeal :
+    let bill := fun (year : Nat) => evalConstructionTaxBill
+      { taxYear := year
+        taxpayerKind := .romanianCompany
+        entityLife := .ongoing
+        ordinaryGroup1Inventory := some true
+        netConstructionValueLei := 1000000
+        publicDomainValueLei := 0
+        paidByMay25 := some true
+        filedByMay25 := some true }
+    let paidEarly := fun (due : Day) => Verdict.value (ConstructionTaxBillResult.mk
+      true false 5000 500 4500 (some due) [Due.mk due 4500] false)
+    bill 2026 = paidEarly (ymd 2026 5 25) ∧
+    bill 2027 = paidEarly (ymd 2027 5 25) ∧
+    bill 2028 = paidEarly (ymd 2028 5 25) ∧
+    bill 2029 = .value ⟨false, true, 0, 0, 0, none, [], false⟩ := by
   decide +kernel
 
 theorem title_ix_x_bonus_and_conflict_checks :

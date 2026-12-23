@@ -26590,8 +26590,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art499.evalArt499ConstructionTaxSchedule.startYear": [
-    "Fiscal year starting calendar year (2025 or 2026)",
-    "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
+    "Fiscal year starting calendar year (2025 to 2028)",
+    "Anul calendaristic de început al anului fiscal (2025-2028)",
     "year"
   ],
   "RoFiscal.Articles.Art499.evalArt499ConstructionTaxSchedule.taxpayerKind": [
@@ -26635,8 +26635,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art499.evalArt499EarlyPaymentBonus.startYear": [
-    "Fiscal year starting calendar year (2025 or 2026)",
-    "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
+    "Fiscal year starting calendar year (2025 to 2028)",
+    "Anul calendaristic de început al anului fiscal (2025-2028)",
     "year"
   ],
   "RoFiscal.Articles.Art499.evalArt499EarlyPaymentBonus.title": [
@@ -26660,8 +26660,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art499.evalArt499ModifiedFiscalYearEligibility.startYear": [
-    "Fiscal year starting calendar year (2025 or 2026)",
-    "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
+    "Fiscal year starting calendar year (2025 to 2028)",
+    "Anul calendaristic de început al anului fiscal (2025-2028)",
     "year"
   ],
   "RoFiscal.Articles.Art499.evalArt499ModifiedFiscalYearEligibility.title": [
@@ -79095,8 +79095,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2DeadlineStatus.outsideArt46s2Sunset": [
-    "Outside the Art. 46^2(10) applicability window (through 2026 / modified FY ending in 2027)",
-    "În afara perioadei de aplicare a art. 46^2 alin. (10) (până în 2026 / an modificat care se încheie în 2027)",
+    "Outside the Art. 46^2(10) applicability window (through 2028 / modified FY ending in 2029)",
+    "În afara perioadei de aplicare a art. 46^2 alin. (10) (până în 2028 / an modificat care se încheie în 2029)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2DisposalException.litA_reorganization": [
@@ -79530,8 +79530,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2ScopeStatus.outsideTemporalSunsetArt46s2Para10": [
-    "Outside the Art. 46^2(10) temporal window (through 31 December 2026 / modified FY ending in 2027 inclusive)",
-    "În afara perioadei de aplicare art. 46^2 alin. (10) (până la 31 decembrie 2026 / an modificat care se încheie în 2027)",
+    "Outside the Art. 46^2(10) temporal window (through 31 December 2028 / modified FY ending in 2029 inclusive)",
+    "În afara perioadei de aplicare art. 46^2 alin. (10) (până la 31 decembrie 2028 / an modificat care se încheie în 2029)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2TaxpayerKind.foreignWithRoPermanentEstablishment": [
@@ -79640,8 +79640,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.evalArt46s2ScopeAndTemporalRegime.title": [
-    "Art. 46^2(1), (1^1), (9), (10) & OG 3/2025 Art. IV · ICAS taxpayer scope, non-PE nexus, ANRE exclusive exemption and 2026/2027 sunset",
-    "Art. 46^2 alin. (1), (1^1), (9), (10) și OG 3/2025 art. IV · Sfera ICAS, nerezidenți fără sediu permanent, scutirea exclusivă ANRE și aplicarea până în 2026/2027",
+    "Art. 46^2(1), (1^1), (9), (10) & OG 3/2025 Art. IV · ICAS taxpayer scope, non-PE nexus, ANRE exclusive exemption and 2028/2029 sunset",
+    "Art. 46^2 alin. (1), (1^1), (9), (10) și OG 3/2025 art. IV · Sfera ICAS, nerezidenți fără sediu permanent, scutirea exclusivă ANRE și aplicarea până în 2028/2029",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2AncillaryEntryFacts.priorQuarterStatus": [
@@ -79765,8 +79765,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentStatus.outsideArt46s2TemporalScope": [
-    "Quarter end is outside the Art. 46^2(10) active temporal window (2025-01-01 through 2027-12-31)",
-    "Sfârșitul trimestrului este în afara perioadei active de aplicare a art. 46^2 alin. (10) (1 ianuarie 2025 - 31 decembrie 2027)",
+    "Quarter end is outside the Art. 46^2(10) active temporal window (2025-01-01 through 2029-12-31)",
+    "Sfârșitul trimestrului este în afara perioadei active de aplicare a art. 46^2 alin. (10) (1 ianuarie 2025 - 31 decembrie 2029)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentStatus.representationAndPaymentCompliantGuaranteeNotAssessed": [
@@ -79790,8 +79790,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionStatus.outsideScopeNoInRegimeDeduction": [
-    "Outside Art. 46^2(11) retention clawback: no positive in-regime 2025-2027 ICAS asset deduction applies",
-    "În afara recalculării art. 46^2 alin. (11): nu există o scadere pozitivă a activului în regimul ICAS 2025-2027",
+    "Outside Art. 46^2(11) retention clawback: no positive in-regime 2025-2029 ICAS asset deduction applies",
+    "În afara recalculării art. 46^2 alin. (11): nu există o scadere pozitivă a activului în regimul ICAS 2025-2029",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2ScopeStatus.cessationQuarterStillLiableArt46s2Para1s5": [
@@ -79855,8 +79855,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.fiscalYearStartYear": [
-    "Start year of the taxpayer modified fiscal year (2025 to 2027 with close on or before 31 December 2027 in scope; 2024 excluded)",
-    "Anul de începere al anului fiscal modificat (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus)",
+    "Start year of the taxpayer modified fiscal year (2025 to 2029 with close on or before 31 December 2029 in scope; 2024 excluded)",
+    "Anul de începere al anului fiscal modificat (2025-2029 cu închidere până la 31 decembrie 2029 în sfera; 2024 exclus)",
     "year"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.isModifiedFiscalYear": [
@@ -79865,8 +79865,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.fiscalYearStartYear": [
-    "Start year of the taxpayer modified fiscal year for the quarter (2025 to 2027 with close on or before 31 December 2027 in scope; 2024 excluded)",
-    "Anul de începere al anului fiscal modificat pentru trimestrul evaluat (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus)",
+    "Start year of the taxpayer modified fiscal year for the quarter (2025 to 2029 with close on or before 31 December 2029 in scope; 2024 excluded)",
+    "Anul de începere al anului fiscal modificat pentru trimestrul evaluat (2025-2029 cu închidere până la 31 decembrie 2029 în sfera; 2024 exclus)",
     "year"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.isModifiedFiscalYear": [
@@ -79880,8 +79880,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionFacts.originalDeductionFiscalYearStartYear": [
-    "Start year of the modified fiscal year in which the original deduction was taken (2025 to 2027 closing on or before 31 December 2027 in scope; 2024 excluded under OG 3/2025 Art. III(2))",
-    "Anul de începere al anului fiscal modificat în care s-a operat scăderea inițială (2025-2027 cu închidere până la 31 decembrie 2027 în sfera; 2024 exclus conform OG 3/2025 art. III alin. (2))",
+    "Start year of the modified fiscal year in which the original deduction was taken (2025 to 2029 closing on or before 31 December 2029 in scope; 2024 excluded under OG 3/2025 Art. III(2))",
+    "Anul de începere al anului fiscal modificat în care s-a operat scăderea inițială (2025-2029 cu închidere până la 31 decembrie 2029 în sfera; 2024 exclus conform OG 3/2025 art. III alin. (2))",
     "year"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionStatus.needsEvidence": [
@@ -79950,18 +79950,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2DeadlineFacts.fiscalYearCloseDay": [
-    "Closing date of the modified fiscal year (required for non-final modified-FY quarters to verify Art. 46^2(10) cutoff at 31 December 2027)",
-    "Data închiderii anului fiscal modificat (necesară pentru trimestrele intermediare pentru a verifică limita art. 46^2 alin. (10) de 31 decembrie 2027)",
+    "Closing date of the modified fiscal year (required for non-final modified-FY quarters to verify Art. 46^2(10) cutoff at 31 December 2029)",
+    "Data închiderii anului fiscal modificat (necesară pentru trimestrele intermediare pentru a verifică limita art. 46^2 alin. (10) de 31 decembrie 2029)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.fiscalYearCloseDay": [
-    "Closing date of the modified fiscal year (must be on or before 31 December 2027 under Art. 46^2(10))",
-    "Data închiderii anului fiscal modificat (cel târziu 31 decembrie 2027 conform art. 46^2 alin. (10))",
+    "Closing date of the modified fiscal year (must be on or before 31 December 2029 under Art. 46^2(10))",
+    "Data închiderii anului fiscal modificat (cel târziu 31 decembrie 2029 conform art. 46^2 alin. (10))",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.fiscalYearCloseDay": [
-    "Closing date of the modified fiscal year (must be on or before 31 December 2027 under Art. 46^2(10))",
-    "Data închiderii anului fiscal modificat (cel târziu 31 decembrie 2027 conform art. 46^2 alin. (10))",
+    "Closing date of the modified fiscal year (must be on or before 31 December 2029 under Art. 46^2(10))",
+    "Data închiderii anului fiscal modificat (cel târziu 31 decembrie 2029 conform art. 46^2 alin. (10))",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage3_executionReplenishmentAndSanctions.guaranteeBalanceBeforeThisQuarterExecutionLei": [
@@ -79970,8 +79970,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2RetentionFacts.originalDeductionFiscalYearCloseDay": [
-    "Closing date of the modified fiscal year in which the original deduction was taken (must be on or before 31 December 2027 under Art. 46^2(10))",
-    "Data închiderii anului fiscal modificat în care s-a operat scăderea inițială (cel târziu 31 decembrie 2027 conform art. 46^2 alin. (10))",
+    "Closing date of the modified fiscal year in which the original deduction was taken (must be on or before 31 December 2029 under Art. 46^2(10))",
+    "Data închiderii anului fiscal modificat în care s-a operat scăderea inițială (cel târziu 31 decembrie 2029 conform art. 46^2 alin. (10))",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.IcasQuarterProfile.ceasedDuringPriorQuarter": [
@@ -80165,8 +80165,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art496_503.Art498AssessmentFacts.startYear": [
-    "Fiscal year starting calendar year (2025 or 2026)",
-    "Anul calendaristic de început al anului fiscal (2025 sau 2026)",
+    "Fiscal year starting calendar year (2025 to 2028)",
+    "Anul calendaristic de început al anului fiscal (2025-2028)",
     "year"
   ],
   "RoFiscal.Articles.Art496_503.Art498AssessmentFacts.unmaterializedContractualInvestmentsExcludedArt498_1_3Lei": [
@@ -80245,8 +80245,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art496_503.Art498AssessmentResult.titleXRepealedForNextYearIfStart2026": [
-    "Whether Title X is repealed from 1 January 2027 (true for 2026 fiscal years under OUG 89/2025)",
-    "Dacă Titlul X este abrogat de la 1 ianuarie 2027 (da pentru anii fiscali cu început în 2026 conform OUG 89/2025)",
+    "Whether Title X is repealed for the next fiscal year (true for fiscal years starting in 2028, under OUG 89/2025 as changed by OUG 54/2026)",
+    "Dacă Titlul X este abrogat pentru anul fiscal următor (da pentru anii fiscali cu început în 2028, conform OUG 89/2025 modificată prin OUG 54/2026)",
     "plain"
   ],
   "RoFiscal.Articles.Art496_503.Art498HoldingBasis.investmentInContractuallyUsedConstructionArt498_1_3": [
@@ -173455,13 +173455,13 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.followingYearTurnover": [
-    "Following year turnover",
-    "Următor an cifră de afaceri",
+    "Turnover from 1 January, when the modified fiscal year runs over two calendar years",
+    "Cifra de afaceri de la 1 ianuarie, când anul fiscal modificat acoperă doi ani calendaristici",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.priorCalendarYearObservations": [
-    "Prior calendar year observations",
-    "Anterior calendar an observații",
+    "Market share observations of the year before the calendar year in which the modified fiscal year began",
+    "Observațiile cotei de piață din anul anterior anului calendaristic în care a început anul fiscal modificat",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.priorQuartersTaxExactBani": [
