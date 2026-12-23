@@ -1268,6 +1268,9 @@ RoFiscal.Calculations.CompanyPayout.verifyPayoutCite	internal
 RoFiscal.Calculations.Payslip.OccasionalGift.qualifiesForPerson	internal
 RoFiscal.Calculations.Payslip.artRepealedInTree	internal
 RoFiscal.Calculations.Payslip.citeMatchesPayrollTrees	internal
+RoFiscal.Calculations.Payslip.dayMinimumWageExemptAmountEnd	internal
+RoFiscal.Calculations.Payslip.dayOug54ExemptAmountReduced	internal
+RoFiscal.Calculations.Payslip.dayOug54ExemptAmountStart	internal
 RoFiscal.Calculations.Payslip.dayMinimumWageH2Start	internal
 RoFiscal.Calculations.Payslip.evalAnnualEurAllowance	internal
 RoFiscal.Calculations.Payslip.evalArt77FormulaBps	catalog
