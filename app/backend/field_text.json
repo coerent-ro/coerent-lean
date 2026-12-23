@@ -15697,8 +15697,8 @@
       "ro": "Blocat: textul de lege pe care îl deține coerent începe la {day}. coerent nu deține text de lege pentru date anterioare."
     },
     "blocker.pending_act": {
-      "en": "Blocked: the act that sets \"{value}\" from {day} is not published yet. Give this value to get a result.",
-      "ro": "Blocat: actul care stabilește „{value}” începând cu {day} nu este publicat încă. Indică această valoare ca să obții un rezultat."
+      "en": "Blocked: the act that sets \"{value}\" from {day} is not published yet, so there is no result from that day on.",
+      "ro": "Blocat: actul care stabilește „{value}” începând cu {day} nu este publicat încă, deci nu există un rezultat de la acea dată."
     }
   }
 }
