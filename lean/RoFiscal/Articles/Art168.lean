@@ -861,6 +861,9 @@ structure Art168FloorFacts where
   specialOrNonIntegratedPension : Option Bool
   cumulativeEmploymentContractBaseBani : Option Nat
   supportingDocsProvided : Option Bool
+  /-- Working days of the month on which at least one of the employment contracts was active
+      (`Art146.compareSummedBase`), asked only when the summed base does not decide without it. -/
+  employmentContractsActiveWorkingDays : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Outcome status for `evalArt168FloorAndExemptions`. -/
@@ -875,6 +878,7 @@ inductive Art168FloorStatus where
   | pendingSupportingDocumentsProof
   | needsSupportingDocsConfirmation
   | needsMinisterialOrderProcedure
+  | needsContractsActiveWorkingDays
   | invalidFloorInputs
 deriving DecidableEq, Repr
 
@@ -907,6 +911,7 @@ private def art168FloorMissingFacts (f : Art168FloorFacts) (st : Art168FloorStat
       let m1 := if f.supportingDocsProvided.isNone
         then [.inputFact "f_supporting_docs_provided" []] else []
       m0 ++ m1
+  | .needsContractsActiveWorkingDays => [.inputFact "f_employment_contracts_active_working_days" []]
   | _ => []
 
 /-- Art. 168(6^1): Apply Art. 146(5^6)-(5^9) mutatis mutandis to 10% CASS on CIM contracts, with the same
@@ -1016,18 +1021,18 @@ def evalArt168FloorAndExemptions (f : Art168FloorFacts) : Verdict Art168FloorRes
                 -- OMF 1855/2022 Art. 2(5),(7): established non-filing (`some false`) triggers the floor fallback!
                 match f.supportingDocsProvided with
                 | some false => applied false true .floorAppliedNonFilingFallbackOmf1855
-                | none =>
-                    match f.cumulativeEmploymentContractBaseBani with
-                    | some cumBase =>
-                        if cumBase < effectiveMinWage then applied false true
-                        else pending .needsMinisterialOrderProcedure false true
-                    | none => pending .needsMinisterialOrderProcedure false true
-                | some true =>
+                | declaration =>
                     match f.cumulativeEmploymentContractBaseBani with
                     | none => pending .needsMinisterialOrderProcedure false true
                     | some cumBase =>
-                        if cumBase < effectiveMinWage then applied false true
-                        else exempt false true
+                        match compareSummedBase effectiveMinWage f.totalWorkingDays f.activeWorkingDays
+                            f.employmentContractsActiveWorkingDays cumBase with
+                        | .belowMinimum => applied false true
+                        | .needsActiveDays => pending .needsContractsActiveWorkingDays false true
+                        | .activeDaysOutOfRange => pending .invalidFloorInputs false true
+                        | .reachesMinimum =>
+                            if declaration == some true then exempt false true
+                            else pending .needsMinisterialOrderProcedure false true
 
 /-!
 ## 7. Art. 168(7), (7^2), (10) — Retroactive Salary/Pension Arrears & Cumulative Benefits
@@ -1596,7 +1601,7 @@ theorem art168_first_covered_month :
     let suspended (year month : Nat) := evalArt168SuspensionFromOfficeCass
       ⟨true, .employmentContract, some true, some false, year, month⟩
     let floor (year month : Nat) := evalArt168FloorAndExemptions
-      ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none⟩
+      ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none, none⟩
     suspended 2024 12 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     (suspended 2025 1).map (fun r => (r.status, r.monthlyCassBaseBani, r.cassDueExactBani)) =
       .value (.calculated, some 405000, some 40500) ∧
@@ -1647,7 +1652,7 @@ set_option synthInstance.maxSize 1024 in
 theorem art168_floor_follows_exempt_amount :
     let floor (year month : Nat) :=
       (evalArt168FloorAndExemptions
-        ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none⟩).map
+        ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none, none⟩).map
         (fun r => (r.status, r.statutoryFloorReductionBani, r.proratedFloorBaseBani, r.employerCassTopUpExactBani))
     floor 2026 12 = .value (.floorApplied, some 20000, some 412500, some 21250) ∧
     floor 2027 1 = floor 2026 12 ∧
@@ -1655,6 +1660,26 @@ theorem art168_floor_follows_exempt_amount :
     floor 2027 7 = .value (.floorApplied, some 10000, some 422500, some 22250) ∧
     floor 2027 12 = floor 2027 7 ∧
     floor 2028 1 = .value (.floorApplied, some 0, some 432500, some 23250) := by
+  decide +kernel
+
+set_option synthInstance.maxSize 1024 in
+/-- The two contracts of `Art146.art146_summed_base_follows_active_days` at 10% CASS (`Art. 168(6^1)`): active on 10 of 20
+    working days of February 2027, their sum of `2,400 lei` reaches `2,062.50 lei` and no employer owes a top-up.
+    Without the days of activity they are asked, and without the employee's declaration the floor applies
+    (`OMF 1855/2022 Art. 2(5)`). -/
+theorem art168_summed_base_follows_active_days :
+    let contract (summed : Nat) (activeDays : Option Nat) (filed : Option Bool) :=
+      (evalArt168FloorAndExemptions
+        ⟨true, false, 2027, 2, 20, 10, 120000, .multipleEmploymentContractsLitE, .aboveLimit, none, some summed,
+          filed, activeDays⟩).map
+        (fun r => (r.status, r.employerCassTopUpExactBani, r.employerCassTopUpD112RoundedBani))
+    contract 240000 (some 10) (some true) = .value (.exemptFromFloor, some 0, some 0) ∧
+    contract 206249 (some 10) (some true) = .value (.floorApplied, some 8625, some 8600) ∧
+    contract 240000 (some 20) (some true) = .value (.floorApplied, some 8625, some 8600) ∧
+    contract 240000 none (some true) = .value (.needsContractsActiveWorkingDays, none, none) ∧
+    contract 240000 (some 21) (some true) = .value (.invalidFloorInputs, none, none) ∧
+    contract 240000 (some 10) (some false) =
+      .value (.floorAppliedNonFilingFallbackOmf1855, some 8625, some 8600) := by
   decide +kernel
 
 /-- Art. 157^6 anti-double-deduction invariant: splitting one pension right `(rid, a + b)` into two rows

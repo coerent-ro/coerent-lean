@@ -16,6 +16,7 @@ import RoFiscal.Parameters.Payroll
 import RoFiscal.Articles.Art60
 import RoFiscal.Articles.Art76
 import RoFiscal.Articles.Art135_150_Cas
+import RoFiscal.Articles.Art146
 import RoFiscal.Articles.Art77
 import RoFiscal.Articles.Art78_82
 
@@ -25,6 +26,7 @@ open RoFiscal.Core
 open RoFiscal.Corpus
 open RoFiscal.Corpus.BatchAProvenance
 open RoFiscal.Corpus.BatchBProvenance
+open RoFiscal.Articles.Art146 (SummedBaseComparison compareSummedBase)
 
 /-!
 ## 1. Provenance Citations (177 Active Statutory Nodes: 54 in `T05` + 123 in `T06`)
@@ -479,7 +481,7 @@ Adjudicated resolution (`DIV-05`):
 - Unknown `baseSalaryNotReduced = none` blocks via `Verdict` UNLESS already disqualified by a known fact!
 - Exact `Rat` cap check `sliceTestGrossRat ≤ grossCapBani` (includes cultural & nursery vouchers; excludes ONLY
   meal vouchers, holiday vouchers, and `indemnizația de hrană` per `alin. (1) lit. b)`).
-- Supports explicit `alin. (4)` proration fraction `fractionAtMinimumWage` (validated `0 ≤ frac ≤ 1`), clamped to
+- Supports explicit `alin. (4)` proration fraction `fractionAtMinimumWage` (at most the part of the month worked), clamped to
   `min sliceTestGrossRat (maxSlice * frac)` so exempt slice never exceeds earned income!
 -/
 
@@ -580,13 +582,16 @@ def sliceRequiredBaseBani (s : PayrollSector) (d : Day) : Option Nat :=
       if p.allowsNormativeActSectorMinimumWage then sectorMinimumWageBani s d
       else generalMinimumWageBani d
 
-/-- Working-time record for the income month (validates `totalWorkingDays > 0`, `active ≤ total`, `0 ≤ frac ≤ 1`). -/
+/-- Working-time record for the income month (validates `totalWorkingDays > 0`, `active ≤ total`,
+    `0 ≤ frac ≤ active / total`). -/
 structure WorkingTime where
   totalWorkingDays : Nat
   activeWorkingDays : Nat
-  /-- Optional certified `OUG 156/2024 Art. LXVI(4)` / `OUG 89/2025 Art. III(4)` / `OUG 54/2026 Art. 60(4)`
-      proration fraction at MW.
-      When `none`, uses `activeWorkingDays / totalWorkingDays`. -/
+  /-- The part of the whole month in which the base salary was the minimum wage (`OUG 156/2024 Art. LXVI(4)`,
+      `OUG 89/2025 Art. III(4)`, `OUG 54/2026 Art. 60(4)`), needed when it is shorter than the part worked.
+      When `none`, it is `activeWorkingDays / totalWorkingDays`. The exempt amount shrinks by the day of hiring, the day
+      of leaving and "fracția din lună pentru care se determină veniturile din salarii", so the fraction cannot be
+      larger than that. -/
   fractionAtMinimumWage : Option Rat := none
 deriving DecidableEq, Repr
 
@@ -597,7 +602,7 @@ def WorkingTime.resolvedFraction (w : WorkingTime) : Verdict Rat :=
     match w.fractionAtMinimumWage with
     | none => .value ((w.activeWorkingDays : Rat) / (w.totalWorkingDays : Rat))
     | some f =>
-        if f < 0 || f > 1 || (w.activeWorkingDays == 0 && f != 0) then
+        if f < 0 || (w.activeWorkingDays : Rat) < f * (w.totalWorkingDays : Rat) then
           .blocked (.outOfScope scopeIdInvalidWorkingTime)
         else .value f
 
@@ -837,7 +842,12 @@ structure PartTimeFloorFacts where
   evidencedStudent : Option Bool := none
   evidencedShortDay : Option Bool := none
   evidencedPension : Option Bool := none
+  /-- The declaration of `OMF 1855/2022 Art. 2(1)` on several contracts: `some false` states that the employee did not
+      file it, and each employer then applies the floor (`Art. 2(5)`). -/
   evidencedMultipleCims : Option Bool := none
+  /-- Working days of the month on which at least one of the employment contracts was active
+      (`Art146.compareSummedBase`), asked only when the summed base does not decide without it. -/
+  employmentContractsActiveWorkingDays : Option Nat := none
 deriving DecidableEq, Repr
 
 /-- Monthly full-month floor reference base: the minimum wage less the exempt amount while the law holds one
@@ -864,12 +874,14 @@ private inductive FloorGroundStatus where
   | ruledOut
   | missingStatus
   | missingEvidence
+  | contradictoryWorkingTime
 deriving DecidableEq, Repr
 
 /-- Evaluate whether a CIM employee is exempt from the `Art. 146(5^6)`/`168(6^1)` floor under `Art. 146(5^7)-(5^8)`.
     Never silently defaults unknown status flags to `false`:
     - returns `.value true` if ANY statutory ground (`lit. a)-e)`) is established (with `Art. 146(5^8)` proof where required);
-    - blocks on `factKeyPartTimeFloorEvidence` if a claimed substantive ground lacks documentary evidence;
+    - blocks on `factKeyPartTimeFloorEvidence` if a claimed substantive ground lacks documentary evidence. A
+      declaration on several contracts that the employee did not file rules that ground out (`OMF 1855/2022 Art. 2(5)`);
     - blocks on `factKeyPartTimeFloorStatus` if any still-possible ground has unknown (`none`) status;
     - returns `.value false` ONLY when every statutory ground is explicitly ruled out! -/
 private def partTimeFloorEvidenceKeys (gStudent gShortDay gPension gMultiple : FloorGroundStatus) :
@@ -879,7 +891,8 @@ private def partTimeFloorEvidenceKeys (gStudent gShortDay gPension gMultiple : F
   (if gPension == .missingEvidence then [.inputFact "facts_part_time_floor_status_evidenced_pension" []] else []) ++
   (if gMultiple == .missingEvidence then [.inputFact "facts_part_time_floor_status_evidenced_multiple_cims" []] else [])
 
-private def partTimeFloorStatusKeys (f : PartTimeFloorFacts) : List FactKey :=
+private def partTimeFloorStatusKeys (f : PartTimeFloorFacts) (summedBase : Option SummedBaseComparison) :
+    List FactKey :=
   (if f.employeeAgeYears < 26 && f.enrolledStudent.isNone then
      [.inputFact "facts_part_time_floor_status_enrolled_student" []] else []) ++
   (if f.employeeAgeYears < 18 && f.apprentice.isNone then
@@ -893,12 +906,17 @@ private def partTimeFloorStatusKeys (f : PartTimeFloorFacts) : List FactKey :=
   (if f.employmentContractCount.isNone then
      [.inputFact "facts_part_time_floor_status_employment_contract_count" []] else []) ++
   (if f.employmentContractCount.any (2 ≤ ·) && f.cumulativeEmploymentContractBaseBani.isNone then
-     [.inputFact "facts_part_time_floor_status_cumulative_employment_contract_base_lei" []] else [])
+     [.inputFact "facts_part_time_floor_status_cumulative_employment_contract_base_lei" []] else []) ++
+  (if f.employmentContractCount.any (2 ≤ ·) && summedBase == some .needsActiveDays then
+     [.inputFact "facts_part_time_floor_status_employment_contracts_active_working_days" []] else [])
 
-def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
+def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (w : WorkingTime) (f : PartTimeFloorFacts) :
+    Verdict Bool :=
   match partTimeFloorRefBaseBani d with
   | none => .blocked beforeWageCoverage
   | some refBase =>
+      let summedBase : Option SummedBaseComparison := f.cumulativeEmploymentContractBaseBani.map
+        (compareSummedBase refBase w.totalWorkingDays w.activeWorkingDays f.employmentContractsActiveWorkingDays)
       let gStudent : FloorGroundStatus :=
         if !(f.employeeAgeYears < 26) then .ruledOut
         else match f.enrolledStudent with
@@ -932,28 +950,31 @@ def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (f : PartTimeF
         match f.employmentContractCount with
         | none => .missingStatus
         | some cnt =>
-            if cnt < 2 then .ruledOut
-            else match f.cumulativeEmploymentContractBaseBani with
-              | none => .missingStatus
-              | some cumBase =>
-                  if cumBase < refBase then .ruledOut
-                  else if f.evidencedMultipleCims == some true then .exempt
-                  else .missingEvidence
+            if cnt < 2 || f.evidencedMultipleCims == some false then .ruledOut
+            else match summedBase with
+              | none | some .needsActiveDays => .missingStatus
+              | some .activeDaysOutOfRange => .contradictoryWorkingTime
+              | some .belowMinimum => .ruledOut
+              | some .reachesMinimum => if f.evidencedMultipleCims == some true then .exempt else .missingEvidence
       let outcomes : List FloorGroundStatus :=
         [gStudent, gApprentice, gShortDay, gPension, gMultiple]
       if outcomes.any (· == .exempt) then
         .value true
+      else if gMultiple == .contradictoryWorkingTime then
+        .blocked (.outOfScope scopeIdInvalidWorkingTime)
       else if outcomes.any (· == .missingEvidence) then
         .blocked (.missing (if useCatalogKeys then partTimeFloorEvidenceKeys gStudent gShortDay gPension gMultiple
           else [factKeyPartTimeFloorEvidence]))
       else if outcomes.any (· == .missingStatus) then
-        .blocked (.missing (if useCatalogKeys then partTimeFloorStatusKeys f
+        .blocked (.missing (if useCatalogKeys then partTimeFloorStatusKeys f summedBase
           else [factKeyPartTimeFloorStatus]))
       else
         .value false
 
-def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts) : Verdict Bool :=
-  evalPartTimeFloorExemptWith false d f
+/-- `evalPartTimeFloorExemptWith` for a contract active in the whole month, unless `w` says otherwise. -/
+def evalPartTimeFloorExempt (d : Day) (f : PartTimeFloorFacts)
+    (w : WorkingTime := { totalWorkingDays := 20, activeWorkingDays := 20 }) : Verdict Bool :=
+  evalPartTimeFloorExemptWith false d w f
 
 /-!
 ## 7. Personal Deductions (`Art. 77(1)-(14)`), Dependants, & Employee Deductions (`Art. 78(2) lit. a)`)
@@ -1391,7 +1412,8 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
                 else
                   .blocked (.missing [factKeyPartTimeFloorStatus])
             | some facts =>
-                Core.Verdict.bind (evalPartTimeFloorExemptWith useCatalogKeys inp.incomeMonthDay facts) fun isEx =>
+                Core.Verdict.bind (evalPartTimeFloorExemptWith useCatalogKeys inp.incomeMonthDay inp.workingTime
+                  facts) fun isEx =>
                   if isEx then .value (0, 0, 0, 0)
                   else .value (casFloorDiffExactRaw, cassFloorDiffExactRaw, casFloorDiffBaniRaw, cassFloorDiffBaniRaw)
         Core.Verdict.bind floorVerdict fun (casTopExact, cassTopExact, casTopBani, cassTopBani) =>
@@ -2475,6 +2497,41 @@ theorem minimum_wage_payslip_by_exempt_amount :
       r.employeeNetCashBani == 261600) = true := by
   decide +kernel
 
+/-- Two part-time contracts of the same employee in February 2027 (`Art. 146(5^7) lit. e)`, `OMF 1855/2022`), seen by one
+    employer:
+    - both active on 10 of 20 working days with a base of `1,200 lei` each: their `2,400 lei` reach the
+      `2,062.50 lei` of those days, so there is no top-up. The days are asked when they are not given, and days
+      outside the month are refused;
+    - `2,200 lei` each for the whole month, together `4,400 lei`: exempt with the declaration of `Art. 2(1)`. Without
+      it (`Art. 2(5), (7)`) the employee still pays CAS `550 lei` and CASS `220 lei`, and the employer adds
+      `481.25 lei` and `192.50 lei` to reach the floor of `4,125 lei`. An unknown declaration is asked. -/
+theorem multiple_contracts_floor_by_days_and_declaration :
+    let contract (grossBani activeDays summedBani : Nat) (contractsDays : Option Nat) (declared : Option Bool) :=
+      evalMonthlyPayrollWith true { fullTimePayslip (ymd 2027 2 1) grossBani with
+        employment := .partTimeEmploymentContract
+        baseSalaryNotReduced := none
+        earnedBaseSalaryExactBani := some grossBani
+        workingTime := { totalWorkingDays := 20, activeWorkingDays := activeDays }
+        partTimeFloorStatus := some { noPartTimeExemptions 30 with
+          employmentContractCount := some 2
+          cumulativeEmploymentContractBaseBani := some summedBani
+          evidencedMultipleCims := declared
+          employmentContractsActiveWorkingDays := contractsDays } }
+    let topUps (result : Verdict PayrollResult) :=
+      result.map fun r => (r.employerCasFloorTopUpExactRat, r.employerCassFloorTopUpExactRat)
+    topUps (contract 120000 10 240000 (some 10) (some true)) = .value (0, 0) ∧
+    topUps (contract 120000 10 206249 (some 10) (some true)) = .value (21562 + 1 / 2, 8625) ∧
+    topUps (contract 120000 10 240000 none (some true)) = .blocked (.missing
+      [.inputFact "facts_part_time_floor_status_employment_contracts_active_working_days" []]) ∧
+    topUps (contract 120000 10 240000 (some 21) (some true)) = .blocked (.outOfScope scopeIdInvalidWorkingTime) ∧
+    topUps (contract 220000 20 440000 none (some true)) = .value (0, 0) ∧
+    topUps (contract 220000 20 440000 none (some false)) = .value (48125, 19250) ∧
+    (contract 220000 20 440000 none (some false)).map (fun r => (r.casEmployeeBani, r.cassEmployeeBani)) =
+      .value (55000, 22000) ∧
+    topUps (contract 220000 20 440000 none none) = .blocked (.missing
+      [.inputFact "facts_part_time_floor_status_evidenced_multiple_cims" []]) := by
+  decide +kernel
+
 /-- The conditions of `OUG 54/2026 Art. 60` on both sides of each amount:
     - `(1)`: a gross income of `4,600 lei` in June 2027 and of `4,800 lei` in July 2027 keeps the exempt amount,
       and one ban more loses it. Meal vouchers, holiday vouchers and the food allowance stay outside that gross
@@ -2483,7 +2540,9 @@ theorem minimum_wage_payslip_by_exempt_amount :
       of `4,582 lei` keeps the exempt amount and `4,400 lei` does not.
     - `(2)`: a base salary reduced in the period of the act loses it, and an unknown answer is asked for.
     - `(3)`: the same holds for a full-time service relation.
-    - `(4)`: half of the working time of the month carries half of the amount. -/
+    - `(4)`: half of the working time of the month carries half of the amount, and a wage at the minimum for a
+      quarter of the month a quarter of it. A stated fraction above the part worked is refused, so a hire from
+      15 February 2027 cannot claim the whole amount. -/
 theorem minimum_wage_exempt_amount_conditions :
     let slice (month : Day) (grossBani : Rat) : SliceFacts := {
       incomeMonthDay := month, sector := .general, employment := .fullTimeEmploymentContract, isBaseFunction := true
@@ -2505,7 +2564,13 @@ theorem minimum_wage_exempt_amount_conditions :
         .blocked (.missing [factKeyBaseSalaryNotReduced]) &&
       evalNonTaxableSlice { slice month 432500 with employment := .fullTimePublicService } == .value amount &&
       evalNonTaxableSlice { slice month 216250 with
-        workingTime := { totalWorkingDays := 20, activeWorkingDays := 10 } } == .value (amount / 2)) = true ∧
+        workingTime := { totalWorkingDays := 20, activeWorkingDays := 10 } } == .value (amount / 2) &&
+      evalNonTaxableSlice { slice month 216250 with
+        workingTime := ⟨20, 10, some (1 / 4)⟩ } == .value (amount / 4) &&
+      evalNonTaxableSlice { slice month 216250 with
+        workingTime := ⟨20, 10, some (1 / 2)⟩ } == .value (amount / 2) &&
+      evalNonTaxableSlice { slice month 216250 with
+        workingTime := ⟨20, 10, some 1⟩ } == .blocked (.outOfScope scopeIdInvalidWorkingTime)) = true ∧
     holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 432500 with
       cashBonusesAndWageSupplementsBani := 27500
       publicFoodAllowanceBani := 20000
