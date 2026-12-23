@@ -216,7 +216,7 @@ private def payerCategoryInEffectiveWindow (cat : Art153EntityCategory) (y m : N
   | .anofmUnemploymentOrSicknessLitF4 => ym ≥ 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 153(1))
   | .cnasMedicalLeaveLitF5 => ym ≥ 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 153(1))
   | .sendingUnitPermanentMissionLitF6 => ym ≥ 2024 * 12 + 4 -- statutory-date: OUG nr. 26/2024 Art. X pct. 1 (Art. 153(1))
-  | .otherPensionPayerLitF3 | .cnppOrSectoralPensionHouseLitF7 => pensionCassAppliesOn (ymd y m 1)
+  | .otherPensionPayerLitF3 | .cnppOrSectoralPensionHouseLitF7 => isPensionCassApplicableOn (ymd y m 1)
   | .anpisAdoptionChildcareVmiLitF8 | .specialRightsSixActsPayerLitF9 => ym ≥ 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 153(1))
   | _ => true
 
@@ -601,7 +601,7 @@ def evalArt154And155CassExemptionAndScopeForCoveredYear (f : Art154And155ScopeFa
           -- Check statutory effective windows for Law 141/2025 & OUG 115/2023 Art. 155(1) categories
           let outsideWindow : Bool :=
             match f.incomeCategory with
-            | .pensionIncomeLitA2 => !pensionCassAppliesOn (ymd f.incomeYear f.incomeMonth 1)
+            | .pensionIncomeLitA2 => !isPensionCassApplicableOn (ymd f.incomeYear f.incomeMonth 1)
             | .medicalLeaveCodes01_07_10LitI => ym < 2024 * 12 + 1 -- statutory-date: OUG nr. 115/2023 Art. LIII pct. 102 (Art. 155(1))
             | .unemploymentAllowanceLitJ | .adoptionOrChildcareAllowanceLitK
             | .inclusionOrFamilyAidLitL | .specialRightsSixActsLitM => ym < 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 22, Art. VII(1)(e) (Art. 155(1))
@@ -1098,7 +1098,7 @@ def evalArt169CassD112FilingAndDeadlineForCoveredYear (f : Art169FilingFacts) : 
                               noRes .outsideSupportedHistoricalPeriod
                             else
                               let qualifying := f.affectedPeriods.filter (fun p =>
-                                pensionCassAppliesOn (ymd p.refYear p.refMonth 1) ||
+                                isPensionCassApplicableOn (ymd p.refYear p.refMonth 1) ||
                                 p.refYear * 12 + p.refMonth ≤ 2017 * 12 + 1)
                               if qualifying.isEmpty then
                                 noRes .outsideArt169ScopeNoCassDue true
@@ -2160,7 +2160,7 @@ def evalArt153CassTaxpayerAndPayerStatus (f : Art153TaxpayerFacts) : Verdict Art
 /-- True when a pension owes no CASS whatever holds for its month: no Romanian contribution is due, the
     recipient is exempt under `Art. 154(1) lit. a), b)`, or the pension stays within the sum of
     `Art. 154(1) lit. h^2)` and `Art. 157^6`. -/
-private def Art154And155ScopeFacts.pensionOwesNoCass (f : Art154And155ScopeFacts) : Bool :=
+private def Art154And155ScopeFacts.isPensionCassFree (f : Art154And155ScopeFacts) : Bool :=
   f.isArt153TaxpayerConfirmed == some false || f.roReportingAndCoordinationConfirmed == some false ||
   f.exemptionCategory == .childOrStudentUnder26OrPhdOrMilitaryLitA ||
   f.exemptionCategory == .youngUpTo26ChildProtectionLitB ||
@@ -2174,7 +2174,7 @@ def evalArt154And155CassExemptionAndScope (f : Art154And155ScopeFacts) : Verdict
   if f.incomeYear < firstCoveredYear153 then .blocked (.beforeCoverage (ymd firstCoveredYear153 1 1))
   else
     (if f.incomeCategory == .pensionIncomeLitA2 then
-      evalPensionMonthSettled f.incomeYear f.incomeMonth f.pensionOwesNoCass
+      evalPensionMonthSettled f.incomeYear f.incomeMonth f.isPensionCassFree
     else .value ()).bind fun _ =>
     .value (evalArt154And155CassExemptionAndScopeForCoveredYear f)
 

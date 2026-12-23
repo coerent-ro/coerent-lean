@@ -809,6 +809,9 @@ RoFiscal.Articles.CapitalGains.fkPensionArrearsPaymentDay	internal
 RoFiscal.Articles.CapitalGains.fkTotalClaimEntitlement	internal
 RoFiscal.Articles.CapitalGains.insertVintageByYear	internal
 RoFiscal.Articles.CapitalGains.isOwnForestTimberExempt	catalog
+RoFiscal.Articles.CapitalGains.pensionMonthlyNetExactBani	internal
+RoFiscal.Articles.CapitalGains.pensionMonthlyPitExactBani	internal
+RoFiscal.Articles.CapitalGains.pensionMonthlyTaxableExactBani	internal
 RoFiscal.Articles.CapitalGains.rate16Pct	internal
 RoFiscal.Articles.CapitalGains.sumActiveVintageBalances	internal
 RoFiscal.Articles.CapitalGains.sumVintageBalances	internal

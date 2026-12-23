@@ -39,6 +39,7 @@ OUG52_EDITS = [
 ]
 # OUG 54/2026 Art. 10(1), MO 1038 of 19 December 2026, with the first days of Art. 69(2)-(3). Each edit names its point, the
 # span of the new words in the stored Art. 10 and the span of the paragraph they replace (None for the whole paragraph).
+# The new words of a whole article (no paragraph) begin with its heading.
 # The 30 days of Art. 69(2)(d) count from the day of publication, so points 9-11 apply from 18 January 2027.
 OUG54_ART10_SHA = "4911a41b53bafd54e43046b963319398cdf4d1d3577b0a5e3574d24722aa4069"
 OUG54_EDITS = [

@@ -5553,6 +5553,10 @@
     "4602:460202": {
       "en": "Blocked by an input conflict: the date from which assets count for ICAS must lie in 2025. It is 1 January 2025, or the first day of the modified fiscal year that started in 2025 (Art. 46^2(2)).",
       "ro": "Blocat de un conflict al datelor: data de la care activele se iau în calcul la ICAS trebuie să fie în 2025. Este 1 ianuarie 2025 sau prima zi a anului fiscal modificat care a început în 2025 (art. 46^2 alin. (2))."
+    },
+    "1010602:1010602": {
+      "en": "Blocked: the inflation updates stated by month must add up to the inflation update awarded by the court (Art. 101(6)).",
+      "ro": "Blocat: actualizările cu inflația indicate pe luni trebuie să însumeze actualizarea acordată de instanță (art. 101 alin. (6))."
     }
   },
   "disputed": {
@@ -7927,8 +7931,8 @@
       "ro": "Blocat: contribuțiile sociale declarate ale salariatului nu sunt compatibile cu valorile rotunjite legale pentru CAS și CASS (art. 146)."
     },
     "14605600": {
-      "en": "Blocked: total working days in the month must be strictly positive and active working days cannot exceed total working days (Art. 146(5^6)).",
-      "ro": "Blocat: numărul total de zile lucrătoare din lună trebuie să fie strict pozitiv, iar zilele lucrate efectiv nu pot depăși totalul zilelor lucrătoare (art. 146 alin. (5^6))."
+      "en": "Blocked: total working days in the month must be strictly positive, active working days cannot exceed total working days (Art. 146(5^6)), and the fraction of the month at minimum wage cannot exceed the part of the month worked.",
+      "ro": "Blocat: numărul total de zile lucrătoare din lună trebuie să fie strict pozitiv, zilele lucrate efectiv nu pot depăși totalul zilelor lucrătoare (art. 146 alin. (5^6)), iar fracțiunea din lună la salariul minim nu poate depăși partea lucrată din lună."
     },
     "16400100": {
       "en": "Blocked: the contractual base salary for a full-time employment contract cannot be below the statutory minimum gross wage (Labour Code Art. 164).",
@@ -8037,6 +8041,10 @@
     "80010000": {
       "en": "Blocked: the salary tax filing month must be between 1 and 12 (Art. 80).",
       "ro": "Blocat: luna de declarare a impozitului pe salarii trebuie să fie între 1 și 12 (art. 80)."
+    },
+    "780005": {
+      "en": "Blocked. The stated exempt part of the minimum-wage salary is above the amount in force for the month or above the gross pay.",
+      "ro": "Blocat. Partea scutită indicată din salariul minim depășește suma în vigoare pentru lună sau venitul brut."
     }
   },
   "fallback": {
