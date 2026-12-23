@@ -8,6 +8,7 @@ import RoFiscal.Core.RatUtil
 import RoFiscal.Corpus.Model
 import RoFiscal.Corpus.CF.T05
 import RoFiscal.Articles.Art94_97
+import RoFiscal.Articles.Art168
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Parameters.Investment
 
@@ -19,15 +20,7 @@ open RoFiscal.Core
     (`amendment_events.jsonl`, `id_parA1000505399`: "la 13-03-2025, Articolul 101 ... a fost modificat"). -/
 def pensionFlatRateFrom : Day := ymd 2025 3 13
 
-/-- Sunset date of monthly pension CASS (`Art. 220^8(4)` & `Legea 141/2025 Art. VII(3)`): `2028-01-01`. -/
-def dayPensionCassSunset : Day := ymd 2028 1 1
-
-/-- Half-open validity window `[2025-08-01, 2028-01-01)` for monthly pension CASS (`Art. 157^6`). -/
-def pensionCassWindow : Window :=
-  { first := dayLaw141Start, stop := some dayPensionCassSunset }
-
-/-- Monthly pension CASS threshold per pension right (`Art. 157^6`, active `[2025-08-01, 2028-01-01)`): `3,000.00 RON`. -/
-def pensionThresholdBani : Int := 300000
+export RoFiscal.Articles.Art168 (pensionCassDeductionBani evalPensionCassApplies pensionCassAppliesOn)
 
 /-- The first covered day of the pension rules, the first step of `pensionIncomeTaxRate`. -/
 def pensionCoveredFrom : Day := RoFiscal.Parameters.Investment.pensionIncomeTaxRate.earliest.first
@@ -78,9 +71,54 @@ def pensionRegimeFor (regimeDay : Day) (taxedMonthExactBani : Rat) (nonContribut
   if taxedMonthExactBani ≤ pensionArt101NonTaxableCeilingExactBani then .value ()
   else pensionRegimeVerdict regimeDay nonContributoryPart
 
-/-- True iff monthly pension CASS is active on `monthDay` (`[2025-08-01, 2028-01-01)`). -/
-def pensionCassAppliesOn (monthDay : Day) : Bool :=
-  pensionCassWindow.contains monthDay
+/-- A pension right of the month of `monthDay` above the deduction of `Art. 157^6` waits for an act where no stored
+    one settles its CASS (`Art168.evalPensionCassApplies`, from January 2029), and with it the income tax, which
+    `Art. 100(1)` computes after CASS. A right within the deduction and a recipient exempt under `Art. 154` owe none
+    on either reading. -/
+def evalPensionCassSettled (monthDay : Day) (rightExactBani : Rat) (cassExempt : Bool) : Verdict Unit :=
+  (evalPensionCassApplies monthDay
+    (cassExempt || decide (rightExactBani ≤ (pensionCassDeductionBani monthDay : Rat)))).map fun _ => ()
+
+/-- `evalPensionCassSettled` around `2029-01-01`: every earlier month is settled, and a later one waits for an act
+    only for a right above `3,500 lei` whose recipient is not exempt. -/
+theorem pension_cass_settled_by_day (d : Day) (grossBani : Int) (cassExempt : Bool) :
+    (d < ymd 2029 1 1 → evalPensionCassSettled d grossBani cassExempt = .value ()) ∧
+    (ymd 2029 1 1 ≤ d → cassExempt = true ∨ grossBani ≤ 350000 →
+      evalPensionCassSettled d grossBani cassExempt = .value ()) ∧
+    (ymd 2029 1 1 ≤ d → cassExempt = false → 350000 < grossBani →
+      evalPensionCassSettled d grossBani cassExempt =
+        .blocked (.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1))) := by
+  have hded : ymd 2029 1 1 ≤ d → pensionCassDeductionBani d = 350000 := by
+    intro h
+    have h28 : ymd 2028 1 1 ≤ d := Int.le_trans (by decide) h
+    simp [pensionCassDeductionBani, Schedule.stepOn, RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, h28]
+  have hon : ymd 2029 1 1 ≤ d →
+      RoFiscal.Parameters.Investment.pensionHealthContributionDeduction.on d = .pendingAct (ymd 2029 1 1) := by
+    intro h
+    have hnot : ¬ d < ymd 2025 8 1 := Int.not_lt.mpr (Int.le_trans (by decide) h)
+    simp [Schedule.on, RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, hnot, h]
+  refine ⟨?_, ?_, ?_⟩
+  · intro h
+    have hopen : ¬ ymd 2029 1 1 ≤ d := Int.not_le.mpr h
+    unfold evalPensionCassSettled evalPensionCassApplies Schedule.on
+    by_cases h25 : d < ymd 2025 8 1
+    · simp [RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, h25, Verdict.map]
+    · simp [RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, h25, hopen, Verdict.map]
+  · intro h howes
+    have hnone : (cassExempt || decide ((grossBani : Rat) ≤ (pensionCassDeductionBani d : Rat))) = true := by
+      rcases howes with hex | hle
+      · simp [hex]
+      · rw [hded h]
+        have hle' : (grossBani : Rat) ≤ ((350000 : Nat) : Rat) := Rat.intCast_le_intCast.mpr hle
+        rw [decide_eq_true hle', Bool.or_true]
+    simp [evalPensionCassSettled, evalPensionCassApplies, hon h, hnone, Verdict.map]
+  · intro h hex hgt
+    have howes : (cassExempt || decide ((grossBani : Rat) ≤ (pensionCassDeductionBani d : Rat))) = false := by
+      rw [hded h, hex]
+      have hlt : ((350000 : Nat) : Rat) < (grossBani : Rat) := Rat.intCast_lt_intCast.mpr hgt
+      rw [decide_eq_false (Rat.not_le.mpr hlt), Bool.or_false]
+    simp only [evalPensionCassSettled, evalPensionCassApplies, hon h, howes]
+    rfl
 
 /-- All 16 statutory plant categories from the `Art. 105(2)` non-taxable table. -/
 inductive PlantCategory where
@@ -485,7 +523,7 @@ private def pensionTaxes (disability : Bool) (rate : Rate) (preCass cass : Rat) 
 private def monthlyTaxes (d : Day) (rate : Rate) (gross preCass : Rat) (disability exempt : Bool) :
     PensionTaxes :=
   let cass := if !exempt && RoFiscal.Articles.CapitalGains.pensionCassAppliesOn d then
-      RatUtil.clampNonneg (gross - (RoFiscal.Articles.CapitalGains.pensionThresholdBani : Rat)) / 10
+      RatUtil.clampNonneg (gross - (RoFiscal.Articles.CapitalGains.pensionCassDeductionBani d : Rat)) / 10
     else 0
   pensionTaxes disability rate preCass cass (roundArt66HalfDownRat cass)
 
@@ -528,6 +566,8 @@ private def addFundPayment (inp : Art100PrivatePensionFacts) (acc : FundTotals)
   if i.payDay < RoFiscal.Articles.CapitalGains.pensionCoveredFrom then .blocked (.beforeCoverage RoFiscal.Articles.CapitalGains.pensionCoveredFrom)
   else if !inPaymentCalendar i.payDay then .blocked (.missing [.historicalText 139 1])
   else
+    Core.Verdict.bind (RoFiscal.Articles.CapitalGains.evalPensionCassSettled i.payDay i.grossInstalmentBani
+      inp.cassExemptArt154) fun _ =>
     let gain := i.grossInstalmentBani - i.allocatedNetContributionsBani
     let (allowance, rate) := pensionTermsOn i.payDay
     let preCass := RatUtil.clampNonneg ((gain : Rat) - (allowance : Rat))
@@ -544,8 +584,10 @@ private def addFundPayment (inp : Art100PrivatePensionFacts) (acc : FundTotals)
     }
 
 /-- Art. 100(2)-(5) uses the administrator's allocation for each instalment, even for
-    partial schedules. Each fund and instalment has its own allowance and withholding. A payout day before
-    `pensionCoveredFrom` blocks with `.beforeCoverage` before any other fact. -/
+    partial schedules. Each fund and instalment has its own allowance and withholding, at the amounts of
+    `Art. 100(1)` and `Art. 157^6` in force on its payment day. A payout day before `pensionCoveredFrom` blocks with
+    `.beforeCoverage` before any other fact. A payment from January 2029 above the deduction of `Art. 157^6`
+    waits for an act, unless its recipient is exempt from CASS (`CapitalGains.evalPensionCassSettled`). -/
 def evalArt100PrivatePensionFund (inp : Art100PrivatePensionFacts) : Verdict Art100PrivatePensionResult :=
   let payDays := inp.fundPlans.flatMap fun fp =>
     match fp.schedule with
@@ -680,6 +722,12 @@ private def monthsCovered (months : List (Int × Nat)) : Verdict Unit :=
 private def taxedMonth (disability : Bool) (gross : Rat) (t : PensionTaxes) : Rat :=
   if disability then 0 else gross - (t.cassDue : Rat)
 
+/-- The CASS of every pension month, given by its day, the whole right of the month and the recipient's `Art. 154`
+    exemption, is settled by a stored act or owed on no reading (`CapitalGains.evalPensionCassSettled`). -/
+private def evalPensionMonthsSettled (months : List (Day × Rat × Bool)) : Verdict Unit :=
+  months.foldl (fun settled (d, right, exempt) => Core.Verdict.bind settled fun _ =>
+    RoFiscal.Articles.CapitalGains.evalPensionCassSettled d right exempt) (.value ())
+
 /-- One pension month at the non-taxable amount and the rate in force in that month. -/
 private def pensionMonth (d : Day) (gross : Rat) (disability exempt : Bool) : PensionTaxes :=
   let (allowance, rate) := pensionTermsOn d
@@ -689,6 +737,12 @@ private def pensionMonth (d : Day) (gross : Rat) (disability exempt : Bool) : Pe
     payment day, else the first day of the month. -/
 private def arrearsLawDay (paymentLawDay : Option Day) (e : Art101ArrearsMonthEntry) : Day :=
   paymentLawDay.getD (ymd e.entitlementYear e.entitlementMonth 1)
+
+/-- The arrears months as `evalPensionMonthsSettled` reads them: each on its law day, with its whole pension. -/
+private def arrearsCassMonths (paymentLawDay : Option Day) (entries : List Art101ArrearsMonthEntry) :
+    List (Day × Rat × Bool) :=
+  entries.map fun e =>
+    (arrearsLawDay paymentLawDay e, (e.previouslyPaidGrossBani : Rat) + e.arrearsGrossBani, e.cassExemptArt154)
 
 -- Recalculate the original entitlement, subtracting what was already due, including rounding.
 private def arrearsTaxes (paymentLawDay : Option Day) (entries : List Art101ArrearsMonthEntry)
@@ -753,7 +807,10 @@ private def pensionResult (inp : Art101PensionTaxFacts) (anchor : Day) (separate
       months. `Art. 168(7^2)` takes those rates only for amounts "aferente unor perioade în care se datorează"
       CASS, so only a month without a CASS exemption has to be covered.
     - The regime is asked unless the pension owes no income tax under both allowances named before
-      `pensionFlatRateFrom` (`CapitalGains.pensionRegimeFor`). -/
+      `pensionFlatRateFrom` (`CapitalGains.pensionRegimeFor`).
+    - Each month takes the amounts of `Art. 100(1)` and `Art. 157^6` in force in it. A month from January 2029 whose
+      pension is above the deduction of `Art. 157^6` waits for an act, unless its recipient is exempt from CASS
+      (`CapitalGains.evalPensionCassSettled`). -/
 def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
     Verdict Art101PensionTaxResult :=
   if inp.paymentDay < RoFiscal.Articles.CapitalGains.pensionCoveredFrom then .blocked (.beforeCoverage RoFiscal.Articles.CapitalGains.pensionCoveredFrom)
@@ -766,6 +823,7 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
     match inp.mode with
     | .monthlyRegular gross d dis exempt =>
         Core.Verdict.bind (checkEntitlement d) fun _ =>
+        Core.Verdict.bind (evalPensionMonthsSettled [(d, gross, exempt)]) fun _ =>
         let taxes := pensionMonth d gross dis exempt
         Core.Verdict.bind (RoFiscal.Articles.CapitalGains.pensionRegimeFor inp.paymentDay (taxedMonth dis gross taxes) nc) fun _ =>
         pensionResult inp d false false 1 gross taxes
@@ -774,6 +832,8 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
         Core.Verdict.bind (monthsCovered ms) fun _ =>
         Core.Verdict.bind (evalMonths inp.paymentDay ms) fun _ =>
         let part := (total : Rat) / (months.length : Rat)
+        Core.Verdict.bind (evalPensionMonthsSettled
+          (months.map fun m => (ymd m.year m.month 1, part, m.cassExemptArt154))) fun _ =>
         let monthTaxes := fun (m : Art101YearMonth) =>
           pensionMonth (ymd m.year m.month 1) part m.hasSevereOrPronouncedDisability m.cassExemptArt154
         let taxes := months.foldl (fun (t : PensionTaxes) m => t.add (monthTaxes m)) {}
@@ -787,6 +847,7 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
         let paymentLawDay := if inp.paymentDay < RoFiscal.Articles.CapitalGains.pensionFlatRateFrom then some inp.paymentDay else none
         Core.Verdict.bind (if paymentLawDay.isSome then .value () else monthsCovered months) fun _ =>
         Core.Verdict.bind (evalMonths inp.paymentDay months) fun _ =>
+        Core.Verdict.bind (evalPensionMonthsSettled (arrearsCassMonths paymentLawDay rows)) fun _ =>
         Core.Verdict.bind (arrearsRegime paymentLawDay rows dis nc) fun _ =>
         pensionResult inp inp.paymentDay true paymentLawDay.isSome rows.length (rows.map (·.arrearsGrossBani)).sum
           (arrearsTaxes paymentLawDay rows dis)
@@ -795,6 +856,8 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
         if shares.isEmpty then
           .blocked (.conflict clauseIdArt101EmptySurvivors clauseIdArt101EmptySurvivors)
         else
+          Core.Verdict.bind (evalPensionMonthsSettled
+            (shares.map fun s => (d, (s.grossShareBani : Rat), s.cassExemptArt154))) fun _ =>
           let shareTaxes := fun (s : Art101Survivor) =>
             pensionMonth d s.grossShareBani s.hasSevereOrPronouncedDisability s.cassExemptArt154
           let taxes := shares.foldl (fun (t : PensionTaxes) s => t.add (shareTaxes s)) {}
@@ -810,6 +873,7 @@ def evalArt101PensionTaxAndSpecialPayments (inp : Art101PensionTaxFacts) :
         if !final then .blocked (.outOfScope scopeIdArt101NonFinalJudgment)
         else
           Core.Verdict.bind (evalMonths inp.paymentDay months) fun _ =>
+          Core.Verdict.bind (evalPensionMonthsSettled (arrearsCassMonths none rows)) fun _ =>
           -- Art. 168(7^2) uses the underlying pension periods. Art. 101(6) adds the
           -- separately awarded accessories once and applies payment-date PIT.
           let c := arrearsTaxes none rows false

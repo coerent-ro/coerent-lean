@@ -2484,7 +2484,7 @@ theorem minimum_wage_payslip_by_exempt_amount :
     - `(2)`: a base salary reduced in the period of the act loses it, and an unknown answer is asked for.
     - `(3)`: the same holds for a full-time service relation.
     - `(4)`: half of the working time of the month carries half of the amount. -/
-theorem minimum_wage_exempt_amount_conditions_2027 :
+theorem minimum_wage_exempt_amount_conditions :
     let slice (month : Day) (grossBani : Rat) : SliceFacts := {
       incomeMonthDay := month, sector := .general, employment := .fullTimeEmploymentContract, isBaseFunction := true
       contractBaseSalaryBani := 432500, baseSalaryNotReduced := some true, sliceTestGrossRat := grossBani
