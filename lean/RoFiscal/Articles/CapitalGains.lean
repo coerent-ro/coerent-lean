@@ -1034,7 +1034,7 @@ def evalPensionAllowanceAndRate (d : Day) : Verdict (Int × Rate) :=
     from `2029-01-01` every rule asks `evalPensionCassSettled` first. -/
 def pensionMonthlyCassExactBani (monthDay : Day) (grossPensionBani : Int) : Rat :=
   let deductionBani : Int := pensionCassDeductionBani monthDay
-  if pensionCassAppliesOn monthDay && deductionBani < grossPensionBani then
+  if isPensionCassApplicableOn monthDay && deductionBani < grossPensionBani then
     rate10Pct.exactBani (grossPensionBani - deductionBani)
   else 0
 
@@ -1120,7 +1120,7 @@ private def evalMonthlyPensionCore (monthDay : Day) (thr : Int) (rate : Rate) (g
     if hasSevereOrPronouncedDisability then 0
     else taxable * rate.toRat
   { grossPensionBani := grossPensionBani
-    cassActive := pensionCassAppliesOn monthDay
+    cassActive := isPensionCassApplicableOn monthDay
     cassExactBani := cass
     cassArt66RoundedBani := roundArt66HalfDownRat cass
     taxableBaseExactBani := taxable
@@ -1335,7 +1335,7 @@ def evalPrivatePensionPayoutTax (f : PrivatePensionFacts) : Verdict PrivatePensi
     let pit : Rat := taxable * rate.toRat
     { payoutBani := f.payoutBani
       gainAboveContribBani := gain
-      cassActive := pensionCassAppliesOn f.payDay
+      cassActive := isPensionCassApplicableOn f.payDay
       cassExactBani := cass
       cassArt66RoundedBani := roundArt66HalfDownRat cass
       preCassTaxableExactBani := preCassTaxable
@@ -2346,12 +2346,12 @@ theorem pension_closed_form_universal (d : Day) (grossBani : Int) (thr : Int) (r
       pensionMonthlyPitExactBani d thr rate grossBani = 0 ∧
       pensionMonthlyNetExactBani d thr rate grossBani = (grossBani : Rat)) ∧
     (thr < grossBani →
-      (pensionCassAppliesOn d = true →
+      (isPensionCassApplicableOn d = true →
         pensionMonthlyCassExactBani d grossBani = ((grossBani - thr : Int) : Rat) * (10 / 100) ∧
         pensionMonthlyPitExactBani d thr rate grossBani = ((grossBani - thr : Int) : Rat) * (9 / 100) ∧
         pensionMonthlyNetExactBani d thr rate grossBani =
           (thr : Rat) + ((grossBani - thr : Int) : Rat) * (81 / 100)) ∧
-      (pensionCassAppliesOn d = false →
+      (isPensionCassApplicableOn d = false →
         pensionMonthlyCassExactBani d grossBani = 0 ∧
         pensionMonthlyPitExactBani d thr rate grossBani = ((grossBani - thr : Int) : Rat) * (10 / 100) ∧
         pensionMonthlyNetExactBani d thr rate grossBani =
@@ -2359,7 +2359,7 @@ theorem pension_closed_form_universal (d : Day) (grossBani : Int) (thr : Int) (r
   constructor
   · intro hle
     have hcass : pensionMonthlyCassExactBani d grossBani = 0 := by
-      cases hact : pensionCassAppliesOn d
+      cases hact : isPensionCassApplicableOn d
       · unfold pensionMonthlyCassExactBani; simp [hact]
       · have hnotgt : ¬((pensionCassDeductionBani d : Int) < grossBani) := by omega
         unfold pensionMonthlyCassExactBani; simp [hact, hnotgt]

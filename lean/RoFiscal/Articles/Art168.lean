@@ -97,7 +97,7 @@ def evalPensionCassApplies (d : Day) (owesNoneEitherWay : Bool := false) : Verdi
   | .pendingAct stop => if owesNoneEitherWay then .value false else .blocked (.pendingAct deduction.name stop)
 
 /-- True for a day whose pension income a stored act subjects to CASS: `2025-08-01` to `2028-12-31`. -/
-def pensionCassAppliesOn (d : Day) : Bool :=
+def isPensionCassApplicableOn (d : Day) : Bool :=
   evalPensionCassApplies d true == .value true
 
 /-- The dates and amounts of `Art. 157^6` on both sides of each change. -/
@@ -113,7 +113,7 @@ theorem pension_cass_period_and_deduction :
     evalPensionCassApplies (ymd 2029 1 1) =
       .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
     evalPensionCassApplies (ymd 2029 1 1) true = .value false ∧
-    [ymd 2025 7 31, ymd 2025 8 1, ymd 2028 12 31, ymd 2029 1 1].map pensionCassAppliesOn =
+    [ymd 2025 7 31, ymd 2025 8 1, ymd 2028 12 31, ymd 2029 1 1].map isPensionCassApplicableOn =
       [false, true, true, false] := by
   decide +kernel
 
@@ -1211,7 +1211,7 @@ def isPeriodExemptArt168Retro (kind : Art168RetroactiveKind) (t : Art168Retroact
   | .cumulativeAccommodationLeaveArt168_10
   | .cumulativeChildRaisingArt168_10 => ym < 2025 * 12 + 8 -- statutory-date: Legea nr. 141/2025 Art. II pct. 13, Art. VII(1)(e) (Art. 168(10))
   | .pensionArrearsArt168_7_2 | .cumulativePensionArt168_10 =>
-      !pensionCassAppliesOn (ymd t.refYear t.refMonth 1)
+      !isPensionCassApplicableOn (ymd t.refYear t.refMonth 1)
 
 /-- Validate caller-supplied `historicalCassRate` against the statutory entitlement-month rate/exemption:
     - Always rejects rates > 100%;

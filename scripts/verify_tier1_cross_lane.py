@@ -549,12 +549,12 @@ theorem inv06_payroll_filing_cadence_matches_cpfbridge_d100 :
         "description": "CapitalGains Art. 157^6 pension CASS starts on 2025-08-01, deducts 3,000 lei a month until 2027 and 3,500 lei in 2028, and its 10% CASS/PIT rates match Payslip & AnnualReturn.",
         "code": """
 theorem inv07_capgains_pension_cass_matches_payroll_and_d212 :
-    RoFiscal.Articles.Art168.pensionCassAppliesOn (ymd 2025 7 31) = false ∧
-    RoFiscal.Articles.Art168.pensionCassAppliesOn (ymd 2025 8 1) = true ∧
+    RoFiscal.Articles.Art168.isPensionCassApplicableOn (ymd 2025 7 31) = false ∧
+    RoFiscal.Articles.Art168.isPensionCassApplicableOn (ymd 2025 8 1) = true ∧
     RoFiscal.Articles.Art168.pensionCassDeductionBani (ymd 2027 12 31) = 300000 ∧
-    RoFiscal.Articles.Art168.pensionCassAppliesOn (ymd 2028 1 1) = true ∧
+    RoFiscal.Articles.Art168.isPensionCassApplicableOn (ymd 2028 1 1) = true ∧
     RoFiscal.Articles.Art168.pensionCassDeductionBani (ymd 2028 1 1) = 350000 ∧
-    RoFiscal.Articles.Art168.pensionCassAppliesOn (ymd 2029 1 1) = false ∧
+    RoFiscal.Articles.Art168.isPensionCassApplicableOn (ymd 2029 1 1) = false ∧
     RoFiscal.Articles.CapitalGains.pensionMonthlyCassExactBani (ymd 2026 1 15) 450000 =
       ((450000 - 300000 : Int) : Rat) * RoFiscal.Calculations.Payslip.cassEmployeeRate.toRat ∧
     RoFiscal.Articles.CapitalGains.pensionMonthlyCassExactBani (ymd 2026 1 15) 450000 =
@@ -1423,9 +1423,9 @@ theorem inv54_pit_ssc_rates_and_ssc_floors_match_d212_and_payroll :
         "description": "PitSscResidual Art. 220^8(4) exempts no pension day (OUG 54/2026 repeals it on 2028-01-01, its first day) while pension CASS goes on in 2028, and Art. 130 foreign pension PIT aligns with the monthly pension amount.",
         "code": """
 theorem inv55_pit_ssc_pension_cass_2028_and_foreign_pension_match_capgains :
-    RoFiscal.Articles.Art168.pensionCassAppliesOn (ymd 2027 12 31) = true ∧
+    RoFiscal.Articles.Art168.isPensionCassApplicableOn (ymd 2027 12 31) = true ∧
     RoFiscal.Articles.PitSscResidual.isArt220s8PensionCassExempt (ymd 2027 12 31) = false ∧
-    RoFiscal.Articles.Art168.pensionCassAppliesOn (ymd 2028 1 1) = true ∧
+    RoFiscal.Articles.Art168.isPensionCassApplicableOn (ymd 2028 1 1) = true ∧
     RoFiscal.Articles.PitSscResidual.isArt220s8PensionCassExempt (ymd 2028 1 1) = false ∧
     RoFiscal.Articles.PitSscResidual.evalArt130ForeignPensionPit
       (RoFiscal.Articles.Art168.pensionCassDeductionBani (ymd 2027 12 31))
