@@ -194,7 +194,10 @@ deriving DecidableEq, Repr
       missing Group 1 catalogue or materialization evidence.
     - Requires establishing that a materialized contractual investment's resulting construction itself belongs
       to the state/UAT public or private domain and is covered by the qualifying right before assigning 0.25%
-      under `Art. 498(1)(b)`. -/
+      under `Art. 498(1)(b)`.
+    - The answer is for a fiscal year that starts from `Art499.constructionTaxFirstCoveredYear` to
+      `Art499.constructionTaxLastYear`. When `fiscalYearStartYear` is given, another year is refused
+      (`OUG nr. 54/2026 art. 11`). -/
 def evalArt496And497ConstructionScopeAndAssetEligibility
     (taxpayerKind : Art496TaxpayerCategory)
     (leaseMode : Art496LeaseMode)
@@ -204,8 +207,10 @@ def evalArt496And497ConstructionScopeAndAssetEligibility
     (holdingBasis : Art498HoldingBasis)
     (investmentMaterializedIntoArt497ByPriorFiscalYearEnd : Option Bool)
     (location : Art498TerritorialLocation)
-    (titleIXStatus : Art498TitleIXBuildingStatus) :
+    (titleIXStatus : Art498TitleIXBuildingStatus)
+    (fiscalYearStartYear : Option Nat := none) :
     Verdict Art496_497ScopeResult :=
+  Core.Verdict.bind (Art499.constructionTaxYearCovered fiscalYearStartYear) fun _ =>
   let inScopeOpt : Option Bool :=
     match taxpayerKind with
     | .romanianLegalPersonCommercial | .foreignLegalPersonWithRoPermanentEstablishment | .euLawCompanySeatInRo => some true
@@ -769,6 +774,19 @@ theorem art500_2_below_or_at_threshold_zero_tax
   constructor
   · simp [evalArt500SpecialHighValueAssetTax, hYrNotLt, hv0, hvMax]
   · simp [evalArt500SpecialHighValueAssetTax, hYrNotLt, hc0, hcMax]
+
+/-- `OUG nr. 54/2026 art. 11`: a construction of the company is taxed in a fiscal year that starts in 2028, and the
+    question is refused for a year that starts in 2029. -/
+theorem construction_scope_follows_the_repeal :
+    let answer := fun (year : Option Nat) =>
+      (evalArt496And497ConstructionScopeAndAssetEligibility .romanianLegalPersonCommercial .noLease
+        (some true) false false .ownPatrimonyOnBalanceSheetArt498_1_a none
+        .romanianLandOrInlandWaters .notSubjectToTitleIXBuildingTaxOrFee year).map (·.subjectToTitleXConstructionTax)
+    answer none = .value true ∧
+    answer (some 2024) = .blocked titleXBeforeCoverage ∧
+    answer (some 2028) = .value true ∧
+    answer (some 2029) = .blocked (.outOfScope 4962027) := by
+  decide +kernel
 
 /-- **R1 (Title X `Arts. 496–498` & `HG Titlul X pct. 1–2`)**:
     Covers `NotMatNoCat`, `InvWIP`, `ConcessionOwn`, `CasatedOtherMineral`, `DecommissionedOnly`, `ExcludedOwner`,
