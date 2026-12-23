@@ -5713,14 +5713,14 @@
       "purpose": "Allocate the 5% stale-valuation annual building charge increment to the notified owner for state or local public or private domain buildings under Art. 455(2) and Art. 460(9), applying HG pct. 11(n) per-claim rounding and certifying zero owner difference on unnotified agricultural buildings while surfacing both Art. 460(8) holder readings",
       "evidence": "Reference year 2026, building tax vs state or UAT public or private domain annual building charge type, allocated corporate bases, valuation status, SPV/post notice facts, council rates and Art. 456 relief",
       "result": "Whether owner difference applies, holder ordinary charge, total applicable charge and exact/rounded charge difference owed by the notified building owner",
-      "excludes": "Taxable value source selection under Art. 460(5) and local council rate authority checks under Art. 460(10)"
+      "excludes": "Taxable value source selection under Art. 460(5) and local council rate authority checks under Art. 460(10); exemption documents of a contract of at most one year, due by the 25th of the month after its first month (use building_mandatory_exemption)"
     },
     "ro": {
       "name": "Diferenta de taxa pe clădiri datorată de proprietar Art. 460 alin. (9)",
       "purpose": "Atribuie proprietarului notificat diferenta anuală de taxa pe clădiri până la 5% pentru clădirile din domeniul public sau privat al statului ori UAT conform art. 455 alin. (2) și art. 460 alin. (9), aplicand rotunjirea HG pct. 11 lit. n) pe fiecare creanta și certificand diferenta zero pentru proprietar în lipsa notificării la clădiri agricole",
       "evidence": "Anul 2026, tipul obligației (impozit sau taxa pe clădiri), bazele impozabile, statutul evaluării, notificarea SPV/poștă, cotele locale și facilitatea art. 456",
       "result": "Incidența diferenței la proprietar, taxa obișnuită a deținătorului, taxa totală și diferenta exactă/rotunjita datorată de proprietarul notificat",
-      "excludes": "Selecția sursei valorii impozabile art. 460 alin. (5) și competenta consiliului local de la art. 460 alin. (10)"
+      "excludes": "Selecția sursei valorii impozabile art. 460 alin. (5) și competenta consiliului local de la art. 460 alin. (10); documentele de scutire la un contract de cel mult un an, cu termen la data de 25 a lunii următoare primei luni (folosește building_mandatory_exemption)"
     },
     "related": "art460_corporate_tax",
     "articles": [
@@ -8488,14 +8488,14 @@
       "purpose": "Calculate land tax using area, locality, use category, council amounts and applicable relief",
       "evidence": "Area ha, zone, rank, use, regime, council amounts lei/ha, relief",
       "result": "Land tax rounded to whole lei",
-      "excludes": "Owner's annual liability by ownership share"
+      "excludes": "Owner's annual liability by ownership share; exemption documents of a land charge under a public-property contract of at most one year, due by the 25th of the month after its first month (use land_mandatory_exemption)"
     },
     "ro": {
       "name": "Art. 465 și 491 impozit pe teren",
       "purpose": "Calculează impozitul pe teren folosind suprafața, localitatea, folosință, sumele locale și facilitățile aplicabile",
       "evidence": "Suprafața ha, zona, rang, folosință, regim, sume locale lei/ha, facilități",
       "result": "Impozit pe teren rotunjit la lei întregi",
-      "excludes": "Obligația anuală a proprietarului după cota parte"
+      "excludes": "Obligația anuală a proprietarului după cota parte; documentele de scutire pentru taxa pe teren la un contract de cel mult un an asupra unui bun public, cu termen la data de 25 a lunii următoare primei luni (folosește land_mandatory_exemption)"
     },
     "related": "owner_annual_tax"
   },
