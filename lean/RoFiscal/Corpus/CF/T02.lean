@@ -1,5 +1,5 @@
 -- ABOUTME: Generated Lean 4 corpus module for Titlul II of Legea 227/2015 (61 articles).
--- ABOUTME: Contains flat ArtRec definitions, balanced ATree BST, and 419 valid internal cross-references.
+-- ABOUTME: Contains flat ArtRec definitions, balanced ATree BST, and 429 valid internal cross-references.
 
 import RoFiscal.Corpus.Model
 
@@ -631,11 +631,11 @@ private def refs_c9 : List RefOcc := [
   { id := 433, src := { art := 4500, para := 1900 }, dst := { art := 4002, para := 0 }, anchor := .live, srcApp := .always },
   { id := 434, src := { art := 4500, para := 1900 }, dst := { art := 4500, para := 400 }, anchor := .live, srcApp := .always },
   { id := 435, src := { art := 4500, para := 2000 }, dst := { art := 1801, para := 1101 }, anchor := .live, srcApp := .cohortIncomeYear 2024 },
-  { id := 436, src := { art := 4500, para := 2100 }, dst := { art := 4601, para := 0 }, anchor := .asInForceUntil (ymd 2027 1 1), srcApp := .always }
+  { id := 436, src := { art := 4500, para := 2100 }, dst := { art := 4601, para := 0 }, anchor := .live, srcApp := .untilEnd 2028 2028 }
 ]
 
 private def refs_c10 : List RefOcc := [
-  { id := 437, src := { art := 4500, para := 2100 }, dst := { art := 4602, para := 0 }, anchor := .asInForceUntil (ymd 2027 1 1), srcApp := .always },
+  { id := 437, src := { art := 4500, para := 2100 }, dst := { art := 4602, para := 0 }, anchor := .live, srcApp := .untilEnd 2028 2029 },
   { id := 438, src := { art := 4500, para := 2100 }, dst := { art := 1801, para := 0 }, anchor := .asInForceUntil (ymd 2027 1 1), srcApp := .always },
   { id := 439, src := { art := 4500, para := 2101 }, dst := { art := 1801, para := 300 }, anchor := .asInForceUntil (ymd 2027 1 1), srcApp := .always },
   { id := 440, src := { art := 4500, para := 2101 }, dst := { art := 4602, para := 200 }, anchor := .asInForceUntil (ymd 2027 1 1), srcApp := .always },
@@ -653,10 +653,20 @@ private def refs_c10 : List RefOcc := [
   { id := 452, src := { art := 4500, para := 2300 }, dst := { art := 4602, para := 200 }, anchor := .live, srcApp := .always },
   { id := 453, src := { art := 4600, para := 0 }, dst := { art := 2600, para := 500 }, anchor := .live, srcApp := .always },
   { id := 3495, src := { art := 2500, para := 400 }, dst := { art := 4602, para := 0 }, anchor := .live, srcApp := .always },
-  { id := 3496, src := { art := 4500, para := 2200 }, dst := { art := 4602, para := 0 }, anchor := .live, srcApp := .always }
+  { id := 3496, src := { art := 4500, para := 2200 }, dst := { art := 4602, para := 0 }, anchor := .live, srcApp := .always },
+  { id := 3497, src := { art := 4002, para := 400 }, dst := { art := 1801, para := 1200 }, anchor := .live, srcApp := .always },
+  { id := 3498, src := { art := 4002, para := 400 }, dst := { art := 1803, para := 900 }, anchor := .live, srcApp := .always },
+  { id := 3499, src := { art := 4002, para := 701 }, dst := { art := 1801, para := 1200 }, anchor := .live, srcApp := .always },
+  { id := 3500, src := { art := 4002, para := 701 }, dst := { art := 1803, para := 900 }, anchor := .live, srcApp := .always },
+  { id := 3501, src := { art := 4002, para := 701 }, dst := { art := 1801, para := 1200 }, anchor := .live, srcApp := .always },
+  { id := 3502, src := { art := 4002, para := 701 }, dst := { art := 1803, para := 900 }, anchor := .live, srcApp := .always },
+  { id := 3503, src := { art := 4002, para := 701 }, dst := { art := 1801, para := 1200 }, anchor := .live, srcApp := .always },
+  { id := 3504, src := { art := 4002, para := 701 }, dst := { art := 1803, para := 900 }, anchor := .live, srcApp := .always },
+  { id := 3505, src := { art := 4002, para := 701 }, dst := { art := 1801, para := 1200 }, anchor := .live, srcApp := .always },
+  { id := 3506, src := { art := 4002, para := 701 }, dst := { art := 1803, para := 900 }, anchor := .live, srcApp := .always }
 ]
 
-/-- All 419 valid internal cross-references originating in Titlul II. -/
+/-- All 429 valid internal cross-references originating in Titlul II. -/
 def internalRefs : List RefOcc :=
   [refs_c0, refs_c1, refs_c2, refs_c3, refs_c4, refs_c5, refs_c6, refs_c7, refs_c8, refs_c9, refs_c10].flatten
 
