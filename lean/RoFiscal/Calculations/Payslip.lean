@@ -582,8 +582,8 @@ def sliceRequiredBaseBani (s : PayrollSector) (d : Day) : Option Nat :=
       if p.allowsNormativeActSectorMinimumWage then sectorMinimumWageBani s d
       else generalMinimumWageBani d
 
-/-- Working-time record for the income month (validates `totalWorkingDays > 0`, `active ≤ total`,
-    `0 ≤ frac ≤ active / total`). -/
+/-- Working-time record for the income month (validates `totalWorkingDays > 0`, `active ≤ total` and the stated
+    fraction, see `WorkingTime.resolvedFraction`). -/
 structure WorkingTime where
   totalWorkingDays : Nat
   activeWorkingDays : Nat
@@ -591,18 +591,23 @@ structure WorkingTime where
       `OUG 89/2025 Art. III(4)`, `OUG 54/2026 Art. 60(4)`), needed when it is shorter than the part worked.
       When `none`, it is `activeWorkingDays / totalWorkingDays`. The exempt amount shrinks by the day of hiring, the day
       of leaving and "fracția din lună pentru care se determină veniturile din salarii", so the fraction cannot be
-      larger than that. -/
+      larger than the part worked. -/
   fractionAtMinimumWage : Option Rat := none
 deriving DecidableEq, Repr
 
-def WorkingTime.resolvedFraction (w : WorkingTime) : Verdict Rat :=
+/-- The part of the income month that carries the exempt amount. The law does not say whether that part is counted in
+    working days or in calendar days (`OUG 54/2026 Art. 60(4)`), so a stated fraction may follow either count. When `k`
+    working days lie outside the contract, at most `n - k` of the `n` calendar days of the month belong to it. -/
+def WorkingTime.resolvedFraction (w : WorkingTime) (incomeMonthDay : Day) : Verdict Rat :=
   if w.totalWorkingDays == 0 || w.activeWorkingDays > w.totalWorkingDays then
     .blocked (.outOfScope scopeIdInvalidWorkingTime)
   else
     match w.fractionAtMinimumWage with
     | none => .value ((w.activeWorkingDays : Rat) / (w.totalWorkingDays : Rat))
     | some f =>
-        if f < 0 || (w.activeWorkingDays : Rat) < f * (w.totalWorkingDays : Rat) then
+        let calendarDays := daysInMonth (yearOfDay incomeMonthDay) (monthOfDay incomeMonthDay)
+        if f < 0 || (w.activeWorkingDays == 0 && f != 0) ||
+            (calendarDays : Rat) < f * (calendarDays : Rat) + ((w.totalWorkingDays - w.activeWorkingDays : Nat) : Rat) then
           .blocked (.outOfScope scopeIdInvalidWorkingTime)
         else .value f
 
@@ -623,7 +628,7 @@ structure SliceFacts where
 deriving DecidableEq, Repr
 
 def evalNonTaxableSliceWith (baseNotReducedKey : FactKey) (inp : SliceFacts) : Verdict Rat :=
-  Core.Verdict.bind inp.workingTime.resolvedFraction fun frac =>
+  Core.Verdict.bind (inp.workingTime.resolvedFraction inp.incomeMonthDay) fun frac =>
     match generalMinimumWageBani inp.incomeMonthDay with
     | none => .blocked beforeWageCoverage
     | some _ =>
@@ -1299,7 +1304,7 @@ private def evalMonthlyPayrollWith (useCatalogKeys : Bool) (inp : PayrollFacts) 
         .blocked (.outOfScope scopeIdContractBelowMinimumWage)
       else
         -- 1b. Validate working-time & resolve earned base salary separate from contractual monthly base (B4)
-        Core.Verdict.bind inp.workingTime.resolvedFraction fun _ =>
+        Core.Verdict.bind (inp.workingTime.resolvedFraction inp.incomeMonthDay) fun _ =>
         let earnedBaseVerdict : Verdict Rat :=
           match inp.earnedBaseSalaryExactBani with
           | some e =>
@@ -1700,7 +1705,7 @@ theorem slice_disqualifier_short_circuits
         contractBaseSalaryBani := baseBani, baseSalaryNotReduced := none
         sliceTestGrossRat := grossRat, workingTime := w } = .value 0 := by
   rcases hw with ⟨htot, hact, hfrac⟩
-  have hwf : w.resolvedFraction = .value ((w.activeWorkingDays : Rat) / (w.totalWorkingDays : Rat)) := by
+  have hwf : w.resolvedFraction d = .value ((w.activeWorkingDays : Rat) / (w.totalWorkingDays : Rat)) := by
     unfold WorkingTime.resolvedFraction
     have h0 : (w.totalWorkingDays == 0) = false := by
       cases h : w.totalWorkingDays with | zero => omega | succ _ => rfl
@@ -2542,7 +2547,8 @@ theorem multiple_contracts_floor_by_days_and_declaration :
     - `(3)`: the same holds for a full-time service relation.
     - `(4)`: half of the working time of the month carries half of the amount, and a wage at the minimum for a
       quarter of the month a quarter of it. A stated fraction above the part worked is refused, so a hire from
-      15 February 2027 cannot claim the whole amount. -/
+      15 February 2027 cannot claim the whole amount. After a hire on 11 March 2027 with 15 of 23 working days
+      left, 21 of 31 calendar days are accepted and 24 are refused. -/
 theorem minimum_wage_exempt_amount_conditions :
     let slice (month : Day) (grossBani : Rat) : SliceFacts := {
       incomeMonthDay := month, sector := .general, employment := .fullTimeEmploymentContract, isBaseFunction := true
@@ -2571,6 +2577,10 @@ theorem minimum_wage_exempt_amount_conditions :
         workingTime := ⟨20, 10, some (1 / 2)⟩ } == .value (amount / 2) &&
       evalNonTaxableSlice { slice month 216250 with
         workingTime := ⟨20, 10, some 1⟩ } == .blocked (.outOfScope scopeIdInvalidWorkingTime)) = true ∧
+    evalNonTaxableSlice { slice (ymd 2027 3 1) 300000 with workingTime := ⟨23, 15, some (21 / 31)⟩ } =
+      .value (20000 * 21 / 31) ∧
+    evalNonTaxableSlice { slice (ymd 2027 3 1) 300000 with workingTime := ⟨23, 15, some (24 / 31)⟩ } =
+      .blocked (.outOfScope scopeIdInvalidWorkingTime) ∧
     holdsOnValue (evalMonthlyPayroll { fullTimePayslip (ymd 2027 1 1) 432500 with
       cashBonusesAndWageSupplementsBani := 27500
       publicFoodAllowanceBani := 20000

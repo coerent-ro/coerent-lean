@@ -1608,6 +1608,7 @@ MUTANTS: list[dict[str, Any]] = [
             "RoFiscal/Articles/Art135_150_Cas.lean",
             "RoFiscal/Articles/Art76.lean",
             "RoFiscal/Articles/Art78_82.lean",
+            "RoFiscal/Articles/Art146.lean",
         ],
         "dependent": "RoFiscal/Calculations/Payslip.lean",
         "target_module": "RoFiscal.Calculations.Payslip",
