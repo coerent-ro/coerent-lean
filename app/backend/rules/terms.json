@@ -19514,11 +19514,6 @@
     "Nu este rezerva mixtă (necesită cel puțin doua componente pozitive din lichid, tutun încălzit și înlocuitor)",
     "plain"
   ],
-  "RoFiscal.Articles.Art442.MixedRefillArt442Status.rateNotPinnedPostMarch2027": [
-    "Annex 2 rates on or after 1 April 2027 are not pinned in the 10 December 2026 snapshot",
-    "Nivelurile din anexa nr. 2 începând cu 1 aprilie 2027 nu sunt incluse în versiunea din 10 decembrie 2026",
-    "plain"
-  ],
   "RoFiscal.Articles.Art442.MixedRefillArt442Status.rateNotPinnedPreEffectiveDate": [
     "Annex 2 rates before 1 August 2025 are not pinned in this schedule",
     "Nivelurile din anexa nr. 2 anterioare datei de 1 august 2025 nu sunt incluse în acest tabel",
@@ -19667,11 +19662,6 @@
   "RoFiscal.Articles.Art442.OralNicotineArt442Status.outsideArt439_2_fNotPackagedInOralPouches": [
     "Excluded from Art. 439(2)(f) and Art. 442(6): product is not marketed in portioned oral pouches",
     "Exclus de la art. 439 alin. (2) lit. f) și art. 442 alin. (6): produsul nu este comercializat în porții ambalate în pliculețe",
-    "plain"
-  ],
-  "RoFiscal.Articles.Art442.OralNicotineArt442Status.rateNotPinnedPostMarch2027": [
-    "Annex 2 Row 6 rate on or after 1 April 2027 is not pinned in the 10 December 2026 snapshot",
-    "Nivelul din anexa nr. 2 nr. crt. 6 începând cu 1 aprilie 2027 nu este inclus în versiunea din 10 decembrie 2026",
     "plain"
   ],
   "RoFiscal.Articles.Art442.OralNicotineArt442Status.rateNotPinnedPreEffectiveDate": [
@@ -19877,11 +19867,6 @@
   "RoFiscal.Articles.Art442.SingleProductArt442Status.noNewChargeUnsoldOrSuspensionStock": [
     "Zero excise due (unsold stock or suspension dispatch; no chargeability yet)",
     "Acciza zero (stoc nevandut sau expediere în regim suspensiv; încă neexigibilă)",
-    "plain"
-  ],
-  "RoFiscal.Articles.Art442.SingleProductArt442Status.rateNotPinnedPostMarch2027": [
-    "Annex 2 rates on or after 1 April 2027 are not pinned in the 10 December 2026 snapshot",
-    "Nivelurile din anexa nr. 2 începând cu 1 aprilie 2027 nu sunt incluse în versiunea din 10 decembrie 2026",
     "plain"
   ],
   "RoFiscal.Articles.Art442.SingleProductArt442Status.rateNotPinnedPreEffectiveDate": [
