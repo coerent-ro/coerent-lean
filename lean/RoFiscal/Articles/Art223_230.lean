@@ -11,6 +11,7 @@ import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Articles.Art146
 import RoFiscal.Articles.Art94_97
 import RoFiscal.Parameters.Income
+import RoFiscal.Parameters.Investment
 import RoFiscal.Parameters.Nonresidents
 
 namespace RoFiscal.Articles.TitleVI
@@ -515,6 +516,8 @@ structure Art223RoutingFacts where
   securitiesFiscalValueBani : Option Nat
   isReturnOfCapitalContribution : Option Bool
   monthlyPensionBani : Option Nat
+  /-- A day of the month the pension is for, whose non-taxable amount of `Art. 100(1)` applies. -/
+  pensionMonthDay : Option Day := none
 deriving DecidableEq, Repr
 
 /-- Result for `evalArt223SourceRoutingAndLiquidation`. -/
@@ -713,11 +716,18 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
         match f.monthlyPensionBani with
         | none => mk .needsPensionAmount .unresolved .unresolved
         | some pen =>
-            -- Art. 100(1): 3,000 lei (300,000 bani) non-taxable monthly threshold
-            if pen ≤ 300000 then
-              mk .pensionWithinArt100ThresholdNoTax .nonTaxableBelowPensionThreshold .noneOutsideScope (some false) none none (some 0)
+            -- Art. 100(1): the non-taxable amount of the pension's month. A pension up to every amount in the
+            -- schedule needs no month.
+            let nonTaxable := RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount
+            if f.pensionMonthDay.isNone &&
+                nonTaxable.steps.any (fun step => step.value < pen) then
+              .blocked (.missing [.inputFact "f_pension_month_date" []])
             else
-              mk .routedTitleIV .titleIVIndividualIncomeTax .romanianPayerOrPermanentEstablishmentWithholding (some true) none none (some (pen - 300000))
+              (nonTaxable.eval (f.pensionMonthDay.getD nonTaxable.earliest.first)).bind fun (allowanceBani : Nat) =>
+              if pen ≤ allowanceBani then
+                mk .pensionWithinArt100ThresholdNoTax .nonTaxableBelowPensionThreshold .noneOutsideScope (some false) none none (some 0)
+              else
+                mk .routedTitleIV .titleIVIndividualIncomeTax .romanianPayerOrPermanentEstablishmentWithholding (some true) none none (some (pen - allowanceBani))
   | .exclGamblingRoArt223_2_i =>
       if f.beneficiary != .individual then
         mk .incompatibleBeneficiaryForScenario .unresolved .unresolved
@@ -739,7 +749,7 @@ def evalArt223SourceRoutingAndLiquidation (f : Art223RoutingFacts) : Verdict Art
     An income day before 2025 is before coverage, whoever the beneficiary. -/
 theorem art223_2_g_cei_account_income :
     let f : Art223RoutingFacts := ⟨.exclIndividualCeiAccountArt223_2_g (ymd 2027 1 1), .individual,
-      none, none, none, none, none, none, none, none, none, none, none, none, none⟩
+      none, none, none, none, none, none, none, none, none, none, none, none, none, none⟩
     Core.Verdict.map (·.status) (evalArt223SourceRoutingAndLiquidation f) = .value .routedTitleIV ∧
     Core.Verdict.map (·.taxRegime) (evalArt223SourceRoutingAndLiquidation f) = .value .titleIVIndividualIncomeTax ∧
     Core.Verdict.map (·.status) (evalArt223SourceRoutingAndLiquidation
@@ -753,6 +763,25 @@ theorem art223_2_g_cei_account_income :
     evalArt223SourceRoutingAndLiquidation
       { f with scenario := .exclIndividualCeiAccountArt223_2_g (ymd 2024 12 31), beneficiary := .legalPerson } =
       .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+/-- `Art. 223(2)(f)` with the monthly amount of `Art. 100(1)` (`OUG nr. 54/2026 Art. 10(1) pct. 3`): a nonresident's
+    Romanian pension of `4,000 lei` is taxed under Title IV on `1,000 lei` for December 2027 and on `500 lei` from January
+    2028, also after 2028, and one of `3,500 lei` leaves the tax from January 2028. A pension of `3,000 lei` is not
+    taxed in any month, a larger one asks for its month, and a month before 2025 is before coverage. -/
+theorem art223_2_f_pension_by_month :
+    let pension (monthlyBani : Nat) (monthDay : Option Day) :=
+      Core.Verdict.map (fun r => (r.status, r.monthlyTaxablePensionExcessArt100Bani))
+        (evalArt223SourceRoutingAndLiquidation ⟨.exclPensionArt223_2_f, .individual, none, none, none, none, none, none,
+          none, none, none, none, none, none, some monthlyBani, monthDay⟩)
+    pension 400000 (some (ymd 2027 12 31)) = .value (.routedTitleIV, some 100000) ∧
+    pension 400000 (some (ymd 2028 1 1)) = .value (.routedTitleIV, some 50000) ∧
+    pension 400000 (some (ymd 2029 1 1)) = .value (.routedTitleIV, some 50000) ∧
+    pension 350000 (some (ymd 2027 12 31)) = .value (.routedTitleIV, some 50000) ∧
+    pension 350000 (some (ymd 2028 1 1)) = .value (.pensionWithinArt100ThresholdNoTax, some 0) ∧
+    pension 300000 none = .value (.pensionWithinArt100ThresholdNoTax, some 0) ∧
+    pension 300001 none = .blocked (.missing [.inputFact "f_pension_month_date" []]) ∧
+    pension 400000 (some (ymd 2024 12 31)) = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
   decide +kernel
 
 /-!
@@ -1726,13 +1755,13 @@ theorem art230_4_refund_conservation (reassessed withheld : Rat) (h : reassessed
 theorem art223_230_core_examples :
     -- 1. Art. 223(1)(o): liquidation distributions 100k, contrib 20k, fiscal value 30k -> gross excess 80k, taxable excess 70k
     let eLiq := evalArt223SourceRoutingAndLiquidation
-      ⟨.cap1LiquidationOrCapReductionLitO, .legalPerson, some true, none, none, none, none, none, none, none, some 10000000, some 2000000, some 3000000, some false, none⟩
+      ⟨.cap1LiquidationOrCapReductionLitO, .legalPerson, some true, none, none, none, none, none, none, none, some 10000000, some 2000000, some 3000000, some false, none, none⟩
     -- 2. Art. 223(3): fiduciary administration of Title IV income -> fiduciary fulfills nonresident settlor's duties
     let eFid := evalArt223SourceRoutingAndLiquidation
-      ⟨.fiduciaryAdminIncomeArt223_3, .individual, none, none, none, none, none, none, none, some .titleIVIndividualNature, none, none, none, none, none⟩
+      ⟨.fiduciaryAdminIncomeArt223_3, .individual, none, none, none, none, none, none, none, some .titleIVIndividualNature, none, none, none, none, none, none⟩
     -- 3. Art. 223(4): foreign-payer artist performing in Romania -> Title IV self-assessment
     let eArt4 := evalArt223SourceRoutingAndLiquidation
-      ⟨.cap1SportsEntertainmentLitH, .individual, some false, some false, some true, none, none, none, some true, none, none, none, none, none, none⟩
+      ⟨.cap1SportsEntertainmentLitH, .individual, some false, some false, some true, none, none, none, some true, none, none, none, none, none, none, none⟩
     -- 4. Art. 224(1),(4)(b),(9) gross-up: 9,000 EUR net dividend distributed and paid in Nov 2025 at 10% -> gross 10,000 EUR, tax 1,000 EUR, at BNR 5.0000 = 5,000 RON, D100 due 2025-12-19
     let eGrossUp := evalArt224WithholdingRatesGrossUpAndPayerDuty
       ⟨.dividendsLitA, .legalPerson, .standardRomanianPayerArt224_1, none, .fundsAvailableExtinguishingContract, 2025, 11, 900000, 50000,
@@ -1839,7 +1868,7 @@ theorem missing_evidence_is_never_resolved_by_default :
       ⟨true, some false, true, none, true, false, some (25 / 2), 10000000, 6000000, true, 1250000, some true, some true⟩
     let liquidation : Art223RoutingFacts :=
       ⟨.cap1LiquidationOrCapReductionLitO, .legalPerson, some true, none, none, none, none, none, none, none,
-        some 10000000, some 2000000, some 50000000, some false, none⟩
+        some 10000000, some 2000000, some 50000000, some false, none, none⟩
     -- Art. 230(2), (4): fractional treaty rate, 60-day window, limitation period and EU facts.
     Core.Verdict.map (·.effectiveRatePct) (evalArt230TreatyEuRateCertAndRefund interest) = .value (some (5 / 2)) ∧
     Core.Verdict.map (·.status) (evalArt230TreatyEuRateCertAndRefund inGrace) = .value (.priorYearCertValidWithin60DayGraceArt230_2) ∧
@@ -1894,7 +1923,7 @@ theorem missing_evidence_is_never_resolved_by_default :
 
 theorem art223_230_missing_facts_examples :
     (evalArt223SourceRoutingAndLiquidation
-      ⟨.cap1IndependentProfessionLitL, .individual, none, none, some true, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      ⟨.cap1IndependentProfessionLitL, .individual, none, none, some true, none, some false, none, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
       .value [.inputFact "f_days_in_romania12_months" []] ∧
     (evalArt225EuEeaCorporateInterestAndNetOption
       ⟨true, none, true, none, true, false, none, 100000, 0, false, 0, none, none⟩).missingFacts =
@@ -1906,16 +1935,16 @@ theorem art223_230_missing_facts_examples :
 
 theorem art223_presence_days_only_for_independent_professions :
     (evalArt223SourceRoutingAndLiquidation
-      ⟨.cap1DividendsLitA, .legalPerson, none, none, none, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      ⟨.cap1DividendsLitA, .legalPerson, none, none, none, none, some false, none, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
       .value [.inputFact "f_payer_is_romanian_resident" []] ∧
     (evalArt223SourceRoutingAndLiquidation
-      ⟨.cap1ServicesLitK, .legalPerson, none, none, some true, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      ⟨.cap1ServicesLitK, .legalPerson, none, none, some true, none, some false, none, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
       .value [.inputFact "f_is_international_transport_or_ancillary" []] ∧
     (evalArt223SourceRoutingAndLiquidation
-      ⟨.cap1IndependentProfessionLitL, .individual, none, none, none, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      ⟨.cap1IndependentProfessionLitL, .individual, none, none, none, none, some false, none, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
       .value [.inputFact "f_activity_or_service_in_romania" []] ∧
     (evalArt223SourceRoutingAndLiquidation
-      ⟨.cap1IndependentProfessionLitL, .individual, none, none, some true, none, some false, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
+      ⟨.cap1IndependentProfessionLitL, .individual, none, none, some true, none, some false, none, none, none, none, none, none, none, none, none⟩).map (·.missingFacts) =
       .value [.inputFact "f_days_in_romania12_months" []] := by
   decide +kernel
 

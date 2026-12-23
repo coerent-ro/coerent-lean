@@ -47,8 +47,8 @@ verbatim-statute-faithful resolution on ALL 13 adjudicated divergences from `Cap
     (zero fractional loss destruction, exact conservation `used + surviving = eligiblePrior`) AND
     `Verdict.blocked` on malformed future-dated (`lossYear ≥ incomeYear`) or negative vintages.
 8.  **Div 8 (`Art. 99(2)` + `Art. 157^6` + `Art. 100(2)-(5)` Pillar II/III CASS base)**: Computes
-    monthly CASS on `max(0, payout - 3,000)` per verbatim `Art. 99(2)` + `Art. 157^6` and deducts
-    CASS from `gain - 3,000` strictly *"în limita venitului impozabil"* per verbatim `Art. 100(2)-(5)`.
+    monthly CASS on the payout above the deduction of the month per verbatim `Art. 99(2)` + `Art. 157^6` and deducts
+    CASS from the gain above the non-taxable amount strictly *"în limita venitului impozabil"* per verbatim `Art. 100(2)-(5)`.
 9.  **Div 9 (`Art. 105(4)` & exact `Rat` agriculture norms)**: Preserves own-livestock fodder
     exemption, `Art. 107(4)` D212 waiver, and single-step exact `Rat` norm + calamity calculation.
 10. **Div 10 (`Art. 108(2)`)**: Promotional materials and commercial discounts excluded (`0` tax)
@@ -224,15 +224,15 @@ def capitalGain_cites : List Cite := [
   { art := 12300, para :=  700, textSha := 0x422256a5a406f1676ef401cad71780955dd1ace5931138526bd2a11c7ae87a52 }  -- Art. 123(7)
 ]
 
-/-- All 7 coupled Title V (`T06`) statutory nodes governing monthly pension CASS and its 2028 sunset. -/
+/-- All 7 coupled Title V (`T06`) statutory nodes governing monthly pension CASS. -/
 def capitalGain_titleV_cites : List Cite := [
   { art := 15400, para :=  100, textSha := 0x011ca1bab6135097e5bb1909cb978b21ea2867737313645280ca61d35042da94 }, -- Art. 154(1) lit. a), b), h^2)
   { art := 15500, para :=  100, textSha := 0x818186361731860f3dd7831392b5d6e80f0a7d967842c1dbdcd78856220a0028 }, -- Art. 155(1) lit. a^2)
   { art := 15600, para :=    0, textSha := 0xbbd241c913805fa045e475ec3165630e96a1ab8ad7df796c886ec8296ad097ca }, -- Art. 156 (10% CASS)
-  { art := 15706, para :=    0, textSha := 0x1024a6a098e59f7d093f4fbb5e09e74253a2401eaae1f8025c4f7523bc6b833f }, -- Art. 157^6 (pension - 3,000 lei)
+  { art := 15706, para :=    0, textSha := 0x1024a6a098e59f7d093f4fbb5e09e74253a2401eaae1f8025c4f7523bc6b833f }, -- Art. 157^6 (pension - 3,000 lei, 3,500 lei from 2028-01-01)
   { art := 16800, para :=  100, textSha := 0xd6fa0d88f9d8c6d8a87215a4991ccf7d9a2abd7c466f1c79d18695aa8ff6728e }, -- Art. 168(1) withholding by pension payer
   { art := 16800, para :=  500, textSha := 0x9c01f68f350b57b616d657d7d20ad7e644ece4067dfc1b95013be0e108719356 }, -- Art. 168(5) 10% * Art. 157^6 base
-  { art := 22008, para :=  400, textSha := 0xf5e42678c05206ad64ed3a20b2eba0321945f3dbfe23dbeff7f2c6c7a4906250 }  -- Art. 220^8(4) sunset exempt from 2028-01-01
+  { art := 22008, para :=  400, textSha := 0xf5e42678c05206ad64ed3a20b2eba0321945f3dbfe23dbeff7f2c6c7a4906250 }  -- Art. 220^8(4), repealed from 2028-01-01 by OUG 54/2026 Art. 10(1) pct. 6
 ]
 
 /-- Exact count of pinned Title IV (`T05`) citations: `150`. -/
@@ -1029,11 +1029,13 @@ def evalPensionAllowanceAndRate (d : Day) : Verdict (Int × Rate) :=
     (RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.eval d).map fun (allowanceBani : Nat) =>
       ((allowanceBani : Int), rate)
 
-/-- Monthly pension CASS (`Art. 157^6`, `Art. 156`, `Art. 168(5)`):
-    `10% * max(0, grossPensionBani - 3,000 lei)` during `[2025-08-01, 2028-01-01)`, else `0`. -/
+/-- Monthly pension CASS (`Art. 157^6`, `Art. 156`, `Art. 168(5)`): `10%` of the pension above the deduction of the
+    month (`3,000 lei`, and `3,500 lei` from January 2028) on a day of `[2025-08-01, 2029-01-01)`, else `0`. For a day
+    from `2029-01-01` every rule asks `evalPensionCassSettled` first. -/
 def pensionMonthlyCassExactBani (monthDay : Day) (grossPensionBani : Int) : Rat :=
-  if pensionCassAppliesOn monthDay && pensionThresholdBani < grossPensionBani then
-    rate10Pct.exactBani (grossPensionBani - pensionThresholdBani)
+  let deductionBani : Int := pensionCassDeductionBani monthDay
+  if pensionCassAppliesOn monthDay && deductionBani < grossPensionBani then
+    rate10Pct.exactBani (grossPensionBani - deductionBani)
   else 0
 
 /-- Monthly taxable pension base (`Art. 100(1)`): `max(0, grossPensionBani - allowanceBani - CASS)`. -/
@@ -1058,11 +1060,13 @@ private def remapNonContribKey (newKey : FactKey) : Verdict α → Verdict α
   | v => v
 
 /-- Monthly net pension after CASS and PIT for one pension right, exact in bani, at the allowance and
-    the rate in force on `monthDay`. A day before `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
+    the rate in force on `monthDay`. A day before `pensionCoveredFrom` blocks with `.beforeCoverage`, and a
+    pension month whose CASS is not settled waits for an act (`evalPensionCassSettled`). -/
 def evalPensionMonthlyNetExact (monthDay : Day) (grossPensionBani : Int)
     (nonContributoryPart : Option Bool := none) : Verdict Rat :=
   remapNonContribKey (.inputFact "non_contributory_part" []) <|
   (evalPensionAllowanceAndRate monthDay).bind fun (allowanceBani, rate) =>
+    (evalPensionCassSettled monthDay grossPensionBani false).bind fun _ =>
     (pensionRegimeFor monthDay ((grossPensionBani : Rat) - pensionMonthlyCassExactBani monthDay grossPensionBani)
       nonContributoryPart).map fun _ =>
       pensionMonthlyNetExactBani monthDay allowanceBani rate grossPensionBani
@@ -1127,23 +1131,26 @@ private def evalMonthlyPensionCore (monthDay : Day) (thr : Int) (rate : Rate) (g
 
 /-- Gold entrypoint (`Art. 60 pct. 1(c)`, `Arts. 100(1), 101(2), 157^6`): monthly CASS & PIT for one
     standard public/service pension right, at the allowance and the rate in force on `monthDay`.
-    A day before `pensionCoveredFrom` blocks with `.beforeCoverage`.
-    Disability exempts PIT. A separate Art. 154 exemption can remove CASS on the pension. `monthDay` is the
+    A day before `pensionCoveredFrom` blocks with `.beforeCoverage`, and a pension month whose CASS is not
+    settled waits for an act (`evalPensionCassSettled`). Disability exempts PIT. A separate Art. 154 exemption can remove CASS on the pension. `monthDay` is the
     payment day, whose law taxes the month (`Art. 101(1)`: "la data efectuării plății pensiei"). -/
 def evalMonthlyPension (monthDay : Day) (grossPensionBani : Int)
     (hasSevereOrPronouncedDisability : Bool) (cassExempt : Bool := false)
     (nonContributoryPart : Option Bool := none) : Verdict PensionMonthlyResult :=
   (evalPensionAllowanceAndRate monthDay).bind fun (thr, rate) =>
+    (evalPensionCassSettled monthDay grossPensionBani cassExempt).bind fun _ =>
     let r := evalMonthlyPensionCore monthDay thr rate grossPensionBani hasSevereOrPronouncedDisability cassExempt
     (pensionRegimeFor monthDay (r.taxedMonthExactBani hasSevereOrPronouncedDisability) nonContributoryPart).map
       fun _ => r
 
 /-- Multi-right pension evaluator (`Art. 157^6` "pentru fiecare drept de pensie", `Art. 100(1)`, `Art. 60 pct. 1(c)`).
-    A day before `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
+    A day before `pensionCoveredFrom` blocks with `.beforeCoverage`, and a month whose CASS on the largest
+    right is not settled waits for an act (`evalPensionCassSettled`). -/
 def evalMultiRightPensions (monthDay : Day) (rightsGrossBani : List Int)
     (hasSevereOrPronouncedDisability : Bool) (cassExempt : Bool := false)
     (nonContributoryPart : Option Bool := none) : Verdict (Rat × Rat × Rat) :=
   (evalPensionAllowanceAndRate monthDay).bind fun (thr, rate) =>
+    (evalPensionCassSettled monthDay (rightsGrossBani.foldl max 0 : Int) cassExempt).bind fun _ =>
     let rights := rightsGrossBani.map fun g =>
       evalMonthlyPensionCore monthDay thr rate g hasSevereOrPronouncedDisability cassExempt
     let totals := rights.foldl
@@ -1155,7 +1162,8 @@ def evalMultiRightPensions (monthDay : Day) (rightsGrossBani : List Int)
 /-- Survivor pension individualization (`Art. 101(5)` & `Art. 60 pct. 1(c)`): each survivor gets an individual
     monthly allowance of `Art. 100(1)`.
     Equal shares must be exact in bani. For unequal shares supply the individual award and a count of one.
-    The day is tested first: a day before `pensionCoveredFrom` blocks with `.beforeCoverage`. -/
+    The day is tested first: a day before `pensionCoveredFrom` blocks with `.beforeCoverage`. A share whose CASS is
+    not settled for the month waits for an act (`evalPensionCassSettled`). -/
 def evalSurvivorPensionPerHeir (monthDay : Day) (totalSurvivorPensionBani : Int)
     (survivorCount : Nat) (hasSevereOrPronouncedDisability : Bool)
     (cassExempt : Bool := false) (nonContributoryPart : Option Bool := none) : Verdict PensionMonthlyResult :=
@@ -1163,8 +1171,9 @@ def evalSurvivorPensionPerHeir (monthDay : Day) (totalSurvivorPensionBani : Int)
     if survivorCount == 0 || totalSurvivorPensionBani % (survivorCount : Int) != 0 then
       .blocked (.outOfScope scopeSurvivorSplit)
     else
-      let r := evalMonthlyPensionCore monthDay thr rate (totalSurvivorPensionBani / (survivorCount : Int))
-        hasSevereOrPronouncedDisability cassExempt
+      let shareBani := totalSurvivorPensionBani / (survivorCount : Int)
+      (evalPensionCassSettled monthDay shareBani cassExempt).bind fun _ =>
+      let r := evalMonthlyPensionCore monthDay thr rate shareBani hasSevereOrPronouncedDisability cassExempt
       (pensionRegimeFor monthDay (r.taxedMonthExactBani hasSevereOrPronouncedDisability) nonContributoryPart).map
         fun _ => r
 
@@ -1200,7 +1209,7 @@ def dayToYearMonth (z : Day) : Int × Nat :=
   (year, month)
 
 /-- Merge pension-arrears entries belonging to the same `(year, month)` into a single monthly total
-    before applying the single `3,000 lei` monthly threshold (`Arts. 100(1), 101(3)-(4), 157^6`). -/
+    before applying the single monthly threshold (`Arts. 100(1), 101(3)-(4), 157^6`). -/
 private def mergePensionMonthEntry (ym : Int × Nat) (grossBani : Int) :
     List ((Int × Nat) × Int) → List ((Int × Nat) × Int)
   | [] => [(ym, grossBani)]
@@ -1238,7 +1247,8 @@ def pensionArrearsLawDay (paymentDay : Option Day) (monthDay : Day) : Option Day
 /-- Gold entrypoint (`Arts. 100(1), 101(3)-(4), 157^6` & `Art. 60 pct. 1(c)` / `D6` closed):
     evaluates multi-month pension arrears or non-monthly pensions for a single pension right by
     aggregating all entries with identical `(year, month)` into one monthly total and applying to each
-    month the allowance, the rate and the regime of `Art. 101(2)` in force on its `pensionArrearsLawDay`.
+    month the allowance, the CASS deduction, the rate and the regime of `Art. 101(2)` in force on its
+    `pensionArrearsLawDay`. A month whose CASS is not settled waits for an act (`evalPensionCassSettled`).
     The payment day and every month are tested first: a payment day or a law day before `pensionCoveredFrom`
     blocks with `.beforeCoverage`, also with no month, and a month whose law day needs the payment day asks for
     it, before any other question. -/
@@ -1263,6 +1273,7 @@ def evalPensionArrears (paymentDay : Option Day) (entitlements : List PensionEnt
           channel := if cAcc == 0 && pAcc == 0 then .exemptZero else .withholdingMonthly25 }
     | (lawDay, monthGross) :: rest =>
         (evalPensionAllowanceAndRate lawDay).bind fun (thr, rate) =>
+          (evalPensionCassSettled lawDay monthGross false).bind fun _ =>
           let r := evalMonthlyPensionCore lawDay thr rate monthGross hasSevereOrPronouncedDisability
           (pensionRegimeFor lawDay (r.taxedMonthExactBani hasSevereOrPronouncedDisability) nonContributoryPart).bind fun _ =>
           go rest
@@ -1305,14 +1316,17 @@ deriving DecidableEq, Repr
 
 /-- Gold entrypoint (`Div 8` & `D5` resolved): verbatim `Art. 99(2)` + `Art. 157^6` + `Art. 100(2)-(5)`
     + `Art. 60 pct. 1(c)` Pillar II / III / occupational payout evaluation:
-    0. Blocks a `payDay` before `pensionCoveredFrom` with `.beforeCoverage`.
-    1. `Art. 99(2)` + `Art. 157^6`: CASS base is `max(0, payoutBani - 3,000 lei)` during `[2025-08-01, 2028-01-01)`.
+    0. Blocks a `payDay` before `pensionCoveredFrom` with `.beforeCoverage`. A payout whose CASS is not settled on
+       `payDay` waits for an act (`evalPensionCassSettled`).
+    1. `Art. 99(2)` + `Art. 157^6`: CASS base is the payout above the deduction in force on `payDay`
+       (`pensionMonthlyCassExactBani`).
     2. `Art. 100(2)-(5)`: PIT pre-CASS base is `max(0, max(0, payout - netContrib) - thr)`, with `thr` the
        non-taxable amount of `Art. 100(1)` in force on `payDay`, from which CASS due is deducted strictly
        *"în limita venitului impozabil"*. The rate is the one of `Art. 101(2)` in force on `payDay`.
     3. `Art. 60 pct. 1(c)`: `hasSevereOrPronouncedDisability = true` exempts PIT (`0`) while keeping CASS. -/
 def evalPrivatePensionPayoutTax (f : PrivatePensionFacts) : Verdict PrivatePensionResult :=
-  (evalPensionAllowanceAndRate f.payDay).map fun (thr, rate) =>
+  (evalPensionAllowanceAndRate f.payDay).bind fun (thr, rate) =>
+    (evalPensionCassSettled f.payDay f.payoutBani false).map fun _ =>
     let gain : Int := intMaxZero (f.payoutBani - f.netContributionsBani)
     let cass : Rat := pensionMonthlyCassExactBani f.payDay f.payoutBani
     let preCassTaxable : Rat := RatUtil.clampNonneg ((gain : Rat) - (thr : Rat))
@@ -2288,9 +2302,24 @@ theorem art119_future_vintage_always_blocks (f : DirectCapitalGainFacts)
       rw [hnotwf] at this; cases this
   simp [Verdict.bind, hall]
 
-/-- From `pensionCoveredFrom` on, the schedules give the `3,000 lei` of `Art. 100(1)` and a `10%` rate. -/
+/-- `Art. 100(1)` and `Art. 157^6` name the same sum on every covered day: `3,000 lei`, and `3,500 lei` from
+    `2028-01-01` (`OUG nr. 54/2026 Art. 10(1) pct. 3, 5`, `Art. 69(3)`). -/
+theorem pension_amounts_by_day (d : Day) :
+    (RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount.stepOn d).value =
+      (if d < ymd 2028 1 1 then 300000 else 350000) ∧
+    pensionCassDeductionBani d = (if d < ymd 2028 1 1 then 300000 else 350000) := by
+  unfold pensionCassDeductionBani Schedule.stepOn
+  by_cases h : d < ymd 2028 1 1
+  · have hnot : ¬ ymd 2028 1 1 ≤ d := Int.not_le.mpr h
+    simp [RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount,
+      RoFiscal.Parameters.Investment.pensionCassDeduction, h, hnot]
+  · simp [RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount,
+      RoFiscal.Parameters.Investment.pensionCassDeduction, h, Int.not_lt.mp h]
+
+/-- From `pensionCoveredFrom` on, the schedules give the sum of `Art. 100(1)`, which is the one of `Art. 157^6`, and
+    a `10%` rate. -/
 private theorem evalPensionAllowanceAndRate_covered (d : Day) (hcov : pensionCoveredFrom ≤ d) :
-    ∃ rate : Rate, evalPensionAllowanceAndRate d = .value (pensionThresholdBani, rate) ∧
+    ∃ rate : Rate, evalPensionAllowanceAndRate d = .value ((pensionCassDeductionBani d : Int), rate) ∧
       rate.toRat = 10 / 100 := by
   have hrate := eval_covered RoFiscal.Parameters.Investment.pensionIncomeTaxRate d hcov
     (by intro stop hstop; cases hstop)
@@ -2302,15 +2331,16 @@ private theorem evalPensionAllowanceAndRate_covered (d : Day) (hcov : pensionCov
       RoFiscal.Parameters.Investment.pensionIncomeTaxRate.earliest := rfl
   refine ⟨RoFiscal.Parameters.Investment.pensionIncomeTaxRate.earliest.value, ?_, by decide +kernel⟩
   unfold evalPensionAllowanceAndRate
-  rw [hrate, hallow, hstep]
+  rw [hrate, hallow, hstep, (pension_amounts_by_day d).1, (pension_amounts_by_day d).2]
   rfl
 
-/-- T6 (`Art. 100(1), 101(2), 157^6`): closed form of one pension right at the non-taxable amount
-    `thr = 3,000 lei` and a `10%` rate, the values `evalPensionAllowanceAndRate` gives on every covered
-    day: `≤ thr` -> `0` CASS, `0` PIT, `net = gross`; above `thr`, `10%` CASS + `9%` PIT = `19%` effective
-    inside `[2025-08-01, 2028-01-01)` and `0%` CASS + `10%` PIT outside it. -/
+/-- T6 (`Art. 100(1), 101(2), 157^6`): closed form of one pension right at the non-taxable amount `thr` of the day
+    (`3,000 lei`, and `3,500 lei` from `2028-01-01`, `pension_amounts_by_day`) and a `10%` rate, the values
+    `evalPensionAllowanceAndRate` gives on every covered day: `≤ thr` -> `0` CASS, `0` PIT, `net = gross`; above
+    `thr`, `10%` CASS + `9%` PIT = `19%` effective on a day with CASS, `[2025-08-01, 2029-01-01)`, and `0%` CASS +
+    `10%` PIT on a day without. -/
 theorem pension_closed_form_universal (d : Day) (grossBani : Int) (thr : Int) (rate : Rate)
-    (hEq : thr = pensionThresholdBani) (hrate : rate.toRat = 10 / 100) :
+    (hEq : thr = (pensionCassDeductionBani d : Int)) (hrate : rate.toRat = 10 / 100) :
     (grossBani ≤ thr →
       pensionMonthlyCassExactBani d grossBani = 0 ∧
       pensionMonthlyPitExactBani d thr rate grossBani = 0 ∧
@@ -2331,7 +2361,7 @@ theorem pension_closed_form_universal (d : Day) (grossBani : Int) (thr : Int) (r
     have hcass : pensionMonthlyCassExactBani d grossBani = 0 := by
       cases hact : pensionCassAppliesOn d
       · unfold pensionMonthlyCassExactBani; simp [hact]
-      · have hnotgt : ¬(pensionThresholdBani < grossBani) := by omega
+      · have hnotgt : ¬((pensionCassDeductionBani d : Int) < grossBani) := by omega
         unfold pensionMonthlyCassExactBani; simp [hact, hnotgt]
     have htax : pensionMonthlyTaxableExactBani d thr grossBani = 0 := by
       unfold pensionMonthlyTaxableExactBani
@@ -2352,11 +2382,11 @@ theorem pension_closed_form_universal (d : Day) (grossBani : Int) (thr : Int) (r
       Rat.intCast_lt_intCast.mpr (show (0 : Int) < grossBani - thr by omega)
     constructor
     · intro hact
-      have hgt300 : pensionThresholdBani < grossBani := by omega
+      have hgtDeduction : (pensionCassDeductionBani d : Int) < grossBani := by omega
       have hcass : pensionMonthlyCassExactBani d grossBani =
           ((grossBani - thr : Int) : Rat) * (10 / 100) := by
         unfold pensionMonthlyCassExactBani
-        simp only [hact, hgt300, decide_true, Bool.and_self, ↓reduceIte, Rate.exactBani, rate10Pct_toRat, hEq]
+        simp only [hact, hgtDeduction, decide_true, Bool.and_self, ↓reduceIte, Rate.exactBani, rate10Pct_toRat, hEq]
       have htax : pensionMonthlyTaxableExactBani d thr grossBani =
           ((grossBani - thr : Int) : Rat) * (90 / 100) := by
         unfold pensionMonthlyTaxableExactBani
@@ -2400,19 +2430,45 @@ theorem pension_closed_form_universal (d : Day) (grossBani : Int) (thr : Int) (r
       exact ⟨hcass, hpit, hnet⟩
 
 /-- T6a: on every day from `pensionFlatRateFrom`, and on every covered day before it for a pension without a
-    non-contributory part, the monthly rule and the net-pension rule compute with the `3,000 lei` and the
-    `10%` rate that T6 closes, so its closed forms hold for those pension months. -/
+    non-contributory part, the monthly rule and the net-pension rule compute with the amount and the `10%` rate
+    that T6 closes, so its closed forms hold for those pension months. `pension_cass_settled_by_day` gives the
+    assumption `hcass` for every day before `2029-01-01`, and later for a pension of at most `3,500 lei`. -/
 theorem pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom ≤ d) (nc : Option Bool)
-    (hreg : pensionRegimeVerdict d nc = .value ()) (grossBani : Int) :
+    (hreg : pensionRegimeVerdict d nc = .value ()) (grossBani : Int)
+    (hcass : evalPensionCassSettled d grossBani false = .value ()) :
     ∃ rate : Rate, rate.toRat = 10 / 100 ∧
       evalPensionMonthlyNetExact d grossBani nc =
-        .value (pensionMonthlyNetExactBani d pensionThresholdBani rate grossBani) ∧
+        .value (pensionMonthlyNetExactBani d (pensionCassDeductionBani d) rate grossBani) ∧
       (evalMonthlyPension d grossBani false false nc).map (·.pitExactBani) =
-        .value (pensionMonthlyPitExactBani d pensionThresholdBani rate grossBani) := by
+        .value (pensionMonthlyPitExactBani d (pensionCassDeductionBani d) rate grossBani) := by
   obtain ⟨rate, hterms, hrate⟩ := evalPensionAllowanceAndRate_covered d hcov
   refine ⟨rate, hrate, ?_, ?_⟩
-  · unfold evalPensionMonthlyNetExact pensionRegimeFor; rw [hterms]; simp only [Verdict.bind, hreg, ite_self]; rfl
-  · unfold evalMonthlyPension pensionRegimeFor; rw [hterms]; simp only [Verdict.bind, hreg, ite_self]; rfl
+  · unfold evalPensionMonthlyNetExact pensionRegimeFor; rw [hterms]
+    simp only [Verdict.bind, hcass, hreg, ite_self]; rfl
+  · unfold evalMonthlyPension pensionRegimeFor; rw [hterms]
+    simp only [Verdict.bind, hcass, hreg, ite_self]; rfl
+
+/-- T6c (`OUG nr. 54/2026 Art. 69(4)`): from `2029-01-01` a pension above `3,500 lei` waits for the act that settles
+    its CASS, in the monthly rule and in the net-pension rule. A recipient exempt from CASS keeps an answer:
+    income tax alone, above the `3,500 lei` of `Art. 100(1)`, which has no end date. -/
+theorem pension_above_deduction_waits_for_an_act (d : Day) (hday : ymd 2029 1 1 ≤ d) (grossBani : Int)
+    (hgross : 350000 < grossBani) (dis : Bool) (nc : Option Bool) :
+    evalPensionMonthlyNetExact d grossBani nc =
+      .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
+    evalMonthlyPension d grossBani dis false nc =
+      .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
+    ∃ r, evalMonthlyPension d grossBani dis true nc = .value r ∧ r.cassExactBani = 0 := by
+  obtain ⟨rate, hterms, _⟩ :=
+    evalPensionAllowanceAndRate_covered d (Int.le_trans (by decide +kernel) hday)
+  have hwait := (pension_cass_settled_by_day d grossBani false).2.2 hday rfl hgross
+  have hexempt := (pension_cass_settled_by_day d grossBani true).2.1 hday (Or.inl rfl)
+  have hreg := pensionRegimeVerdict_flat d (Int.le_trans (by decide +kernel) hday) nc
+  refine ⟨?_, ?_, ?_⟩
+  · unfold evalPensionMonthlyNetExact; rw [hterms]; simp only [Verdict.bind, hwait]; rfl
+  · unfold evalMonthlyPension; rw [hterms]; simp only [Verdict.bind, hwait]
+  · unfold evalMonthlyPension pensionRegimeFor; rw [hterms]
+    simp only [Verdict.bind, hexempt, hreg, ite_self]
+    exact ⟨_, rfl, by simp [evalMonthlyPensionCore]⟩
 
 /-- T6b: every day before `pensionCoveredFrom` is blocked with `.beforeCoverage` in every pension rule,
     before any other fact is looked at. -/
@@ -2447,11 +2503,17 @@ theorem private_pension_cass_clamp_universal (f : PrivatePensionFacts) (r : Priv
     (r.preCassTaxableExactBani ≤ r.cassExactBani → r.taxableBaseExactBani = 0 ∧ r.pitExactBani = 0) := by
   unfold evalPrivatePensionPayoutTax at hr
   cases hterms : evalPensionAllowanceAndRate f.payDay with
-  | blocked b => rw [hterms] at hr; simp [Verdict.map] at hr
-  | ask q yes no => rw [hterms] at hr; simp [Verdict.map] at hr
+  | blocked b => rw [hterms] at hr; simp [Verdict.bind] at hr
+  | ask q yes no => rw [hterms] at hr; simp [Verdict.bind] at hr
   | value terms =>
     obtain ⟨thr, rate⟩ := terms
     rw [hterms] at hr
+    simp only [Verdict.bind] at hr
+    cases hcass : evalPensionCassSettled f.payDay f.payoutBani false with
+    | blocked b => rw [hcass] at hr; simp [Verdict.map] at hr
+    | ask q yes no => rw [hcass] at hr; simp [Verdict.map] at hr
+    | value settled =>
+    rw [hcass] at hr
     simp only [Verdict.map] at hr
     injection hr with hrEq
     subst hrEq
@@ -3781,7 +3843,10 @@ theorem case2_B3_B5_D5D7_D6_D12_closed :
       that has, and compute one without it as later: `4,000 lei` -> `100 lei` PIT. The survivor split is
       tested after the regime.
     - `2025-03-13`, `4,000 lei`: `3,000 lei` allowance -> `0` CASS, `100 lei` PIT.
-    - `2025-08-01`, `4,000 lei`: `100 lei` CASS (`Art. 157^6`), `90 lei` PIT. `2028-01-01`: CASS ends.
+    - `2025-08-01`, `4,000 lei`: `100 lei` CASS (`Art. 157^6`), `90 lei` PIT, and so to `2027-12-31`.
+    - `2028-01-01`, `4,000 lei`: `3,500 lei` deducted from both bases (`OUG nr. 54/2026 Art. 10(1) pct. 3, 5`), so
+      `50 lei` CASS and `45 lei` PIT, to `2028-12-31`. A pension of `3,500 lei` owes nothing. On `2029-01-01` the CASS on
+      `4,000 lei` waits for an act.
     - A pension that bears no income tax under both allowances of that wording, `2,000 lei` in `Art. 101(2)`
       and `3,000 lei` in `Art. 100(1)`, asks nothing about a non-contributory part: a severely disabled
       recipient of `4,000 lei` on `2025-02-14`, or a pension of `2,000 lei`. A pension of `3,000 lei` asks it.
@@ -3816,7 +3881,16 @@ theorem pension_coverage_boundaries :
         taxableBaseExactBani := 90000, pitExactBani := 9000, pitArt66RoundedBani := 9000
         netExactBani := 381000, channel := .withholdingMonthly25 } ∧
     evalPensionMonthlyNetExact (ymd 2027 12 31) 400000 = .value 381000 ∧
-    evalPensionMonthlyNetExact (ymd 2028 1 1) 400000 = .value 390000 ∧
+    evalMonthlyPension (ymd 2028 1 1) 400000 false =
+      .value {
+        grossPensionBani := 400000, cassActive := true, cassExactBani := 5000, cassArt66RoundedBani := 5000
+        taxableBaseExactBani := 45000, pitExactBani := 4500, pitArt66RoundedBani := 4500
+        netExactBani := 390500, channel := .withholdingMonthly25 } ∧
+    evalPensionMonthlyNetExact (ymd 2028 1 1) 350000 = .value 350000 ∧
+    evalPensionMonthlyNetExact (ymd 2028 12 31) 400000 = .value 390500 ∧
+    evalPensionMonthlyNetExact (ymd 2029 1 1) 400000 =
+      .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
+    evalPensionMonthlyNetExact (ymd 2029 1 1) 350000 = .value 350000 ∧
     (evalMonthlyPension (ymd 2025 2 14) 400000 true).map (·.pitExactBani) = .value 0 ∧
     (evalMonthlyPension (ymd 2025 2 14) 200000 false).map (·.pitExactBani) = .value 0 ∧
     evalMonthlyPension (ymd 2025 2 14) 300000 false = .blocked (.missing [fkPensionNonContributoryPart]) ∧
@@ -3951,7 +4025,7 @@ private def evalPensionExemptions (monthDay : Day) (allowanceBani largestGrossBa
         (decide (allowanceBani < largestGrossBani) || needsDisabilityForPreFlatNonContrib)
       let needsCassAnswer : Bool :=
         decide (allowanceBani < largestGrossBani) &&
-        pensionCassAppliesOn monthDay && !isMinor && personalCassExempt.isNone
+        evalPensionCassApplies monthDay != .value false && !isMinor && personalCassExempt.isNone
       let missingKeys : List FactKey :=
         (if needsDisability then [.inputFact "facts_has_severe_or_pronounced_disability" []] else []) ++
         (if needsCassAnswer then [.inputFact "facts_personal_cass_exempt" []] else [])

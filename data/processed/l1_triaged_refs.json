@@ -529,7 +529,7 @@
       "cohort_year": null,
       "saving_clause_cite": null,
       "verbatim_quote": "Costurile excedentare ale îndatorării rezultate din tranzacții/operațiuni care nu finanțează achiziția/producția imobilizărilor în curs de execuție/activelor stabilite potrivit art. 18^1 alin. (3) și (12) , respectiv art. 18^3 alin. (2) și (9) , și care sunt efectuate cu persoane afiliate, definite potrivit art. 7 pct. 26 , se deduc, într-o perioadă fiscală, până la plafonul deductibil reprezentat de echivalentul în lei al sumei de 500.000 euro.",
-      "rationale": "High-impact live ATAD interest-deductibility cap relies on art. 18^1 alin. (3) and (12) (plus art. 46^2 via Art. 45(23), which also sunsets on 2026-12-31 per Art. 46^2(10)) without any post-2026 anchor for new 2027+ loans, as Art. 45 alin. (21^2) only grandfathers pre-2027 financings."
+      "rationale": "High-impact live ATAD interest-deductibility cap relies on art. 18^1 alin. (3) and (12) (plus art. 46^2 via Art. 45(23), which applies through 2028-12-31 per Art. 46^2(10) as amended by OUG 54/2026) without any post-2026 anchor for new 2027+ loans, as Art. 45 alin. (21^2) only grandfathers pre-2027 financings."
     },
     {
       "id": "S04",
@@ -543,7 +543,7 @@
       "cohort_year": null,
       "saving_clause_cite": null,
       "verbatim_quote": "Pentru aplicarea plafoanelor deductibile prevăzute la alin. (4) , costurile totale excedentare ale îndatorării reportate se alocă tranzacțiilor/operațiunilor efectuate cu persoane afiliate care nu finanțează achiziția/producția imobilizărilor în curs de execuție/activelor stabilite potrivit art. 18^1 alin. (3) și (12) sau art. 18^3 alin. (2) și (9)",
-      "rationale": "Active carry-forward borrowing-cost allocation formula cites art. 18^1 alin. (3) and (12) four times without any historical anchor, leaving post-2026 allocations dependent on two regimes (Art. 18^1 and Art. 46^2) that both expire on 2026-12-31."
+      "rationale": "Active carry-forward borrowing-cost allocation formula cites art. 18^1 alin. (3) and (12) four times without any historical anchor, leaving post-2026 allocations dependent on Art. 18^1, which expires on 2026-12-31, and on Art. 46^2, which applies through 2028-12-31 under OUG 54/2026."
     },
     {
       "id": "S05",

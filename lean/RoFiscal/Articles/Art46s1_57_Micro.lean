@@ -91,8 +91,8 @@ structure Art46_1Result where
 /-- `Art. 46^1(1)-(3), (4^2)`, `Law 82/1991 Art. 27(3)-(4)`, `CPF Arts. 75 & 155(2)`:
     - Blocks a fiscal year before the stored text with `beforeCoverage`, then enforces `quarter ∈ {1..4}`;
     - Reads the rate of `Art. 46^1(1)` from its schedule on the first day of the quarter. The paragraph sets
-      rates "pentru perioada" up to "31 decembrie 2026 inclusiv" and none after, and names no act that sets a
-      later one. So a quarter from 1 January 2027 answers the pending act of the rate and nothing else: the
+      rates "pentru perioada" up to "31 decembrie 2028 inclusiv" (OUG 54/2026 art. 10 alin. (1) pct. 1) and none
+      after, and names no act that sets a later one. So a quarter from 1 January 2029 answers the pending act of the rate and nothing else: the
       stored text does not let a rate the user types create a return;
     - Blocks an `Art. 46^1(4^2)` operation dated before the stored text with `beforeCoverage`;
     - Rejects modified fiscal year schedules (`outOfScope 46102`) because Law 82/1991 Art. 27(3)-(4)
@@ -1252,8 +1252,8 @@ theorem previous_year_end_rate_follows_the_bank :
       `Art. 50` year, the `Art. 54(4)` CAEN extension, the `Art. 56` quarterly return, the D107 return and the
       `Art. 56(2^5)` cutoff answer for 2025 and are blocked for 2024, 2023 and 2016;
     - Q4 of 2025 with the `OUG 153/2020` option is due on 25 June 2026, and Q4 of 2026 on 25 January 2027;
-    - the `Art. 46^1` rate is published up to 31 December 2026: a quarter of 2027 is a pending act of the rate,
-      computes with a given rate, and a rate given for 2026 changes nothing. -/
+    - the `Art. 46^1` rate is published up to 31 December 2028: the quarters of 2027 and 2028 have their return and
+      deadline, and a quarter of 2029 is a pending act of the rate. -/
 theorem year_tests_follow_the_stored_law :
     firstCoveredDay = ymd 2025 1 1 ∧
     (evalArt47And50MicroFiscalYearAndEligibilityRules ⟨.fiscalYearDeterminationArt50 2024 none none⟩ =
@@ -1343,11 +1343,17 @@ theorem year_tests_follow_the_stored_law :
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2024 1 none none⟩ =
       .blocked (.beforeCoverage firstCoveredDay)) ∧
     (evalArt46s1BankTurnoverDeclarationAndH1Rectification
-      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none none⟩ =
-      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
-    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2027 1 none (some 10000000)⟩ =
-      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1))) ∧
+      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 4 26), []⟩) ∧
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2028 4 none (some 10000000)⟩ =
+      .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2029 3 26), []⟩) ∧
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2029 1 none none⟩ =
+      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1))) ∧
+    (evalArt46s1BankTurnoverDeclarationAndH1Rectification
+      ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2029 1 none (some 10000000)⟩ =
+      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1))) ∧
     (evalArt46s1BankTurnoverDeclarationAndH1Rectification
       ⟨.quarterlyTurnoverAndFilingArt46_1_2_3 2026 4 none (some 10000000)⟩ =
       .value ⟨.quarterlyDeclarationAndPaymentRequiredArt46_1_3, some 10000000, none, some (ymd 2027 3 25), []⟩) := by

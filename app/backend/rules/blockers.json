@@ -897,8 +897,8 @@
       "ro": "Blocat: indică luna în care a început pensia ori de câte ori declari venitul din activități independente realizat înainte de pensionare pentru CAS (art. 151 alin. (3))."
     },
     "transitionalAct:15606602": {
-      "en": "Blocked: the 300/200 lei non-taxable minimum-wage slice needs confirmation that the base salary was not reduced (OUG 156/2024 Art. LXVI(2) / OUG 89/2025 Art. III(2)).",
-      "ro": "Blocat: suma neimpozabilă de 300/200 lei aferentă salariului minim cere confirmarea că salariul de bază nu a fost redus (OUG 156/2024 art. LXVI(2) / OUG 89/2025 art. III(2))."
+      "en": "Blocked: the non-taxable minimum-wage amount (300, 200 or 100 lei) needs confirmation that the base salary was not reduced (OUG 156/2024 Art. LXVI(2) / OUG 89/2025 Art. III(2) / OUG 54/2026 Art. 60(2)).",
+      "ro": "Blocat: suma neimpozabilă aferentă salariului minim (300, 200 sau 100 lei) cere confirmarea că salariul de bază nu a fost redus (OUG 156/2024 art. LXVI(2) / OUG 89/2025 art. III(2) / OUG 54/2026 art. 60(2))."
     },
     "transitionalAct:15706001": {
       "en": "Blocked: confirm whether the adult pensioner benefits from a personal CASS exemption under Art. 154 when monthly gross pension exceeds the non-taxable ceiling and pension CASS applies (Arts. 154, 157^6).",
@@ -1209,12 +1209,12 @@
       "ro": "Blocat: indică momentul certificatului de handicap (deținut la 31 decembrie a anului anterior, depus în cursul anului cu perioada de valabilitate sau nedepus) conform art. 456."
     },
     "transitionalAct:4601": {
-      "en": "Blocked: Art. 46^1(1)(c) bank market-share observations are required in H2 2025 / FY 2026 to distinguish 2% vs 4%.",
-      "ro": "Blocat: sunt necesare observații privind cota de piață bancară conform Art. 46^1(1)(c) în H2 2025 / FY 2026 pentru a distinge 2% față de 4%."
+      "en": "Blocked: Art. 46^1(1)(c) bank market-share observations of the prior year are required from 1 July 2025 to distinguish 2% vs 4%.",
+      "ro": "Blocat: de la 1 iulie 2025 sunt necesare observațiile privind cota de piață bancară din anul anterior, conform art. 46^1 alin. (1) lit. c), pentru a distinge 2% față de 4%."
     },
     "transitionalAct:460101": {
-      "en": "Blocked: provide the 2026 portion of bank turnover for a modified fiscal year straddling 2025 and 2026 (Art. 46^1).",
-      "ro": "Blocat: indică cifra de afaceri aferentă părții din 2026 pentru un an fiscal modificat care cuprinde 2025 și 2026 (art. 46^1)."
+      "en": "Blocked: provide the bank turnover from 1 January for a modified fiscal year that runs over two calendar years (Art. 46^1).",
+      "ro": "Blocat: indică cifra de afaceri a băncii de la 1 ianuarie pentru un an fiscal modificat care cuprinde doi ani calendaristici (art. 46^1)."
     },
     "transitionalAct:460104": {
       "en": "Blocked: the cumulative Q2-Q4 Title II^1 settlement requires the tax paid for the previous quarters.",
@@ -3219,8 +3219,8 @@
       "ro": "Blocat: un beneficiar minor de pensie cu vârsta sub 18 ani este scutit legal de CASS conform art. 154 alin. (1) lit. a) și nu poate fi marcat ca nefiind scutit personal de CASS."
     },
     "15666:7701": {
-      "en": "Blocked: the minimum-wage tax-exempt salary slice cannot be claimed when the employment contract is not at the employee's primary job (Art. 77, OUG 156/2024 Art. LXVI for 2025, OUG 89/2025 Art. III for 2026).",
-      "ro": "Blocat: suma neimpozabilă din salariul minim nu poate fi aplicată atunci când contractul de muncă nu este la funcția de bază a salariatului (art. 77, OUG nr. 156/2024 art. LXVI pentru 2025, OUG nr. 89/2025 art. III pentru 2026)."
+      "en": "Blocked: the minimum-wage tax-exempt salary slice cannot be claimed when the employment contract is not at the employee's primary job (Art. 77, OUG 156/2024 Art. LXVI for 2025, OUG 89/2025 Art. III for 2026, OUG 54/2026 Art. 60 for 2027).",
+      "ro": "Blocat: suma neimpozabilă din salariul minim nu poate fi aplicată atunci când contractul de muncă nu este la funcția de bază a salariatului (art. 77, OUG nr. 156/2024 art. LXVI pentru 2025, OUG nr. 89/2025 art. III pentru 2026, OUG nr. 54/2026 art. 60 pentru 2027)."
     },
     "16206:16207": {
       "en": "Blocked: the Platts reduction publication supplied does not match the official unit, validity window, percentage, or reduction amount under Law 162/2026.",
@@ -6092,6 +6092,10 @@
       "en": "Blocked: specify the EU Member State where the duty-paid excise movement irregularity was detected (Art. 419(2)).",
       "ro": "Blocat: indică statul membru UE în care a fost constatată neregula privind deplasarea cu accize plătite (art. 419 alin. (2))."
     },
+    "45211": {
+      "en": "Blocked: Art. 45(21^1) names only the assets deducted under Art. 46^2 up to 31 December 2026, or up to the last day of the modified fiscal year that ends in 2027. OUG 54/2026 extended Art. 46^2 to 31 December 2028, or to the modified fiscal year that ends in 2029, and left that wording unchanged. While Art. 46^2 is in force, its paragraph (11) asks for the tax to be recalculated. No stored text says whether the retention duty goes on after Art. 46^2 ends.",
+      "ro": "Blocat: art. 45 alin. (21^1) numește doar activele scăzute potrivit art. 46^2 până la 31 decembrie 2026 sau până în ultima zi a anului fiscal modificat care se încheie în 2027. OUG 54/2026 a prelungit art. 46^2 până la 31 decembrie 2028 sau până la anul fiscal modificat care se încheie în 2029 și nu a schimbat această formulare. Cât timp art. 46^2 este în vigoare, alin. (11) cere recalcularea impozitului. Niciun text stocat nu spune dacă obligația de păstrare continuă după încetarea art. 46^2."
+    },
     "45214": {
       "en": "Blocked: for a modified fiscal year closing in 2026 or earlier where OUG 153/2020 Art. I(13) does not apply, the D101 filing deadline cannot be resolved automatically under the permanent 6th-month rule of Art. 42(2).",
       "ro": "Blocat: pentru un an fiscal modificat închis în anul 2026 sau anterior căruia nu i se aplică art. I alin. (13) din OUG 153/2020, termenul de depunere D101 nu poate fi stabilit automat prin regula permanentă a celei de-a șasea luni din art. 42 alin. (2)."
@@ -7223,12 +7227,12 @@
       "ro": "Blocat: tratamentul fiscal al contractelor de leasing IFRS 16 din art. 29 și art. 45 alin. (5) se aplică numai contractelor încheiate începând cu data legală de aplicare."
     },
     "4601": {
-      "en": "Blocked: Art. 46^1(1) sets the turnover tax of credit institutions for periods up to 31 December 2026. No rate is in force for a later day.",
-      "ro": "Blocat: art. 46^1 alin. (1) stabilește impozitul pe cifra de afaceri al instituțiilor de credit pentru perioade până la 31 decembrie 2026. Pentru o zi ulterioară nu este în vigoare nicio cotă."
+      "en": "Blocked: Art. 46^1(1) sets the turnover tax of credit institutions for periods up to 31 December 2028 (OUG 54/2026). No rate is in force for a later day.",
+      "ro": "Blocat: art. 46^1 alin. (1) stabilește impozitul pe cifra de afaceri al instituțiilor de credit pentru perioade până la 31 decembrie 2028 (OUG 54/2026). Pentru o zi ulterioară nu este în vigoare nicio cotă."
     },
     "4602": {
-      "en": "Blocked: Art. 46^2 applies up to 31 December 2026, or up to the last day of a modified fiscal year that ends in 2027 (Art. 46^2(10)).",
-      "ro": "Blocat: art. 46^2 se aplică până la 31 decembrie 2026 sau până în ultima zi a anului fiscal modificat care se încheie în 2027 (art. 46^2 alin. (10))."
+      "en": "Blocked: Art. 46^2 applies up to 31 December 2028, or up to the last day of a modified fiscal year that ends in 2029 (Art. 46^2(10), OUG 54/2026).",
+      "ro": "Blocat: art. 46^2 se aplică până la 31 decembrie 2028 sau până în ultima zi a anului fiscal modificat care se încheie în 2029 (art. 46^2 alin. (10), OUG 54/2026)."
     },
     "4706": {
       "en": "Blocked: a trailer or semitrailer forming part of a heavy-goods vehicle combination is taxed under Art. 470(6), not the standalone Art. 470(7) table.",
@@ -7759,8 +7763,8 @@
       "ro": "Blocat: acest produs supus accizelor nearmonizate nu era încă accizabil înainte de data legală a introducerii sale (art. 439)."
     },
     "4962027": {
-      "en": "Blocked: Title X construction tax (Arts. 496-499) is repealed starting with calendar year 2027 or a modified fiscal year beginning in 2027 under OUG 89/2025 Art. I pct. 52 (obligations for fiscal years starting in 2026 remain due in 2027).",
-      "ro": "Blocat: impozitul pe construcții din Titlul X (art. 496-499) este abrogat începând cu anul calendaristic 2027 sau cu anul fiscal modificat care începe în 2027 potrivit OUG 89/2025 art. I pct. 52 (obligațiile aferente anilor fiscali începuți în 2026 rămân scadente în 2027)."
+      "en": "Blocked: Title X construction tax (Arts. 496-499) is repealed starting with calendar year 2029 or a modified fiscal year beginning in 2029 under OUG 89/2025 Art. I pct. 52, as changed by OUG 54/2026 Art. 11 (obligations for fiscal years starting in 2028 remain due in 2029).",
+      "ro": "Blocat: impozitul pe construcții din Titlul X (art. 496-499) este abrogat începând cu anul calendaristic 2029 sau cu anul fiscal modificat care începe în 2029 potrivit OUG 89/2025 art. I pct. 52, modificat prin OUG 54/2026 art. 11 (obligațiile aferente anilor fiscali începuți în 2028 rămân scadente în 2029)."
     },
     "6801001": {
       "en": "Blocked: Art. 68^1 applies only to income earned under a valid sports-activity contract concluded under Law 69/2000.",

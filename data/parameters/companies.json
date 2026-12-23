@@ -113,26 +113,31 @@
       "name": "creditInstitutionTurnoverTaxRate",
       "title": {"en": "Rate of the turnover tax on credit institutions of art. 46^1 alin. (1) lit. a) and b), by the first day of the quarter", "ro": "Cota impozitului pe cifra de afaceri al instituțiilor de credit de la art. 46^1 alin. (1) lit. a) și b), după prima zi a trimestrului"},
       "unit": "percent",
-      "published_before": "2027-01-01",
+      "published_before": "2029-01-01",
       "steps": [
         {"from": "2025-01-01", "value": "2", "act": "Legea nr. 227/2015", "provision": "art. 46^1 alin. (1) lit. a)",
          "evidence": [{"file": "fiscal_code_official.json", "quote": "a) 2%, pentru perioada 1 ianuarie 2025-30 iunie 2025 inclusiv"}]},
         {"from": "2025-07-01", "value": "4", "act": "Legea nr. 227/2015", "provision": "art. 46^1 alin. (1) lit. a)",
          "evidence": [{"file": "fiscal_code_official.json", "quote": "respectiv 4%, pentru perioada 1 iulie 2025-31 decembrie 2025 inclusiv"}]},
         {"from": "2026-01-01", "value": "4", "act": "Legea nr. 227/2015", "provision": "art. 46^1 alin. (1) lit. b)",
-         "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 4%, pentru perioada 1 ianuarie 2026-31 decembrie 2026 inclusiv"}],
-         "note": {"en": "The stored text sets no rate after 31 December 2026, names no act that sets one, and does not say whether the tax goes on after that day.", "ro": "Textul stocat nu stabilește nicio cotă după 31 decembrie 2026, nu numește un act care să o stabilească și nu spune dacă impozitul continuă după această dată."}}
+         "evidence": [{"file": "fiscal_code_official.json", "quote": "b) 4%, pentru perioada 1 ianuarie 2026-31 decembrie 2026 inclusiv"}]},
+        {"from": "2027-01-01", "value": "4", "act": "OUG nr. 54/2026", "provision": "art. 10 alin. (1) pct. 1, art. 46^1 alin. (1) lit. b)",
+         "evidence": [{"file": "law_texts/oug_54_2026.json", "quote": "b) 4%, pentru perioada 1 ianuarie 2026-31 decembrie 2028 inclusiv"}],
+         "note": {"en": "The stored text sets no rate after 31 December 2028, names no act that sets one, and does not say whether the tax goes on after that day.", "ro": "Textul stocat nu stabilește nicio cotă după 31 decembrie 2028, nu numește un act care să o stabilească și nu spune dacă impozitul continuă după această dată."}}
       ]
     },
     {
       "name": "smallCreditInstitutionTurnoverTaxRate",
       "title": {"en": "Rate of the turnover tax on credit institutions with a market share below 0.2% of art. 46^1 alin. (1) lit. c), by the first day of the quarter", "ro": "Cota impozitului pe cifra de afaceri al instituțiilor de credit cu o cotă de piață mai mică de 0,2% de la art. 46^1 alin. (1) lit. c), după prima zi a trimestrului"},
       "unit": "percent",
-      "published_before": "2027-01-01",
+      "published_before": "2029-01-01",
       "steps": [
         {"from": "2025-07-01", "value": "2", "act": "Legea nr. 227/2015", "provision": "art. 46^1 alin. (1) lit. c)",
          "evidence": [{"file": "fiscal_code_official.json", "quote": "c) 2%, pentru perioada 1 iulie 2025-31 decembrie 2026 inclusiv, prin excepție de la lit. a) și b)"}],
-         "note": {"en": "Before 1 July 2025 every credit institution pays the rate of lit. a). The stored text sets no rate after 31 December 2026.", "ro": "Înainte de 1 iulie 2025 toate instituțiile de credit plătesc cota de la lit. a). Textul stocat nu stabilește nicio cotă după 31 decembrie 2026."}}
+         "note": {"en": "Before 1 July 2025 every credit institution pays the rate of lit. a).", "ro": "Înainte de 1 iulie 2025 toate instituțiile de credit plătesc cota de la lit. a)."}},
+        {"from": "2027-01-01", "value": "2", "act": "OUG nr. 54/2026", "provision": "art. 10 alin. (1) pct. 1, art. 46^1 alin. (1) lit. c)",
+         "evidence": [{"file": "law_texts/oug_54_2026.json", "quote": "c) 2%, pentru perioada 1 iulie 2025-31 decembrie 2028 inclusiv, prin excepție de la lit. a) și b)"}],
+         "note": {"en": "The stored text sets no rate after 31 December 2028.", "ro": "Textul stocat nu stabilește nicio cotă după 31 decembrie 2028."}}
       ]
     }
   ]

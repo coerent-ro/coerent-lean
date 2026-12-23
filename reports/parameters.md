@@ -79,10 +79,11 @@ Generat de `scripts/build_parameters.py` din `data/parameters`. Fiecare valoare 
 | 2025-01-01 | 2 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. a) | `fiscal_code_official` |
 | 2025-07-01 | 4 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. a) | `fiscal_code_official` |
 | 2026-01-01 | 4 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. b) | `fiscal_code_official` |
+| 2027-01-01 | 4 % | OUG nr. 54/2026 | art. 10 alin. (1) pct. 1, art. 46^1 alin. (1) lit. b) | `oug_54_2026` |
 
-From 2026-01-01: The stored text sets no rate after 31 December 2026, names no act that sets one, and does not say whether the tax goes on after that day. / De la 2026-01-01: Textul stocat nu stabilește nicio cotă după 31 decembrie 2026, nu numește un act care să o stabilească și nu spune dacă impozitul continuă după această dată.
+From 2027-01-01: The stored text sets no rate after 31 December 2028, names no act that sets one, and does not say whether the tax goes on after that day. / De la 2027-01-01: Textul stocat nu stabilește nicio cotă după 31 decembrie 2028, nu numește un act care să o stabilească și nu spune dacă impozitul continuă după această dată.
 
-No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
+No value is published from 2029-01-01. / Nicio valoare publicată începând cu 2029-01-01.
 
 ### Rate of the turnover tax on credit institutions with a market share below 0.2% of art. 46^1 alin. (1) lit. c), by the first day of the quarter / Cota impozitului pe cifra de afaceri al instituțiilor de credit cu o cotă de piață mai mică de 0,2% de la art. 46^1 alin. (1) lit. c), după prima zi a trimestrului
 
@@ -91,10 +92,13 @@ No value is published from 2027-01-01. / Nicio valoare publicată începând cu 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
 | 2025-07-01 | 2 % | Legea nr. 227/2015 | art. 46^1 alin. (1) lit. c) | `fiscal_code_official` |
+| 2027-01-01 | 2 % | OUG nr. 54/2026 | art. 10 alin. (1) pct. 1, art. 46^1 alin. (1) lit. c) | `oug_54_2026` |
 
-From 2025-07-01: Before 1 July 2025 every credit institution pays the rate of lit. a). The stored text sets no rate after 31 December 2026. / De la 2025-07-01: Înainte de 1 iulie 2025 toate instituțiile de credit plătesc cota de la lit. a). Textul stocat nu stabilește nicio cotă după 31 decembrie 2026.
+From 2025-07-01: Before 1 July 2025 every credit institution pays the rate of lit. a). / De la 2025-07-01: Înainte de 1 iulie 2025 toate instituțiile de credit plătesc cota de la lit. a).
 
-No value is published from 2027-01-01. / Nicio valoare publicată începând cu 2027-01-01.
+From 2027-01-01: The stored text sets no rate after 31 December 2028. / De la 2027-01-01: Textul stocat nu stabilește nicio cotă după 31 decembrie 2028.
+
+No value is published from 2029-01-01. / Nicio valoare publicată începând cu 2029-01-01.
 
 ## ExchangeRates
 
@@ -524,6 +528,22 @@ From 2026-01-01: No stored act sets a separate rate for interim statements of a 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |
 | 2025-01-01 | 3000 lei | Legea nr. 227/2015 | art. 100 alin. (1) | `fiscal_code_dated_articles`, `fiscal_code_official` |
+| 2028-01-01 | 3500 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 3, art. 69 alin. (3) | `oug_54_2026` |
+
+### Monthly amount deducted from each pension right for the base of the health insurance contribution, art. 157^6, by the pension month / Suma lunară dedusă din fiecare drept de pensie pentru baza contribuției de asigurări sociale de sănătate, art. 157^6, după luna pensiei
+
+`pensionCassDeduction`
+
+| From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
+| --- | --- | --- | --- | --- |
+| 2025-08-01 | 3000 lei | Legea nr. 141/2025 | art. II pct. 25, art. VII alin. (3) | `legea_141_2025` |
+| 2028-01-01 | 3500 lei | OUG nr. 54/2026 | art. 10 alin. (1) pct. 5, art. 69 alin. (3) și (4) | `oug_54_2026` |
+
+From 2025-08-01: The act that introduces the contribution on pensions applies to income from August 2025, so a pension of an earlier month carries none. / De la 2025-08-01: Actul care introduce contribuția pentru pensii se aplică veniturilor începând cu august 2025, deci pentru o pensie dintr-o lună anterioară nu se datorează contribuția.
+
+From 2028-01-01: Art. 69 alin. (4) applies the contribution to pension income up to 31 December 2028. The stored text does not say whether a pension of a later month carries it: art. 155 alin. (1) lit. a^2) and art. 157^6 stay in the Code with no end date and the exemption of art. 220^8 alin. (4) is repealed. / De la 2028-01-01: Art. 69 alin. (4) aplică contribuția veniturilor din pensii de până la 31 decembrie 2028. Textul stocat nu spune dacă o pensie dintr-o lună ulterioară o datorează: art. 155 alin. (1) lit. a^2) și art. 157^6 rămân în Cod fără dată de încetare, iar scutirea de la art. 220^8 alin. (4) este abrogată.
+
+No value is published from 2029-01-01. / Nicio valoare publicată începând cu 2029-01-01.
 
 ### Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month / Cota de impozit pe venitul impozabil lunar din pensii, art. 101 alin. (2), după luna pensiei
 
