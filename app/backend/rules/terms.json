@@ -51695,8 +51695,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.evalIcasFromItems.modFiscalYear2025StartDay": [
-    "Start date of the modified 2025 fiscal year",
-    "Data de început a anului fiscal modificat 2025",
+    "First day of the modified fiscal year that started in 2025, or 1 January 2025 if the calendar year was used in 2025 (Art. 46^2(2))",
+    "Prima zi a anului fiscal modificat care a început în 2025 sau 1 ianuarie 2025 dacă în 2025 s-a aplicat anul calendaristic (art. 46^2 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.evalIcasFromItems.negPolicy": [
@@ -51710,8 +51710,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.evalIcasFromItems.q": [
-    "Quarter",
-    "Trimestrul",
+    "Fiscal quarter (1 to 4)",
+    "Trimestrul anului fiscal (1–4)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.evalIcasFromItems.st": [
@@ -79800,8 +79800,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentStatus.outsideArt46s2TemporalScope": [
-    "Quarter end is outside the Art. 46^2(10) active temporal window (2025-01-01 through 2029-12-31)",
-    "Sfârșitul trimestrului este în afara perioadei active de aplicare a art. 46^2 alin. (10) (1 ianuarie 2025 - 31 decembrie 2029)",
+    "The event or fiscal period is outside Art. 46^2(10): calendar years 2025 to 2028, and modified fiscal years that start from 2025 and end by 31 December 2029",
+    "Evenimentul sau perioada fiscală este în afara art. 46^2 alin. (10): anii calendaristici 2025-2028 și anii fiscali modificați care încep din 2025 și se încheie până la 31 decembrie 2029",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentStatus.representationAndPaymentCompliantGuaranteeNotAssessed": [
@@ -79986,7 +79986,7 @@
   ],
   "RoFiscal.Articles.Art46s2.Art46s2DeadlineFacts.fiscalYearCloseDay": [
     "Closing date of the modified fiscal year (required for non-final modified-FY quarters to verify Art. 46^2(10) cutoff at 31 December 2029)",
-    "Data închiderii anului fiscal modificat (necesară pentru trimestrele intermediare pentru a verifică limita art. 46^2 alin. (10) de 31 decembrie 2029)",
+    "Data închiderii anului fiscal modificat (necesară pentru trimestrele intermediare pentru a verifica limita art. 46^2 alin. (10) de 31 decembrie 2029)",
     "plain"
   ],
   "RoFiscal.Articles.Art46s2.Art46s2NonResidentScenario.stage2_guaranteeConstitutionArt16And17.fiscalYearCloseDay": [
@@ -130770,8 +130770,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1ImcaFacts.priorFiscalYearClosingEurRate": [
-    "EUR/RON exchange rate at prior financial year closing (Art. 18^1(1))",
-    "Cursul EUR/RON valabil la închiderea exercițiului financiar precedent (art. 18^1 alin. (1))",
+    "EUR/RON rate at the closing of the prior financial year (Art. 18^1(1)), used only for a modified fiscal year. A calendar year uses the stored BNR rate of 31 December",
+    "Cursul EUR/RON la închiderea exercițiului financiar precedent (art. 18^1 alin. (1)), folosit doar pentru anul fiscal modificat. Pentru anul calendaristic se folosește cursul BNR stocat din 31 decembrie",
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1ImcaFacts.priorQuartersTaxDueLei": [
@@ -131056,7 +131056,7 @@
   ],
   "RoFiscal.Articles.Art13_19.Art18s1SpecialFacts.monthsRetainedInPatrimony": [
     "Actual number of months the asset was retained in patrimony",
-    "Numărul efectiv de luni în care activul a fost pastrat în patrimoniu",
+    "Numărul efectiv de luni în care activul a fost păstrat în patrimoniu",
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1SpecialFacts.nonTheftEventConfirmedArt18s1_15_c": [
@@ -131125,8 +131125,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1SpecialResult.requiredMinimumRetentionMonthsArt18s1_15": [
-    "Required minimum retention period (months, min of half useful life and 60 months)",
-    "Perioada minimă obligatorie de pastrare (luni, minim jumătate durata și 60 luni)",
+    "Required minimum retention period (months, half of the useful life and at most 60 months)",
+    "Perioada minimă obligatorie de păstrare (luni, jumătate din durata de utilizare și cel mult 60 de luni)",
     "plain"
   ],
   "RoFiscal.Articles.Art13_19.Art18s1SpecialResult.status": [
@@ -173585,8 +173585,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.secondHalfSplitTurnover": [
-    "Second half split turnover",
-    "Al doilea jumătate împărțire cifră de afaceri",
+    "Separate turnover for the second half of the year",
+    "Cifra de afaceri separată pentru semestrul al doilea",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s1BankTurnoverFacts.turnover": [
@@ -173595,8 +173595,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.annualCitReturnDay": [
-    "Annual CIT return day",
-    "Anual impozit pe profit declarație dată",
+    "Date the annual profit tax return was filed",
+    "Data depunerii declarației anuale de impozit pe profit",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.assets": [
@@ -173605,8 +173605,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.entityStatus": [
-    "Entity status",
-    "Entitate statut",
+    "Taxpayer status",
+    "Statutul contribuabilului",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.fiscalYear": [
@@ -173625,13 +173625,13 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.modifiedFiscalYearStartDay": [
-    "Modified fiscal year start date",
-    "Data de început a anului fiscal modificat",
+    "First day of the modified fiscal year that started in 2025, or 1 January 2025 if the calendar year was used in 2025 (Art. 46^2(2))",
+    "Prima zi a anului fiscal modificat care a început în 2025 sau 1 ianuarie 2025 dacă în 2025 s-a aplicat anul calendaristic (art. 46^2 alin. (2))",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.negativeBasePolicy": [
-    "Negative base policy",
-    "Negativ bază politică",
+    "Treatment of a negative tax base",
+    "Tratamentul bazei de impozitare negative",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.priorQuartersTaxExactBani": [
@@ -173645,8 +173645,8 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.quarter": [
-    "Calendar quarter (1 to 4)",
-    "Trimestrul calendaristic (1 până la 4)",
+    "Fiscal quarter (1 to 4)",
+    "Trimestrul anului fiscal (1–4)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIIs1_Xs1.Art46s2IcasTurnoverFacts.vsLines": [
@@ -187208,5 +187208,35 @@
     "Applied assumptions",
     "Ipoteze aplicate",
     "plain"
+  ],
+  "RoFiscal.Articles.Art46s2.Art46s2DeadlineFacts.annualCitReturnDay": [
+    "Date the annual profit tax return was filed, for the fourth quarter (Art. 46^2(3)(b)). Without it the answer is the last filing day",
+    "Data depunerii declarației anuale privind impozitul pe profit, pentru trimestrul IV (art. 46^2 alin. (3) lit. b)). Fără ea, răspunsul este ultima zi de depunere",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art18s1ImcaFacts.subjectToArt46s1Or46s2": [
+    "The company owes the bank turnover tax (Art. 46^1) or the oil and gas turnover tax (Art. 46^2) for this year. For a fiscal group, state it for each member",
+    "Societatea datorează pentru acest an impozitul suplimentar al instituțiilor de credit (art. 46^1) sau impozitul specific pentru petrol și gaze (art. 46^2). La grupul fiscal se indică pentru fiecare membru",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art18s1Member.subjectToArt46s1Or46s2": [
+    "The member owes the bank turnover tax (Art. 46^1) or the oil and gas turnover tax (Art. 46^2) for this year",
+    "Membrul datorează pentru acest an impozitul suplimentar al instituțiilor de credit (art. 46^1) sau impozitul specific pentru petrol și gaze (art. 46^2)",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art13_19.Art18s1Status.excludedAsBankOrOilGasTurnoverTaxpayerArt45_21": [
+    "No IMCA: the taxpayer owes the bank or the oil and gas turnover tax (Art. 45(21)-(22))",
+    "Fără IMCA: contribuabilul datorează impozitul pe cifra de afaceri al băncilor sau al sectorului petrol și gaze (art. 45 alin. (21)-(22))",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art499.evalArt499AdministrationAndBudget.fiscalYearStartYear": [
+    "Start year of the fiscal year (2025 to 2028). Without it the answer is for a year in which the construction tax applies",
+    "Anul în care începe anul fiscal (2025-2028). Fără el, răspunsul este pentru un an în care se aplică impozitul pe construcții",
+    "year"
+  ],
+  "RoFiscal.Articles.Art496_503.evalArt496And497ConstructionScopeAndAssetEligibility.fiscalYearStartYear": [
+    "Start year of the fiscal year (2025 to 2028). Without it the answer is for a year in which the construction tax applies",
+    "Anul în care începe anul fiscal (2025-2028). Fără el, răspunsul este pentru un an în care se aplică impozitul pe construcții",
+    "year"
   ]
 }

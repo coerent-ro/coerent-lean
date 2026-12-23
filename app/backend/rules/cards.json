@@ -5544,9 +5544,9 @@
     "ro": {
       "name": "Termene tranzitorii impozit pe profit art. 45 alin. (8), (11), (12), (15) și (21^4)",
       "purpose": "Calculează termenele nominale și lucrătoare la bugetul central (devansare 21 decembrie art. 155 alin. (2) CPF și prelungire art. 75 CPF) pentru plățile anticipate T1 2022-2026, declarația consolidată și comunicarea internă T4 OUG 153/2020, lichidare, redirecționare 2023 și declarația anuală din 2026+ (inclusiv 25 martie art. 16 alin. (5^1) lit. a)/(5^2))",
-      "evidence": "Anul de început al anului fiscal, data începerii sau închiderii anului/trimestrului, tipul închiderii anului, confirmarile sistemului de plăți anticipate și OUG 153/2020, indicatorul de trimestru scurt sau sistem trimestrial și profitul/pierderea contabilă T1 în lei",
-      "result": "Starea termenului, data nominală și cea efectiv lucrătoare la bugetul central, data legală separată de comunicare internă T4, plată anticipată T1 în lei și existenta obligației de plată",
-      "excludes": "Prelungirea sărbătorilor legale în afara tabelului 2025-2032, alegerea completa a sistemului de plăți anticipate din art. 41 sau ajustarea comunicarilor interne între membri fără temei legal distinct"
+      "evidence": "Anul de început al anului fiscal, data începerii sau închiderii anului/trimestrului, tipul închiderii anului, confirmările sistemului de plăți anticipate și OUG 153/2020, indicatorul de trimestru scurt sau sistem trimestrial și profitul/pierderea contabilă T1 în lei",
+      "result": "Starea termenului, data nominală și cea efectiv lucrătoare la bugetul central, data legală separată de comunicare internă T4, plata anticipată T1 în lei și existența obligației de plată",
+      "excludes": "Prelungirea sărbătorilor legale în afara tabelului 2025-2032, alegerea completă a sistemului de plăți anticipate din art. 41 sau ajustarea comunicărilor interne între membri fără temei legal distinct"
     },
     "related": "art45_fiscal_group_commencement_and_oug153"
   },
@@ -6101,15 +6101,15 @@
     "en": {
       "name": "Construction tax state budget, ANAF administration and form authority Art. 499(5)-(6)",
       "purpose": "Determine whether a taxpayer is within disjoint Art. 496(1) scope (taking Art. 496(2) financial vs operational leasing attribution as an upstream premise) and certify state-budget revenue allocation, ANAF administration under the Fiscal Procedure Code (Art. 499(6)) and declaration form delegation to an ANAF President order (Art. 499(5)), validating any proposed budget, authority or form issuer",
-      "evidence": "Disjoint Art. 496(1) taxpayer legal category (post Art. 496(2) leasing attribution) and optional proposed budget, administering authority or form issuer",
-      "result": "Title X applicability, certified state budget, ANAF administration, Fiscal Procedure Code governance, ANAF President order form competence and optional validation flags",
+      "evidence": "Disjoint Art. 496(1) taxpayer legal category (post Art. 496(2) leasing attribution) and optional proposed budget, administering authority or form issuer, and optionally the start year of the fiscal year",
+      "result": "Title X applicability, certified state budget, ANAF administration, Fiscal Procedure Code governance, ANAF President order form competence and optional validation flags. The answer holds for fiscal years starting in 2025 to 2028: Title X is repealed for later ones (OUG 54/2026 Art. 11)",
       "excludes": "Art. 496(2) leasing contract attribution and specific form boxes/XML schema published externally by ANAF President order"
     },
     "ro": {
       "name": "Buget de stat, administrare ANAF și formular impozit pe construcții Art. 499 alin. (5)-(6)",
-      "purpose": "Stabilește încadrarea contribuabilului în categoriile disjuncte art. 496 alin. (1) (luând atribuirea leasingului art. 496 alin. (2) ca premisa anterioară) și certifică veniturile la bugetul de stat, administrarea de către ANAF potrivit Codului de procedura fiscală (art. 499 alin. (6)) și delegarea modelului declarației către ordinul președintelui ANAF (art. 499 alin. (5)), validand eventualele propuneri",
-      "evidence": "Categoria juridică disjuncta conform art. 496 alin. (1) (după atribuirea leasingului art. 496 alin. (2)) și opțional bugetul, autoritatea de administrare sau emitentul formularului",
-      "result": "Aplicabilitatea Titlului X, bugetul de stat, administrarea ANAF, cadrul CPF, competenta ordinului președintelui ANAF și indicatorii optionali de validare",
+      "purpose": "Stabilește încadrarea contribuabilului în categoriile disjuncte art. 496 alin. (1) (luând atribuirea leasingului art. 496 alin. (2) ca premisă anterioară) și certifică veniturile la bugetul de stat, administrarea de către ANAF potrivit Codului de procedură fiscală (art. 499 alin. (6)) și delegarea modelului declarației către ordinul președintelui ANAF (art. 499 alin. (5)), validând eventualele propuneri",
+      "evidence": "Categoria juridică disjunctă conform art. 496 alin. (1) (după atribuirea leasingului art. 496 alin. (2)) și opțional bugetul, autoritatea de administrare sau emitentul formularului, și opțional anul în care începe anul fiscal",
+      "result": "Aplicabilitatea Titlului X, bugetul de stat, administrarea ANAF, cadrul CPF, competența ordinului președintelui ANAF și indicatorii opționali de validare. Răspunsul este valabil pentru anii fiscali care încep în 2025-2028: Titlul X este abrogat pentru cei următori (OUG 54/2026 art. 11)",
       "excludes": "Atribuirea contractelor de leasing art. 496 alin. (2) și rubricile sau structura exactă a formularului stabilite extern prin ordin al președintelui ANAF"
     },
     "related": "art499_construction_tax_schedule",
@@ -6128,8 +6128,8 @@
     },
     "ro": {
       "name": "Calendar complet declarare, plată, bonificație și administrare Art. 499 alin. (1)-(6)",
-      "purpose": "Calculează calendarul complet 2025-2028 al impozitului pe construcții (înainte de abrogarea începând cu 2029 din OUG 89/2025 art. I pct. 52 și OUG 54/2026 art. 11) pentru ani calendaristici și ani fiscali modificati verificati art. 16 alin. (5), aplicand CPF art. 155 alin. (2) (25 decembrie -> 21 decembrie/ziua lucrătoare anterioară) pentru termenele centrale obligatorii și CPF art. 75 în rest, pastrand separat termenele de declarare art. 499 alin. (4) la impozit zero art. 498 alin. (2^2) (CPF art. 101 alin. (3) lit. c)), separand obligația revizuita la încetare de numerarul de plată art. 499 alin. (4^2) și afisand ambele termene și actul declansator la întrebarea deschisă art. 499 alin. (4^1)",
-      "evidence": "Categoria disjuncta art. 496 alin. (1) (după atribuirea leasingului art. 496 alin. (2)), anul de început 2025-2028, regim an calendaristic sau modificat art. 16 alin. (5), statut existent/încetare/nou-înființat, impozit anual art. 498, date explicite privind plată anticipată și politica pentru acte anterioare observarii",
+      "purpose": "Calculează calendarul complet 2025-2028 al impozitului pe construcții (înainte de abrogarea începând cu 2029 din OUG 89/2025 art. I pct. 52 și OUG 54/2026 art. 11) pentru ani calendaristici și ani fiscali modificați verificați art. 16 alin. (5), aplicând CPF art. 155 alin. (2) (25 decembrie -> 21 decembrie/ziua lucrătoare anterioară) pentru termenele centrale obligatorii și CPF art. 75 în rest, păstrând separat termenele de declarare art. 499 alin. (4) la impozit zero art. 498 alin. (2^2) (CPF art. 101 alin. (3) lit. c)), separând obligația revizuită la încetare de numerarul de plată art. 499 alin. (4^2) și afișând ambele termene și actul declanșator la întrebarea deschisă art. 499 alin. (4^1)",
+      "evidence": "Categoria disjunctă art. 496 alin. (1) (după atribuirea leasingului art. 496 alin. (2)), anul de început 2025-2028, regim an calendaristic sau modificat art. 16 alin. (5), statut existent/încetare/nou-înființat, impozit anual art. 498, date explicite privind plata anticipată și politica pentru acte anterioare observării",
       "result": "Buget de stat și administrare ANAF, regim an fiscal efectiv, data de observare, impozit determinat, termene legale și efective de declarare, obligație rectificare, recalculare art. 499 alin. (4^2), rezultat bonificație 10% și plan complet de plată",
       "excludes": "Evaluarea pe active art. 498 alin. (1), atribuirea leasingului art. 496 alin. (2), primul an fiscal modificat extins peste 12 luni art. 16 alin. (5) și alocarea efectivă în trezorerie"
     },
@@ -6832,14 +6832,14 @@
       "purpose": "Calculate bank turnover tax using institution scope, fiscal year and market share",
       "evidence": "Institution type, fiscal year, reference date, prior-year bank and sector net assets, turnover components in lei",
       "result": "Exact bank turnover tax lei, or blocked status",
-      "excludes": "Effective quarterly bank turnover tax payment deadline"
+      "excludes": "Effective quarterly bank turnover tax payment deadline. Modified fiscal years are refused, because Law 82/1991 Art. 27(3)-(4) keeps credit institutions on the calendar year"
     },
     "ro": {
       "name": "Art. 46^1 cuantum impozit cifra afaceri bancară",
-      "purpose": "Calculează impozitul bancar după încadrarea instituției, anul fiscal și cota de piata",
+      "purpose": "Calculează impozitul bancar după încadrarea instituției, anul fiscal și cota de piață",
       "evidence": "Tipul instituției, anul fiscal, data de referință, activele nete anterioare ale băncii și sectorului, componentele cifrei de afaceri în lei",
-      "result": "Impozit bancar exact lei, sau stare blocata",
-      "excludes": "Termen efectiv trimestrial de plată a impozitului bancar"
+      "result": "Impozit bancar exact lei, sau stare blocată",
+      "excludes": "Termen efectiv trimestrial de plată a impozitului bancar. Anii fiscali modificați sunt refuzați, deoarece Legea 82/1991 art. 27 alin. (3)-(4) păstrează anul calendaristic pentru instituțiile de credit"
     },
     "related": "bank_tax_effective_deadline"
   },
@@ -7191,14 +7191,14 @@
       "name": "Art. 498 exact construction asset tax",
       "purpose": "Calculate annual special construction tax for one asset using its applicable valuation basis",
       "evidence": "Location, Group 1 status, lease role, local building tax status, gross value and depreciation or public right contract value in lei",
-      "result": "Exact annual construction tax per asset lei",
+      "result": "Exact annual construction tax per asset lei. The answer holds for fiscal years starting in 2025 to 2028: Title X is repealed for later ones (OUG 54/2026 Art. 11)",
       "excludes": "Full Title X construction tax calculation"
     },
     "ro": {
       "name": "Art. 498 impozit exact per construcție",
       "purpose": "Calculează impozitul anual pe construcții pentru un activ folosind baza aplicabilă",
       "evidence": "Amplasare, încadrare în Grupa 1, rol în leasing, statut privind impozitul local pe clădiri, valoare brută și amortizare sau valoarea contractuală a dreptului public în lei",
-      "result": "Impozit anual exact per construcție în lei",
+      "result": "Impozit anual exact per construcție în lei. Răspunsul este valabil pentru anii fiscali care încep în 2025-2028: Titlul X este abrogat pentru cei următori (OUG 54/2026 art. 11)",
       "excludes": "Calculul complet al impozitului pe construcții din Titlul X"
     },
     "related": "title9_10_local_construction.construction_tax_title_x"
@@ -8297,16 +8297,16 @@
     "en": {
       "name": "Art. 46^2 itemised quarterly ICAS",
       "purpose": "Build cumulative ICAS from revenue lines and dated assets for a quarter",
-      "evidence": "Status, activity, fiscal year, quarter, revenue lines lei, assets, applicable supplies",
+      "evidence": "Status, activity, fiscal year, quarter, revenue lines lei, assets, applicable supplies, and for a modified fiscal year that starts after 2025 the first day of the one that started in 2025",
       "result": "Exact itemised ICAS in lei or blocked status",
       "excludes": "ICAS calculated from aggregate indicators"
     },
     "ro": {
       "name": "ICAS trimestrial pe elemente art. 46^2",
-      "purpose": "Construieste ICAS cumulat din linii de venituri și active datate pentru trimestru",
-      "evidence": "Statut, activitate, an fiscal, trimestru, venituri lei, active, livrări aplicabile",
+      "purpose": "Construiește ICAS cumulat din linii de venituri și active datate pentru trimestru",
+      "evidence": "Statut, activitate, an fiscal, trimestru, venituri lei, active, livrări aplicabile, iar pentru un an fiscal modificat care începe după 2025, prima zi a celui început în 2025",
       "result": "ICAS exact pe elemente în lei sau blocare",
-      "excludes": "ICAS calculat din indicatori agregati"
+      "excludes": "ICAS calculat din indicatori agregați"
     },
     "related": "icas_cumulative_tax"
   },
@@ -11078,14 +11078,14 @@
       "purpose": "Calculate the 15-day guarantee establishment deadline from the registration date",
       "evidence": "Registration date",
       "result": "Guarantee establishment deadline date",
-      "excludes": "Guarantee replenishment deadline after decision communication"
+      "excludes": "Guarantee replenishment deadline after decision communication. Registrations in 2029 are answered for a modified fiscal year that ends in 2029, since for calendar years the tax ends on 31 December 2028. Later registrations are refused"
     },
     "ro": {
       "name": "Termen de constituire garanție ICAS art. 46^2(18)",
       "purpose": "Calculează termenul de 15 zile pentru constituirea garanției de la înregistrare",
       "evidence": "Data înregistrării",
-      "result": "Data limita pentru constituirea garanției",
-      "excludes": "Termen de reintregire a garanției după comunicarea deciziei"
+      "result": "Data limită pentru constituirea garanției",
+      "excludes": "Termen de reîntregire a garanției după comunicarea deciziei. Înregistrările din 2029 primesc răspuns pentru un an fiscal modificat care se încheie în 2029, deoarece pentru anii calendaristici impozitul se aplică până la 31 decembrie 2028. Înregistrările ulterioare sunt refuzate"
     },
     "related": "icas_guarantee_replenish_deadline"
   },
@@ -14981,10 +14981,10 @@
     },
     "ro": {
       "name": "Sfera ICAS, scutirea ANRE și aplicarea până în 2028/2029 art. 46^2",
-      "purpose": "Stabilește încadrarea preliminara ICAS (inclusiv ani calendaristici partiali art. 16 alin. (2)-(3), ani modificati extinsi art. 16 alin. (5^1) lit. b), încetarea art. 46^2 alin. (1^5) pe baza datei/stării încetării fără un trimestru suplimentar după încetarea în cursul trimestrului și incompatibilitatea scutirii ANRE exclusive cu coduri CAEN de extracție/rafinare/carburanți), legătură teritorială și documentele VT, scutirea ANRE pe ambele condiții, tranzitia OG 3/2025 art. III-IV și limita 2028/2029 (OUG 54/2026)",
-      "evidence": "Categoria contribuabilului, indicatorii art. 15 sau operațiuni în România și documente VT, codurile CAEN active, data sau situația încetării când este inactiv, activitatea exclusivă și licenta ANRE, datele anului fiscal și indicatorul OG 3/2025",
+      "purpose": "Stabilește încadrarea preliminară ICAS (inclusiv ani calendaristici parțiali art. 16 alin. (2)-(3), ani modificați extinși art. 16 alin. (5^1) lit. b), încetarea art. 46^2 alin. (1^5) pe baza datei/stării încetării fără un trimestru suplimentar după încetarea în cursul trimestrului și incompatibilitatea scutirii ANRE exclusive cu coduri CAEN de extracție/rafinare/carburanți), legătura teritorială și documentele VT, scutirea ANRE pe ambele condiții, tranziția OG 3/2025 art. III-IV și limita 2028/2029 (OUG 54/2026)",
+      "evidence": "Categoria contribuabilului, indicatorii art. 15 sau operațiuni în România și documente VT, codurile CAEN active, data sau situația încetării când este inactiv, activitatea exclusivă și licența ANRE, datele anului fiscal și indicatorul OG 3/2025",
       "result": "Starea încadrării preliminare (sub rezerva art. 46^2 alin. (1^3)), aplicabilitatea art. 46^2, cerința documentelor VT și aplicarea vechiului art. 18^3",
-      "excludes": "Verificarea licențelor ANRE, a declarațiilor vamale, a scutirii auxiliare art. 46^2 alin. (1^3) (folositi evalArt46s2AncillaryExemptionAndEntry) sau calculul sub vechiul art. 18^3"
+      "excludes": "Verificarea licențelor ANRE, a declarațiilor vamale, a scutirii auxiliare art. 46^2 alin. (1^3) (folosiți evalArt46s2AncillaryExemptionAndEntry) sau calculul sub vechiul art. 18^3"
     },
     "related": "art46s2_ancillary_exemption_and_entry"
   },
@@ -15026,16 +15026,16 @@
     "en": {
       "name": "Art. 46^2(3), (3^1) & (5) ICAS quarterly filing and payment deadlines",
       "purpose": "Compute Art. 46^2(3)/(3^1) quarterly and annual filing deadlines rolled via CPF Art. 155(2) and Art. 75 (2025-2032), separating Art. 41(16) same-year liquidation (requires statements date) from Art. 41(17) mid-year dissolution without liquidation (deadline no later than period close), enforcing 31 December close for Art. 16(5^1)(a)/(5^2) reversions/pre-micro final years, and rejecting impossible modified-FY Q4 dates; notes OPANAF declaration model under Art. 46^2(5)",
-      "evidence": "Non-PE status, modified-year flag, fiscal-year start year, quarter number, quarter end date, Q4 year-ending kind, FY 2025 OUG 153/2020 qualification, and optional Art. 41(16)-(17) liquidation/dissolution deadline",
+      "evidence": "Non-PE status, modified-year flag, fiscal-year start year, quarter number, quarter end date, Q4 year-ending kind, FY 2025 OUG 153/2020 qualification, and optional Art. 41(16)-(17) liquidation/dissolution deadline, and for the fourth quarter the date the annual profit tax return was filed, if it was filed before its last day",
       "result": "Deadline status, nominal and effective working-day dates, and OPANAF declaration-model delegation indicator",
       "excludes": "Extra intermediate quarters beyond Q1-Q4 in extended modified fiscal years longer than 12 months, OPANAF declaration form content under Art. 46^2(5), or holiday adjustments outside 2025-2032"
     },
     "ro": {
       "name": "Termene trimestriale de declarare și plată ICAS art. 46^2 alin. (3)-(5)",
-      "purpose": "Calculează termenele trimestriale și anuale art. 46^2 alin. (3)/(3^1) ajustate CPF art. 155 alin. (2) și art. 75 (2025-2032), separand dizolvarea cu lichidare art. 41 alin. (16) (necesită data situațiilor) de dizolvarea fără lichidare în cursul anului art. 41 alin. (17) (cel târziu la închiderea perioadei), impunand închiderea la 31 decembrie pentru art. 16 alin. (5^1) lit. a)/(5^2) și respingand date T4 imposibile; consemnează modelul OPANAF art. 46^2 alin. (5)",
-      "evidence": "Statutul de nerezident fără sediu permanent, indicatorul de an modificat, anul de început, trimestrul, data finală, tipul închiderii T4, eligibilitatea OUG 153/2020 pentru 2025 și termenul special art. 41 alin. (16)-(17)",
+      "purpose": "Calculează termenele trimestriale și anuale art. 46^2 alin. (3)/(3^1) ajustate CPF art. 155 alin. (2) și art. 75 (2025-2032), separând dizolvarea cu lichidare art. 41 alin. (16) (necesită data situațiilor) de dizolvarea fără lichidare în cursul anului art. 41 alin. (17) (cel târziu la închiderea perioadei), impunând închiderea la 31 decembrie pentru art. 16 alin. (5^1) lit. a)/(5^2) și respingând date T4 imposibile; consemnează modelul OPANAF art. 46^2 alin. (5)",
+      "evidence": "Statutul de nerezident fără sediu permanent, indicatorul de an modificat, anul de început, trimestrul, data finală, tipul închiderii T4, eligibilitatea OUG 153/2020 pentru 2025 și termenul special art. 41 alin. (16)-(17), iar pentru trimestrul IV data depunerii declarației anuale de impozit pe profit, dacă a fost depusă înainte de ultima zi",
       "result": "Starea termenului, data nominală și cea efectiv lucrătoare și indicatorul stabilirii formularului prin ordin OPANAF",
-      "excludes": "Trimestrele intermediare suplimentare peste T1-T4 din anii modificati extinsi peste 12 luni, conținutul formularului OPANAF art. 46^2 alin. (5) sau sarbatorile în afara 2025-2032"
+      "excludes": "Trimestrele intermediare suplimentare peste T1-T4 din anii modificați extinși peste 12 luni, conținutul formularului OPANAF art. 46^2 alin. (5) sau sărbătorile în afara 2025-2032"
     },
     "related": "art46s2_scope_and_temporal_regime"
   },
@@ -15049,10 +15049,10 @@
     },
     "ro": {
       "name": "Păstrarea activelor și recalcularea ICAS art. 46^2 alin. (11)",
-      "purpose": "Verifică aplicabilitatea temporala art. 46^2 alin. (10) și OG 3/2025 art. III alin. (2) (cerand dovada anului modificat pentru a exclude anii modificati 2024 și anul calendaristic 2029, pastrand recalcularea ulterioară a scaderilor valide), verifică păstrarea plafonata la 60 luni și excepțiile lit. a)-d) și separa diferenta pozitivă de amânarea la diferenta zero",
+      "purpose": "Verifică aplicabilitatea temporală art. 46^2 alin. (10) și OG 3/2025 art. III alin. (2) (cerând dovada anului modificat pentru a exclude anii modificați 2024 și anul calendaristic 2029, păstrând recalcularea ulterioară a scăderilor valide), verifică păstrarea plafonată la 60 luni și excepțiile lit. a)-d) și separă diferența pozitivă de amânarea la diferență zero",
       "evidence": "Anul și trimestrul scăderii inițiale, indicatorul de an modificat și anul de început pentru 2025-2029, durata economică în luni, lunile păstrate, baza brută inițială, valoarea scăzută în lei și excepția legală",
-      "result": "Starea, lunile obligatorii de pastrare, ICAS suplimentar în lei, accesoriile CPF după caz și obligația rectificativei (amânată la diferenta zero)",
-      "excludes": "Calculul pe zile al dobânzilor și penalitatilor CPF, recalcularea trimestrelor cumulate ulterioare sau verificarea duratei economice contabile"
+      "result": "Starea, lunile obligatorii de păstrare, ICAS suplimentar în lei, accesoriile CPF după caz și obligația rectificativei (amânată la diferență zero)",
+      "excludes": "Calculul pe zile al dobânzilor și penalităților CPF, recalcularea trimestrelor cumulate ulterioare sau verificarea duratei economice contabile"
     },
     "related": "retention_clawback"
   },
@@ -15077,16 +15077,16 @@
     "en": {
       "name": "Construction tax taxpayer scope, asset eligibility and rate bucket Arts. 496-498",
       "purpose": "Determine whether a taxpayer is in Title X scope under Art. 496(1) (exempting public institutions, national research institutes and non-profit entities without asserting asset facts on excluded taxpayers), assign financial vs operating leasing liability under Art. 496(2), check Group 1 fixed-asset catalogue qualification under Art. 497 and HG Titlul X pct. 1 (excluding works in progress and scrapped oil, gas or other mineral-resource extraction constructions depreciated under IFRS sector-specific policies), apply territorial exclusions (outside Romania and territorial sea under Art. 498(1^1)), Title IX building tax/fee exclusions (including exempt buildings under Art. 498(1^4)) and unmaterialized contractual investment exclusions by the applicable prior fiscal year-end across administration, concession, free use, rental, management lease, joint venture or similar contracts (Art. 498(1^3)), and select 0.25% only when the resulting construction belongs to the state/UAT domain under a qualifying right vs 0.5% for own-patrimony or private-contract additions",
-      "evidence": "Taxpayer legal category, leasing mode, Group 1 catalogue classification, work-in-progress flag, HG Titlul X pct. 1(1) scrapped mineral-extraction IFRS sector-policy flag, territorial location, Title IX building tax/exemption status, holding basis (including whether a materialized investment belongs to the state/UAT domain under a qualifying right) and prior fiscal year-end materialization status",
-      "result": "Title X taxpayer scope flag, liable leasing party, Art. 497 asset qualification, individual exclusion flags, overall Title X taxability and applicable 0.5% or 0.25% rate bucket",
+      "evidence": "Taxpayer legal category, leasing mode, Group 1 catalogue classification, work-in-progress flag, HG Titlul X pct. 1(1) scrapped mineral-extraction IFRS sector-policy flag, territorial location, Title IX building tax/exemption status, holding basis (including whether a materialized investment belongs to the state/UAT domain under a qualifying right) and prior fiscal year-end materialization status, and optionally the start year of the fiscal year",
+      "result": "Title X taxpayer scope flag, liable leasing party, Art. 497 asset qualification, individual exclusion flags, overall Title X taxability and applicable 0.5% or 0.25% rate bucket. The answer holds for fiscal years starting in 2025 to 2028: Title X is repealed for later ones (OUG 54/2026 Art. 11)",
       "excludes": "Monetary book-value base calculation, depreciation deduction, mid-year proration and payment deadlines (handled by Art. 498 and Art. 499 calculators)"
     },
     "ro": {
       "name": "Sfera contribuabililor, calificarea construcțiilor și cota aplicabilă Art. 496-498",
-      "purpose": "Stabilește dacă un contribuabil intră în sfera Titlului X conform art. 496 alin. (1) (scutind instituțiile publice, institutele naționale de cercetare-dezvoltare și entitățile fără scop patrimonial fără a certifică fapte despre activ), atribuie obligația în leasing financiar vs operațional conform art. 496 alin. (2), verifică încadrarea în grupa 1 conform art. 497 și HG Titlul X pct. 1 (excluzând imobilizările în curs și construcțiile casate din explorarea/producția de petrol, gaze sau alte substanțe minerale amortizate după politici contabile specifice domeniului conform IFRS), aplică excluderile teritoriale (art. 498 alin. (1^1)), excluderile Titlului IX (art. 498 alin. (1^4)) și investițiile contractuale nematerializate până la sfârșitul anului fiscal anterior (inclusiv locație de gestiune, asociere în participațiune sau contracte similare, art. 498 alin. (1^3)), și selecteaza 0,25% numai când construcția rezultată aparține domeniului statului/UAT sub un drept eligibil față de 0,5% pentru patrimoniu propriu sau contracte private",
-      "evidence": "Categoria juridică a contribuabilului, regimul de leasing, încadrarea în grupa 1 din catalog, indicatorii de imobilizare în curs și construcție casata din extracție minerală cu politici specifice IFRS HG Titlul X pct. 1 alin. (1), localizarea teritorială, regimul Titlului IX, titlul de deținere (inclusiv apartenenta construcției rezultate la domeniul statului/UAT) și materializarea investitiei până la sfârșitul anului fiscal anterior",
-      "result": "Încadrarea contribuabilului în Titlul X, partea obligată în leasing, calificarea activului art. 497, indicatorii de excludere, impozabilitatea finală și categoria de cota 0,5% sau 0,25%",
-      "excludes": "Calculul valoric al bazei impozabile, amortizarea cumulată, recalcularea proportionala și termenele de plată (tratate de calculatoarele art. 498 și art. 499)"
+      "purpose": "Stabilește dacă un contribuabil intră în sfera Titlului X conform art. 496 alin. (1) (scutind instituțiile publice, institutele naționale de cercetare-dezvoltare și entitățile fără scop patrimonial fără a certifica fapte despre activ), atribuie obligația în leasing financiar vs operațional conform art. 496 alin. (2), verifică încadrarea în grupa 1 conform art. 497 și HG Titlul X pct. 1 (excluzând imobilizările în curs și construcțiile casate din explorarea/producția de petrol, gaze sau alte substanțe minerale amortizate după politici contabile specifice domeniului conform IFRS), aplică excluderile teritoriale (art. 498 alin. (1^1)), excluderile Titlului IX (art. 498 alin. (1^4)) și investițiile contractuale nematerializate până la sfârșitul anului fiscal anterior (inclusiv locație de gestiune, asociere în participațiune sau contracte similare, art. 498 alin. (1^3)), și selectează 0,25% numai când construcția rezultată aparține domeniului statului/UAT sub un drept eligibil față de 0,5% pentru patrimoniu propriu sau contracte private",
+      "evidence": "Categoria juridică a contribuabilului, regimul de leasing, încadrarea în grupa 1 din catalog, indicatorii de imobilizare în curs și construcție casată din extracție minerală cu politici specifice IFRS HG Titlul X pct. 1 alin. (1), localizarea teritorială, regimul Titlului IX, titlul de deținere (inclusiv apartenența construcției rezultate la domeniul statului/UAT) și materializarea investiției până la sfârșitul anului fiscal anterior, și opțional anul în care începe anul fiscal",
+      "result": "Încadrarea contribuabilului în Titlul X, partea obligată în leasing, calificarea activului art. 497, indicatorii de excludere, impozabilitatea finală și categoria de cotă 0,5% sau 0,25%. Răspunsul este valabil pentru anii fiscali care încep în 2025-2028: Titlul X este abrogat pentru cei următori (OUG 54/2026 art. 11)",
+      "excludes": "Calculul valoric al bazei impozabile, amortizarea cumulată, recalcularea proporțională și termenele de plată (tratate de calculatoarele art. 498 și art. 499)"
     },
     "related": "art498_construction_base_mid_year_and_cit_deductibility",
     "articles": [
@@ -15105,8 +15105,8 @@
     },
     "ro": {
       "name": "Baza, cotele 0,5%/0,25%, recalculare și deductibilitate impozit construcții Art. 498",
-      "purpose": "Calculează impozitul pe construcții 2025-2028 conform art. 498 alin. (1)-(4) și HG Titlul X pct. 2: aplică 0,5% la valoarea netă a construcțiilor proprii din bilant (soldul brut de pornire minus amortizarea cumulată art. 498 alin. (1^2), valoarea contabilă netă a clădirilor din Titlul IX HG pct. 2 alin. (2), și NUMAI valorile în afara bilantului HG pct. 2 alin. (1) sau investițiile nematerializate art. 498 alin. (1^3) confirmate ca incluse în soldul de pornire) plus 0,25% la contractele din domeniul public/privat fără taxa pe clădiri, recalculează proporțional pe zile pentru încetare (art. 498 alin. (2^1)) și nou-înființare (art. 498 alin. (2^2), fără report când ziua 30 depășește primul an fiscal), menține neschimbat impozitul anului curent la variatii ulterioare cu reportare pe anul următor (art. 498 alin. (2), semnaland abrogarea din 2029 conform OUG 89/2025 și OUG 54/2026), tratează anii fiscali modificati verificati art. 16 alin. (5) (art. 498 alin. (4)) și certifică deductibilitatea la impozitul pe profit conform art. 498 alin. (3)",
-      "evidence": "Anul de început (2025-2028) și luna de început (1-12), confirmarea eligibilitatii art. 16 alin. (5) pentru an modificat, situația contribuabilului și data evenimentului, soldul brut de pornire, amortizarea cumulată, soldul contabil și amortizarea inclusă a clădirilor Titlul IX, valorile distincte în afara bilantului și investițiile nematerializate cu confirmarea includerii în soldul de pornire, valoarea contractelor din domeniul public/privat și variatiile valorii nete ulterioare datei de referință",
+      "purpose": "Calculează impozitul pe construcții 2025-2028 conform art. 498 alin. (1)-(4) și HG Titlul X pct. 2: aplică 0,5% la valoarea netă a construcțiilor proprii din bilanț (soldul brut de pornire minus amortizarea cumulată art. 498 alin. (1^2), valoarea contabilă netă a clădirilor din Titlul IX HG pct. 2 alin. (2), și NUMAI valorile în afara bilanțului HG pct. 2 alin. (1) sau investițiile nematerializate art. 498 alin. (1^3) confirmate ca incluse în soldul de pornire) plus 0,25% la contractele din domeniul public/privat fără taxă pe clădiri, recalculează proporțional pe zile pentru încetare (art. 498 alin. (2^1)) și nou-înființare (art. 498 alin. (2^2), fără report când ziua 30 depășește primul an fiscal), menține neschimbat impozitul anului curent la variații ulterioare cu reportare pe anul următor (art. 498 alin. (2), semnalând abrogarea din 2029 conform OUG 89/2025 și OUG 54/2026), tratează anii fiscali modificați verificați art. 16 alin. (5) (art. 498 alin. (4)) și certifică deductibilitatea la impozitul pe profit conform art. 498 alin. (3)",
+      "evidence": "Anul de început (2025-2028) și luna de început (1-12), confirmarea eligibilității art. 16 alin. (5) pentru an modificat, situația contribuabilului și data evenimentului, soldul brut de pornire, amortizarea cumulată, soldul contabil și amortizarea inclusă a clădirilor Titlul IX, valorile distincte în afara bilanțului și investițiile nematerializate cu confirmarea includerii în soldul de pornire, valoarea contractelor din domeniul public/privat și variațiile valorii nete ulterioare datei de referință",
       "result": "Limitele anului fiscal, data de observare, bazele și componentele anuale de 0,5% și 0,25%, zilele de recalculare, impozitul datorat, baza reportată pentru anul următor, indicatorul abrogării din 2029 și suma deductibilă la impozitul pe profit",
       "excludes": "Calificarea pe active în grupa 1, atribuirea leasingului și termenele de declarare, plată sau bonificație de 10% (acoperite de calculatoarele art. 496-497 și art. 499)"
     },
@@ -17191,10 +17191,10 @@
     },
     "ro": {
       "name": "Impozit suplimentar bancar: declarare trimestrială și rectificare S1 2025",
-      "purpose": "Determină termenul trimestrial de declarare și plată pentru anii fiscali calendaristici începând cu 2025 (25 a lunii următoare pentru T1–T3; 25 martie anul următor pentru T4, ajustat CPF Art. 75 și 155(2); anii fiscali modificati ai instituțiilor de credit sunt respinsi conform Legii 82/1991 Art. 27(3)-(4)), semnaleaza cifra de afaceri negativă și evaluează rectificarea S1 2025 la 2% (Art. 46^1(4^2)) pe baza cifrei inițiale S1 și a ajustării cu semn (amanand bazele negative sau care trec prin zero). Art. 46^1(1) stabilește cote până la 31 decembrie 2028 (OUG 54/2026): un trimestru din 2029 așteaptă actul care îi stabilește cota.",
+      "purpose": "Determină termenul trimestrial de declarare și plată pentru anii fiscali calendaristici începând cu 2025 (25 a lunii următoare pentru T1–T3; 25 martie anul următor pentru T4, ajustat CPF Art. 75 și 155(2); anii fiscali modificați ai instituțiilor de credit sunt respinși conform Legii 82/1991 Art. 27(3)-(4)), semnalează cifra de afaceri negativă și evaluează rectificarea S1 2025 la 2% (Art. 46^1(4^2)) pe baza cifrei inițiale S1 și a ajustării cu semn (amânând bazele negative sau care trec prin zero). Art. 46^1(1) stabilește cote până la 31 decembrie 2028 (OUG 54/2026): un trimestru din 2029 așteaptă actul care îi stabilește cota.",
       "evidence": "Anul fiscal, trimestrul, cifra de afaceri netă cu semn din cele 11 componente (Art. 46^1(2)) sau aplicarea cotei de 4% în S2 2025, data operațiunii, baza inițială S1 2025 și ajustarea cu semn aferentă S1 2025 (Art. 46^1(4^2)).",
-      "result": "Starea determinării, cifra de afaceri sau baza de ajustare cu semn, diferenta exactă de impozit S1 2025 la 2% și termenul ajustat CPF Art. 75 și 155(2).",
-      "excludes": "Nu extrage cele 11 componente din balanta IFRS, nu răspunde pentru un trimestru din 2029, pentru care textul stocat nu stabilește o cotă și nu numește un act care să o stabilească, și nu substituie ordinul președintelui ANAF privind formularul declarației (Art. 46^1(5)); în afara intervalului 2025–2032 sarbatorile legale nu sunt ajustate."
+      "result": "Starea determinării, cifra de afaceri sau baza de ajustare cu semn, diferența exactă de impozit S1 2025 la 2% și termenul ajustat CPF Art. 75 și 155(2).",
+      "excludes": "Nu extrage cele 11 componente din balanța IFRS, nu răspunde pentru un trimestru din 2029, pentru care textul stocat nu stabilește o cotă și nu numește un act care să o stabilească, și nu substituie ordinul președintelui ANAF privind formularul declarației (Art. 46^1(5)); în afara intervalului 2025–2032 sărbătorile legale nu sunt ajustate."
     },
     "related": "bank_turnover_tax",
     "articles": [
@@ -19957,16 +19957,16 @@
   "art18s1_imca_rate_scope_credits_and_group": {
     "en": {
       "name": "Art. 18^1 IMCA 2026 0.5% rate, modified-FY sunset, credits, R&D & fiscal group",
-      "purpose": "Compare ordinary CIT or Q1-Q3 advances with the minimum turnover tax for fiscal years starting in 2024-2026. Check Art. 15 and ANRE exclusions, the EUR 50 million threshold and each group member’s floor before summing. The 2026 rate is 0.5%, including modified years.",
-      "evidence": "Fiscal period, payment mode, prior VT minus Vs and closing EUR rate, ANRE status, cumulative VT/Vs/I/A and group reports. Give advances or gross CIT with explicit adjustments, foreign credit, sponsorship under Laws 32/1994 and 334/2002, registration, R&D election and applicable Art. 22, Law 566/2004 and OUG 153/2020 relief. Enter zero for absent amounts.",
+      "purpose": "Compare ordinary CIT or Q1-Q3 advances with the minimum turnover tax for fiscal years starting in 2025 or 2026. Check the exclusions for Art. 15, ANRE and taxpayers of the bank or the oil and gas turnover tax (Art. 45(21)-(22)), the EUR 50 million threshold and each group member’s floor before summing. The 2026 rate is 0.5%, including modified years. For a calendar year the threshold uses the stored BNR rate of 31 December of the year before, and a given rate is used only for a modified fiscal year.",
+      "evidence": "Fiscal period, payment mode, prior VT minus Vs, closing EUR rate for a modified fiscal year, ANRE status, whether the company or member owes the Art. 46^1 or Art. 46^2 tax, cumulative VT/Vs/I/A and group reports. Give advances or gross CIT with explicit adjustments, foreign credit, sponsorship under Laws 32/1994 and 334/2002, registration, R&D election and applicable Art. 22, Law 566/2004 and OUG 153/2020 relief. Enter zero for absent amounts.",
       "result": "Gross IMCA, comparison amount and cumulative net tax after applicable relief, or the amount for the current advance quarter.",
       "excludes": "Full annual profit tax vs IMCA comparison (use profit_imca); auditing member accounts and refundable Art. 20^1 balances"
     },
     "ro": {
       "name": "Art. 18^1 IMCA cota 0,5% 2026, încetare an modificat, credite, C&D și grup fiscal",
-      "purpose": "Compară impozitul pe profit sau plățile anticipate T1-T3 cu IMCA pentru anii fiscali inceputi în 2024-2026. Verifică excluderile art. 15 și ANRE, pragul de 50 milioane EUR și minimul fiecărui membru înainte de insumare. Cota pentru 2026 este 0,5%, inclusiv pentru anul modificat.",
-      "evidence": "Perioada, sistem de plată, VT minus Vs anterior, curs EUR la închidere, statut ANRE, VT/Vs/I/A cumulate și comunicari pe membri. Indica plățile anticipate sau impozitul brut cu ajustări explicite, creditul extern, sponsorizări conform Legilor 32/1994 și 334/2002, înscriere, opțiunea pentru cercetare și reduceri aplicabile din art. 22, Legea 566/2004 și OUG 153/2020. Indica zero pentru sumele inexistente.",
-      "result": "IMCA brut, suma de comparație și impozitul net cumulat după scaderile admise sau suma trimestrului curent pentru plăți anticipate.",
+      "purpose": "Compară impozitul pe profit sau plățile anticipate T1-T3 cu IMCA pentru anii fiscali începuți în 2025 sau 2026. Verifică excluderile pentru art. 15, ANRE și contribuabilii impozitului pe cifra de afaceri al băncilor sau al sectorului petrol și gaze (art. 45 alin. (21)-(22)), pragul de 50 milioane EUR și minimul fiecărui membru înainte de însumare. Cota pentru 2026 este 0,5%, inclusiv pentru anul modificat. Pentru anul calendaristic, pragul folosește cursul BNR stocat din 31 decembrie al anului anterior, iar cursul introdus se folosește doar pentru anul fiscal modificat.",
+      "evidence": "Perioada, sistem de plată, VT minus Vs anterior, curs EUR la închidere pentru anul fiscal modificat, statut ANRE, dacă societatea sau membrul datorează impozitul art. 46^1 sau art. 46^2, VT/Vs/I/A cumulate și comunicări pe membri. Indică plățile anticipate sau impozitul brut cu ajustări explicite, creditul extern, sponsorizări conform Legilor 32/1994 și 334/2002, înscriere, opțiunea pentru cercetare și reduceri aplicabile din art. 22, Legea 566/2004 și OUG 153/2020. Indică zero pentru sumele inexistente.",
+      "result": "IMCA brut, suma de comparație și impozitul net cumulat după scăderile admise sau suma trimestrului curent pentru plăți anticipate.",
       "excludes": "Calculul anual complet impozit pe profit vs IMCA (folosește profit_imca); auditul membrilor și restituirea art. 20^1"
     },
     "related": "art18s1_anre_exclusion_and_asset_retention",
@@ -19980,16 +19980,16 @@
     "en": {
       "name": "Art. 18^1(12),(14),(15) IMCA OMFP asset check, ANRE >95% exclusion & I/A retention",
       "purpose": "Check I/A asset eligibility, the ANRE exclusion above 95% or retention for half the useful life up to five years. Early disposal without an exception requires recalculation and a corrected return. CPF charges may apply.",
-      "evidence": "OMF 10/2024 eligibility, ANRE status and prior receipts, or life and retention in months with disposal grounds. Supply judicial documents for theft and taxpayer confirmation for destruction, loss or replacement of a defective asset.",
+      "evidence": "OMF 10/2024 eligibility, ANRE status and prior receipts, or life and retention in months (half a useful life is not rounded, so 7.5 months for 15) with disposal grounds. Supply judicial documents for theft and taxpayer confirmation for destruction, loss or replacement of a defective asset.",
       "result": "Outcome, ANRE energy receipts share %, minimum required retention months, and IMCA recalculation & rectifying return duty",
       "excludes": "External OMFP asset list text and physical/judicial verification of asset loss or theft"
     },
     "ro": {
-      "name": "Art. 18^1 alin. (12),(14),(15) active eligibile OMFP, excludere ANRE >95% și pastrare active I/A",
+      "name": "Art. 18^1 alin. (12),(14),(15) active eligibile OMFP, excludere ANRE >95% și păstrare active I/A",
       "purpose": "Verifică eligibilitatea activelor I/A, excluderea ANRE peste 95% sau păstrarea pe jumătate din durata de utilizare, cel mult cinci ani. Ieșirea anticipată fără excepție impune recalculare și declarație rectificativă. Pot interveni accesorii CPF.",
-      "evidence": "Eligibilitate OMF 10/2024, statut ANRE și venituri anterioare sau durata de utilizare și pastrare în luni și motivul ieșirii. Indica actele judiciare pentru furt și confirmarea contribuabilului pentru distrugere, pierdere sau înlocuirea activului defect.",
-      "result": "Rezultat, ponderea veniturilor ANRE %, luni minime obligatorii de pastrare și obligația recalculării IMCA cu declarație rectificativă",
-      "excludes": "Textul ordinului OMFP privind activele eligibile și verificarea faptica a pierderii sau furtului"
+      "evidence": "Eligibilitate OMF 10/2024, statut ANRE și venituri anterioare sau durata de utilizare și păstrare în luni (jumătatea duratei nu se rotunjește, deci 7,5 luni pentru 15) și motivul ieșirii. Indică actele judiciare pentru furt și confirmarea contribuabilului pentru distrugere, pierdere sau înlocuirea activului defect.",
+      "result": "Rezultat, ponderea veniturilor ANRE %, luni minime obligatorii de păstrare și obligația recalculării IMCA cu declarație rectificativă",
+      "excludes": "Textul ordinului OMFP privind activele eligibile și verificarea faptică a pierderii sau furtului"
     },
     "related": "art18s1_imca_rate_scope_credits_and_group",
     "articles": [
@@ -23902,14 +23902,14 @@
       "purpose": "Compute quarterly and annual additional turnover tax for Romanian credit institutions and branches, applying market-share rate tiers and H2 2025 split-base rules",
       "evidence": "Entity kind, fiscal year, quarter, reference date, prior-year market-share observations, cumulative and split turnover, and prior quarters tax",
       "result": "Applicable turnover tax rate, quarterly and cumulative tax due, and filing deadline",
-      "excludes": "Ordinary 16% CIT/IMCA or ICAS oil-and-gas turnover tax"
+      "excludes": "Ordinary 16% CIT/IMCA or ICAS oil-and-gas turnover tax. Modified fiscal years are refused, because Law 82/1991 Art. 27(3)-(4) keeps credit institutions on the calendar year"
     },
     "ro": {
       "name": "Art. 46^1 impozitul suplimentar pe cifra de afaceri al instituțiilor de credit",
       "purpose": "Calculează impozitul suplimentar trimestrial și anual pe cifra de afaceri al băncilor și sucursalelor din România, aplicând cotele diferențiate după cota de piață și regulile de defalcare pentru semestrul II 2025",
       "evidence": "Tipul entității, anul fiscal, trimestrul, data de referință, observațiile cotei de piață din anul anterior, cifra de afaceri cumulată sau defalcată și impozitul trimestrelor anterioare",
       "result": "Cota aplicabilă, impozitul trimestrial și cumulat datorat și termenul de declarare",
-      "excludes": "Impozitul pe profit standard / IMCA sau impozitul ICAS pentru petrol și gaze"
+      "excludes": "Impozitul pe profit standard / IMCA sau impozitul ICAS pentru petrol și gaze. Anii fiscali modificați sunt refuzați, deoarece Legea 82/1991 art. 27 alin. (3)-(4) păstrează anul calendaristic pentru instituțiile de credit"
     },
     "related": "art46s2_icas_turnover_tax, profit_imca",
     "tier": "primary"
@@ -23918,14 +23918,14 @@
     "en": {
       "name": "Art. 46^2 ICAS oil and gas turnover tax",
       "purpose": "Compute quarterly and annual 0.5% ICAS specific turnover tax for oil and natural-gas entities, enforcing ANRE regulated-vs-unregulated exclusions and asset/depreciation deductions",
-      "evidence": "Prior activity state, taxpayer profile, fiscal year, quarter, revenue lines, excluded lines, assets, foreign supplies, and prior quarters tax",
+      "evidence": "Prior activity state, taxpayer profile, fiscal year, quarter, revenue lines, excluded lines, assets, foreign supplies, and prior quarters tax. For a modified fiscal year that starts after 2025, also the first day of the one that started in 2025",
       "result": "ICAS applicability status, taxable base, cumulative and quarterly ICAS due, and filing deadline",
       "excludes": "Bank turnover tax (Art. 46^1) or standard profit tax / IMCA"
     },
     "ro": {
       "name": "Art. 46^2 impozitul specific pe cifra de afaceri ICAS (petrol și gaze)",
       "purpose": "Calculează impozitul specific ICAS de 0,5% trimestrial și anual pentru sectorul petrol și gaze naturale, aplicând excluderile ANRE reglementate și deducerile de active și amortizare",
-      "evidence": "Statutul activității anterioare, profilul contribuabilului, anul fiscal, trimestrul, liniile de venituri și excluderi, activele, livrările externe și impozitul trimestrelor anterioare",
+      "evidence": "Statutul activității anterioare, profilul contribuabilului, anul fiscal, trimestrul, liniile de venituri și excluderi, activele, livrările externe și impozitul trimestrelor anterioare. Pentru un an fiscal modificat care începe după 2025, și prima zi a celui început în 2025",
       "result": "Aplicabilitatea ICAS, baza impozabilă, ICAS cumulat și trimestrial datorat și termenul de declarare",
       "excludes": "Impozitul pe cifra de afaceri al băncilor (art. 46^1) sau impozitul pe profit / IMCA"
     },
@@ -24259,15 +24259,15 @@
       "name": "Arts. 496-499 Title X special construction tax",
       "purpose": "Compute annual Title X construction tax on Group 1 non-building constructions, enforcing entity-life bounds, statutory exemptions, 2-instalment schedule, and early-payment bonus",
       "evidence": "Tax year, entity lifecycle dates, Group 1 construction net/gross values, exempt infrastructure values, and optional early-payment election",
-      "result": "Taxable construction base, annual construction tax, early-payment discount, net payable, and instalment dates",
-      "excludes": "Local municipal building tax under Title IX"
+      "result": "Taxable construction base, annual construction tax, early-payment discount, net payable, and instalment dates, moved to the working day when they fall on a weekend or holiday. After an advance payment and a cessation the net tax is stated without a further payment, and a corrected declaration is due when the declaration day had passed",
+      "excludes": "Local municipal building tax under Title IX; an advance payment by a company that started during the year or ceased before 25 May (use art499_construction_tax_schedule)"
     },
     "ro": {
       "name": "Art. 496-499 impozitul pe construcții (Titlul X)",
       "purpose": "Calculează impozitul anual pe construcții din grupa 1 conform Titlului X, aplicând regulile de existență a entității, scutirile legale, plata în două tranșe și bonificația de plată anticipată",
       "evidence": "Anul fiscal, datele de înființare/încetare, valorile construcțiilor din grupa 1, scutirile legale și opțiunea de plată anticipată",
-      "result": "Baza impozabilă a construcțiilor, impozitul anual, bonificația, totalul net de plată și scadențele ratelor",
-      "excludes": "Impozitul local pe clădiri conform Titlului IX"
+      "result": "Baza impozabilă a construcțiilor, impozitul anual, bonificația, totalul net de plată și scadențele ratelor, mutate în ziua lucrătoare când cad în weekend sau sărbătoare. După plata anticipată și încetare se indică impozitul net fără altă plată, iar declarația rectificativă este necesară dacă termenul de declarare trecuse",
+      "excludes": "Impozitul local pe clădiri conform Titlului IX; plata anticipată a unei societăți înființate în cursul anului sau încetate înainte de 25 mai (folosește art499_construction_tax_schedule)"
     },
     "related": "company_building_tax, profit_imca",
     "tier": "primary"
@@ -25277,14 +25277,14 @@
   "profit_imca": {
     "en": {
       "name": "Arts. 16-39, 18^1 corporate profit tax and IMCA minimum turnover tax",
-      "purpose": "Compute corporate income tax (16%) and compare against the 1% minimum turnover tax (IMCA) for standalone companies and fiscal groups, applying R&D, sponsorship, and loss recovery",
+      "purpose": "Compute corporate income tax (16%) and compare against the minimum turnover tax (IMCA: 1% for fiscal years starting in 2025, 0.5% for those starting in 2026, none for later years) for standalone companies and fiscal groups, applying R&D, sponsorship, and loss recovery",
       "evidence": "Assessment date, settlement period, accounting revenues and expenses, fiscal adjustments, prior losses, R&D and sponsorship credits, IMCA indicators, and fiscal-group members",
       "result": "Net taxable profit, standard profit tax, IMCA binding status and floor, credits used, final tax due, and current-term payable",
       "excludes": "Bank turnover tax (Art. 46^1) or ICAS oil-and-gas turnover tax (Art. 46^2)"
     },
     "ro": {
       "name": "Art. 16-39, 18^1 impozit pe profit și impozit minim pe cifra de afaceri (IMCA)",
-      "purpose": "Calculează impozitul pe profit (16%) și îl compară cu impozitul minim pe cifra de afaceri (IMCA 1%) pentru societăți individuale și grupuri fiscale, aplicând deducerile C&D, sponsorizările și pierderile",
+      "purpose": "Calculează impozitul pe profit (16%) și îl compară cu impozitul minim pe cifra de afaceri (IMCA: 1% pentru anii fiscali care încep în 2025, 0,5% pentru cei care încep în 2026, fără IMCA pentru anii următori) pentru societăți individuale și grupuri fiscale, aplicând deducerile C&D, sponsorizările și pierderile",
       "evidence": "Data evaluării, perioada de regularizare, veniturile și cheltuielile contabile, ajustările fiscale, pierderile anterioare, creditele C&D și sponsorizări, indicatorii IMCA și membrii grupului",
       "result": "Profitul impozabil net, impozitul pe profit standard, aplicabilitatea și pragul IMCA, creditele utilizate, impozitul final și suma de plată curentă",
       "excludes": "Impozitul pe cifra de afaceri al băncilor (art. 46^1) sau ICAS (art. 46^2)"

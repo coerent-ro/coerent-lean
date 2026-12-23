@@ -4131,8 +4131,8 @@
       "ro": "Blocat de un conflict al datelor: anul fiscal modificat conform art. 16 alin. (5) și art. 499 alin. (2^1) trebuie să înceapă în lunile 2-12, baza comunicării trebuie să coincidă cu începutul anului modificat sau data înregistrării, iar comunicarea trebuie să aibă loc în perioada de existență."
     },
     "49941:4981": {
-      "en": "Blocked by an input conflict: early declaration or payment date under Art. 499(4^1) cannot precede the start of the fiscal year or the taxpayer registration date.",
-      "ro": "Blocat de un conflict al datelor: data declarării sau plății anticipate conform art. 499 alin. (4^1) nu poate preceda începutul anului fiscal sau data înregistrării contribuabilului."
+      "en": "Blocked by an input conflict: an early declaration or payment under Art. 499(4^1) cannot precede the start of the fiscal year or the registration of the taxpayer. In the yearly bill it does not fit a company that started during the year or ceased before 25 May.",
+      "ro": "Blocat de un conflict al datelor: declararea sau plata anticipată conform art. 499 alin. (4^1) nu poate preceda începutul anului fiscal sau înregistrarea contribuabilului. În calculul anual nu se potrivește cu o societate înființată în cursul anului sau care și-a încetat existența înainte de 25 mai."
     },
     "50001:47": {
       "en": "Blocked by an input conflict: a local tax authority notice under Art. 500^1(1)(a) that omits mandatory statutory elements or lacks Fiscal Procedure Code Art. 47 communication cannot establish the Art. 500^2(a) tax base.",
@@ -5533,6 +5533,10 @@
     "77130002:7713": {
       "en": "Blocked: contradictory employer evidence: the child deduction cannot be claimed at another employer while declaring single-employer status or non-receipt elsewhere.",
       "ro": "Blocat: dovezi contradictorii privind angajatorii: deducerea pentru copil nu poate fi solicitată la alt angajator simultan cu declararea unui singur angajator sau a nebeneficierii la alt angajator."
+    },
+    "4602:460202": {
+      "en": "Blocked by an input conflict: the date from which assets count for ICAS must lie in 2025. It is 1 January 2025, or the first day of the modified fiscal year that started in 2025 (Art. 46^2(2)).",
+      "ro": "Blocat de un conflict al datelor: data de la care activele se iau în calcul la ICAS trebuie să fie în 2025. Este 1 ianuarie 2025 sau prima zi a anului fiscal modificat care a început în 2025 (art. 46^2 alin. (2))."
     }
   },
   "disputed": {
