@@ -2543,8 +2543,8 @@
       "ro": "Blocat: o asociere conform art. 34 necesită cel puțin două persoane juridice române cu cote de participare nenegative a căror sumă să fie exact 100%."
     },
     "3421:3423": {
-      "en": "Blocked: the consumer price index evidence must correspond to the September comparison year preceding the tax year and carry a strictly positive factor (Art. 342(1)-(3)).",
-      "ro": "Blocat: datele privind indicele prețurilor de consum trebuie să corespundă lunii septembrie a anului anterior și să aibă un factor strict pozitiv (art. 342 alin. (1)-(3))."
+      "en": "Blocked: the consumer price index evidence must correspond to the September comparison year preceding the tax year, or to September 2025 for the levels of 2027, and carry a strictly positive factor (Art. 342(1)-(3), OUG 54/2026 Art. 10(2)).",
+      "ro": "Blocat: datele privind indicele prețurilor de consum trebuie să corespundă lunii septembrie a anului anterior, sau lunii septembrie 2025 pentru nivelurile din 2027, și să aibă un factor strict pozitiv (art. 342 alin. (1)-(3), OUG 54/2026 art. 10 alin. (2))."
     },
     "3424:3424": {
       "en": "Blocked: the base excise level before CPI indexation cannot be negative (Art. 342(4)).",
@@ -2557,6 +2557,10 @@
     "3435:3435": {
       "en": "Blocked: the supplied specific cigarette excise rate per 1,000 cigarettes is negative or conflicts with the statutory rate in force on that date (Art. 343(5)).",
       "ro": "Blocat: acciza specifică indicată la 1.000 de țigarete este negativă sau contrazice nivelul legal în vigoare la acea dată (art. 343 alin. (5))."
+    },
+    "3437:3437": {
+      "en": "Blocked: the weighted average retail price per 1,000 cigarettes must be strictly positive (Art. 343(6)-(7)).",
+      "ro": "Blocat: prețul mediu ponderat de vânzare cu amănuntul la 1.000 de țigarete trebuie să fie strict pozitiv (art. 343 alin. (6)-(7))."
     },
     "3438:3439": {
       "en": "Blocked: the declared retail selling price per pack of cigarettes must be strictly positive (Art. 343(8)-(9)).",
