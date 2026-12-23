@@ -5346,16 +5346,16 @@
       "purpose": "Settle mixed-refill excise when an earlier charge, stamp-deduction conditions or excess stamps decide the result. Take at least two positive components (liquid, heated tobacco, substitute under HG 1/2016 pt. 165(6)) and deduct VAT-exclusive stamps strictly against heated tobacco under Art. 444^1(11) and pt. 170^3(28)(a)-(c) unit gates. Separate Art. 443/448^2 refund events",
       "evidence": "Chargeability date, operation, prior chargeability confirmation, liquid ml, heated tobacco kg, tobacco substitute kg, used stamp value, VAT-exclusive flag, chargeable-quantity flag and HG 1/2016 pt. 170^3(28) stamp settlement unit",
       "result": "Calculation status, per-component and total gross excise, deductible stamps, excess over heated tobacco duty and net payable excise in lei",
-      "excludes": "Ordinary first charge on a mixed refill from 2 Feb 2026, unless excess stamps or settlement conditions are in question (use title8_excises.nonharmonized_excise), single-component or zero-quantity batches, oral nicotine pouches, Art. 443/448^2 prior-duty refund verification, harmonized tobacco mixes under Art. 354(4), and rates before 1 Aug 2025 or from 1 Apr 2027"
+      "excludes": "Ordinary first charge on a mixed refill from 2 Feb 2026, unless excess stamps or settlement conditions are in question (use mixed_vaping_refill_excise), single-component or zero-quantity batches, oral nicotine pouches, Art. 443/448^2 prior-duty refund verification, harmonized tobacco mixes under Art. 354(4), and rates before 1 Aug 2025"
     },
     "ro": {
       "name": "Art. 442 alin. (1), (4), (5) acciza rezerve mixte și alocarea timbrelor",
       "purpose": "Stabilește acciza rezervelor mixte când decid o percepere anterioară, condițiile de deducere a timbrelor sau excedentul de timbre. Ia în calcul cel puțin două componente pozitive (lichid, tutun încălzit, înlocuitor conform HG 1/2016 pct. 165 alin. (6)) și deduce timbrele fără TVA strict din tutunul încălzit conform art. 444^1 alin. (11) și pct. 170^3 alin. (28) lit. a)-c). Separă restituirile art. 443/448^2",
       "evidence": "Data exigibilității, operațiunea, confirmarea perceperii anterioare, cantitatea de lichid (ml), tutun încălzit (kg), înlocuitor (kg), valoarea timbrelor, confirmările fără TVA / cantități exigibile și unitatea de deducere pct. 170^3 alin. (28)",
       "result": "Starea calculului, accizele brute pe componente și totală, timbrele deduse, excedentul peste tutunul încălzit și acciza netă de plată în lei",
-      "excludes": "Prima percepere obișnuită pentru o rezervă mixtă din 2 feb. 2026, cu excepția excedentului de timbre sau a condițiilor de deducere (folosește title8_excises.nonharmonized_excise), loturile cu o singură componentă sau cantități zero, pliculețele cu nicotină orală, verificarea restituirii art. 443/448^2, rezervele cu tutun armonizat din art. 354 alin. (4) și nivelurile anterioare 1 aug. 2025 sau din 1 apr. 2027"
+      "excludes": "Prima percepere obișnuită pentru o rezervă mixtă din 2 feb. 2026, cu excepția excedentului de timbre sau a condițiilor de deducere (folosește mixed_vaping_refill_excise), loturile cu o singură componentă sau cantități zero, pliculețele cu nicotină orală, verificarea restituirii art. 443/448^2, rezervele cu tutun armonizat din art. 354 alin. (4) și nivelurile anterioare 1 aug. 2025"
     },
-    "related": "title8_excises.nonharmonized_excise",
+    "related": "mixed_vaping_refill_excise",
     "articles": [
       "442",
       "439",
@@ -5371,14 +5371,14 @@
       "purpose": "Derive the nicotine-containing solid substrate tax base in kg (direct grams, per-pouch grams, or gross pack minus packaging and fleece) for NC 2404 91 90 tobacco-free oral pouches while preserving measured physical substrate mass, reject gross pack weight without breakdown, enforce Art. 442(4) single charge, separate Art. 443/448^2 refund events and apply Annex 2 Row 6 rates",
       "evidence": "Chargeability date, operation, prior chargeability confirmation, tariff code 2404 91 90, tobacco-free and oral pouch flags, and solid substrate weight or gross-pack minus tare breakdown",
       "result": "Calculation status, derived solid substrate mass in kg, Annex 2 Row 6 unit rate in lei/kg and excise due in lei",
-      "excludes": "Products containing tobacco or outside NC 2404 91 90, Art. 443/448^2 prior-duty refund entitlement verification, laboratory verification of pouch composition, and rates before 1 Aug 2025 or from 1 Apr 2027"
+      "excludes": "Products containing tobacco or outside NC 2404 91 90, Art. 443/448^2 prior-duty refund entitlement verification, laboratory verification of pouch composition, and rates before 1 Aug 2025"
     },
     "ro": {
       "name": "Art. 442 alin. (6) acciza pliculețe cu nicotină orală pe substrat solid",
-      "purpose": "Determină baza de impozitare în kg de substrat solid cu nicotină (grame directe, grame pe pliculet sau greutate brută minus ambalaj și materialul pliculetelor) pentru pliculețe orale fără tutun la codul NC 2404 91 90 pastrand masa fizică măsurată, respinge greutatea brută fără defalcare, aplică perceperea o singura data, separa restituirile art. 443/448^2 și aplică nivelul anexei nr. 2 nr. crt. 6",
-      "evidence": "Data exigibilității, operațiunea, confirmarea perceperii anterioare, codul tarifar 2404 91 90, confirmarile fără tutun și pliculețe orale și greutatea substratului solid sau defalcarea din greutatea brută",
+      "purpose": "Determină baza de impozitare în kg de substrat solid cu nicotină (grame directe, grame pe pliculeț sau greutate brută minus ambalaj și materialul pliculețelor) pentru pliculețe orale fără tutun la codul NC 2404 91 90 păstrând masa fizică măsurată, respinge greutatea brută fără defalcare, aplică perceperea o singură dată, separă restituirile art. 443/448^2 și aplică nivelul anexei nr. 2 nr. crt. 6",
+      "evidence": "Data exigibilității, operațiunea, confirmarea perceperii anterioare, codul tarifar 2404 91 90, confirmările fără tutun și pliculețe orale și greutatea substratului solid sau defalcarea din greutatea brută",
       "result": "Starea calculului, masa substratului solid în kg, nivelul unitar anexa nr. 2 nr. crt. 6 (lei/kg) și acciza datorată în lei",
-      "excludes": "Produsele cu tutun sau din afara codului NC 2404 91 90, verificarea restituirii art. 443/448^2, analiza de laborator a compozitiei și nivelurile anterioare 1 aug. 2025 sau din 1 apr. 2027"
+      "excludes": "Produsele cu tutun sau din afara codului NC 2404 91 90, verificarea restituirii art. 443/448^2, analiza de laborator a compoziției și nivelurile anterioare 1 aug. 2025"
     },
     "related": "art442_single_product_excise",
     "articles": [
@@ -5395,16 +5395,16 @@
       "purpose": "Settle Annex 2 excise on one product (Row 7 from 15 Dec 2025) when an earlier charge, stamp-deduction conditions or excess stamps decide the result. Apply VAT-exclusive stamp deduction under HG 1/2016 pt. 170^3(28)(a)-(c) monthly-sale/receipt or per-import gates on Art. 439(2)(a)/(g) and separate Art. 443/448^2 refund events",
       "evidence": "Chargeability date, operation, Annex 2 product category, prior chargeability confirmation, quantity, used stamp value, VAT-exclusive flag, chargeable-quantity flag and HG 1/2016 pt. 170^3(28) stamp settlement unit",
       "result": "Calculation status, unit rate, gross excise, deductible stamps, excess stamps over gross duty and net payable excise in lei",
-      "excludes": "Ordinary first charge on a product quantity sold, acquired or imported, unless excess stamps or settlement conditions are in question (use title8_excises.nonharmonized_excise), oral nicotine pouches requiring Art. 442(6) solid-substrate derivation, mixed refills, Art. 443/448^2 prior-duty refund entitlement verification, Annex 2 rates before 1 Aug 2025 or from 1 Apr 2027, and sugar-bracket ingredient classification"
+      "excludes": "Ordinary first charge on a product quantity sold, acquired or imported, unless excess stamps or settlement conditions are in question (use non_harmonized_excise_lei), oral nicotine pouches requiring Art. 442(6) solid-substrate derivation, mixed refills, Art. 443/448^2 prior-duty refund entitlement verification, Annex 2 rates before 1 Aug 2025, and sugar-bracket ingredient classification"
     },
     "ro": {
       "name": "Art. 442 alin. (1), (4), (5) acciza nearmonizată pe produs",
       "purpose": "Stabilește acciza din anexa nr. 2 pe un produs (nr. crt. 7 din 15 dec. 2025) când decid o percepere anterioară, condițiile de deducere a timbrelor sau excedentul de timbre. Deduce timbrele fără TVA conform HG 1/2016 pct. 170^3 alin. (28) lit. a)-c) pe vânzări/recepții lunare sau per import pentru art. 439 alin. (2) lit. a)/g) și separă restituirile art. 443/448^2",
       "evidence": "Data exigibilității, operațiunea, categoria din anexa nr. 2, confirmarea perceperii anterioare, cantitatea, valoarea timbrelor, confirmarea prețului fără TVA, a cantităților exigibile și unitatea de deducere pct. 170^3 alin. (28)",
       "result": "Starea calculului, nivelul unitar, acciza brută, timbrele deduse, excedentul peste acciza brută și acciza netă de plată în lei",
-      "excludes": "Prima percepere obișnuită pentru o cantitate vândută, achiziționată sau importată, cu excepția excedentului de timbre sau a condițiilor de deducere (folosește title8_excises.nonharmonized_excise), pliculețele cu nicotină orală din art. 442 alin. (6), rezervele mixte, verificarea restituirii art. 443/448^2, nivelurile anterioare 1 aug. 2025 sau din 1 apr. 2027 și clasificarea ingredientelor de zahăr"
+      "excludes": "Prima percepere obișnuită pentru o cantitate vândută, achiziționată sau importată, cu excepția excedentului de timbre sau a condițiilor de deducere (folosește non_harmonized_excise_lei), pliculețele cu nicotină orală din art. 442 alin. (6), rezervele mixte, verificarea restituirii art. 443/448^2, nivelurile anterioare 1 aug. 2025 și clasificarea ingredientelor de zahăr"
     },
-    "related": "title8_excises.nonharmonized_excise",
+    "related": "non_harmonized_excise_lei",
     "articles": [
       "442",
       "439",
@@ -18157,15 +18157,15 @@
   "art343_cigarette_wap_and_retail_pricing": {
     "en": {
       "name": "Cigarette WAP, ad valorem schedule, calibration and retail pricing (Art. 343)",
-      "purpose": "Compute Art. 343(7) weighted average retail price (WAP) and Feb 15 / 15-day / Mar 1 deadlines, apply all four Art. 343(4) ad valorem tiers (13%-10%), Art. 343(2),(5),(6) specific/minimum calculation with HG pt. 6(6) stamp deduction, and enforce Art. 343(8)-(11) retail price declaration, ceiling and individual floor rules",
-      "evidence": "Chargeability date and matching year, previous year's retail value and thousands released, WAP establishment date, official rate and floor if outside pinned periods. For a lot give whole packs, rolls, multiplier, price and stamp cost including zero. For sales give active declaration, publication, working days of notice, price and buyer for discounts",
+      "purpose": "Compute Art. 343(7) weighted average retail price (WAP) and Feb 15 / 15-day / Mar 1 deadlines, apply the Art. 343(4) ad valorem rate of the date (from 1 August 2025), Art. 343(2),(5),(6) specific/minimum calculation with HG pt. 6(6) stamp deduction, and enforce Art. 343(8)-(11) retail price declaration, ceiling and individual floor rules",
+      "evidence": "Chargeability date and matching year, previous year's retail value and thousands released, WAP establishment date, official specific excise where no order is published yet. For a lot give whole packs, rolls, multiplier, price and stamp cost including zero. For sales give active declaration, publication, working days of notice, price and buyer for discounts",
       "result": "Ad valorem rate, WAP, deadlines, calibrated/statutory specific rate, excise breakdown, net payable after stamps and Art. 343(8)-(11) price compliance",
       "excludes": "Order issuance, portal and assortment verification, confiscations without an identifiable price and deadlines outside the verified 2025-2032 calendar. WAP calibration does not establish an official order rate"
     },
     "ro": {
       "name": "Prețul mediu ponderat, calculul accizei și regulile de preț al țigaretelor (art. 343)",
-      "purpose": "Calculează prețul mediu ponderat din art. 343 alin. (7) și termenele de 15 februarie, 15 zile și 1 martie, aplică toate cele patru cote ad valorem din art. 343 alin. (4) (13%-10%), calculul specific/minim cu deducerea marcajelor conform HG pct. 6 alin. (6) și regulile de preț declarat, plafon și prag pentru persoane fizice din art. 343 alin. (8)-(11)",
-      "evidence": "Data exigibilității și anul aferent, valoarea și miile eliberate în anul anterior, data stabilirii prețului mediu, nivelul oficial și pragul în afara perioadelor documentate. Pentru lot indica pachetele întregi, rulourile, multiplicatorul, prețul și costul marcajelor inclusiv zero. Pentru vânzări indica declarația în vigoare, publicarea, zilele lucrătoare de avans, prețul și cumpărătorul la reduceri",
+      "purpose": "Calculează prețul mediu ponderat din art. 343 alin. (7) și termenele de 15 februarie, 15 zile și 1 martie, aplică cota ad valorem din art. 343 alin. (4) de la data respectivă (din 1 august 2025), calculul specific/minim cu deducerea marcajelor conform HG pct. 6 alin. (6) și regulile de preț declarat, plafon și prag pentru persoane fizice din art. 343 alin. (8)-(11)",
+      "evidence": "Data exigibilității și anul aferent, valoarea și miile eliberate în anul anterior, data stabilirii prețului mediu, acciza specifică oficială dacă ordinul nu este încă publicat. Pentru lot indica pachetele întregi, rulourile, multiplicatorul, prețul și costul marcajelor inclusiv zero. Pentru vânzări indica declarația în vigoare, publicarea, zilele lucrătoare de avans, prețul și cumpărătorul la reduceri",
       "result": "Cota ad valorem, prețul mediu ponderat, termenele, acciza specifică, defalcarea accizei, suma netă după marcaje și conformitatea prețului de vânzare",
       "excludes": "Emiterea ordinului, verificarea portalului și a sortimentelor, confiscarea fără preț identificabil și termenele din afara calendarului verificat 2025-2032. Calibrarea după prețul mediu nu stabilește nivelul oficial din ordin"
     },
@@ -24957,7 +24957,7 @@
   "mixed_vaping_refill_excise": {
     "en": {
       "name": "Art. 439 and HG 39/2026 mixed vaping refill non-harmonized excise",
-      "purpose": "Compute total non-harmonized excise duty in lei on mixed vaping refills combining e-liquid, heated tobacco, and nicotine substitutes from 2 February 2026, deducting tobacco stamps",
+      "purpose": "Compute total non-harmonized excise duty in lei on mixed vaping refills combining e-liquid, heated tobacco, and tobacco substitutes from 2 February 2026, deducting tobacco stamps",
       "evidence": "Chargeability date, operation kind, e-liquid millilitres, heated tobacco kilograms, substitute kilograms, and tobacco stamp value in lei",
       "result": "Total non-harmonized excise duty due in lei",
       "excludes": "Single-product non-harmonized excise or traveler personal limits"
@@ -25028,14 +25028,14 @@
   "non_harmonized_excise_lei": {
     "en": {
       "name": "Arts. 439, 442 non-harmonized excise duty (single product)",
-      "purpose": "Compute non-harmonized excise duty in lei for e-liquids, heated tobacco, nicotine pouches, chewing/nasal tobacco, and sugar-sweetened beverages under Annex 2 rates",
+      "purpose": "Compute non-harmonized excise duty in lei for liquids with or without nicotine, tobacco substitutes, heated tobacco, nicotine pouches, chewing/nasal tobacco, and sugar-sweetened beverages under Annex 2 rates",
       "evidence": "Chargeability date, operation kind, non-harmonized product, quantity, optional Annex 2 row 7 rate, and used stamp deduction",
       "result": "Non-harmonized excise duty due in lei",
       "excludes": "Mixed vaping refills under HG 39/2026 or harmonized alcohol/tobacco/energy excises"
     },
     "ro": {
       "name": "Art. 439, 442 acciza nearmonizată pentru un singur produs",
-      "purpose": "Calculează acciza nearmonizată în lei pentru lichide cu nicotină, tutun încălzit, pliculețe cu nicotină, tutun de mestecat/nazal și băuturi cu zahăr adăugat conform Anexei 2",
+      "purpose": "Calculează acciza nearmonizată în lei pentru lichide cu sau fără nicotină, înlocuitori de tutun, tutun încălzit, pliculețe cu nicotină, tutun de mestecat/nazal și băuturi cu zahăr adăugat conform Anexei 2",
       "evidence": "Data exigibilității, tipul operațiunii, produsul nearmonizat, cantitatea, cota opțională din Anexa 2 și timbrele utilizate",
       "result": "Acciza nearmonizată datorată în lei",
       "excludes": "Rezervele mixte conform HG 39/2026 sau accizele armonizate"
@@ -25545,15 +25545,15 @@
   "small_producer_excess_clawback_lei": {
     "en": {
       "name": "Arts. 349-353 small alcohol producer year-end excess clawback",
-      "purpose": "Compute year-end excise clawback in lei when an independent small brewery, fermented-beverage maker, or distillery exceeds its statutory annual production ceiling",
-      "evidence": "Assessment date, alcohol product category, and actual annual production quantity",
+      "purpose": "Compute year-end excise clawback in lei when an independent small brewery, sparkling wine or fermented-beverage maker, or distillery exceeds its statutory annual production ceiling, at the standard rate in force on 31 December of that year",
+      "evidence": "A day of the year of the excess, alcohol product category, and actual annual production quantity",
       "result": "Year-end excess excise clawback due in lei",
       "excludes": "Regular monthly alcohol excise duty releases"
     },
     "ro": {
       "name": "Art. 349-353 regularizarea depășirii plafonului micilor producători de alcool",
-      "purpose": "Calculează diferența de acciză datorată la sfârșitul anului atunci când un mic producător independent de bere, băuturi fermentate sau alcool depășește plafonul anual de producție",
-      "evidence": "Data evaluării, categoria produsului alcoolic și cantitatea anuală efectiv produsă",
+      "purpose": "Calculează diferența de acciză datorată la sfârșitul anului atunci când un mic producător independent de bere, vinuri spumoase, băuturi fermentate sau alcool depășește plafonul anual de producție, la nivelul standard în vigoare la 31 decembrie al acelui an",
+      "evidence": "O zi din anul depășirii, categoria produsului alcoolic și cantitatea anuală efectiv produsă",
       "result": "Diferența de acciză de recuperat la final de an în lei",
       "excludes": "Acciza lunară curentă la eliberarea pentru consum"
     },

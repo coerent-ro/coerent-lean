@@ -3518,6 +3518,10 @@
       "en": "Blocked: natural loss quantity and statutory loss threshold must be non-negative and the loss cannot exceed the gross quantity (Art. 340(11^1)).",
       "ro": "Blocat: cantitatea pierderii naturale și pragul admis trebuie să fie nenegative, iar pierderea nu poate depăși cantitatea brută (art. 340 alin. (11^1))."
     },
+    "34221:350": {
+      "en": "Blocked: the sale of a small producer to a tax warehouse under Art. 342(21) concerns still wine only. Choose another operation for this product.",
+      "ro": "Blocat: vânzarea unui mic producător către un antrepozit fiscal din art. 342 alin. (21) privește numai vinul liniștit. Alege altă operațiune pentru acest produs."
+    },
     "34510:34510": {
       "en": "Blocked: actual excise duty and prepaid advance excise duty cannot be negative during monthly reconciliation (Art. 345(10)).",
       "ro": "Blocat: acciza efectiv datorată și acciza plătită anticipat nu pot fi negative la regularizarea lunară (art. 345 alin. (10))."
@@ -5628,6 +5632,10 @@
       "en": "Blocked: confirm high-risk status and provide the standard guarantee norm or high-risk shipment and prejudice figures (Art. 348(1)).",
       "ro": "Blocat: confirmă statutul de risc fiscal ridicat și indică nivelul garanției standard sau sumele de expediere și prejudiciu (art. 348 alin. (1))."
     },
+    "3514": {
+      "en": "Blocked: say which sparkling drink under 8.5% vol this is. Mead of NC 2206 00 39 and apple or pear cider of at least 3 bar have the low excise of Annex 1 rows 3.1.2 and 3.2.1 (Art. 351(4)-(5)): choose sparkling mead or sparkling cider as the product. A forest-fruit or other recipe stays in row 3.2: answer no to the recipe question.",
+      "ro": "Blocat: precizează ce băutură spumoasă sub 8,5% vol. este. Hidromelul de la codul NC 2206 00 39 și cidrul de mere sau pere de cel puțin 3 bari au nivelul redus de la pozițiile 3.1.2 și 3.2.1 din anexa nr. 1 (art. 351 alin. (4)-(5)): alege ca produs hidromelul spumos sau cidrul spumos. O băutură din fructe de pădure sau altă rețetă rămâne la poziția 3.2: răspunde nu la întrebarea despre rețetă."
+    },
     "3547": {
       "en": "Blocked: provide the tobacco roll length excluding filter in millimetres to count statutory cigarette equivalents under Art. 354(7).",
       "ro": "Blocat: indică lungimea ruloului de tutun fără filtru în milimetri pentru stabilirea numărului echivalent de țigarete conform art. 354 alin. (7)."
@@ -6063,6 +6071,10 @@
     "34217": {
       "en": "Blocked: for a small independent producer from another EU Member State, confirm whether the foreign Member State certificate and movement documentation are held (Art. 342(17)-(18)).",
       "ro": "Blocat: pentru un mic producător independent dintr-un alt stat membru UE, confirmă dacă există certificatul din statul membru de origine și documentația de deplasare (art. 342 alin. (17)-(18))."
+    },
+    "34221": {
+      "en": "Blocked: state whether the still wine moves from the small producer's own production premises to the tax warehouse. Only that sale is no release for consumption (Art. 342(20)-(21)).",
+      "ro": "Blocat: precizează dacă vinul liniștit este deplasat din spațiul de producție al micului producător către antrepozitul fiscal. Numai această vânzare nu este eliberare pentru consum (art. 342 alin. (20)-(21))."
     },
     "34814": {
       "en": "Blocked: confirm high-risk operator status and provide intended shipment excise and evaluated prejudice amounts for the reserve-only fiscal warehouse guarantee (Art. 348).",
@@ -7581,6 +7593,10 @@
     "439165": {
       "en": "Blocked: the mixed vaping refill excise calculation under HG 39/2026 applies only on or after its 2 February 2026 effective date (Art. 439).",
       "ro": "Blocat: calculul accizei pentru rezervele mixte de vapat conform HG 39/2026 se aplică numai de la data intrării în vigoare, 2 februarie 2026 (art. 439)."
+    },
+    "439168": {
+      "en": "Blocked: a partial loss of a mixed refill in a Romanian production warehouse needs the lost quantity of each component, in millilitres and in kilograms (HG 1/2016 Title VIII pt. 165(6), (8)). Calculate the loss of each component separately.",
+      "ro": "Blocat: pierderea parțială a unei rezerve mixte într-un antrepozit fiscal de producție din România cere cantitatea pierdută din fiecare componentă, în mililitri și în kilograme (HG 1/2016 titlul VIII pct. 165 alin. (6), (8)). Calculează separat pierderea fiecărei componente."
     },
     "448301": {
       "en": "Blocked: the Art. 448^3(5) personal-use non-harmonized excise traveler allowances apply only to goods transported from another EU Member State.",
