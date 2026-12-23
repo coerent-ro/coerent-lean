@@ -2151,8 +2151,8 @@
       "ro": "Blocat: nivelul accizei din Anexa 2 rândul 7 indicat contrazice nivelul legal în vigoare la acea dată (art. 439, art. 442)."
     },
     "456:456": {
-      "en": "Blocked: the fiscal year specified for the greenhouse or silo reduction does not match the building tax year (Art. 456).",
-      "ro": "Blocat: anul fiscal indicat pentru reducerea aferentă serelor sau silozurilor nu corespunde anului impozitului pe clădiri (art. 456)."
+      "en": "Blocked: the fiscal year stated for the greenhouse or silo reduction, or for the new manufacturing, storage or logistics building, does not match the building tax year (Art. 456).",
+      "ro": "Blocat: anul fiscal indicat pentru reducerea aferentă serelor sau silozurilor ori pentru clădirea nouă de producție, depozitare sau logistică nu corespunde anului impozitului pe clădiri (art. 456)."
     },
     "456:458": {
       "en": "Blocked: residential domicile reliefs (Apuseni, Danube Delta, or disability) cannot be applied to a non-residential building taxed under Art. 458.",
@@ -2197,6 +2197,10 @@
     "462:467": {
       "en": "Blocked: the annual local property tax amount cannot be negative when building the instalment schedule (Arts. 462, 467).",
       "ro": "Blocat: impozitul local anual nu poate fi negativ la stabilirea graficului de rate (art. 462, art. 467)."
+    },
+    "464:464": {
+      "en": "Blocked: the fiscal year stated for the land of the new manufacturing, storage or logistics building does not match the land tax year (Art. 464(1)(o)).",
+      "ro": "Blocat: anul fiscal indicat pentru terenul aferent clădirii noi de producție, depozitare sau logistică nu corespunde anului impozitului pe teren (art. 464 alin. (1) lit. o))."
     },
     "470:470": {
       "en": "Blocked: the base motor-vehicle table tax amount cannot be negative (Art. 470).",
@@ -2842,6 +2846,10 @@
       "en": "Blocked by a statutory cap: the Title IX local bonificatie must lie in [0%, 10%] (Arts. 462(2), 467(2), 472(2)).",
       "ro": "Blocat de un plafon legal: bonificația locală din Titlul IX trebuie să fie în intervalul [0%, 10%] (art. 462(2), 467(2), 472(2))."
     },
+    "4625:45611": {
+      "en": "Blocked: a contract for public property of at most one year with this start date covers no day of the tax year, so it sets no first payment term for the exemption documents (Arts. 462(5), 467(5)). Check the contract start date and the tax year.",
+      "ro": "Blocat: un contract de cel mult un an asupra unui bun public, cu această dată de început, nu acoperă nicio zi din anul fiscal, deci nu stabilește un prim termen de plată pentru documentele scutirii (art. 462 alin. (5), art. 467 alin. (5)). Verifică data de început a contractului și anul fiscal."
+    },
     "4651:4651": {
       "en": "Blocked: the land plot area in hectares cannot be negative (Art. 465(1)).",
       "ro": "Blocat: suprafața terenului în hectare nu poate fi negativă (art. 465 alin. (1))."
@@ -3077,6 +3085,10 @@
     "8905:8905": {
       "en": "Blocked: stating that no transitional reapplication was filed conflicts with stating that a transitional reapplication is still pending (OUG 89/2025 Art. V).",
       "ro": "Blocat: declararea că nu a fost depusă cerere de reautorizare intră în conflict cu declararea că cererea este încă în curs de soluționare (OUG 89/2025 art. V)."
+    },
+    "9201:9206": {
+      "en": "Blocked: the reactivation date is earlier than the first day on which the stated ground of inactivity was in force, so no declaration on that ground can be lifted then (Fiscal Procedure Code Art. 92(1), (1^2), (6)). Check the reactivation date and the ground.",
+      "ro": "Blocat: data reactivării este anterioară primei zile în care motivul de inactivitate indicat era în vigoare, deci atunci nu putea exista o declarare pe acest motiv (Codul de procedură fiscală, art. 92 alin. (1), (1^2) și (6)). Verifică data reactivării și motivul."
     },
     "9203:9203": {
       "en": "Blocked: a pre-declaration fiscal-inactivity notice communication date cannot be supplied when the notice is marked as not communicated (CPF Art. 92(3)).",
@@ -3517,6 +3529,10 @@
     "34011:34011": {
       "en": "Blocked: natural loss quantity and statutory loss threshold must be non-negative and the loss cannot exceed the gross quantity (Art. 340(11^1)).",
       "ro": "Blocat: cantitatea pierderii naturale și pragul admis trebuie să fie nenegative, iar pierderea nu poate depăși cantitatea brută (art. 340 alin. (11^1))."
+    },
+    "34221:350": {
+      "en": "Blocked: the sale of a small producer to a tax warehouse under Art. 342(21) concerns still wine only. Choose another operation for this product.",
+      "ro": "Blocat: vânzarea unui mic producător către un antrepozit fiscal din art. 342 alin. (21) privește numai vinul liniștit. Alege altă operațiune pentru acest produs."
     },
     "34510:34510": {
       "en": "Blocked: actual excise duty and prepaid advance excise duty cannot be negative during monthly reconciliation (Art. 345(10)).",
@@ -5632,6 +5648,10 @@
       "en": "Blocked: confirm high-risk status and provide the standard guarantee norm or high-risk shipment and prejudice figures (Art. 348(1)).",
       "ro": "Blocat: confirmă statutul de risc fiscal ridicat și indică nivelul garanției standard sau sumele de expediere și prejudiciu (art. 348 alin. (1))."
     },
+    "3514": {
+      "en": "Blocked: say which sparkling drink under 8.5% vol this is. Mead of NC 2206 00 39 and apple or pear cider of at least 3 bar have the low excise of Annex 1 rows 3.1.2 and 3.2.1 (Art. 351(4)-(5)): choose sparkling mead or sparkling cider as the product. A forest-fruit or other recipe stays in row 3.2: answer no to the recipe question.",
+      "ro": "Blocat: precizează ce băutură spumoasă sub 8,5% vol. este. Hidromelul de la codul NC 2206 00 39 și cidrul de mere sau pere de cel puțin 3 bari au nivelul redus de la pozițiile 3.1.2 și 3.2.1 din anexa nr. 1 (art. 351 alin. (4)-(5)): alege ca produs hidromelul spumos sau cidrul spumos. O băutură din fructe de pădure sau altă rețetă rămâne la poziția 3.2: răspunde nu la întrebarea despre rețetă."
+    },
     "3547": {
       "en": "Blocked: provide the tobacco roll length excluding filter in millimetres to count statutory cigarette equivalents under Art. 354(7).",
       "ro": "Blocat: indică lungimea ruloului de tutun fără filtru în milimetri pentru stabilirea numărului echivalent de țigarete conform art. 354 alin. (7)."
@@ -6068,6 +6088,10 @@
       "en": "Blocked: for a small independent producer from another EU Member State, confirm whether the foreign Member State certificate and movement documentation are held (Art. 342(17)-(18)).",
       "ro": "Blocat: pentru un mic producător independent dintr-un alt stat membru UE, confirmă dacă există certificatul din statul membru de origine și documentația de deplasare (art. 342 alin. (17)-(18))."
     },
+    "34221": {
+      "en": "Blocked: state whether the still wine moves from the small producer's own production premises to the tax warehouse. Only that sale is no release for consumption (Art. 342(20)-(21)).",
+      "ro": "Blocat: precizează dacă vinul liniștit este deplasat din spațiul de producție al micului producător către antrepozitul fiscal. Numai această vânzare nu este eliberare pentru consum (art. 342 alin. (20)-(21))."
+    },
     "34814": {
       "en": "Blocked: confirm high-risk operator status and provide intended shipment excise and evaluated prejudice amounts for the reserve-only fiscal warehouse guarantee (Art. 348).",
       "ro": "Blocat: confirmă încadrarea ca operator cu risc fiscal ridicat și indică acciza aferentă expedierii planificate și prejudiciul evaluat pentru garanția antrepozitului fiscal (art. 348)."
@@ -6113,8 +6137,8 @@
       "ro": "Blocat: art. 455 alin. (2) și HG 1/2016 Titlul IX pct. 15 alin. (2) impun confirmarea dacă acesta este un contract direct cu persoana de drept public sau o retransmitere privată ulterioară (unde prima persoană de drept privat rămâne obligată)."
     },
     "45611": {
-      "en": "Blocked: provide both the issue date and the filing date of the supporting documents for the mandatory local building, land, or vehicle tax exemption, or state that they need not be filed for the year because an earlier exemption continues on documents that are still valid or because the law asks for none (Arts. 456(1^1), 464(1^1), 469(1^1)).",
-      "ro": "Blocat: indică atât data emiterii, cât și data depunerii documentelor justificative pentru scutirea legală de impozit local pe clădiri, terenuri sau mijloace de transport ori precizează că nu trebuie depuse pentru acest an, fiindcă o scutire anterioară continuă pe baza unor documente încă valabile sau fiindcă legea nu le cere (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
+      "en": "Blocked: provide the issue date and the filing date of the supporting documents valid for the tax year for the mandatory local building, land, or vehicle tax exemption, or state how the filing stands: an earlier exemption continues on documents that are still valid, the law asks for none, or no valid documents were filed (Arts. 456(1^1), 464(1^1), 469(1^1)).",
+      "ro": "Blocat: indică data emiterii și data depunerii documentelor justificative valabile pentru anul fiscal, necesare scutirii legale de impozit local pe clădiri, terenuri sau mijloace de transport, ori precizează situația depunerii: o scutire anterioară continuă pe baza unor documente încă valabile, legea nu cere documente sau nu s-au depus documente valabile (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
     },
     "45701": {
       "en": "Blocked: Art. 457(1) and HG 1/2016 pct. 28 require knowing owner capacity, building use, enacting council authority and whether an effective annual council decision was adopted.",
@@ -7451,8 +7475,8 @@
       "ro": "Blocat: Regula de la art. 452 alin. (4) acoperă fapte de la 1 ianuarie 2016 conform art. 501."
     },
     "45611": {
-      "en": "Blocked: the supporting documents for the mandatory local building, land, or vehicle tax exemption were issued after 31 December of the prior year, lodged after the first payment term, or lodged before issue (Arts. 456(1^1), 464(1^1), 469(1^1)).",
-      "ro": "Blocat: documentele justificative pentru scutirea legală de impozit local pe clădiri, terenuri sau mijloace de transport au fost emise după 31 decembrie a anului precedent, depuse după primul termen de plată sau depuse înainte de emitere (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
+      "en": "Blocked: the supporting documents for the mandatory local building, land, or vehicle tax exemption cannot be lodged before the day they were issued. Check the two dates (Arts. 456(1^1), 464(1^1), 469(1^1)).",
+      "ro": "Blocat: documentele justificative pentru scutirea legală de impozit local pe clădiri, terenuri sau mijloace de transport nu pot fi depuse înainte de ziua emiterii. Verifică cele două date (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
     },
     "45901": {
       "en": "Blocked: this Art. 459 mixed-use building tax calculator covers only ordinary individual building owners.",
@@ -7585,6 +7609,10 @@
     "439165": {
       "en": "Blocked: the mixed vaping refill excise calculation under HG 39/2026 applies only on or after its 2 February 2026 effective date (Art. 439).",
       "ro": "Blocat: calculul accizei pentru rezervele mixte de vapat conform HG 39/2026 se aplică numai de la data intrării în vigoare, 2 februarie 2026 (art. 439)."
+    },
+    "439168": {
+      "en": "Blocked: a partial loss of a mixed refill in a Romanian production warehouse needs the lost quantity of each component, in millilitres and in kilograms (HG 1/2016 Title VIII pt. 165(6), (8)). Calculate the loss of each component separately.",
+      "ro": "Blocat: pierderea parțială a unei rezerve mixte într-un antrepozit fiscal de producție din România cere cantitatea pierdută din fiecare componentă, în mililitri și în kilograme (HG 1/2016 titlul VIII pct. 165 alin. (6), (8)). Calculează separat pierderea fiecărei componente."
     },
     "448301": {
       "en": "Blocked: the Art. 448^3(5) personal-use non-harmonized excise traveler allowances apply only to goods transported from another EU Member State.",

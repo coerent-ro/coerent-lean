@@ -386,34 +386,37 @@ structure InactivityDeclarationFacts where
   curedWithinNoticeWindow : Bool
 deriving DecidableEq, Repr
 
-/-- Evaluates whether ANAF may lawfully declare a taxpayer fiscally inactive under consolidated `Art. 92(1)-(3^1)`.
+/-- Whether the stated ground can lead to a declaration of inactivity at all, before any notice (`Art. 92(1)-(1^2)`).
     Resolves **Div 1 & J01**: excludes natural persons (`Art. 92(1)`), enforces the first day of each ground
     (`InactivityGround.isInForceOn`), and applies `Art. 92(1^1)`'s insolvency carve-out strictly to `alin. (1)`. -/
-def canDeclareInactiveVerdict (f : InactivityDeclarationFacts) : Verdict Bool :=
-  if !f.groundPresent then .value false
-  else
-    let formEligible :=
-      match f.entityForm with
-      | .naturalPerson => false
-      | .unincorporatedEntity => !f.ground.isArt92_1_2
-      | .legalPerson => true
-    let effectiveDateOk := f.ground.isInForceOn f.declarationDay
-    let insolvencyCarveOutOk :=
-      if f.ground.isArt92_1_2 then true -- Art. 92(1^1) derogates literally from alin. (1) only
-      else
-        match f.insolvencyStatus with
-        | .activeOrdinary => true
-        | .simplifiedInsolvency | .bankruptcy | .dissolutionDecided =>
-            f.ground == .noFilingInSemester
-    if !(formEligible && effectiveDateOk && insolvencyCarveOutOk) then .value false
+def InactivityDeclarationFacts.hasApplicableGround (f : InactivityDeclarationFacts) : Bool :=
+  let formEligible :=
+    match f.entityForm with
+    | .naturalPerson => false
+    | .unincorporatedEntity => !f.ground.isArt92_1_2
+    | .legalPerson => true
+  let insolvencyCarveOutOk :=
+    if f.ground.isArt92_1_2 then true -- Art. 92(1^1) derogates literally from alin. (1) only
     else
+      match f.insolvencyStatus with
+      | .activeOrdinary => true
+      | .simplifiedInsolvency | .bankruptcy | .dissolutionDecided =>
+          f.ground == .noFilingInSemester
+  f.groundPresent && formEligible && f.ground.isInForceOn f.declarationDay && insolvencyCarveOutOk
+
+/-- Evaluates whether ANAF may lawfully declare a taxpayer fiscally inactive under consolidated `Art. 92(1)-(3^1)`:
+    on an applicable ground (`hasApplicableGround`), after the days of its notice. A notice "referitoare la situația
+    respectivă" communicated before the ground was in force starts no days. -/
+def canDeclareInactiveVerdict (f : InactivityDeclarationFacts) : Verdict Bool :=
+  if !f.hasApplicableGround then .value false
+  else
       let cureDays := inactivityNoticeCureDays f.ground
       if cureDays == 0 then .value true
       else
         match f.noticeCommDay with
         | none => .value false
         | some commDay =>
-            if f.curedWithinNoticeWindow then .value false
+            if f.curedWithinNoticeWindow || !f.ground.isInForceOn commDay then .value false
             else Core.Verdict.map (fun last => decide (last < f.declarationDay))
               (cpcFreeDaysDeadlineVerdict commDay cureDays)
 
@@ -441,9 +444,11 @@ deriving DecidableEq, Repr
     `Art. 92(6)` (`OUG nr. 54/2026 art. 12 pct. 5`): a taxpayer inactive under `lit. d)-g)` or `h)` must have left that
     situation and be "în nicio altă situație din cele prevăzute la alin. (1) lit. d)-g) și h)". Before `2026-12-19`
     the paragraph names `lit. d)-g)` only, so for `lit. d)-g)` the rule asks for the day and for `lit. h)` when they
-    decide the answer. `Art. 92(7^1)` still names `lit. d)-g)` only for the grounds of `Art. 92(1^2)`. -/
-def canReactivate (f : ReactivationFacts) : Verdict Bool :=
-  match f.insolvencyStatus with
+    decide the answer. `Art. 92(7^1)` still names `lit. d)-g)` only for the grounds of `Art. 92(1^2)`. A reactivation
+    on a day before the original ground was in force (`InactivityGround.isInForceOn`) is `.conflict 9201 9206`. -/
+def evalCanReactivate (f : ReactivationFacts) : Verdict Bool :=
+  if f.reactivationDay.any (!f.originalGround.isInForceOn ·) then .blocked (.conflict 9201 9206)
+  else match f.insolvencyStatus with
   | .simplifiedInsolvency | .bankruptcy | .dissolutionDecided =>
       .value (f.requestedByTaxpayer && f.allFilingsFulfilled)
   | .activeOrdinary =>
@@ -453,7 +458,8 @@ def canReactivate (f : ReactivationFacts) : Verdict Bool :=
       | .noFilingInSemester => .value base5
       | .evadesControlFakeDomicile | .notOperatingAtDomicile =>
           .value (base5 && f.anafVerifiedDomicileOperation)
-      | .noRoOrTreasuryPaymentAccount | .annualFinStatementsOverdue5m | .noEInvoiceSentFor3Months => .value base6
+      | .noRoOrTreasuryPaymentAccount | .annualFinStatementsOverdue5m => .value base6
+      | .noEInvoiceSentFor3Months => .value (base6 && f.noLitHGround != some false)
       | .tradeRegTempInactivity | .expiredCompanyDuration
       | .noStatutoryOrgans | .expiredRegisteredOfficeTitle =>
           if !base6 || f.noLitHGround == some true ||
@@ -2303,9 +2309,7 @@ theorem addWorkingDays_ge (workingDays : Nat) (d : Day) (holidays : List Day) :
 theorem art92_natural_person_never_inactive (f : InactivityDeclarationFacts)
     (h : f.entityForm = .naturalPerson) :
     canDeclareInactiveVerdict f = .value false := by
-  unfold canDeclareInactiveVerdict
-  rw [h]
-  split <;> simp
+  simp [canDeclareInactiveVerdict, InactivityDeclarationFacts.hasApplicableGround, h]
 
 /-- Universal theorem (`Art. 92(1^1)`): an entity in simplified insolvency, bankruptcy, or dissolution
     cannot be declared inactive on any `Art. 92(1)` ground other than `lit. a)`. -/
@@ -2316,23 +2320,20 @@ theorem art92_insolvency_only_lit_a_for_para1 (f : InactivityDeclarationFacts)
     (hAlin1 : f.ground.isArt92_1_2 = false)
     (hNotA : f.ground ≠ .noFilingInSemester) :
     canDeclareInactiveVerdict f = .value false := by
-  unfold canDeclareInactiveVerdict
   have hbeq : (f.ground == .noFilingInSemester) = false := beq_false_of_ne hNotA
-  split
-  · rfl
-  · rcases hIns with h1 | h2 | h3
-    · simp [h1, hAlin1, hbeq]
-    · simp [h2, hAlin1, hbeq]
-    · simp [h3, hAlin1, hbeq]
+  rcases hIns with h | h | h <;>
+    simp [canDeclareInactiveVerdict, InactivityDeclarationFacts.hasApplicableGround, h, hAlin1, hbeq]
 
 /-- Universal theorem (`Art. 92(8)`): insolvency/bankruptcy/dissolution reactivation succeeds
-    iff the taxpayer requested it AND fulfilled all declarative obligations. -/
+    iff the taxpayer requested it AND fulfilled all declarative obligations, on a day its ground was in force. -/
 theorem art92_8_requires_request_and_filings (f : ReactivationFacts)
     (hIns : f.insolvencyStatus = .simplifiedInsolvency ∨
             f.insolvencyStatus = .bankruptcy ∨
-            f.insolvencyStatus = .dissolutionDecided) :
-    canReactivate f = .value (f.requestedByTaxpayer && f.allFilingsFulfilled) := by
-  unfold canReactivate
+            f.insolvencyStatus = .dissolutionDecided)
+    (hDay : f.reactivationDay.any (!f.originalGround.isInForceOn ·) = false) :
+    evalCanReactivate f = .value (f.requestedByTaxpayer && f.allFilingsFulfilled) := by
+  unfold evalCanReactivate
+  rw [hDay]
   rcases hIns with h1 | h2 | h3
   · simp [h1]
   · simp [h2]
@@ -2344,11 +2345,11 @@ theorem art92_lit_bc_requires_domicile_check (f : ReactivationFacts)
     (hOrd : f.insolvencyStatus = .activeOrdinary)
     (hbc : f.originalGround = .evadesControlFakeDomicile ∨ f.originalGround = .notOperatingAtDomicile)
     (hno : f.anafVerifiedDomicileOperation = false) :
-    canReactivate f = .value false := by
-  unfold canReactivate
+    evalCanReactivate f = .value false := by
+  unfold evalCanReactivate
   rcases hbc with h1 | h2
-  · simp [hOrd, h1, hno]
-  · simp [hOrd, h2, hno]
+  · simp [hOrd, h1, hno, InactivityGround.isInForceOn, InactivityGround.isArt92_1_2]
+  · simp [hOrd, h2, hno, InactivityGround.isInForceOn, InactivityGround.isArt92_1_2]
 
 /-- Provenance alignment (`Art. 126(1)-(2)`): `180/90/45` primary & `360/180/90` double limits match `Corpus.BatchCProvenance`. -/
 theorem art126_limits_match_provenance :
@@ -3464,17 +3465,17 @@ theorem div01_02_03_art92 :
         ground := .notOperatingAtDomicile, groundPresent := true, declarationDay := ymd 2026 3 1,
         noticeCommDay := none, curedWithinNoticeWindow := false } = .value false ∧
     -- Div 2: Art. 92(8) requires request AND actual filings (not Art. 92(7) ANAF assessment)
-    canReactivate
+    evalCanReactivate
       { insolvencyStatus := .bankruptcy, originalGround := .noFilingInSemester,
         requestedByTaxpayer := true, allFilingsFulfilled := false, obligationsAssessedByAnaf := true,
         overdueTaxBani := 100000, anafVerifiedDomicileOperation := false,
         triggeringGroundCured := false, noOtherLitDToGGround := false } = .value false ∧
-    canReactivate
+    evalCanReactivate
       { insolvencyStatus := .bankruptcy, originalGround := .noFilingInSemester,
         requestedByTaxpayer := false, allFilingsFulfilled := true, obligationsAssessedByAnaf := false,
         overdueTaxBani := 100000, anafVerifiedDomicileOperation := false,
         triggeringGroundCured := false, noOtherLitDToGGround := false } = .value false ∧
-    canReactivate
+    evalCanReactivate
       { insolvencyStatus := .bankruptcy, originalGround := .noFilingInSemester,
         requestedByTaxpayer := true, allFilingsFulfilled := true, obligationsAssessedByAnaf := false,
         overdueTaxBani := 100000, anafVerifiedDomicileOperation := false,
@@ -3503,10 +3504,11 @@ theorem div01_02_03_art92 :
 /-- `Art. 92(6)`: a taxpayer inactive because its registered office title expired, who meets every other condition.
     Up to 18 December 2026 the missing e-invoices do not matter, from 19 December 2026 they prevent the
     reactivation, and the rule asks for the day and for `lit. h)` when nobody stated them. A taxpayer inactive under
-    `lit. h)` must have left that situation; `Art. 92(7^1)` does not name `lit. h)`. -/
-theorem art92_6_reactivation_from_december_2026 :
+    `lit. h)` must have left that situation and not be in it again, and cannot be reactivated before the ground was in
+    force. `Art. 92(7^1)` does not name `lit. h)`. -/
+theorem art92_6_reactivation_respects_missing_e_invoices :
     let reactivate (ground : InactivityGround) (cured : Bool) (day : Option Day) (noLitH : Option Bool) :=
-      canReactivate
+      evalCanReactivate
         { insolvencyStatus := .activeOrdinary, originalGround := ground, requestedByTaxpayer := true
           allFilingsFulfilled := true, obligationsAssessedByAnaf := false, overdueTaxBani := 0
           anafVerifiedDomicileOperation := false, triggeringGroundCured := cured, noOtherLitDToGGround := true
@@ -3521,6 +3523,11 @@ theorem art92_6_reactivation_from_december_2026 :
     reactivate .expiredRegisteredOfficeTitle false none none = .value false ∧
     reactivate .noEInvoiceSentFor3Months true none none = .value true ∧
     reactivate .noEInvoiceSentFor3Months false none none = .value false ∧
+    reactivate .noEInvoiceSentFor3Months true (some (ymd 2027 3 1)) (some false) = .value false ∧
+    reactivate .noEInvoiceSentFor3Months true (some (ymd 2027 3 1)) (some true) = .value true ∧
+    reactivate .noEInvoiceSentFor3Months true (some (ymd 2026 12 18)) (some true) = .blocked (.conflict 9201 9206) ∧
+    reactivate .noEInvoiceSentFor3Months true (some (ymd 2026 12 19)) (some true) = .value true ∧
+    reactivate .noRoOrTreasuryPaymentAccount true (some (ymd 2025 12 31)) none = .blocked (.conflict 9201 9206) ∧
     reactivate .noRoOrTreasuryPaymentAccount true (some (ymd 2026 12 19)) (some false) = .value true := by
   decide +kernel
 
@@ -4445,17 +4452,15 @@ deriving DecidableEq, Repr
 
 /-- Evaluates whether ANAF may declare a taxpayer fiscally inactive (`CPF Art. 92`), enforcing coverage,
     rejecting a notice communication date when marked not communicated, and blocking as missing fact
-    when a mandatory pre-declaration notice is communicated without its date (or unconfirmed). -/
+    when a mandatory pre-declaration notice is communicated without its date (or unconfirmed). The notice is asked only
+    when the ground can lead to a declaration at all (`hasApplicableGround`). -/
 def evalFiscalInactivity (facts : FiscalInactivityFacts) : Verdict FiscalInactivityResult :=
   if facts.inactivity.declarationDay < holidayTableMinDay then
     .blocked (.beforeCoverage holidayTableMinDay)
   else if facts.noticeCommunicated == some false && facts.inactivity.noticeCommDay.isSome then
     .blocked (.conflict 9203 9203)
-  else if 0 < inactivityNoticeCureDays facts.inactivity.ground && facts.inactivity.noticeCommDay.isNone &&
-          facts.inactivity.ground.isInForceOn facts.inactivity.declarationDay &&
-          (facts.noticeCommunicated == some true ||
-           (facts.noticeCommunicated.isNone && facts.inactivity.groundPresent &&
-            facts.inactivity.entityForm != .naturalPerson)) then
+  else if facts.inactivity.hasApplicableGround && 0 < inactivityNoticeCureDays facts.inactivity.ground &&
+          facts.inactivity.noticeCommDay.isNone && facts.noticeCommunicated != some false then
     let missing : List FactKey :=
       (if facts.noticeCommunicated.isNone then [FactKey.inputFact "facts_notice_communicated" []] else []) ++
       [FactKey.inputFact "facts_inactivity_notice_comm_date" []]
@@ -4595,7 +4600,7 @@ theorem cpf_full_combined_calculations_sanity :
     three months can be declared inactive only after the 5 days from the notice (communicated on 4 January 2027,
     they end on Monday 11 January). Without the notice the rule asks for it. The day before the start, and for a
     company in bankruptcy (`Art. 92(1^1)`), the ground does not apply. -/
-theorem art92_1_h_declaration_from_december_2026 :
+theorem art92_1_h_declaration_needs_a_notice_under_the_ground :
     let declare (day : Day) (notice : Option Day) (insolvency : Art92InsolvencyStatus) (cured : Bool) :=
       (evalFiscalInactivity
         { inactivity :=
@@ -4611,7 +4616,13 @@ theorem art92_1_h_declaration_from_december_2026 :
     declare (ymd 2027 1 11) (some (ymd 2027 1 4)) .activeOrdinary false = .value false ∧
     declare (ymd 2027 1 12) (some (ymd 2027 1 4)) .activeOrdinary false = .value true ∧
     declare (ymd 2027 1 12) (some (ymd 2027 1 4)) .activeOrdinary true = .value false ∧
-    declare (ymd 2027 1 12) (some (ymd 2027 1 4)) .bankruptcy false = .value false := by
+    -- a notice of 18 December 2026 precedes the ground, one of 21 December starts the 5 free days (to Monday 28 December)
+    declare (ymd 2027 1 12) (some (ymd 2026 12 18)) .activeOrdinary false = .value false ∧
+    declare (ymd 2026 12 28) (some (ymd 2026 12 21)) .activeOrdinary false = .value false ∧
+    declare (ymd 2026 12 29) (some (ymd 2026 12 21)) .activeOrdinary false = .value true ∧
+    -- Art. 92(1^1): in bankruptcy the notice cannot change the answer, so it is not asked
+    declare (ymd 2027 1 12) (some (ymd 2027 1 4)) .bankruptcy false = .value false ∧
+    declare (ymd 2027 1 12) none .bankruptcy false = .value false := by
   decide +kernel
 
 end RoFiscal.Procedure.Cpf_Full

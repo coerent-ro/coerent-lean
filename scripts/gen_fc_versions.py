@@ -182,7 +182,7 @@ def build_versions(articles: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if point not in changes[a, effective]:
                 changes[a, effective].append(point)
         else:
-            record(a, "", f"{arts[a]['heading']} {text}", **oug54([point], effective))
+            record(a, "", text, **oug54([point], effective))
     # Point 6 repeals Art. 220^8(4) and point 7 inserts Art. 342(1^12) after (1^11).
     paras["220^8"]["4"] = "Abrogat."
     record("220^8", "4", "Abrogat.", **oug54([6], "2028-01-01"))

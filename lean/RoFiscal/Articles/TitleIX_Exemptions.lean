@@ -2047,7 +2047,7 @@ theorem div01_to_div05 :
     RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩
       (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) = .value 0 ∧
     RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 ⟨some (ymd 2027 1 5), some (ymd 2027 3 1), some .fileForTheYear⟩
-      (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) = .blocked (.outOfScope 45611) ∧
+      (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) = .value 1 ∧
     RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 {} (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) =
       .blocked (.disputed 45611) ∧
     -- A vehicle known not to be historic is taxed in full, so its documents are not asked.
@@ -2298,6 +2298,8 @@ theorem fgik_I1_I2_I4_and_BUG12_closed :
         FactKey.inputFact "documents_lodged_date" []]) ∧
     evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none
       ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩ = .value 0 ∧
+    evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none
+      { filing := some .noValidDocumentsFiled } = .value 1 ∧
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2026 }) = .value 0 ∧
     -- BUG-12 (`OUG 9/2026 Art. VIII`, `CPF Art. 75`, `CPC Art. 181(1) pct. 2 & (2)`): rolls over to Monday 2026-03-16!
@@ -2335,10 +2337,14 @@ structure BuildingMandatoryExemptionFacts where
   baseTaxLei : Rat
   ground : BuildingMandatory456_1
   documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments
+  publicPropertyContractStartDay : Option Day := none
 deriving DecidableEq, Repr
 
 /-- Evaluates a mandatory building exemption (`Art. 456(1)`), enforcing relief-year coverage,
-    `Art. 456(1^1)` supporting documents, and certified exempt and payable amounts. -/
+    `Art. 456(1^1)` supporting documents, and certified exempt and payable amounts. The documents of a building charge
+    under a contract for public property of at most one year are due by the first monthly term (`evalFirstPaymentTerm`),
+    counted from `publicPropertyContractStartDay`. A new building (`Art. 456(1)(h)`) stated for another fiscal year than
+    `taxYear` is `.conflict 456 456`. -/
 def evalBuildingMandatoryExemption (facts : BuildingMandatoryExemptionFacts) :
     Verdict LocalExemptionAmountResult :=
   evalExemptionAmount facts.baseTaxLei <|
@@ -2347,8 +2353,12 @@ def evalBuildingMandatoryExemption (facts : BuildingMandatoryExemptionFacts) :
         (FactKey.inputFact "facts_documents_filing" [])
         (FactKey.inputFact "facts_documents_issued_date" [])
         (FactKey.inputFact "facts_documents_lodged_date" [])
-        facts.taxYear facts.documents <|
-        evalBuildingMandatory456_1 facts.ground
+        facts.taxYear facts.documents
+        (match facts.ground with
+          | .h_newManufacturingLogistics _ _ _ fiscalYear =>
+              if fiscalYear != facts.taxYear then .blocked (.conflict 456 456) else evalBuildingMandatory456_1 facts.ground
+          | _ => evalBuildingMandatory456_1 facts.ground)
+        facts.publicPropertyContractStartDay
 
 /-- Single-record input for mandatory land exemptions (`Art. 464(1), (1^1)`). -/
 structure LandMandatoryExemptionFacts where
@@ -2356,10 +2366,14 @@ structure LandMandatoryExemptionFacts where
   baseTaxLei : Rat
   ground : LandMandatory464_1
   documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments
+  publicPropertyContractStartDay : Option Day := none
 deriving DecidableEq, Repr
 
 /-- Evaluates a mandatory land exemption (`Art. 464(1)`), enforcing relief-year coverage,
-    `Art. 464(1^1)` supporting documents, and certified exempt and payable amounts. -/
+    `Art. 464(1^1)` supporting documents, and certified exempt and payable amounts. The documents of a land charge
+    under a contract for public property of at most one year are due by the first monthly term (`evalFirstPaymentTerm`),
+    counted from `publicPropertyContractStartDay`. The land of a new building (`Art. 464(1)(o)`) stated for another
+    fiscal year than `taxYear` is `.conflict 464 464`. -/
 def evalLandMandatoryExemption (facts : LandMandatoryExemptionFacts) :
     Verdict LocalExemptionAmountResult :=
   evalExemptionAmount facts.baseTaxLei <|
@@ -2368,8 +2382,12 @@ def evalLandMandatoryExemption (facts : LandMandatoryExemptionFacts) :
         (FactKey.inputFact "facts_documents_filing" [])
         (FactKey.inputFact "facts_documents_issued_date" [])
         (FactKey.inputFact "facts_documents_lodged_date" [])
-        facts.taxYear facts.documents <|
-        evalLandMandatory464_1 facts.ground
+        facts.taxYear facts.documents
+        (match facts.ground with
+          | .o_newManufacturingLogisticsLand _ _ _ fiscalYear =>
+              if fiscalYear != facts.taxYear then .blocked (.conflict 464 464) else evalLandMandatory464_1 facts.ground
+          | _ => evalLandMandatory464_1 facts.ground)
+        facts.publicPropertyContractStartDay
 
 /-- Single-record input for mandatory vehicle exemptions (`Art. 469(1), (1^1)`). -/
 structure VehicleMandatoryExemptionFacts where
@@ -2505,6 +2523,43 @@ theorem titleIX_exemption_amounts_sanity :
         zone := .apuseniHg323
         asset := .specialTax485_2 (some true) (some true) } =
       .value { taxableMultiplier := 1 / 2, exemptAmountLei := 250, netTaxLei := 250 } := by
+  decide +kernel
+
+/-- `Arts. 456(1^1), 464(1^1)`: the documents of an exemption from a building or land charge are due "până la primul
+    termen de plată". For a contract of at most one year from 1 January 2027 that is 25 February (`Arts. 462(5), 467(5)`),
+    and for a tax or a longer contract 31 March. Lodged later, the year is charged in full. -/
+theorem short_contract_documents_are_due_by_the_first_monthly_term :
+    let library (contractStart : Option Day) (lodged : Day) := evalBuildingMandatoryExemption
+      { taxYear := 2027, baseTaxLei := 1000, ground := .c_religiousWorshipOrParish (some true) ⟨100, 0⟩,
+        documents := ⟨some (ymd 2026 12 31), some lodged, some .fileForTheYear⟩,
+        publicPropertyContractStartDay := contractStart }
+    let land (contractStart : Option Day) (lodged : Day) := evalLandMandatoryExemption
+      { taxYear := 2027, baseTaxLei := 1000, ground := .c_religiousCults (some true) ⟨100, 0⟩,
+        documents := ⟨some (ymd 2026 12 31), some lodged, some .fileForTheYear⟩,
+        publicPropertyContractStartDay := contractStart }
+    let exempt : Verdict LocalExemptionAmountResult := .value ⟨0, 1000, 0⟩
+    let charged : Verdict LocalExemptionAmountResult := .value ⟨1, 0, 1000⟩
+    [library, land].all (fun exemption =>
+      exemption none (ymd 2027 3 31) == exempt && exemption none (ymd 2027 4 1) == charged &&
+      exemption (some (ymd 2027 1 1)) (ymd 2027 2 25) == exempt &&
+      exemption (some (ymd 2027 1 1)) (ymd 2027 2 26) == charged &&
+      exemption (some (ymd 2028 1 1)) (ymd 2027 2 25) == .blocked (.conflict 4625 45611)) = true := by
+  decide +kernel
+
+/-- `Arts. 456(1)(h), 464(1)(o)`: a building received in 2025 is exempt "pentru o perioadă de 2 ani ... începând cu data
+    de 1 ianuarie a anului următor", so in 2026 and 2027. The year of the ground has to be the tax year: 2027 stated
+    for a tax of 2028 is refused, and 2028 is taxed. -/
+theorem new_logistics_exemption_follows_the_tax_year :
+    let filed : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := { filing := some .coveredByEarlierExemption }
+    let building (taxYear groundYear : Nat) := evalBuildingMandatoryExemption
+      { taxYear := taxYear, baseTaxLei := 1000, documents := filed,
+        ground := .h_newManufacturingLogistics (some true) (some true) 2025 groundYear }
+    let land (taxYear groundYear : Nat) := evalLandMandatoryExemption
+      { taxYear := taxYear, baseTaxLei := 1000, documents := filed,
+        ground := .o_newManufacturingLogisticsLand (some true) (some true) 2025 groundYear }
+    building 2027 2027 = .value ⟨0, 1000, 0⟩ ∧ land 2027 2027 = .value ⟨0, 1000, 0⟩ ∧
+    building 2028 2028 = .value ⟨1, 0, 1000⟩ ∧ land 2028 2028 = .value ⟨1, 0, 1000⟩ ∧
+    building 2028 2027 = .blocked (.conflict 456 456) ∧ land 2028 2027 = .blocked (.conflict 464 464) := by
   decide +kernel
 
 theorem titleIX_exemptions_missing_facts_checks :

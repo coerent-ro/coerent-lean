@@ -2143,9 +2143,10 @@ private def annex1Row (year : Nat) (group : Art342RateScheduleGroup) (baseLei : 
 /-- `OUG 54/2026 Art. 10(1) pct. 7, (2), (3)`, the levels of 2027 beside those of 2026 and 2028:
     - unleaded petrol keeps the Annex 1 level (`Art. 342(1^12)`), and a factor given for 2028 does not index it;
     - commercial electricity (2.37) stays at 3.84 in 2027 by the September 2025 factor, without the deadlines of
-      `Art. 342(1)`; a factor of another September contradicts it; in 2028 the factor is needed again;
+      `Art. 342(1)`; a given factor is compared with that number only, since the facts do not say which September it
+      belongs to, and another number contradicts it; in 2028 the factor is needed again;
     - the 2027 level of wine starts on 1 April 2027, that of beer on 1 January. -/
-theorem art342_levels_for_2027 :
+theorem art342_levels_keep_the_pinned_september_factor :
     let petrol (year : Nat) :=
       evalArt342CpiIndexation (annex1Row year .fuelRows10To12PetrolDiesel ((305980 : Rat) / 100) (some 2))
     let electricity (year : Nat) (factor : Option Rat) :=

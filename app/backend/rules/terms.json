@@ -21054,6 +21054,11 @@
     "Momentul de la care se aplică facilitatea pentru dizabilitate în 2026",
     "plain"
   ],
+  "RoFiscal.Articles.Art457.evalArt457ResidentialTax.documents": [
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art457.evalArt457ResidentialTax.enactingAuthority": [
     "Authority that enacted the local rate resolution",
     "Autoritatea care a adoptat hotărârea privind cota",
@@ -31874,17 +31879,17 @@
     "Desființarea o singură dată în contestație, art. 279 alin. (3) Cod procedură fiscală",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.answer": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.answer": [
     "Taxpayer can be reactivated",
     "Contribuabilul poate fi reactivat",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.f": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.f": [
     "Reactivation facts",
     "Date privind reactivarea",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.title": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.title": [
     "Reactivation of an inactive taxpayer, Art. 92(5)-(8) Fiscal Procedure Code",
     "Reactivarea contribuabilului inactiv, art. 92 alin. (5)-(8) Cod procedură fiscală",
     "plain"
@@ -55345,13 +55350,13 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.issued": [
-    "Day the supporting documents of the exemption were issued",
-    "Ziua în care au fost emise documentele justificative ale scutirii",
+    "Day the supporting documents valid for the tax year were issued (by 31 December of the previous year)",
+    "Ziua în care au fost emise documentele justificative valabile pentru anul fiscal (până la 31 decembrie a anului anterior)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.lodged": [
-    "Day the supporting documents were lodged with the local tax office",
-    "Ziua în care documentele justificative au fost depuse la organul fiscal local",
+    "Day these documents were lodged with the local tax office (by the first payment term, normally 31 March)",
+    "Ziua în care aceste documente au fost depuse la organul fiscal local (până la primul termen de plată, de regulă 31 martie)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.filing": [
@@ -55359,20 +55364,25 @@
     "Dacă documentele trebuie depuse pentru anul fiscal (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))",
     "plain"
   ],
-  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.fileForTheYear": [
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.fileForTheYear": [
     "Documents must be filed for the year",
     "Documentele trebuie depuse pentru anul fiscal",
     "plain"
   ],
-  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.coveredByEarlierExemption": [
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.coveredByEarlierExemption": [
     "Already exempt on documents filed earlier: they are still valid and the conditions still hold",
     "Scutire anterioară pe baza documentelor deja depuse: sunt încă valabile, iar condițiile se mențin",
     "plain"
   ],
-  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.notRequiredByLaw": [
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.notRequiredByLaw": [
     "The law grants this exemption without documents",
     "Legea acordă această scutire fără depunerea de documente",
     "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.noValidDocumentsFiled": [
+    "No documents valid for the tax year were filed by the first payment term: full tax",
+    "Nu s-au depus documente valabile pentru anul fiscal până la primul termen de plată: impozit integral",
+    ""
   ],
   "RoFiscal.Articles.TitleIX_X.FloorAreaFacts.builtSqm": [
     "Built floor area",
@@ -56107,6 +56117,11 @@
   "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.disabilityTiming": [
     "When the disability relief starts",
     "Momentul de la care se aplică facilitatea pentru dizabilitate",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.documents": [
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.exempt469": [
@@ -115440,8 +115455,8 @@
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Facts.annex1TotalExcisePer1000Lei": [
-    "Annex 1 total excise floor per 1,000 cigarettes",
-    "Nivelul accizei totale din Anexa 1 pe 1.000 de țigarete",
+    "Total excise of Annex 1 per 1,000 cigarettes, without the VAT difference added to the minimum total tax from April 2027",
+    "Acciza totală din anexa nr. 1 pe 1.000 de țigarete, fără diferența de TVA care se adaugă la taxa minimă totală din aprilie 2027",
     "lei"
   ],
   "RoFiscal.Articles.Art335s1_344.Art343Facts.buyerKind": [
@@ -154759,6 +154774,11 @@
     "Cumpărătorul sau primitorul este consumator în sensul OG 99/2000 art. 4 lit. a) (art. 435 alin. (11), (11^2))",
     "plain"
   ],
+  "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.cigaretteLotteryTargetsConsumers": [
+    "Lottery only: the promotion of cigarettes is aimed at consumers, whether or not anyone buys (Art. 435(11^1))",
+    "Numai pentru loterie: promovarea țigaretelor se adresează consumatorilor, indiferent dacă cineva cumpără (art. 435 alin. (11^1))",
+    "plain"
+  ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.conductDay": [
     "Date of the practice",
     "Data practicii comerciale",
@@ -154766,17 +154786,17 @@
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.hasTrademarkOrLicenceProofAndProducerOnPackaging": [
     "Delivery carries trademark/license copy and packaging shows producer info (Art. 435(6), HG pt. 160(4))",
-    "Livrarea include copia certificatului de marca/licenta iar ambalajul indica producătorul (art. 435 alin. (6), HG pct. 160 alin. (4))",
+    "Livrarea include copia certificatului de marcă/licență, iar ambalajul indică producătorul (art. 435 alin. (6), HG pct. 160 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.illegalProvenanceEstablished": [
     "Has illegal origin been established under Art. 435(7)?",
-    "S-a constatat provenienta nelegală conform art. 435 alin. (7)?",
+    "S-a constatat proveniența nelegală conform art. 435 alin. (7)?",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.legalProvenanceDocumented": [
     "Legal provenance of held products is documented (Art. 435(7))",
-    "Provenienta legală a produselor deținute este documentata (art. 435 alin. (7))",
+    "Proveniența legală a produselor deținute este documentată (art. 435 alin. (7))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.practice": [
@@ -174394,6 +174414,11 @@
     "Temeiul legal de scutire obligatorie pentru clădire conform art. 456 alin. (1)",
     "plain"
   ],
+  "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.publicPropertyContractStartDay": [
+    "Only for a building charge under a concession, lease, administration or use contract for public property of at most one year: first day of the contract (the first payment term is then the 25th of the following month)",
+    "Numai pentru taxa pe clădiri datorată în baza unui contract de concesiune, închiriere, administrare sau folosință a unui bun public, de cel mult un an: prima zi a contractului (primul termen de plată este atunci data de 25 a lunii următoare)",
+    "plain"
+  ],
   "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.taxYear": [
     "Tax year",
     "Anul fiscal",
@@ -174782,6 +174807,11 @@
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.ground": [
     "Statutory mandatory land exemption ground under Art. 464(1)",
     "Temeiul legal de scutire obligatorie pentru teren conform art. 464 alin. (1)",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.publicPropertyContractStartDay": [
+    "Only for a land charge under a concession, lease, administration or use contract for public property of at most one year: first day of the contract (the first payment term is then the 25th of the following month)",
+    "Numai pentru taxa pe teren datorată în baza unui contract de concesiune, închiriere, administrare sau folosință a unui bun public, de cel mult un an: prima zi a contractului (primul termen de plată este atunci data de 25 a lunii următoare)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.taxYear": [
@@ -177100,8 +177130,8 @@
     "percent"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented": [
-    "Fermented",
-    "Fermentat",
+    "Fermented beverage other than beer and wine",
+    "Băutură fermentată, alta decât bere și vin",
     ""
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented.abvPercent": [
@@ -177110,13 +177140,13 @@
     "percent"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented.isCiderHidromelBerryRecipe": [
-    "Is cider hidromel berry recipe",
-    "Este cidru hidromel fructe de pădure rețetă",
+    "Cider, mead or forest-fruit beverage of Annex 1 rows 3.1.1-3.1.3 (still drinks). For a sparkling one choose sparkling cider or sparkling mead as the product",
+    "Cidru, hidromel sau băutură din fructe de pădure de la pozițiile 3.1.1-3.1.3 din anexa nr. 1 (băuturi liniștite). Pentru una spumoasă alege ca produs cidrul spumos sau hidromelul spumos",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented.isSparkling": [
-    "Is sparkling",
-    "Este spumant",
+    "Sparkling drink",
+    "Băutură spumoasă",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.intermediateProduct": [
@@ -177125,11 +177155,21 @@
     ""
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.sparklingApplePearCider": [
-    "Sparkling apple pear cider",
-    "Spumant mere pere cidru",
+    "Sparkling apple or pear cider of at least 3 bar (Art. 351(5))",
+    "Cidru spumos de mere sau pere, de cel puțin 3 bari (art. 351 alin. (5))",
     ""
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.sparklingApplePearCider.abvPercent": [
+    "Alcoholic strength by volume (% ABV)",
+    "Concentrația alcoolică în volum (% vol.)",
+    "percent"
+  ],
+  "RoFiscal.Articles.TitleVIII.AlcoholProduct.sparklingMead": [
+    "Sparkling mead under NC 2206 00 39 (Art. 351(4))",
+    "Hidromel spumos de la codul NC 2206 00 39 (art. 351 alin. (4))",
+    ""
+  ],
+  "RoFiscal.Articles.TitleVIII.AlcoholProduct.sparklingMead.abvPercent": [
     "Alcoholic strength by volume (% ABV)",
     "Concentrația alcoolică în volum (% vol.)",
     "percent"
@@ -177240,13 +177280,13 @@
     ""
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.publishedReductionLei": [
-    "Published reduction",
-    "Publicat reducere",
+    "Amount of the reduction published by the Ministry of Finance",
+    "Cuantumul reducerii publicat de Ministerul Finanțelor",
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.reductionPct": [
-    "Reduction set by the local council",
-    "Reducere stabilită prin hotărâre a consiliului local",
+    "Diesel excise reduction published by the Ministry of Finance for the half-month (Law 162/2026)",
+    "Reducerea accizei la motorină publicată de Ministerul Finanțelor pentru perioada de jumătate de lună (Legea 162/2026)",
     "percent"
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.unit": [
@@ -177675,14 +177715,19 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.HarmonizedOperation.smallWineProducerCommercialSale": [
-    "Small wine producer commercial sale",
-    "Mic vin producător comercial vânzare",
+    "Sale of still wine by a small independent producer (Art. 342(20))",
+    "Vânzarea vinului liniștit de către un mic producător independent (art. 342 alin. (20))",
     ""
   ],
   "RoFiscal.Articles.TitleVIII.HarmonizedOperation.smallWineProducerSaleToWarehouse": [
-    "Small wine producer sale to warehouse",
-    "Mic vin producător vânzare la antrepozit",
+    "Sale of a small producer's own still wine to a tax warehouse (Art. 342(21))",
+    "Vânzarea vinului liniștit propriu de către un mic producător unui antrepozit fiscal (art. 342 alin. (21))",
     ""
+  ],
+  "RoFiscal.Articles.TitleVIII.HarmonizedOperation.smallWineProducerSaleToWarehouse.movedFromProductionPremises": [
+    "The wine moves from the producer's own production premises to the tax warehouse",
+    "Vinul este deplasat din spațiul de producție al producătorului către antrepozitul fiscal",
+    "plain"
   ],
   "RoFiscal.Articles.TitleVIII.HarmonizedOperation.suspendedExportOutsideEU": [
     "Suspended export outside EU",
@@ -177815,8 +177860,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.MixedVapingRefillExciseFacts.substituteKg": [
-    "Substitute kg",
-    "Înlocuitor kg",
+    "Tobacco substitute component quantity (kg)",
+    "Cantitatea componentei de înlocuitor de tutun (kg)",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.NonHarmonizedOperation.directExportOutsideEU": [
@@ -178595,8 +178640,8 @@
     ""
   ],
   "RoFiscal.Articles.TitleVIII.evalSmallProducerExcessClawbackLei.actualAnnualQty": [
-    "Actual annual qty",
-    "Efectiv anual cantitate",
+    "Quantity produced in the whole year (hl, for spirits hl of pure alcohol)",
+    "Cantitatea produsă în tot anul (hl, la alcool etilic hl de alcool pur)",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.evalSmallProducerExcessClawbackLei.answer": [
@@ -178605,8 +178650,8 @@
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.evalSmallProducerExcessClawbackLei.d": [
-    "Reference date",
-    "Data de referință",
+    "A day of the year in which the annual ceiling was exceeded (the rate is that of 31 December of that year)",
+    "O zi din anul în care a fost depășit plafonul anual (nivelul accizei este cel de la 31 decembrie al acelui an)",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.evalSmallProducerExcessClawbackLei.prod": [

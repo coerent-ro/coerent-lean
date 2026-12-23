@@ -599,7 +599,7 @@ theorem finding4_mixed_refill_requires_at_least_two_positive_components :
 
 /-- Annex 2 in the wording of OUG 54/2026 (Art. 10(1) pct. 13, (4)): every day from 1 April 2027 takes its levels,
     and never those of 1 April 2026; the two brackets of sugar drinks do not change. -/
-theorem annex2_levels_from_april_2027 (d : Day) (hd : ymd 2027 4 1 ≤ d) :
+theorem annex2_levels_in_the_wording_of_oug_54_2026 (d : Day) (hd : ymd 2027 4 1 ≤ d) :
     annex2UnitRateOpt d .liquidArt439_2_b = some 3 ∧
     annex2UnitRateOpt d .heatedTobaccoArt439_2_a = some ((148794 : Rat) / 100) ∧
     annex2UnitRateOpt d .tobaccoSubstituteArt439_2_c = some ((148794 : Rat) / 100) ∧
@@ -619,8 +619,8 @@ theorem annex2_levels_from_april_2027 (d : Day) (hd : ymd 2027 4 1 ≤ d) :
 
 /-- Levels on both sides of 1 April 2027: 10 ml of liquid owe 13.10 lei on 31 March and 30 lei on 1 April; a refill
     of 10 ml and 0.1 kg of heated tobacco 132.928 and 178.794; 10 kg of nicotine pouches 1,260 and 1,575. The level
-    of chewing tobacco starts on 15 December 2025. -/
-theorem annex2_levels_on_both_sides_of_april_2027 :
+    of chewing tobacco starts on 15 December 2025, at 1,172.45 lei per kg (OUG 68/2025 Art. I pct. 20, Art. V(1)). -/
+theorem annex2_levels_start_on_their_first_day :
     let liquid (day : Day) := (evalArt442SingleProductExcise
       ⟨day, .domesticProductionSaleInRo, .liquidArt439_2_b, some false, 10, 0, none, none, none⟩).netPayableExciseLei
     let refill (day : Day) := (evalArt442MixedRefillExcise
@@ -633,7 +633,9 @@ theorem annex2_levels_on_both_sides_of_april_2027 :
     (evalArt442SingleProductExcise ⟨ymd 2025 7 31, .domesticProductionSaleInRo, .liquidArt439_2_b, some false,
       10, 0, none, none, none⟩).status = .rateNotPinnedPreEffectiveDate ∧
     (evalArt442SingleProductExcise ⟨ymd 2025 12 14, .domesticProductionSaleInRo, .chewingOrNasalTobaccoArt439_2_g,
-      some false, 1, 0, none, none, none⟩).status = .rateNotPinnedPreEffectiveDate := by
+      some false, 1, 0, none, none, none⟩).status = .rateNotPinnedPreEffectiveDate ∧
+    (evalArt442SingleProductExcise ⟨ymd 2025 12 15, .domesticProductionSaleInRo, .chewingOrNasalTobaccoArt439_2_g,
+      some false, 1, 0, none, none, none⟩).netPayableExciseLei = some ((117245 : Rat) / 100) := by
   decide +kernel
 
 /-- Art. 442(5) open-question honesty invariant: whenever `evalArt442MixedRefillExcise` returns

@@ -409,7 +409,8 @@ inductive HarmonizedOperation where
   | partialNaturalLoss (lossQty threshold : Rat) (fraud : PartialLossFraudStatus) -- Art. 340(11^1)-(11^2)
   | vesselAircraftFuelNonEU                       -- Art. 340(12)
   | smallWineProducerCommercialSale               -- Art. 342(20)
-  | smallWineProducerSaleToWarehouse              -- Art. 342(21)
+  | smallWineProducerSaleToWarehouse
+      (movedFromProductionPremises : Option Bool) -- Art. 342(21)
   | naturalGasSupplyToFinalConsumer               -- Art. 356(1)
   | naturalGasSelfConsumption                     -- Art. 356(1^1)
   | naturalGasGridCapacityMaintenance             -- Art. 356(4)
@@ -437,11 +438,14 @@ def evalTaxableReleasedQty (op : HarmonizedOperation) (grossQty : Rat) : Verdict
   | .suspendedMoveToEURegisteredConsignee
   | .suspendedExportOutsideEU
   | .vesselAircraftFuelNonEU
-  | .smallWineProducerSaleToWarehouse
   | .naturalGasGridCapacityMaintenance
   | .electricityGridOrGenMaintenance => .value 0
   | .warehouseRevokedOrAnnulled marketable | .rejectedTrialProduction marketable =>
       .value (if marketable then grossQty else 0)
+  -- Art. 342(21): only the sale of wine "deplasate din spațiul lor de producție către antrepozite fiscale" is no
+  -- release; any other sale of the small producer is one (Art. 342(20))
+  | .smallWineProducerSaleToWarehouse none => .blocked (.disputed 34221)
+  | .smallWineProducerSaleToWarehouse (some moved) => .value (if moved then 0 else grossQty)
   | .warehouseExpired none => .blocked (.disputed 3407)
   | .warehouseExpired (some true) => .value 0
   | .warehouseExpired (some false) => .value grossQty
@@ -703,7 +707,7 @@ def smallProducerReducedUnitRate (day : Day) (prod : AlcoholProduct) : Verdict R
   | .ethylAlcohol abv =>
       if abv ≤ 0 || abv > 100 then .blocked (.conflict 353 353)
       else exciseLevelOn smallDistilleryAlcoholExcise day
-  | .sparklingWine | .fermented _ _ _ | .sparklingApplePearCider _ =>
+  | .sparklingWine | .fermented _ _ _ | .sparklingApplePearCider _ | .sparklingMead _ =>
       Verdict.map (· / 2) (standardAlcoholUnitRate day prod)
   | .stillWine | .intermediateProduct => standardAlcoholUnitRate day prod
 
@@ -715,7 +719,8 @@ def qualifiesSmallProducer (d : Core.Date) (prod : AlcoholProduct) (sp : SmallPr
   let capOpt : Option (Rat × Bool × Bool) := match prod with
     | .beer _ => some (smallBreweryMaxHl, false, false)
     | .sparklingWine => some (smallWineProducerMaxHl, false, false)
-    | .fermented _ _ _ | .sparklingApplePearCider _ => some (smallFermentedProducerMaxHl, false, true)
+    | .fermented _ _ _ | .sparklingApplePearCider _ | .sparklingMead _ =>
+        some (smallFermentedProducerMaxHl, false, true)
     | .ethylAlcohol _ => some (smallDistilleryMaxHlPureAlcohol, true, false)
     | .stillWine | .intermediateProduct => none
   match capOpt with
@@ -796,7 +801,7 @@ def householdTaxableLitres (d : Core.Date) (prod : AlcoholProduct) (lotLitres : 
   | .commercial => .value lotLitres
   | .homeBrewBeerWineFermented noSale =>
       match prod with
-      | .beer _ | .stillWine | .sparklingWine | .fermented _ _ _ | .sparklingApplePearCider _ =>
+      | .beer _ | .stillWine | .sparklingWine | .fermented _ _ _ | .sparklingApplePearCider _ | .sparklingMead _ =>
           .value (if noSale then 0 else lotLitres)
       | .intermediateProduct | .ethylAlcohol _ =>
           .blocked (.conflict 342105 342105)
@@ -822,20 +827,26 @@ def householdTaxableLitres (d : Core.Date) (prod : AlcoholProduct) (lotLitres : 
           let remaining := RatUtil.clampNonneg (householdTraditionalBevExemptLiters - prevUsed)
           .value (RatUtil.clampNonneg (lotLitres - remaining))
 
+/-- Whether `op` is the sale of a small producer to a tax warehouse (`Art. 342(21)`). -/
+private def isSmallWineProducerWarehouseSale : HarmonizedOperation → Bool
+  | .smallWineProducerSaleToWarehouse _ => true
+  | _ => false
+
 /-- Complete Gold alcohol excise computation in RON (remediates **D5, D6, D12, D13, D16**):
     - A day before the stored Title VIII text is before coverage
     - Short-circuits to `0` for non-release/export (`Art. 340(9)`) and for an exemption, from the stored text,
       before any annex level is read; a taxable release before the stored annex is before coverage
     - `Art. 342(21)` (sale of a small producer's still wine to a warehouse) holds from 15 December 2025
-      (`OUG 68/2025`), so before the stored annex that release is before coverage too
+      (`OUG 68/2025`), so before the stored annex that release is before coverage too. It concerns still wine only
     - Enforces `Art. 340(4)`: `.misuseOfExemptProduct` NEVER receives `Art. 397` or household relief! -/
 def evalAlcoholExciseLei (d : Core.Date) (op : HarmonizedOperation) (prod : AlcoholProduct)
     (qtyHl : Rat) (spOpt : Option SmallProducerProfile := none)
     (ex397 : AlcoholExemptionArt397 := .none)
     (hh : HouseholdAllowanceClaim := .commercial) : Verdict Rat :=
   if d.serial < exciseTextCoveredFrom then .blocked (.beforeCoverage exciseTextCoveredFrom) else
-  if d.serial < annexCoveredFrom && op == .smallWineProducerSaleToWarehouse then
+  if d.serial < annexCoveredFrom && isSmallWineProducerWarehouseSale op then
     .blocked (.beforeCoverage annexCoveredFrom) else
+  if isSmallWineProducerWarehouseSale op && prod != .stillWine then .blocked (.conflict 34221 350) else
   Core.Verdict.bind (evalTaxableReleasedQty op qtyHl) fun releasedHl =>
     if releasedHl == 0 then .value 0
     else
@@ -865,20 +876,22 @@ def evalAlcoholExciseLei (d : Core.Date) (op : HarmonizedOperation) (prod : Alco
                 | _ => .value (rate * effHl)
 
 /-- Year-end small-producer excess clawback (`Arts. 349(4), 350(4), 351(9), 353(6)`):
-    assessed Dec 31, payable Jan 15 at the standard rate on volume exceeding the statutory cap. -/
+    the standard rate on the volume above the statutory cap. "Sumele astfel calculate se stabilesc la data de
+    31 decembrie a anului în care s-a înregistrat depășirea" (`Arts. 349(5), 350(5), 351(10), 353(8)`), so the rate is
+    the one of 31 December of the year of `d`, whatever day of that year is given. -/
 def evalSmallProducerExcessClawbackLei (d : Core.Date) (prod : AlcoholProduct)
     (actualAnnualQty : Rat) : Verdict Rat :=
   if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom)
   else if actualAnnualQty < 0 then .blocked (.conflict 3494 3494)
   else
-    match standardAlcoholUnitRate d.serial prod with
+    match standardAlcoholUnitRate (ymd d.year 12 31) prod with
     | .blocked b => .blocked b
     | .ask q y n => .ask q y n
     | .value stdRate =>
         match prod with
         | .beer plato => .value (plato * stdRate * RatUtil.clampNonneg (actualAnnualQty - smallBreweryMaxHl))
         | .sparklingWine => .value (stdRate * RatUtil.clampNonneg (actualAnnualQty - smallWineProducerMaxHl))
-        | .fermented _ _ _ | .sparklingApplePearCider _ =>
+        | .fermented _ _ _ | .sparklingApplePearCider _ | .sparklingMead _ =>
             .value (stdRate * RatUtil.clampNonneg (actualAnnualQty - smallFermentedProducerMaxHl))
         | .ethylAlcohol _ => .value (stdRate * RatUtil.clampNonneg (actualAnnualQty - smallDistilleryMaxHlPureAlcohol))
         | .stillWine | .intermediateProduct => .value 0
@@ -1506,19 +1519,39 @@ def evalNonHarmonizedExciseLei (d : Core.Date) (op : NonHarmonizedOperation)
               if usedStampLei != 0 then .blocked (.conflict 4425 439)
               else .value gross
 
+/-- The duty of one component of a mixed refill. A refill made in a Romanian production warehouse follows the release
+    rules of `Arts. 339-341` with all its components (`HG 1/2016 pct. 165(8)`), although `Art. 448^1` names only
+    `Art. 439(2)(a)` and `(g)` for products on their own. -/
+private def evalMixedRefillComponentLei (d : Core.Date) (op : NonHarmonizedOperation)
+    (prod : NonHarmonizedProduct) (qty usedStampLei : Rat) : Verdict Rat :=
+  match op with
+  | .romanianWarehouseArt448_1 relOp =>
+      Core.Verdict.bind (evalTaxableReleasedQty relOp qty) fun released =>
+        if released == 0 then .value 0
+        else evalNonHarmonizedExciseLei d .domesticProductionSaleInRO prod released usedStampLei
+  | _ => evalNonHarmonizedExciseLei d op prod qty usedStampLei
+
 /-- `HG 1/2016 pct. 165(6)` as amended by `HG 39/2026` (eff. `2026-02-02`): mixed vaping refill duty
-    equals the exact sum of component duties (`e-liquid + heated tobacco + tobacco substitute`) (**D14**). -/
+    equals the exact sum of component duties (`e-liquid + heated tobacco + tobacco substitute`) (**D14**).
+    The warehouse regime needs heated tobacco in the mixture (`pct. 165(8)`: "produsele prevăzute la art. 439
+    alin. (2) lit. a) și b) ... sau ... lit. a) și c)"). One lost quantity cannot be split between millilitres and
+    kilograms, so a partial loss of a refill in the warehouse is `.outOfScope 439168`. -/
 def evalMixedVapingRefillLei (d : Core.Date) (op : NonHarmonizedOperation)
     (liquidMl heatedTobaccoKg substituteKg stampsOnTobaccoLei : Rat) : Verdict Rat :=
-  match evalNonHarmonizedExciseLei d op .nicotineOrNonNicotineLiquid liquidMl 0 with
+  let warehouseBlocker : Option Blocker := match op with
+    | .romanianWarehouseArt448_1 (.partialNaturalLoss _ _ _) => some (.outOfScope 439168)
+    | .romanianWarehouseArt448_1 _ => if heatedTobaccoKg ≤ 0 then some (.conflict 44801 439) else none
+    | _ => none
+  if let some b := warehouseBlocker then .blocked b else
+  match evalMixedRefillComponentLei d op .nicotineOrNonNicotineLiquid liquidMl 0 with
   | .blocked b => .blocked b
   | .ask q y n => .ask q y n
   | .value liqDuty =>
-      match evalNonHarmonizedExciseLei d op .heatedTobaccoCn2404_11_00 heatedTobaccoKg stampsOnTobaccoLei with
+      match evalMixedRefillComponentLei d op .heatedTobaccoCn2404_11_00 heatedTobaccoKg stampsOnTobaccoLei with
       | .blocked b => .blocked b
       | .ask q y n => .ask q y n
       | .value tobDuty =>
-          match evalNonHarmonizedExciseLei d op .tobaccoSubstituteInhalation substituteKg 0 with
+          match evalMixedRefillComponentLei d op .tobaccoSubstituteInhalation substituteKg 0 with
           | .blocked b => .blocked b
           | .ask q y n => .ask q y n
           | .value subDuty => .value (liqDuty + tobDuty + subDuty)
@@ -1999,8 +2032,8 @@ theorem export_and_eu_exemptions_universal
   have hpnn : ¬ (((lot.physicalPacks : Rat)) < 0) :=
     Rat.not_lt.mpr (Rat.natCast_le_natCast.mpr (Nat.zero_le _))
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [evalAlcoholExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
-  · simp [evalAlcoholExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
+  · simp [evalAlcoholExciseLei, isSmallWineProducerWarehouseSale, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
+  · simp [evalAlcoholExciseLei, isSmallWineProducerWarehouseSale, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
   · simp [evalCigaretteExcise, evalTaxableReleasedQty, Core.Verdict.bind, hpnn, hdn]
   · simp [evalEnergyExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
   · simp [evalEnergyExciseLei, evalTaxableReleasedQty, Core.Verdict.bind, hqn, hdn]
@@ -2305,6 +2338,8 @@ theorem check_F4_law141_2025_08_01_effective_date :
     evalAlcoholExciseLei ⟨2027, 3, 31⟩ .exitFromSuspension .stillWine 1 = .value 11 ∧
     evalAlcoholExciseLei ⟨2027, 4, 1⟩ .exitFromSuspension .stillWine 1 = .value ((1155 : Rat) / 100) ∧
     evalAlcoholExciseLei ⟨2027, 4, 1⟩ .exitFromSuspension (.beer 10) 1 = .value ((583 : Rat) / 10) ∧
+    evalAlcoholExciseLei ⟨2027, 3, 31⟩ .exitFromSuspension (.sparklingMead 6) 1 = .value 11 ∧
+    evalAlcoholExciseLei ⟨2027, 4, 1⟩ .exitFromSuspension (.sparklingMead 6) 1 = .value ((1155 : Rat) / 100) ∧
     nonHarmonizedUnitRate (ymd 2027 3 31) .heatedTobaccoCn2404_11_00 = .value ((119828 : Rat) / 100) ∧
     nonHarmonizedUnitRate (ymd 2027 4 1) .heatedTobaccoCn2404_11_00 = .value ((148794 : Rat) / 100) := by
   decide +kernel
@@ -2370,11 +2405,17 @@ theorem check_F8_F9_dec25_pullback_and_certified_consignee :
   decide +kernel
 
 /-- **REG-F11**: Sparkling forest-fruit / other sparkling fermented beverages `< 8.5% vol`
-    (`.fermented abv true ...`) belong to Annex 1 row `3.2` (`83.81 lei/hl`), NOT still cider / row `3.2.1`
-    (`11 lei/hl`), while still cider/berry `< 8.5%` and `Art. 351(5)` sparkling apple/pear cider `< 8.5%`
-    receive `11 lei/hl`! -/
+    (`.fermented abv true false`) belong to Annex 1 row `3.2` (`83.81 lei/hl`), NOT still cider / row `3.2.1`
+    (`11 lei/hl`), while still cider/berry `< 8.5%`, `Art. 351(5)` sparkling apple/pear cider `< 8.5%` and
+    `Art. 351(4)` sparkling mead `< 8.5%` receive `11 lei/hl`! "Cider, mead or berry recipe" does not tell these rows
+    apart for a sparkling drink under `8.5%`, so the rule asks which one it is. -/
 theorem check_F11_sparkling_fermented_row_3_2 :
+    evalAlcoholExciseLei testDateSecondYearMay04 .exitFromSuspension (.fermented 7 true false) 1 =
+      .value ((8381 : Rat) / 100) ∧
     evalAlcoholExciseLei testDateSecondYearMay04 .exitFromSuspension (.fermented 7 true true) 1 =
+      .blocked (.disputed 3514) ∧
+    evalAlcoholExciseLei testDateSecondYearMay04 .exitFromSuspension (.sparklingMead 7) 1 = .value 11 ∧
+    evalAlcoholExciseLei testDateSecondYearMay04 .exitFromSuspension (.sparklingMead ((85 : Rat) / 10)) 1 =
       .value ((8381 : Rat) / 100) ∧
     evalAlcoholExciseLei testDateSecondYearMay04 .exitFromSuspension (.fermented 7 false true) 1 =
       .value 11 ∧
@@ -2641,7 +2682,7 @@ theorem bug1_bug2_domestic_brewery_and_omf377_april_cycle :
     - from 1 April 2027, a pack declared at 24.20 lei (1,210 lei per 1,000, VAT 210) owes at least
       `749.97 + 252 − 210 = 791.97`, one declared at the average price owes at least `749.97`, and one declared
       above it (36.30 lei, VAT 315) has the minimum `686.97`, below the specific and ad valorem excise. -/
-theorem cigarette_minimum_total_tax_from_april_2027 :
+theorem cigarette_minimum_total_tax_adds_the_vat_difference :
     let lot (price : Rat) (specific averagePrice : Option Rat) : CigaretteLot :=
       ⟨50, 20, some 80, some price, specific, false, false, false, averagePrice⟩
     let excise (d : Core.Date) (price : Rat) (averagePrice : Option Rat := some 1452) :=
@@ -2956,6 +2997,40 @@ def evalMixedVapingRefillExcise (facts : MixedVapingRefillExciseFacts) : Verdict
     else
       evalMixedVapingRefillLei facts.evalDate facts.operation
         facts.liquidMl facts.heatedTobaccoKg facts.substituteKg facts.stampsOnTobaccoLei
+
+/-- `Arts. 349(5), 350(5)`: the excess of a year is settled on 31 December at the level of that day, also when the given
+    day comes before the change of level on 1 April (sparkling wine 1,001 hl: `83.81` for 2026, `88` for 2027). -/
+theorem small_producer_excess_settled_at_year_end :
+    [(⟨2026, 1, 10⟩ : Core.Date), ⟨2026, 12, 31⟩].all (fun d =>
+      evalSmallProducerExcessClawbackLei d .sparklingWine 1001 == .value ((8381 : Rat) / 100)) = true ∧
+    [(⟨2027, 1, 1⟩ : Core.Date), ⟨2027, 3, 31⟩, ⟨2027, 4, 1⟩, ⟨2027, 12, 31⟩].all (fun d =>
+      evalSmallProducerExcessClawbackLei d .sparklingWine 1001 == .value 88) = true ∧
+    evalSmallProducerExcessClawbackLei ⟨2027, 3, 31⟩ .sparklingWine 1000 = .value 0 := by
+  decide +kernel
+
+/-- `Art. 342(20)-(21)`: the still wine a small producer sells to a tax warehouse owes nothing when it moved there from
+    the production premises, and `11.55` per hl otherwise. The exception does not reach other products. -/
+theorem small_wine_producer_warehouse_sale_needs_the_movement :
+    let duty (moved : Option Bool) (prod : AlcoholProduct) :=
+      evalAlcoholExciseLei ⟨2027, 4, 1⟩ (.smallWineProducerSaleToWarehouse moved) prod 1
+    duty (some true) .stillWine = .value 0 ∧
+    duty (some false) .stillWine = .value ((1155 : Rat) / 100) ∧
+    duty none .stillWine = .blocked (.disputed 34221) ∧
+    duty (some true) .sparklingWine = .blocked (.conflict 34221 350) := by
+  decide +kernel
+
+/-- `HG 1/2016 pct. 165(8)`: a refill of 10 ml of liquid and 0.1 kg of heated tobacco released from a Romanian
+    production warehouse owes the duty of both components, before and after 1 April 2027, and nothing while it stays
+    under suspension. Without heated tobacco the warehouse regime does not apply. -/
+theorem mixed_refill_from_romanian_warehouse :
+    let refill (d : Core.Date) (relOp : HarmonizedOperation) (tobaccoKg substituteKg : Rat) :=
+      evalMixedVapingRefillExcise ⟨d, .romanianWarehouseArt448_1 relOp, 10, tobaccoKg, substituteKg, 0⟩
+    refill ⟨2027, 3, 31⟩ .exitFromSuspension (1 / 10) 0 = .value ((132928 : Rat) / 1000) ∧
+    refill ⟨2027, 4, 1⟩ .exitFromSuspension (1 / 10) 0 = .value ((178794 : Rat) / 1000) ∧
+    refill ⟨2027, 4, 1⟩ .suspendedMoveToWarehouse (1 / 10) 0 = .value 0 ∧
+    refill ⟨2027, 4, 1⟩ .exitFromSuspension 0 (1 / 10) = .blocked (.conflict 44801 439) ∧
+    refill ⟨2027, 4, 1⟩ (.partialNaturalLoss 1 0 .noSuspicion) (1 / 10) 0 = .blocked (.outOfScope 439168) := by
+  decide +kernel
 
 theorem title8_combined_operations_verified :
     evalEnergyExciseUnitRate {
