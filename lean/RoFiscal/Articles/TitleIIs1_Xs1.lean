@@ -163,8 +163,8 @@ theorem titleIIs1_Xs1_cites_rejects_single_bit_mutation :
 
 /-- Applicability and legislative-act provenance sentinels verified against `T02`/`T03`/`T12` and `Corpus.BatchAProvenance`. -/
 theorem titleIIs1_Xs1_corpus_sentinels :
-    RoFiscal.Generated.CF.T03.a_4601.app = .untilEnd 2026 2026 ∧
-    RoFiscal.Generated.CF.T03.a_4602.app = .untilEnd 2026 2027 ∧
+    RoFiscal.Generated.CF.T03.a_4601.app = .untilEnd 2028 2028 ∧
+    RoFiscal.Generated.CF.T03.a_4602.app = .untilEnd 2028 2029 ∧
     RoFiscal.Generated.CF.T12.a_50001.app = .always ∧
     RoFiscal.Generated.CF.T12.a_50002.app = .always ∧
     RoFiscal.Generated.CF.T12.a_50003.app = .always ∧
@@ -318,7 +318,7 @@ def titleIIs1DeductibleForCit : Bool := false
 Adjudicated resolutions integrated:
 - **Div 1**: Non-negative turnover base floor (`max(0, base) ≥ 0`) — never returns negative tax; H2 2025 `4%` base
   is strictly isolated from H1 2025 (`Art. 46^1(4^1)`).
-- **Div 8**: Strict `.untilEnd 2026 2026` sunset matching `T03.a_4601.app` (no modified-FY 2027 extension).
+- **Div 8**: Strict `.untilEnd 2028 2028` sunset matching `T03.a_4601.app` (no extension for a modified FY).
 - **Div 9**: Strict `Art. 46^1(4^2)` & `(4^3)` statutory scope guards combined with exact `2%` recalculation delta.
 - **Zero fact-asserting defaults**: `evalBankTurnoverTax` requires `priorYearObs` directly (blocking in H2 2025 / FY 2026
   when missing/degenerate, while short-circuiting to `2%` in H1 2025 and `0` for non-credit institutions).
@@ -336,14 +336,16 @@ def BankEntityKind.inScope : BankEntityKind → Bool
   | .foreignCreditInstitutionBranch => true
   | .nonCreditInstitution => false
 
-/-- Strict calendar applicability of `Art. 46^1` (matches `T03.a_4601.app = .untilEnd 2026 2026`). -/
-def bankTaxApplicability : Applicability := .untilEnd 2026 2026
+/-- Strict calendar applicability of `Art. 46^1` (matches `T03.a_4601.app = .untilEnd 2028 2028`, per
+    `OUG nr. 54/2026 art. 10 alin. (1) pct. 1`). -/
+def bankTaxApplicability : Applicability := .untilEnd 2028 2028
 
-/-- Inclusive start and end of the verbatim `Art. 46^1(1)` calendar window (`2025-01-01 .. 2026-12-31`). -/
+/-- Inclusive start and end of the verbatim `Art. 46^1(1)` calendar window (`2025-01-01 .. 2028-12-31`,
+    `OUG nr. 54/2026 art. 10 alin. (1) pct. 1`). -/
 def bankWindowStart : Day := ymd 2025 1 1
-def bankWindowEndIncl : Day := ymd 2026 12 31
+def bankWindowEndIncl : Day := ymd 2028 12 31
 
-/-- True iff civil day `d` lies inside the verbatim `Art. 46^1(1)` window `[2025-01-01, 2026-12-31]`. -/
+/-- True iff civil day `d` lies inside the verbatim `Art. 46^1(1)` window `[2025-01-01, 2028-12-31]`. -/
 def dayInBankWindow (d : Day) : Bool :=
   decide (bankWindowStart ≤ d ∧ d ≤ bankWindowEndIncl)
 
@@ -396,8 +398,8 @@ def isSmallMarketShareBank (obs : List MarketShareObservation) : Verdict Bool :=
     (lit. c)):
     - before 1 January 2025 the day is before coverage;
     - before the first day of lit. c) the rate of lit. a) applies whatever the market share;
-    - from 1 January 2027 no stored act sets a rate, so the day waits for one (`pendingAct`). Whether the tax
-      goes on after 31 December 2026 is not settled by the stored text, so a rate the user gives is not used. -/
+    - from 1 January 2029 no stored act sets a rate, so the day waits for one (`pendingAct`). Whether the tax
+      goes on after 31 December 2028 is not settled by the stored text, so a rate the user gives is not used. -/
 def bankTaxRateByDay (d : Day) (priorYearObs : List MarketShareObservation) : Verdict Rate :=
   let small := Parameters.Companies.smallCreditInstitutionTurnoverTaxRate
   (Parameters.Companies.creditInstitutionTurnoverTaxRate.eval d).bind fun rate =>
@@ -411,8 +413,8 @@ def bankTaxRateByDay (d : Day) (priorYearObs : List MarketShareObservation) : Ve
 /-- Fiscal-year-bound `Art. 46^1(1)` rate selector (D1 resolution):
     - A reference day before `bankWindowStart` is before coverage, whatever the other facts say.
     - Rejects any reference day outside `[fy.startDay, fy.endDayExcl)` as `.blocked (.conflict 4601 16)`.
-    - Reads the rate of `d` with `bankTaxRateByDay` (so within modified FY `2026-07-01..2027-06-30`, `2026-09-30`
-      has a rate while `2027-03-31` waits for an act). -/
+    - Reads the rate of `d` with `bankTaxRateByDay` (so within modified FY `2028-07-01..2029-06-30`, `2028-09-30`
+      has a rate while `2029-03-31` waits for an act). -/
 def bankTaxRateForFiscalYear (fiscalYear : FiscalYear) (d : Day) (priorYearObs : List MarketShareObservation) : Verdict Rate :=
   if d < bankWindowStart then
     .blocked (.beforeCoverage bankWindowStart)
@@ -556,13 +558,18 @@ deriving DecidableEq
 /-- End-to-end quarterly `Art. 46^1(1), (4), (4^1)` evaluator (B1 & D1 resolution):
     - A reference day before `bankWindowStart` is before coverage, whatever the other facts say.
     - Rejects mismatched `(fy, q, refDay)` as `.blocked (.conflict 4601 q.toNat)`.
-    - Applies `Art. 46^1(1)` calendar window `[2025-01-01, 2026-12-31]` to `refDay`.
-    - When a modified fiscal year spans calendar years `2025 -> 2026` (`fy.startDay < 2026-01-01 ∧ 2026-01-01 ≤ refDay`),
-      assigns rates by calendar sub-period using EACH calendar year's preceding-year average market share:
+    - Applies `Art. 46^1(1)` calendar window `[2025-01-01, 2028-12-31]` to `refDay`.
+    - When the taxed part of a modified fiscal year began before 1 January of the calendar year of `refDay`,
+      assigns rates by calendar sub-period using EACH calendar year's preceding-year average market share
+      (`Art. 46^1(1) lit. c)`, `"în anul anterior"`):
       - `2025-01-01 .. 2025-06-30`: `2%` unconditional (`cumOrH1Turnover`, when `fy.startDay < 2025-07-01`)
-      - `2025-07-01 .. 2025-12-31`: `rate2025H2(prior2024Obs)` (`h2_2025Turnover` if `fy.startDay < 2025-07-01`, else `cumOrH1Turnover`)
-      - `2026-01-01 .. refDay`: `rate2026(priorYearObs)` (`turnover2026`)
-      blocking cleanly if `turnover2026`, `prior2024Obs`, or (when `fy.startDay < 2025-07-01`) `h2_2025Turnover` is missing.
+      - up to 31 December: the rate of that day by `priorCalendarYearObs` (`h2_2025Turnover` if
+        `fy.startDay < 2025-07-01`, else `cumOrH1Turnover`)
+      - 1 January `.. refDay`: the rate of `refDay` by `priorYearObs` (`followingYearTurnover`)
+      blocking cleanly if `followingYearTurnover`, `priorCalendarYearObs`, or (when `fy.startDay < 2025-07-01`)
+      `h2_2025Turnover` is missing.
+    - Rejects a fiscal year whose taxed part covers two 1 Januaries by `refDay` as `.blocked (.outOfScope 46102)`:
+      the facts hold the turnover of two calendar years, not three.
     - Within calendar year `2025` (`fy.startDay < 2025-07-01 ∧ 2025-07-01 ≤ refDay < 2026-01-01`), enforces
       `Art. 46^1(4^1)` split-base (`2%` H1 + `4%` H2) for `4%` banks, blocking `.missing [.transitionalAct 460141]`
       if `h2_2025Turnover` is omitted.
@@ -573,8 +580,8 @@ def evalBankQuarterlyTax (entity : BankEntityKind) (fiscalYear : FiscalYear) (q 
     (cumOrH1Turnover : BankTurnoverComponents)
     (h2_2025Turnover : Option BankTurnoverComponents := none)
     (priorQuartersTaxBani : Option Rat := none)
-    (turnover2026 : Option BankTurnoverComponents := none)
-    (prior2024Obs : Option (List MarketShareObservation) := none) : Verdict BankQuarterlyResult :=
+    (followingYearTurnover : Option BankTurnoverComponents := none)
+    (priorCalendarYearObs : Option (List MarketShareObservation) := none) : Verdict BankQuarterlyResult :=
   if refDay < bankWindowStart then
     .blocked (.beforeCoverage bankWindowStart)
   else if !dayInQuarter fiscalYear q refDay then
@@ -592,22 +599,24 @@ def evalBankQuarterlyTax (entity : BankEntityKind) (fiscalYear : FiscalYear) (q 
               match priorQuartersTaxBani with
               | some p => .value p
               | none => .blocked (.missing [.transitionalAct 460104])
-        let isCrossYear2025_2026 :=
-          decide (fiscalYear.startDay < ymd 2026 1 1 ∧ ymd 2026 1 1 ≤ refDay)
+        let refYear := yearOfDay refDay
+        let taxedFrom : Day := max fiscalYear.startDay bankWindowStart
+        let crossesCalendarYear := decide (taxedFrom < ymd refYear 1 1)
         let isPostJul2025SplitPeriod :=
           decide (fiscalYear.startDay < ymd 2025 7 1 ∧ ymd 2025 7 1 ≤ refDay)
         let cumBaseTax : Verdict (Rate × Rat × Rat) :=
-          if isCrossYear2025_2026 then
-            match turnover2026 with
+          if taxedFrom < ymd (refYear - 1) 1 1 then .blocked (.outOfScope 46102)
+          else if crossesCalendarYear then
+            match followingYearTurnover with
             | none => .blocked (.missing [.transitionalAct 460101])
-            | some t26 =>
-                match prior2024Obs with
+            | some tFollowing =>
+                match priorCalendarYearObs with
                 | none => .blocked (.missing [.transitionalAct 4601])
-                | some obs24 =>
-                    match bankTaxRateByDay (ymd 2025 12 31) obs24 with
+                | some obsPrior =>
+                    match bankTaxRateByDay (ymd refYear 1 1 - 1) obsPrior with
                     | .blocked b => .blocked b
                     | .ask _ _ _ => .blocked (.outOfScope 4601)
-                    | .value r25H2 =>
+                    | .value rPrior =>
                         if fiscalYear.startDay < ymd 2025 7 1 then
                           match h2_2025Turnover with
                           | none => .blocked (.missing [.transitionalAct 460141])
@@ -615,16 +624,16 @@ def evalBankQuarterlyTax (entity : BankEntityKind) (fiscalYear : FiscalYear) (q 
                               .value (r,
                                       bankTurnoverBaseExactBani cumOrH1Turnover +
                                         bankTurnoverBaseExactBani tH2 +
-                                        bankTurnoverBaseExactBani t26,
+                                        bankTurnoverBaseExactBani tFollowing,
                                       bankTurnoverTax bankRate2Pct cumOrH1Turnover +
-                                        bankTurnoverTax r25H2 tH2 +
-                                        bankTurnoverTax r t26)
+                                        bankTurnoverTax rPrior tH2 +
+                                        bankTurnoverTax r tFollowing)
                         else
                           .value (r,
                                   bankTurnoverBaseExactBani cumOrH1Turnover +
-                                    bankTurnoverBaseExactBani t26,
-                                  bankTurnoverTax r25H2 cumOrH1Turnover +
-                                    bankTurnoverTax r t26)
+                                    bankTurnoverBaseExactBani tFollowing,
+                                  bankTurnoverTax rPrior cumOrH1Turnover +
+                                    bankTurnoverTax r tFollowing)
           else if isPostJul2025SplitPeriod && r == bankRate4Pct then
             match h2_2025Turnover with
             | none => .blocked (.missing [.transitionalAct 460141])
@@ -666,8 +675,9 @@ Adjudicated resolutions integrated:
 - **Div 12**: Derived statutory representative joint liability + `Option BnrRate` missing-fixing guard + exact 30-day execution predicate & `GuaranteeSanction`!
 -/
 
-/-- Applicability of `Art. 46^2` (matches `T03.a_4602.app = .untilEnd 2026 2027`, per `OUG nr. 89/2025`). -/
-def icasApplicability : Applicability := .untilEnd 2026 2027
+/-- Applicability of `Art. 46^2` (matches `T03.a_4602.app = .untilEnd 2028 2029`: `Art. 46^2(10)` as changed by
+    `OUG nr. 54/2026 art. 10 alin. (1) pct. 2`). -/
+def icasApplicability : Applicability := .untilEnd 2028 2029
 
 /-- Statutory `0.5%` ICAS rate (`5 / 1000`, `Art. 46^2(2)`). -/
 def icasRate : Rate := { num := 5, den := 1000, den_pos := by omega }
@@ -766,7 +776,7 @@ def icasFirstCoveredDay : Day := ymd 2025 1 1
     - Modified FY starting `2024` and ending `2025`: asks `.priorScopeOg3` grounded in pinned `og_3_2025`:
       - `yes` -> `.value .art18s3ThroughFiscalYearEndOg3` (preserves `Art. 18^3` through FY end per `OG 3/2025 Art. IV`)
       - `no` -> `.value .art46s2` (applies `Art. 46^2` cleanly from `2025-01-01`).
-    - Calendar FY `2025..2026` or modified FY starting `2025..2026` ending `≤ 2027` -> `.value .art46s2`.
+    - Calendar FY `2025..2028` or modified FY starting from `2025` and ending `≤ 2029` -> `.value .art46s2`.
     - Any other FY starting before `2025` -> `.blocked (.beforeCoverage icasFirstCoveredDay)`.
     - Post-sunset FYs (`Art. 46^2(10)`) -> `.blocked (.outOfScope 4602)`. -/
 private abbrev icasFirstCoveredYear : Nat := 2025
@@ -1318,11 +1328,13 @@ def evalGuaranteeSanction (compliedWithParas16To20 : Bool) : GuaranteeSanction :
 ## 5. Title II Bridge Rules (`Art. 45(21), (21^2), (22), (23)` & `Art. 25(4) lit. v)`)
 -/
 
-/-- `Art. 45(21)`: Exact IMCA mutual-exclusion predicate respecting `Art. 46^1` (`[2025-01-01, 2026-12-31]`)
-    and `Art. 46^2` (`.untilEnd 2026 2027`) distinct sunsets (Div 8 & D1 resolution):
+/-- `Art. 45(21)`: Exact IMCA mutual-exclusion predicate respecting `Art. 46^1` (`[2025-01-01, 2028-12-31]`)
+    and `Art. 46^2` (`.untilEnd 2028 2029`) distinct sunsets (Div 8 & D1 resolution):
     - When `refDay = some d`: checks whether `d` falls in `fiscalYear` and inside the active statutory window
-      (so for modified FY `Jul 2026–Jun 2027`, a bank IS IMCA-exempt on `2026-09-30` and NOT exempt on `2027-03-31`!).
-    - When `refDay = none`: checks whole-FY applicability (`.untilEnd 2026 2026` vs `.untilEnd 2026 2027`). -/
+      (so for modified FY `Jul 2028–Jun 2029`, a bank IS IMCA-exempt on `2028-09-30` and NOT exempt on `2029-03-31`!).
+    - When `refDay = none`: checks whole-FY applicability (`.untilEnd 2028 2028` vs `.untilEnd 2028 2029`).
+    The predicate says only whether `Art. 46^1` or `Art. 46^2` applies. The minimum turnover tax itself ends earlier,
+    by `Art. 18^1(17)`: 31 December 2026 or the last day of the modified FY that ends in 2027. -/
 def isExemptFromImcaArt45_21 (bank : BankEntityKind) (oilGasLiableInFiscalYear : Bool) (fiscalYear : FiscalYear)
     (refDay : Option Day := none) : Bool :=
   match refDay with
@@ -1602,11 +1614,11 @@ structure BankTaxQuote where
 deriving DecidableEq
 
 /-- Public `Ask RoFiscal` entrypoint for `Art. 46^1` credit-institution additional turnover tax (B1 & D1 resolution):
-    - Enforces `(fy, q, refDay)` consistency (`.conflict` on mismatch) and calendar window `[2025-01-01, 2026-12-31]`.
-    - For modified FYs spanning calendar years `2025 -> 2026` (`fy.startDay < 2026-01-01 ∧ 2026-01-01 ≤ refDay`),
-      assigns calendar-period rates using EACH calendar year's preceding-year average market share (`prior2024Obs`
-      for `H2 2025` and `priorYearObs` [2025] for `2026`), requiring `turnover2026`, `prior2024Obs`, and (when
-      `fy.startDay < 2025-07-01`) `h2_2025Turnover`.
+    - Enforces `(fy, q, refDay)` consistency (`.conflict` on mismatch) and calendar window `[2025-01-01, 2028-12-31]`.
+    - For modified FYs whose taxed part began before 1 January of the calendar year of `refDay`, assigns
+      calendar-period rates using EACH calendar year's preceding-year average market share (`priorCalendarYearObs`
+      up to 31 December and `priorYearObs` from 1 January), requiring `followingYearTurnover`,
+      `priorCalendarYearObs`, and (when `fy.startDay < 2025-07-01`) `h2_2025Turnover`.
     - Enforces `Art. 46^1(4^1)` split-base within `2025` and requires explicit `priorQuartersTaxBani` for `Q2–Q4`
       (`Art. 46^1(4)`). -/
 def evalBankTurnoverTaxQuote (entity : BankEntityKind) (fiscalYear : FiscalYear) (q : Quarter) (refDay : Day)
@@ -1614,11 +1626,11 @@ def evalBankTurnoverTaxQuote (entity : BankEntityKind) (fiscalYear : FiscalYear)
     (cumOrH1Turnover : BankTurnoverComponents)
     (h2_2025Turnover : Option BankTurnoverComponents := none)
     (priorQuartersTaxBani : Option Rat := none)
-    (turnover2026 : Option BankTurnoverComponents := none)
-    (prior2024Obs : Option (List MarketShareObservation) := none)
+    (followingYearTurnover : Option BankTurnoverComponents := none)
+    (priorCalendarYearObs : Option (List MarketShareObservation) := none)
     (holidays : List Day := roHolidaysFullSpan) : Verdict BankTaxQuote :=
   match evalBankQuarterlyTax entity fiscalYear q refDay priorYearObs cumOrH1Turnover h2_2025Turnover
-      priorQuartersTaxBani turnover2026 prior2024Obs with
+      priorQuartersTaxBani followingYearTurnover priorCalendarYearObs with
   | .blocked b => .blocked b
   | .ask _ _ _ => .blocked (.outOfScope 4601)
   | .value res =>
@@ -1796,23 +1808,45 @@ theorem bankRate_2025H1_always_2pct (d : Day) (obs : List MarketShareObservation
   have h2 : ¬(ymd 2025 7 1 ≤ d) := Int.not_le.mpr (Int.lt_of_le_of_lt hhi (by decide +kernel))
   have h3 : ¬(ymd 2026 1 1 ≤ d) := fun h => h2 (Int.le_trans (by decide +kernel) h)
   have h4 : ¬(ymd 2027 1 1 ≤ d) := fun h => h2 (Int.le_trans (by decide +kernel) h)
-  have h5 : d < ymd 2025 7 1 := Int.lt_of_not_ge h2
-  have h6 : ¬(ymd 2026 1 1 ≤ ymd 2025 1 1) := by decide +kernel
-  have h7 : ¬(ymd 2025 7 1 ≤ ymd 2025 1 1) := by decide +kernel
+  have h5 : ¬(ymd 2029 1 1 ≤ d) := fun h => h2 (Int.le_trans (by decide +kernel) h)
+  have h6 : d < ymd 2025 7 1 := Int.lt_of_not_ge h2
+  have h7 : ¬(ymd 2027 1 1 ≤ ymd 2025 1 1) := by decide +kernel
+  have h8 : ¬(ymd 2026 1 1 ≤ ymd 2025 1 1) := by decide +kernel
+  have h9 : ¬(ymd 2025 7 1 ≤ ymd 2025 1 1) := by decide +kernel
   simp [bankTaxRateByDay, bankRate2Pct, bankWindowStart, Schedule.eval, Schedule.on, Schedule.stepOn,
     Parameters.Companies.creditInstitutionTurnoverTaxRate, Parameters.Companies.smallCreditInstitutionTurnoverTaxRate,
-    Verdict.bind, h1, h2, h3, h4, h5, h6, h7]
+    Verdict.bind, h1, h2, h3, h4, h5, h6, h7, h8, h9]
 
-/-- `Art. 46^1(1)` sets no rate after 31 December 2026: EVERY day `d ≥ 2027-01-01` waits for the act that
+/-- `Art. 46^1(1)` sets no rate after 31 December 2028: EVERY day `d ≥ 2029-01-01` waits for the act that
     would set one. -/
-theorem bankRate_from_2027_waits_for_an_act (d : Day) (obs : List MarketShareObservation)
-    (h : ymd 2027 1 1 ≤ d) :
-    bankTaxRateByDay d obs = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1)) := by
-  have hpending := eval_pending Parameters.Companies.creditInstitutionTurnoverTaxRate d (ymd 2027 1 1)
+theorem bankRate_after_window_waits_for_an_act (d : Day) (obs : List MarketShareObservation)
+    (h : ymd 2029 1 1 ≤ d) :
+    bankTaxRateByDay d obs = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) := by
+  have hpending := eval_pending Parameters.Companies.creditInstitutionTurnoverTaxRate d (ymd 2029 1 1)
     (Int.le_trans (by decide +kernel) h) rfl h
   unfold bankTaxRateByDay
   rw [hpending]
   rfl
+
+/-- `Art. 46^1(1) lit. b)-c)` around its two boundary days (`OUG nr. 54/2026 art. 10 alin. (1) pct. 1`): a bank with a
+    market share of `0.5%` pays `4%` and a bank with `0.1%` pays `2%` on 31 December 2026, 1 January 2027 and
+    31 December 2028; `0.2%` is not below the threshold; from 1 January 2029 both wait for an act. -/
+theorem bankRate_holds_until_end_of_window :
+    let large : List MarketShareObservation := [⟨500, 100000⟩]
+    let atThreshold : List MarketShareObservation := [⟨200, 100000⟩]
+    let small : List MarketShareObservation := [⟨100, 100000⟩]
+    bankTaxRateByDay (ymd 2026 12 31) large = .value bankRate4Pct ∧
+    bankTaxRateByDay (ymd 2027 1 1) large = .value bankRate4Pct ∧
+    bankTaxRateByDay (ymd 2028 12 31) large = .value bankRate4Pct ∧
+    bankTaxRateByDay (ymd 2028 12 31) atThreshold = .value bankRate4Pct ∧
+    bankTaxRateByDay (ymd 2026 12 31) small = .value bankRate2Pct ∧
+    bankTaxRateByDay (ymd 2027 1 1) small = .value bankRate2Pct ∧
+    bankTaxRateByDay (ymd 2028 12 31) small = .value bankRate2Pct ∧
+    bankTaxRateByDay (ymd 2029 1 1) large =
+      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) ∧
+    bankTaxRateByDay (ymd 2029 1 1) small =
+      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) := by
+  decide +kernel
 
 /-- A day or a fiscal year before 1 January 2025 is before coverage for the bank tax and for ICAS, whatever
     the other facts say. -/
@@ -1839,17 +1873,17 @@ theorem bank_and_icas_deadlines_start_with_coverage :
     icasNominalDeadlineVerdict .general mod24 .q3 none = .value (ymd 2025 4 25) := by
   decide +kernel
 
-/-- Within any fiscal year `fy` (including modified FYs ending in `2027`), EVERY day `d ≥ 2027-01-01`
+/-- Within any fiscal year `fy` (including modified FYs ending in `2029`), EVERY day `d ≥ 2029-01-01`
     inside `fy` waits for the act that would set the `Art. 46^1(1)` rate, while days outside `fy` block with
     `.conflict 4601 16`! -/
-theorem bankRate_fiscal_year_2027_day_waits_for_an_act (fy : FiscalYear) (d : Day)
-    (obs : List MarketShareObservation) (hin : dayInFiscalYear fy d = true) (h27 : ymd 2027 1 1 ≤ d) :
-    bankTaxRateForFiscalYear fy d obs = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1)) := by
+theorem bankRate_fiscal_year_day_after_window_waits_for_an_act (fy : FiscalYear) (d : Day)
+    (obs : List MarketShareObservation) (hin : dayInFiscalYear fy d = true) (h29 : ymd 2029 1 1 ≤ d) :
+    bankTaxRateForFiscalYear fy d obs = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) := by
   have hcov : ¬ d < bankWindowStart :=
-    Int.not_lt.mpr (Int.le_trans (show bankWindowStart ≤ ymd 2027 1 1 by decide +kernel) h27)
+    Int.not_lt.mpr (Int.le_trans (show bankWindowStart ≤ ymd 2029 1 1 by decide +kernel) h29)
   unfold bankTaxRateForFiscalYear
   simp only [hcov, hin, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-  exact bankRate_from_2027_waits_for_an_act d obs h27
+  exact bankRate_after_window_waits_for_an_act d obs h29
 
 /-- Quarterly telescoping identity (`Art. 46^1(4)` & `Art. 46^2(4)`). -/
 theorem quarterly_telescopes (t1 t2 t3 t4 : Rat) :
@@ -1902,15 +1936,26 @@ theorem icas_anre_carveout_exact_base (tot anre : IcasIndicators) :
   unfold icasRawBaseBani applyAnreCarveOut icasVsTotal
   dsimp only [Bani]; omega
 
-/-- Universal `Art. 46^2(10)` sunset theorem: any calendar FY `≥ 2027` blocks `evalIcasCumulativeTax`. -/
-theorem icas_calendar_fiscal_year_2027_plus_blocked (st : IcasEntityStatus) (prof : IcasQuarterProfile)
-    (y : Nat) (hy : 2027 ≤ y) (ind : IcasIndicators) :
+/-- Universal `Art. 46^2(10)` sunset theorem: any calendar FY `≥ 2029` blocks `evalIcasCumulativeTax`. -/
+theorem icas_calendar_fiscal_year_after_window_blocked (st : IcasEntityStatus) (prof : IcasQuarterProfile)
+    (y : Nat) (hy : 2029 ≤ y) (ind : IcasIndicators) :
     evalIcasCumulativeTax st prof (mkCalendarFiscalYear y) ind = .blocked (.outOfScope 4602) := by
   unfold evalIcasCumulativeTax evalIcasLiability icasTemporalApplicability
     icasApplicability Applicability.matches mkCalendarFiscalYear
-  have hnot : ¬(y ≤ 2026) := by omega
+  have hnot : ¬(y ≤ 2028) := by omega
   have hcovered : ¬(y < 2025) := by omega
   simp [hnot, hcovered, mapIcasLiabilityMissing, Core.Verdict.bind]
+
+/-- `Art. 46^2(10)` on both sides of its end (`OUG nr. 54/2026 art. 10 alin. (1) pct. 2`): the calendar years 2026 to 2028
+    and the modified years that end in 2027 to 2029 owe the tax; the calendar year 2029 and the modified year that
+    ends in 2030 do not. -/
+theorem icas_applies_until_end_of_window :
+    let mod := fun y => icasTemporalApplicability (mkModifiedFiscalYear y 7 1 (y + 1) 7 1)
+    (∀ y ∈ [2026, 2027, 2028], icasTemporalApplicability (mkCalendarFiscalYear y) = .value .art46s2) ∧
+    (∀ y ∈ [2026, 2027, 2028], mod y = .value .art46s2) ∧
+    icasTemporalApplicability (mkCalendarFiscalYear 2029) = .blocked (.outOfScope 4602) ∧
+    mod 2029 = .blocked (.outOfScope 4602) := by
+  decide +kernel
 
 /-- Universal `Art. 46^2(2)` mutual exclusion (D4): no single asset record can contribute to BOTH
     indicator `I` and indicator `A`! -/
@@ -2191,16 +2236,22 @@ theorem check_div_07_deadlines_and_cpf_rolling :
     carSpecialTaxEffectiveDeadline 2026 = .value (ymd 2026 12 31) := by
   decide +kernel
 
-/-- **Regression Div 8**: `Art. 45(21)` IMCA exemption enforces `Art. 46^1` (`[2025-01-01, 2026-12-31]`)
-    vs `Art. 46^2` (`.untilEnd 2026 2027`) distinct sunsets on modified FY `2026-07..2027-06`! -/
+/-- **Regression Div 8**: `Art. 45(21)` IMCA exemption enforces `Art. 46^1` (`[2025-01-01, 2028-12-31]`)
+    vs `Art. 46^2` (`.untilEnd 2028 2029`) distinct sunsets on modified FY `2028-07..2029-06`! -/
 theorem check_div_08_imca_sunset_asymmetry :
     let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    let mod28 := mkModifiedFiscalYear 2028 7 1 2029 7 1
     isExemptFromImcaArt45_21 .roCreditInstitution false (mkCalendarFiscalYear 2026) = true ∧
-    isExemptFromImcaArt45_21 .roCreditInstitution false mod26 none = false ∧
-    isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2026 9 30)) = true ∧
-    isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2027 3 31)) = false ∧
-    isExemptFromImcaArt45_21 .nonCreditInstitution true mod26 = true ∧
-    isExemptFromImcaArt45_21 .nonCreditInstitution true (mkCalendarFiscalYear 2027) = false := by
+    isExemptFromImcaArt45_21 .roCreditInstitution false mod26 none = true ∧
+    isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2027 3 31)) = true ∧
+    isExemptFromImcaArt45_21 .roCreditInstitution false (mkCalendarFiscalYear 2028) = true ∧
+    isExemptFromImcaArt45_21 .roCreditInstitution false (mkCalendarFiscalYear 2029) = false ∧
+    isExemptFromImcaArt45_21 .roCreditInstitution false mod28 none = false ∧
+    isExemptFromImcaArt45_21 .roCreditInstitution false mod28 (some (ymd 2028 9 30)) = true ∧
+    isExemptFromImcaArt45_21 .roCreditInstitution false mod28 (some (ymd 2029 3 31)) = false ∧
+    isExemptFromImcaArt45_21 .nonCreditInstitution true mod28 = true ∧
+    isExemptFromImcaArt45_21 .nonCreditInstitution true (mkCalendarFiscalYear 2028) = true ∧
+    isExemptFromImcaArt45_21 .nonCreditInstitution true (mkCalendarFiscalYear 2029) = false := by
   decide +kernel
 
 /-- **Regression Div 9**: Guarded `Art. 46^1(4^2)` H1 2025 adjustment and `Art. 46^1(4^3)` prior-year
@@ -2373,24 +2424,24 @@ theorem check_B4_foreign_non_permanent_establishment_missing_vs_empty_ledger :
 
 /-- **Audit Closure `D1` (`Art. 46^1(1)` & `Art. 45(21)`)**:
     - Q3 FY 2026 bank quote with mismatched June 2025 reference date is rejected as `.conflict`!
-    - Within modified FY `Jul 2026–Jun 2027`, September 2026 (Q1) IS inside `[2025-01-01, 2026-12-31]`
-      and IMCA-exempt under `Art. 45(21)`, whereas March 2027 (Q3) waits for the act that would set a rate and
+    - Within modified FY `Jul 2028–Jun 2029`, September 2028 (Q1) IS inside `[2025-01-01, 2028-12-31]`
+      and IMCA-exempt under `Art. 45(21)`, whereas March 2029 (Q3) waits for the act that would set a rate and
       is NOT IMCA-exempt! -/
 theorem check_D1_bank_period_binding_and_modified_fiscal_year_window :
     let largeObs : List MarketShareObservation := [⟨500, 100000⟩]
     let rev := { zeroBankTurnover with interestIncome := 100000 }
-    let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    let mod28 := mkModifiedFiscalYear 2028 7 1 2029 7 1
     evalBankTurnoverTaxQuote .roCreditInstitution (mkCalendarFiscalYear 2026) .q3 (ymd 2025 6 30) largeObs rev =
       .blocked (.conflict 4601 3) ∧
-    evalBankTurnoverTaxQuote .roCreditInstitution mod26 .q1 (ymd 2026 9 30) largeObs rev =
+    evalBankTurnoverTaxQuote .roCreditInstitution mod28 .q1 (ymd 2028 9 30) largeObs rev =
       .value { appliedRate := some bankRate4Pct, taxableBaseExactBani := 100000,
                cumulativeTaxExactBani := 4000, taxDueExactBani := 4000,
-               nominalDeadline := ymd 2026 10 25, effectiveDeadline := ymd 2026 10 26,
+               nominalDeadline := ymd 2028 10 25, effectiveDeadline := ymd 2028 10 25,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    evalBankTurnoverTaxQuote .roCreditInstitution mod26 .q3 (ymd 2027 3 31) largeObs rev =
-      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2027 1 1)) ∧
-    isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2026 9 30)) = true ∧
-    isExemptFromImcaArt45_21 .roCreditInstitution false mod26 (some (ymd 2027 3 31)) = false := by
+    evalBankTurnoverTaxQuote .roCreditInstitution mod28 .q3 (ymd 2029 3 31) largeObs rev =
+      .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) ∧
+    isExemptFromImcaArt45_21 .roCreditInstitution false mod28 (some (ymd 2028 9 30)) = true ∧
+    isExemptFromImcaArt45_21 .roCreditInstitution false mod28 (some (ymd 2029 3 31)) = false := by
   decide +kernel
 
 /-- **Audit Closure `D2` (`Art. 46^2(1^5)` & `(1^3)`)**:
@@ -2638,8 +2689,8 @@ theorem check_case2_B1_B2_D2_D7_bankQ4_closed :
     1. `0.20% (2024) -> 0.10% (2025)`: Dec Q3 cumulative `4,000` -> Mar Q4 **`5,000` cumulative, `1,000` Q4 due**
     2. `0.10% (2024) -> 0.20% (2025)`: Dec Q3 cumulative `3,000` -> Mar Q4 **`5,000` cumulative, `2,000` Q4 due**
     3. `0.20% (2024) -> 0.20% (2025)`: Dec Q3 cumulative `4,000` -> Mar Q4 **`6,000` cumulative, `2,000` Q4 due**
-    4. Missing `turnover2026`, `prior2024Obs` (`none` or `some []`), or `h2_2025Turnover` blocks cleanly!
-    5. July 2025–June 2026 Q3 (`2026-03-31`) splits `H2 2025` (`prior2024Obs`) + `2026` (`priorYearObs`) without needing `h2_2025Turnover`! -/
+    4. Missing `followingYearTurnover`, `priorCalendarYearObs` (`none` or `some []`), or `h2_2025Turnover` blocks cleanly!
+    5. July 2025–June 2026 Q3 (`2026-03-31`) splits `H2 2025` (`priorCalendarYearObs`) + `2026` (`priorYearObs`) without needing `h2_2025Turnover`! -/
 theorem check_case3_bank_cross_year_market_share_switch :
     let obs020 : List MarketShareObservation := [⟨200, 100000⟩] -- 0.20% (>= 0.2% -> 4%)
     let obs010 : List MarketShareObservation := [⟨100, 100000⟩] -- 0.10% (<  0.2% -> 2%)
@@ -2682,7 +2733,7 @@ theorem check_case3_bank_cross_year_market_share_switch :
                cumulativeTaxExactBani := 6000, taxDueExactBani := 2000,
                nominalDeadline := ymd 2027 3 25, effectiveDeadline := ymd 2027 3 25,
                imcaExemptArt45_21 := true, citDeductible := false, administration := stateBudgetAnafAdmin } ∧
-    -- Case 4: Missing turnover2026, prior2024Obs (none / empty), or h2_2025Turnover -> .blocked
+    -- Case 4: Missing followingYearTurnover, priorCalendarYearObs (none / empty), or h2_2025Turnover -> .blocked
     evalBankTurnoverTaxQuote .roCreditInstitution modApr25 .q4 (ymd 2026 3 31)
         obs010 tH1 (some tH2) (some 4000) none (some obs020) =
       .blocked (.missing [.transitionalAct 460101]) ∧
@@ -2714,6 +2765,31 @@ theorem check_case3_bank_cross_year_market_share_switch :
     evalBankTurnoverTaxQuote .roCreditInstitution modJul25 .q3 (ymd 2026 3 31)
         obs020 tH2 none (some 1000) (some t26) none =
       .blocked (.missing [.transitionalAct 4601]) := by
+  decide +kernel
+
+/-- `Art. 46^1(1) lit. b)-c)` in a modified fiscal year that runs over 1 January 2027 or 1 January 2028: each calendar
+    year keeps the rate of its own preceding-year market share.
+    - July 2026–June 2027, share `0.20%` in 2025 and `0.10%` in 2026: `4%` of the 2026 turnover and `2%` of the 2027
+      turnover (`2,000 + 1,000`); with `0.10%` and then `0.20%`, `2%` and then `4%` (`1,000 + 2,000`).
+    - The turnover of the second calendar year and the market share of the first are asked for.
+    - A fiscal year whose taxed part covers two 1 Januaries is outside the rule. -/
+theorem bankTax_cross_year_reads_market_share_of_each_calendar_year :
+    let obs020 : List MarketShareObservation := [⟨200, 100000⟩]
+    let obs010 : List MarketShareObservation := [⟨100, 100000⟩]
+    let half := { zeroBankTurnover with interestIncome := 50000 }
+    let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    let mod27 := mkModifiedFiscalYear 2027 7 1 2028 7 1
+    let marchTax := fun fy day obs following prior =>
+      (evalBankQuarterlyTax .roCreditInstitution fy .q3 day obs half none (some 0) following prior).map
+        (·.cumulativeTaxExactBani)
+    marchTax mod26 (ymd 2027 3 31) obs010 (some half) (some obs020) = .value 3000 ∧
+    marchTax mod26 (ymd 2027 3 31) obs020 (some half) (some obs010) = .value 3000 ∧
+    marchTax mod26 (ymd 2027 3 31) obs020 (some half) (some obs020) = .value 4000 ∧
+    marchTax mod27 (ymd 2028 3 31) obs010 (some half) (some obs010) = .value 2000 ∧
+    marchTax mod26 (ymd 2027 3 31) obs020 none (some obs020) = .blocked (.missing [.transitionalAct 460101]) ∧
+    marchTax mod26 (ymd 2027 3 31) obs020 (some half) none = .blocked (.missing [.transitionalAct 4601]) ∧
+    evalBankQuarterlyTax .roCreditInstitution (mkModifiedFiscalYear 2025 7 1 2027 7 1) .q4 (ymd 2027 6 30) obs020
+      half none (some 0) (some half) (some obs020) = .blocked (.outOfScope 46102) := by
   decide +kernel
 
 /-- **Merged-Estate Audit Closure BLOCKER 2 (`CPF Art. 155(2)` — December 25 Central-Tax Pullback to Dec 21)**:
@@ -3169,6 +3245,34 @@ theorem banks_icas_luxury_wrappers_sanity :
       annualCitReturnDay := none, modifiedFiscalYearStartDay := none
       mixedPolicy := none, negativeBasePolicy := .floorAtZero
     } = .blocked (.conflict 4602 46022) := by
+  decide +kernel
+
+/-- The public calculations of `Art. 46^1` and `Art. 46^2` around the last days of `OUG nr. 54/2026 art. 10 alin. (1)
+    pct. 1-2`: the first quarters of 2027 and 2028 are taxed (`4%` and `2%` of 1,000 lei, `0.5%` of 1,000 lei); the first
+    quarter of 2029 has no bank rate and is outside `Art. 46^2`. -/
+theorem bank_and_icas_turnover_taxes_follow_the_last_day_of_the_law :
+    let turnover := { zeroBankTurnover with interestIncome := 100000 }
+    let bank := fun (y : Nat) (netAssets : Nat) => (evalArt46s1BankTurnoverTax {
+      entity := .roCreditInstitution, fiscalYear := mkCalendarFiscalYear y,
+      quarter := .q1, referenceDay := ymd y 3 31,
+      priorYearObservations := [⟨netAssets, 100000⟩], completePriorYearMean := some true, turnover := turnover,
+      secondHalfSplitTurnover := none, priorQuartersTaxExactBani := none,
+      followingYearTurnover := none, priorCalendarYearObservations := none }).map (·.taxDueExactBani)
+    let icas := fun (y : Nat) => (evalArt46s2IcasTurnoverTax {
+      entityStatus := .roLegalPerson false
+      profile := { principalCaen := 610, secondaryCaens := [], activeCaensInQuarter := [610],
+                   anreStatus := .unregulated, para1_sup3_Sales := .noListedAncillaryRevenue }
+      fiscalYear := mkCalendarFiscalYear y, quarter := .q1
+      vtLines := [{ amountBani := 100000, energyRegulated := false }], vsLines := []
+      assets := [], foreignSupplies := none, priorQuartersTaxExactBani := none
+      annualCitReturnDay := none, modifiedFiscalYearStartDay := none
+      mixedPolicy := none, negativeBasePolicy := .floorAtZero }).map (·.taxDueExactBani)
+    bank 2026 500 = .value 4000 ∧ bank 2027 500 = .value 4000 ∧ bank 2028 500 = .value 4000 ∧
+    bank 2026 100 = .value 2000 ∧ bank 2027 100 = .value 2000 ∧ bank 2028 100 = .value 2000 ∧
+    bank 2029 500 = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) ∧
+    bank 2029 100 = .blocked (.pendingAct "creditInstitutionTurnoverTaxRate" (ymd 2029 1 1)) ∧
+    icas 2026 = .value 500 ∧ icas 2027 = .value 500 ∧ icas 2028 = .value 500 ∧
+    icas 2029 = .blocked (.outOfScope 4602) := by
   decide +kernel
 
 theorem title_iis1_xs1_missing_facts_examples :
