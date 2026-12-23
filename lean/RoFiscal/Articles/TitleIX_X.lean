@@ -1081,10 +1081,15 @@ def constructionTaxFirstCoveredYear : Nat := 2025
     - `startYear` before `constructionTaxFirstCoveredYear`: blocked as before coverage
     - `startYear` after `Art499.constructionTaxLastYear`: `.value none`, no construction tax is owed
     - `!inScope496 person`: `.value none`
-    - `newEntity d`: 30th day = `d + 29`; if `d + 29 ≥ stop`, `.value none` (0 tax); else prorated `(stop - d) / 365`, due 25th of month 13
-    - `ceasing d`: prorated `(d - start + 1) / 365`, due on `d`, `rectifies := filing < d`
+    - `newEntity d`: 30th day = `d + 29`; if `d + 29 ≥ stop`, a bill of 0 lei without payments, because the declaration
+      of `Art. 499(4)` stays due (`CPF Art. 101(3)(c)`); else prorated `(stop - d) / 365`, due 25th of month 13
+    - `ceasing d`: prorated `(d - start + 1) / 365`, due on `d`, `rectifies := filing < d`. After an advance payment the
+      bonus is 10% of the prorated tax (`Art. 499(4^2)`) and nothing is left to pay, since the annual tax less 10% is
+      never below the prorated tax less 10%
     - `ongoing`: observed on `start - 1`, filing 25th of month 5, equal halves end of month 6 & end of month 10
-    - `Art. 499(4^1)` dual gate: 10% bonificatie iff BOTH `declarationDay ≤ latest` AND `paidInFullDay ≤ latest`! -/
+    - `Art. 499(4^1)` dual gate: 10% bonificatie iff BOTH `declarationDay` AND `paidInFullDay` keep their last day!
+    - Every declaration and payment day that is not a working day moves (`CPF Art. 75, 155(2)`,
+      `Art499.centralMandatoryDueDay`), and the voluntary advance payment to the next working day -/
 def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : EntityLifeX)
     (invOpt : Option InventoryX) (advance : Option EarlySettlementX) :
     Verdict (Option ConstructionBillX) :=
@@ -1096,23 +1101,22 @@ def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : Entit
     let start  := monthDayX p 0 (some 1)
     let stop   := monthDayX p 12 (some 1)
     let filing := monthDayX p 4 (some 25)
-    let lifeParams : Verdict (Option (Day × Rat × Day × Bool × Bool)) :=
+    Core.Verdict.bind (Art499.centralMandatoryDueDay filing) fun filingDue =>
+    Core.Verdict.bind (RoFiscal.Procedure.CpfBridge.evalNextWorkingDayVerdict filing) fun advancePaymentDue =>
+    let lifeParams : Verdict (Day × Rat × Day × Bool) :=
       match life with
       | .ongoing =>
-          .value (some (start - 1, 1, filing, false, false))
+          .value (start - 1, 1, filing, false)
       | .ceasing d =>
           if d < start || stop ≤ d then .blocked (.conflict 49821 4993)
-          else .value (some (start - 1, ((d - start + 1 : Int) : Rat) / 365, d, decide (filing < d), true))
+          else .value (start - 1, ((d - start + 1 : Int) : Rat) / 365, d, decide (filingDue < d))
       | .newEntity d =>
           if d < start || stop ≤ d then .blocked (.conflict 49822 4994)
-          else
-            let obs := d + 29
-            if stop ≤ obs then .value none
-            else .value (some (obs, ((stop - d : Int) : Rat) / 365, monthDayX p 12 (some 25), false, true))
-    Core.Verdict.bind lifeParams fun optParams =>
-      match optParams with
-      | none => .value none
-      | some (obs, fraction, deadline, rectifies, isSpecial) =>
+          else .value (d + 29, ((stop - d : Int) : Rat) / 365, monthDayX p 12 (some 25), false)
+    Core.Verdict.bind lifeParams fun (obs, fraction, deadline, rectifies) =>
+      Core.Verdict.bind (Art499.centralMandatoryDueDay deadline) fun declareBy =>
+        if stop ≤ obs then .value (some (ConstructionBillX.mk 0 0 declareBy [] false))
+        else
           Core.Verdict.bind (requireDisputedFact 4981 invOpt) fun inv =>
             if inv.observedOn != obs then .blocked (.conflict 4981 4982)
             else if !(inv.assets.map (·.assetId)).Nodup then .blocked (.conflict 4981 4981)
@@ -1123,25 +1127,26 @@ def evalConstructionBill (p : TaxPeriodX) (person : TaxpayerKindX) (life : Entit
                   match advance with
                   | none => .value false
                   | some a =>
-                      let (earliest, latest) := match life with
-                        | .newEntity _ => (obs, filing)
-                        | .ceasing d   => (start, min d filing)
-                        | .ongoing     => (start, filing)
+                      let (earliest, lastDeclaration, lastPayment) := match life with
+                        | .newEntity _ => (obs, advancePaymentDue, advancePaymentDue)
+                        | .ceasing d   => (start, min d filingDue, min d advancePaymentDue)
+                        | .ongoing     => (start, filingDue, advancePaymentDue)
                       if a.declarationDay < earliest || a.paidInFullDay < earliest then
                         .blocked (.conflict 49941 4981)
                       else
-                        .value (decide (a.declarationDay ≤ latest ∧ a.paidInFullDay ≤ latest))
+                        .value (decide (a.declarationDay ≤ lastDeclaration ∧ a.paidInFullDay ≤ lastPayment))
                 Core.Verdict.bind prepaidV fun prepaid =>
+                Core.Verdict.bind (Art499.centralMandatoryDueDay (monthDayX p 5 none)) fun firstDue =>
+                Core.Verdict.bind (Art499.centralMandatoryDueDay (monthDayX p 9 none)) fun secondDue =>
                   let discount := if prepaid then tax * rateTitleXBonus else 0
                   let dues :=
-                    if isSpecial then [Due.mk deadline (tax - discount)]
-                    else if prepaid then [Due.mk filing (tax - discount)]
-                    else
-                      -- CPF 75, CPC 181(2): Saturday 31 October 2026 and Sunday 31 October 2027 roll to Monday.
-                      let effective := RoFiscal.Procedure.CpfBridge.nextWorkingDay (monthDayX p 9 none)
-                        RoFiscal.Procedure.CpfBridge.roHolidaysFullSpan
-                      [Due.mk (monthDayX p 5 none) (tax / 2), Due.mk effective (tax / 2)]
-                  .value (some (ConstructionBillX.mk tax discount deadline dues rectifies))
+                    match life with
+                    | .ceasing _ => if prepaid then [] else [Due.mk declareBy tax]
+                    | .newEntity _ => [Due.mk (if prepaid then advancePaymentDue else declareBy) (tax - discount)]
+                    | .ongoing =>
+                        if prepaid then [Due.mk advancePaymentDue (tax - discount)]
+                        else [Due.mk firstDue (tax / 2), Due.mk secondDue (tax / 2)]
+                  .value (some (ConstructionBillX.mk tax discount declareBy dues rectifies))
 
 /-!
 ## 7. Universal Mathematical Properties (Zero Mathlib, Kernel-Checked)
@@ -1330,7 +1335,7 @@ theorem check_D10_to_D16_vehicle_and_relief_fixes :
     - `D17`: `dep > gross` blocks `.conflict 4981 49812`; unknown Title IX status blocks `.disputed 49814`.
     - `D18` & `VX-F5`: `2029` owes no construction tax (`OUG nr. 89/2025 art. I pct. 52`, as changed by
       `OUG nr. 54/2026 art. 11`), `2028` does, `2024` is before coverage;
-      dual May 25 gate rejects May 26 declaration; new entity on `2026-12-03` returns `.value none`;
+      dual May 25 gate rejects May 26 declaration; new entity on `2026-12-03` owes 0 lei and still declares;
       modified FY July 1 uses `Nov 25 / Dec 31 / Apr 30`! -/
 theorem check_D17_to_D18_titleX_fixes :
     let aOwn : ConstructionAssetX :=
@@ -1359,14 +1364,14 @@ theorem check_D17_to_D18_titleX_fixes :
     evalConstructionBill ⟨2026, 0⟩ .romanianCompany .ongoing inv26 (some ⟨ymd 2026 5 26, ymd 2026 5 25⟩) =
       .value (some ⟨6000, 0, ymd 2026 5 25, [Due.mk (ymd 2026 6 30) 3000, Due.mk (ymd 2026 11 2) 3000], false⟩) ∧
     -- D18: New entity Dec 3 -> 0 tax; new entity Dec 2 -> 30/365; cessation June 30 -> 181/365; modified FY July 1
-    evalConstructionBill ⟨2026, 0⟩ .romanianCompany (.newEntity (ymd 2026 12 3)) none none = .value none ∧
+    evalConstructionBill ⟨2026, 0⟩ .romanianCompany (.newEntity (ymd 2026 12 3)) none none =
+      .value (some ⟨0, 0, ymd 2027 1 25, [], false⟩) ∧
     evalConstructionBill ⟨2026, 0⟩ .romanianCompany (.newEntity (ymd 2026 12 2))
       (some ⟨ymd 2026 12 31, [aOwn, aPub]⟩) none =
       .value (some ⟨6000 * 30 / 365, 0, ymd 2027 1 25, [Due.mk (ymd 2027 1 25) (6000 * 30 / 365)], false⟩) ∧
     evalConstructionBill ⟨2026, 0⟩ .romanianCompany (.ceasing (ymd 2026 6 30)) inv26
       (some ⟨ymd 2026 5 25, ymd 2026 5 25⟩) =
-      .value (some ⟨6000 * 181 / 365, 6000 * 181 / 365 * (10 / 100), ymd 2026 6 30,
-        [Due.mk (ymd 2026 6 30) (6000 * 181 / 365 - 6000 * 181 / 365 * (10 / 100))], true⟩) ∧
+      .value (some ⟨6000 * 181 / 365, 6000 * 181 / 365 * (10 / 100), ymd 2026 6 30, [], true⟩) ∧
     evalConstructionBill ⟨2026, 6⟩ (.foreignEntity true) .ongoing invJul none =
       .value (some ⟨4000, 0, ymd 2026 11 25, [Due.mk (ymd 2026 12 31) 2000, Due.mk (ymd 2027 5 4) 2000], false⟩) := by
   decide +kernel
@@ -2106,8 +2111,18 @@ structure ConstructionTaxBillResult where
   rectifies : Bool
 deriving DecidableEq, Repr
 
+/-- Whether a payment by 25 May can be the advance payment of `Art. 499(4^1)` for this taxpayer. -/
+private def advancePaymentFits (facts : ConstructionTaxBillFacts) : Bool :=
+  match facts.entityLife with
+  | .ongoing => true
+  | .ceasing d => decide (ymd (facts.taxYear : Int) 5 25 ≤ d)
+  | .newEntity _ => false
+
 /-- Evaluates calendar-year Title X construction tax (`Arts. 496-499`), enforcing entity-life date bounds,
-    Group 1 inventory confirmation, and `Art. 499(4^1)` early-settlement guards while certifying `netPayableLei`. -/
+    Group 1 inventory confirmation, and `Art. 499(4^1)` early-settlement guards while certifying `netPayableLei`.
+    An advance payment by 25 May goes with an ongoing taxpayer or one that ceases on 25 May or later (`Art. 499(4^2)`).
+    For a cessation before 25 May and for a new taxpayer the two yes-or-no facts do not say that the payment came in
+    time, so the combination is refused. -/
 def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict ConstructionTaxBillResult :=
   if facts.taxYear < constructionTaxFirstCoveredYear then
     .blocked (.beforeCoverage (ymd constructionTaxFirstCoveredYear 1 1))
@@ -2150,7 +2165,7 @@ def evalConstructionTaxBill (facts : ConstructionTaxBillFacts) : Verdict Constru
           .blocked (.missing [FactKey.inputFact "facts_paid_by_may25" []])
         else if facts.paidByMay25 == some true && facts.filedByMay25.isNone then
           .blocked (.missing [FactKey.inputFact "facts_filed_by_may25" []])
-        else if facts.entityLife != .ongoing && facts.paidByMay25 == some true then
+        else if facts.paidByMay25 == some true && !advancePaymentFits facts then
           .blocked (.conflict 49941 4981)
         else
           let period : TaxPeriodX := { startYear := facts.taxYear, startMonth := ⟨0, by decide⟩ }
@@ -2385,6 +2400,35 @@ theorem construction_tax_bill_until_repeal :
     bill 2027 = paidEarly (ymd 2027 5 25) ∧
     bill 2028 = paidEarly (ymd 2028 5 25) ∧
     bill 2029 = .value ⟨false, true, 0, 0, 0, none, [], false⟩ := by
+  decide +kernel
+
+/-- The construction tax bill of a taxpayer that ends or begins during the year, for a net value of 730,000 lei:
+    - paid in advance and ceased on 30 June 2027: 1,810 lei of tax, 181 lei of bonus, a rectifying declaration and no
+      further payment (`Art. 499(4^2)`). The same holds for a cessation on 25 May, while one on 24 May is refused;
+    - ceased on Saturday 31 July 2027: declaration and payment on Monday 2 August;
+    - founded on 3 December 2028, so that the thirtieth day falls in 2029: 0 lei, and the declaration on 25 January 2029.
+      One day earlier the tax is owed for 30 days;
+    - 25 May 2025 is a Sunday, so the declaration is due on Monday 26 May (`CPF Art. 75`). -/
+theorem construction_tax_bill_ceasing_new_and_working_days :
+    let bill := fun (year : Nat) (life : EntityLifeX) (paidEarly : Bool) => evalConstructionTaxBill
+      { taxYear := year, taxpayerKind := .romanianCompany, entityLife := life, ordinaryGroup1Inventory := some true
+        netConstructionValueLei := 730000, publicDomainValueLei := 0
+        paidByMay25 := some paidEarly, filedByMay25 := some paidEarly }
+    bill 2027 (.ceasing (ymd 2027 6 30)) true =
+      .value ⟨true, false, 1810, 181, 1629, some (ymd 2027 6 30), [], true⟩ ∧
+    bill 2027 (.ceasing (ymd 2027 5 25)) true =
+      .value ⟨true, false, 1450, 145, 1305, some (ymd 2027 5 25), [], false⟩ ∧
+    bill 2027 (.ceasing (ymd 2027 5 24)) true = .blocked (.conflict 49941 4981) ∧
+    bill 2027 (.newEntity (ymd 2027 3 1)) true = .blocked (.conflict 49941 4981) ∧
+    bill 2027 (.ceasing (ymd 2027 7 31)) false =
+      .value ⟨true, false, 2120, 0, 2120, some (ymd 2027 8 2), [Due.mk (ymd 2027 8 2) 2120], true⟩ ∧
+    bill 2028 (.newEntity (ymd 2028 12 3)) false =
+      .value ⟨true, false, 0, 0, 0, some (ymd 2029 1 25), [], false⟩ ∧
+    bill 2028 (.newEntity (ymd 2028 12 2)) false =
+      .value ⟨true, false, 300, 0, 300, some (ymd 2029 1 25), [Due.mk (ymd 2029 1 25) 300], false⟩ ∧
+    bill 2025 .ongoing false =
+      .value ⟨true, false, 3650, 0, 3650, some (ymd 2025 5 26),
+        [Due.mk (ymd 2025 6 30) 1825, Due.mk (ymd 2025 10 31) 1825], false⟩ := by
   decide +kernel
 
 theorem title_ix_x_bonus_and_conflict_checks :
