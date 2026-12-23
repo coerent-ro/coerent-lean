@@ -2682,7 +2682,7 @@ theorem bug1_bug2_domestic_brewery_and_omf377_april_cycle :
     - from 1 April 2027, a pack declared at 24.20 lei (1,210 lei per 1,000, VAT 210) owes at least
       `749.97 + 252 − 210 = 791.97`, one declared at the average price owes at least `749.97`, and one declared
       above it (36.30 lei, VAT 315) has the minimum `686.97`, below the specific and ad valorem excise. -/
-theorem cigarette_minimum_total_tax_from_april_2027 :
+theorem cigarette_minimum_total_tax_adds_the_vat_difference :
     let lot (price : Rat) (specific averagePrice : Option Rat) : CigaretteLot :=
       ⟨50, 20, some 80, some price, specific, false, false, false, averagePrice⟩
     let excise (d : Core.Date) (price : Rat) (averagePrice : Option Rat := some 1452) :=

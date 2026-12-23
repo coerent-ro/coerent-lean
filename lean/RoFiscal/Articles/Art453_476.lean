@@ -1838,7 +1838,7 @@ theorem art469_disability_ge_2000cmc_never_qualifies
     exemption is refused. For 2027 the rule asks whether the owner must file for the year: the exemption stays for
     an owner exempt before on documents still valid, and is refused for an owner who had to file or who filed no valid
     documents. Documents in time are enough on their own. -/
-theorem art469_public_transport_documents_from_2027 :
+theorem art469_public_transport_follows_the_document_rule :
     let relief (year : Nat) (filing : Option RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind) (inTime : Bool) :=
       (evalArt469VehicleExemptionsAndDisabilityAnnual
         { route := .publicPassengerTransportArt469_1_b, taxYear := year

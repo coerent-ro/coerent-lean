@@ -964,7 +964,7 @@ theorem art343_attested_floor_before_stored_annex_is_before_coverage :
   decide +kernel
 
 /-- `Art. 343(6)` until 31 March 2027: the floor is the total excise of Annex 1, whatever the prices. -/
-theorem cigarette_minimum_before_april_2027 (day : Day) (thousands totalExcise retailValue : Rat)
+theorem cigarette_minimum_before_the_vat_difference (day : Day) (thousands totalExcise retailValue : Rat)
     (averagePrice : Option Rat) (h : day < RoFiscal.Articles.TitleVIII.cigaretteMinimumTotalTaxFirstDay) :
     RoFiscal.Articles.TitleVIII.cigaretteMinimumExcise day thousands totalExcise retailValue averagePrice =
       some (thousands * totalExcise) := by
@@ -1007,7 +1007,7 @@ private def lotOfOneThousandCigarettes (day : Day) (calendarYear : Nat) : Art343
     excise `718.97` on 31 March, and the minimum total tax `749.97 + 252 − 210 = 791.97` on 1 April. The specific
     excise computed by `Art. 343(5)` starts from the total excise on both days. Without the prior-year figures the
     lot has no floor from 1 April and both are asked for. -/
-theorem art343_minimum_total_tax_from_april_2027 :
+theorem art343_minimum_total_tax_adds_the_vat_difference :
     let result (day : Day) := evalArt343CigaretteWapAndRetailPricing (lotOfOneThousandCigarettes day 2027)
     let lastDay := result (ymd 2027 3 31)
     let firstDay := result (ymd 2027 4 1)

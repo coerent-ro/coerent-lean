@@ -1642,7 +1642,7 @@ theorem art457_1_authority_open_question_and_tax_verified :
 /-- `Art. 456(1^1)`: a home exempt under `Art. 456(1)` owes nothing in 2026 without documents, and in 2027 with documents
     in time. Without the facts the rule asks for the filing duty and the two days, and with late documents or none the
     ordinary tax is due (696 lei, as in `art457_1_authority_open_question_and_tax_verified`). -/
-theorem residential_exemption_needs_its_documents_from_2027 :
+theorem residential_exemption_needs_its_documents :
     let noSupplement : Option Rate := some ⟨0, 1, by decide⟩
     let homeRate : RoFiscal.Articles.TitleIX_X.CouncilRate := ⟨some (10 / 10000), some (10 / 10000)⟩
     let tax (year : Nat) (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments) :=

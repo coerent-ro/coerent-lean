@@ -1439,7 +1439,7 @@ private def belowCriminalLimits (off : Art449Offence) (perm : Art449PermitOrAtte
 /-- Art. 449(2)(u), (3)(a^3): the contravention exists for deeds from 18 January 2027. Products given away are paid
     at the market price, other products are confiscated, and the fact is asked for when it is not stated. An
     offence that existed before needs neither fact. -/
-theorem art449_2_u_and_3_a3_from_january_2027 :
+theorem art449_2_u_and_3_a3_start_with_the_promotion_bans :
     let sanction (day : Option Day) (givenAway : Option Bool) := evalArt449ExciseContraventionSanction
       { belowCriminalLimits .major_u .noListedPermitOrAttestation .no with
         offenceDay := day, goodsGivenAwayFree := givenAway }
