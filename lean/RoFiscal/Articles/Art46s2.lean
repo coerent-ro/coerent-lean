@@ -71,6 +71,11 @@ def art46s2LastCalendarDay : Day := ymd art46s2LastCalendarYear 12 31
 /-- Last day on which a modified fiscal year that owes the tax can end (`Art. 46^2(10)`). -/
 def art46s2LastModifiedCloseDay : Day := ymd art46s2LastModifiedCloseYear 12 31
 
+/-- The last years of the rules are the ones the corpus holds for `Art. 46^2`. -/
+theorem art46s2_last_years_match_corpus :
+    RoFiscal.Generated.CF.T03.a_4602.app = .untilEnd art46s2LastCalendarYear art46s2LastModifiedCloseYear := by
+  decide +kernel
+
 private def credibleYear46 (y : Nat) : Bool :=
   decide (1990 ≤ y ∧ y ≤ 2100)
 
@@ -983,7 +988,9 @@ theorem art46s2_standalone_gate_mod_closing_after_last_close_day_outside :
     - Computes exact `min(economicUsefulLifeMonths / 2, 60)` months and checks all `lit. a)–d)` exceptions.
     - On breach with positive original-quarter delta (`0 < addIcas`), requires recalculation, rectifying
       return, and CPF accessories where applicable from the deduction quarter; on zero delta (`NoDelta`),
-      defers (`none`) accessories and rectifying return pending later cumulative quarters. -/
+      defers (`none`) accessories and rectifying return pending later cumulative quarters.
+    - The duty of paragraph (11) holds while `Art. 46^2` is in force. For a breach after that, `Art. 45(21^1)` keeps it
+      for deductions up to `2026-12-31` / the modified FY that ends in 2027 and says nothing of later deductions. -/
 def evalArt46s2RetentionClawback (f : Art46s2RetentionFacts) : Art46s2RetentionResult :=
   let (badScope, inScopeOpt) :=
     checkStandaloneTemporalScope46 f.originalDeductionYear f.isModifiedFiscalYear
