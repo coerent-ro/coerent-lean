@@ -1306,8 +1306,9 @@ structure PrivatePensionFacts where
   netContributionsBani : Int
   hasSevereOrPronouncedDisability : Bool
   /-- The recipient owes no CASS on pension income under `Art. 154(1)`, for example a child under 18. The income
-      excluded from lit. a) and b) is that of `Art. 155(1) lit. a), b), f)`, not pensions (lit. a^2)). -/
-  cassExempt : Bool := false
+      excluded from lit. a) and b) is that of `Art. 155(1) lit. a), b), f)`, not pensions (lit. a^2)). `none` computes
+      the CASS of a recipient without an exemption. -/
+  cassExempt : Option Bool := none
 deriving DecidableEq, Repr
 
 /-- Detailed result for Pillar II / III / Occupational private pension payout (`Div 8` resolved). -/
@@ -1336,12 +1337,12 @@ deriving DecidableEq, Repr
        non-taxable amount of `Art. 100(1)` in force on `payDay`, from which CASS due is deducted strictly
        *"în limita venitului impozabil"*. The rate is the one of `Art. 101(2)` in force on `payDay`.
     3. `Art. 60 pct. 1(c)`: `hasSevereOrPronouncedDisability = true` exempts PIT (`0`) while keeping CASS.
-    4. `Art. 154(1)`: `cassExempt = true` leaves no CASS, and the whole pre-CASS base of step 2 is taxed. -/
+    4. `Art. 154(1)`: `cassExempt = some true` leaves no CASS, and the whole pre-CASS base of step 2 is taxed. -/
 def evalPrivatePensionPayoutTax (f : PrivatePensionFacts) : Verdict PrivatePensionResult :=
   (evalPensionAllowanceAndRate f.payDay).bind fun (thr, rate) =>
-    (evalPensionCassSettled f.payDay f.payoutBani f.cassExempt).map fun _ =>
+    (evalPensionCassSettled f.payDay f.payoutBani (f.cassExempt == some true)).map fun _ =>
     let gain : Int := intMaxZero (f.payoutBani - f.netContributionsBani)
-    let cass : Rat := if f.cassExempt then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani
+    let cass : Rat := if f.cassExempt == some true then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani
     let preCassTaxable : Rat := RatUtil.clampNonneg ((gain : Rat) - (thr : Rat))
     let cassDeducted : Rat := RatUtil.minRat cass preCassTaxable
     let taxable : Rat := if f.hasSevereOrPronouncedDisability then 0 else preCassTaxable - cassDeducted
@@ -2522,7 +2523,7 @@ theorem private_pension_cass_clamp_universal (f : PrivatePensionFacts) (r : Priv
     obtain ⟨thr, rate⟩ := terms
     rw [hterms] at hr
     simp only [Verdict.bind] at hr
-    cases hcass : evalPensionCassSettled f.payDay f.payoutBani f.cassExempt with
+    cases hcass : evalPensionCassSettled f.payDay f.payoutBani (f.cassExempt == some true) with
     | blocked b => rw [hcass] at hr; simp [Verdict.map] at hr
     | ask q yes no => rw [hcass] at hr; simp [Verdict.map] at hr
     | value settled =>
@@ -2531,30 +2532,30 @@ theorem private_pension_cass_clamp_universal (f : PrivatePensionFacts) (r : Priv
     injection hr with hrEq
     subst hrEq
     dsimp only
-    have hle : RatUtil.minRat (if f.cassExempt then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
+    have hle : RatUtil.minRat (if f.cassExempt == some true then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
         (RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat))) ≤
         RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat)) :=
       RatUtil.minRat_le_right _ _
     have hdiff0 : 0 ≤ RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat)) -
-        RatUtil.minRat (if f.cassExempt then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
+        RatUtil.minRat (if f.cassExempt == some true then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
           (RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat))) := by
-      have := Rat.add_le_add_right (c := -RatUtil.minRat (if f.cassExempt then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
+      have := Rat.add_le_add_right (c := -RatUtil.minRat (if f.cassExempt == some true then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
         (RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat)))).mpr hle
       rw [Rat.add_neg_cancel, ← Rat.sub_eq_add_neg] at this
       exact this
     cases hdis : f.hasSevereOrPronouncedDisability
     · simp only [Bool.false_eq_true, ↓reduceIte]
       have hpit0 : 0 ≤ (RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat)) -
-          RatUtil.minRat (if f.cassExempt then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
+          RatUtil.minRat (if f.cassExempt == some true then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
             (RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat)))) *
           rate.toRat :=
         Rat.mul_nonneg hdiff0 (rate_toRat_nonneg rate)
       refine ⟨hle, hdiff0, hpit0, ?_⟩
       intro hge
-      have hmin : RatUtil.minRat (if f.cassExempt then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
+      have hmin : RatUtil.minRat (if f.cassExempt == some true then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani)
           (RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat))) =
           RatUtil.clampNonneg ((intMaxZero (f.payoutBani - f.netContributionsBani) : Rat) - (thr : Rat)) := by
-        generalize (if f.cassExempt then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani) = cass at hge ⊢
+        generalize (if f.cassExempt == some true then 0 else pensionMonthlyCassExactBani f.payDay f.payoutBani) = cass at hge ⊢
         unfold RatUtil.minRat
         split
         · rename_i hle'; exact Rat.le_antisymm hle' hge
@@ -3974,7 +3975,7 @@ theorem pension_exemptions_of_the_recipient :
     let net (disability cassExempt : Bool) :=
       evalPensionMonthlyNetExact (ymd 2028 1 15) 400000 none disability cassExempt
     let payout (disability cassExempt : Bool) :=
-      (evalPrivatePensionPayoutTax ⟨ymd 2028 1 15, 500000, 100000, disability, cassExempt⟩).map
+      (evalPrivatePensionPayoutTax ⟨ymd 2028 1 15, 500000, 100000, disability, some cassExempt⟩).map
         (fun r => (r.cassExactBani, r.pitExactBani, r.netExactBani))
     net false false = .value 390500 ∧
     net true false = .value 395000 ∧
@@ -3984,7 +3985,7 @@ theorem pension_exemptions_of_the_recipient :
     payout false true = .value (0, 5000, 495000) ∧
     payout true false = .value (15000, 0, 485000) ∧
     payout true true = .value (0, 0, 500000) ∧
-    (evalPrivatePensionPayoutTax ⟨ymd 2029 1 15, 500000, 100000, false, true⟩).map (·.pitExactBani) = .value 5000 := by
+    (evalPrivatePensionPayoutTax ⟨ymd 2029 1 15, 500000, 100000, false, some true⟩).map (·.pitExactBani) = .value 5000 := by
   decide +kernel
 
 /-- Dedicated `M30` mutant witness (`Art. 111(6^3)` & `Art. 111(2)(b)`): a successor suspensive receipt

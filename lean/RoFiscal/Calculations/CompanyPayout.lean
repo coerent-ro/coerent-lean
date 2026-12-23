@@ -823,9 +823,12 @@ def evalSalaryMonthAtGross (year : Nat) (isH2 : Bool) (minimumWageJan1Bani vouch
 /-- Evaluate one month of Route 3 (Lawful Full-Time Salary Extraction) from employer budget `monthlyBudgetRat`.
     - Enforces `baseGross ≥ statutoryMonthMinimumWageBani` (`Labour Code Art. 164` & `FC Arts. 146(5^6)/168(6^1)`).
     - Returns `lawful = false` when `monthlyBudgetRat < minLawfulMonthEmployerCost`.
-    - Maximizes net in pocket across lawful configurations (MW + slice + optional unspent reserve in the
+    - Takes the higher net in pocket of two configurations (MW + slice + optional unspent reserve in the
       slice/Art. 77 notch vs full-budget above-MW salary), guaranteeing strict monotonicity in `monthlyBudgetRat`
-      and exact conservation `netTotal + totalTax + unspentReserve = monthlyBudgetRat`! -/
+      and exact conservation `netTotal + totalTax + unspentReserve = monthlyBudgetRat`!
+    - All cash pay is contractual base salary. Bonuses on top of a minimum base salary keep the slice up to its gross
+      limit (`OUG 54/2026 Art. 60(1)`: the base salary counts "fără a include sporuri și alte adaosuri"). They are no
+      configuration here and can leave a higher net from the same budget. -/
 def evalSalaryMonth (year : Nat) (isH2 : Bool) (minimumWageJan1Bani voucherCapBani : Nat)
     (salarySliceEligible : Bool) (monthlyBudgetRat : Rat)
     (fringeReqBani mealVouchersReqBani : Nat) (primaryJob : Bool := true) : SalaryMonthBreakdown :=
@@ -965,7 +968,7 @@ def evalSalaryAnnualSchedule (year : Nat) (minimumWageJan1Bani workingDays : Nat
         (mealVoucherMonthlyCapBani voucherCeilingBani workingDays) salarySliceEligible
         (if isH2 then bH2 else bH1) monthlyFringeBani monthlyMealVouchersBani))
 
-/-- Route 3 (Forward): Annual Salary Extraction optimizing over the 3 lawful schedule families
+/-- Route 3 (Forward): Annual Salary Extraction, the best of 3 lawful schedule families of the contractual base salary
     (Schedule B: H1 at MW + H2 surplus; Schedule C: H2 at MW + H1 surplus; Schedule D: uniform `B/12`),
     marking `eligible = false` (`.insufficientSurplusForFullTimeMinimumWage`) whenever `surplus < evalMinLawfulAnnualSalaryBudget`.
     Guaranteed monotone non-decreasing in `surplusBani` and 100% consistent with `solveAnnualSalaryForTarget`! -/
@@ -1606,7 +1609,7 @@ def solveSalaryMonthForTarget (year : Nat) (isH2 : Bool) (minimumWageJan1Bani : 
     - Family C: H2 at statutory MW (`minH2`), H1 solved for remaining net `(T - 6*netH2) / 6`
     - Family D: uniform monthly budget `b ≥ max(minH1, minH2)` solving `6*netH1(b) + 6*netH2(b) ≥ T`
     Returns `(bH1, bH2)` minimal within the 3 disclosed annual schedule families (note that an 11-month-MW +
-    1-month-bonus contract lies outside these 3 families).
+    1-month-bonus contract and bonuses on top of a minimum base salary lie outside these 3 families).
     Guaranteed consistent with `evalSalaryBudget`: for EVERY `T > 0` and EVERY `B ≥ 6*bH1 + 6*bH2`
     (including `ceil(6*bH1 + 6*bH2)` in whole bani), `evalSalaryBudget(B).netInPocketRat ≥ T`! -/
 def solveAnnualSalaryScheduleForTarget (year : Nat) (minimumWageJan1Bani : Nat)

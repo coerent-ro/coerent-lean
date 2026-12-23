@@ -655,13 +655,13 @@ deriving DecidableEq, Repr
     - a stated amount is refused above the highest exempt amount or above the gross pay. Gross pay above the limit does
       not refuse it, because meal vouchers, holiday vouchers and the food allowance do not count towards the limit;
     - without an exempt amount in force, as from `2028-01-01`, nothing is asked and only `0` is accepted. -/
-def statedExemptAmount (days : List Day) (statedBani : Option Nat) (grossBani : Rat) : StatedExemptAmount :=
+def statedExemptAmount (days : List Day) (statedBani : Option Nat) (grossExactBani : Rat) : StatedExemptAmount :=
   let highest (s : Schedule (Option Nat)) : Nat := (days.map fun d => ((s.stepOn d).value).getD 0).foldl max 0
   let maximum := highest RoFiscal.Parameters.Payroll.minimumWageExemptAmount
   let grossLimit := highest RoFiscal.Parameters.Payroll.minimumWageExemptAmountGrossLimit
   match statedBani with
-  | some bani => if bani ≤ maximum ∧ (bani : Rat) ≤ grossBani then .applies bani else .aboveMaximum
-  | none => if 0 < grossBani ∧ grossBani ≤ (grossLimit : Rat) then .needsAmount else .applies 0
+  | some bani => if bani ≤ maximum ∧ (bani : Rat) ≤ grossExactBani then .applies bani else .aboveMaximum
+  | none => if 0 < grossExactBani ∧ grossExactBani ≤ (grossLimit : Rat) then .needsAmount else .applies 0
 
 /-- Every day on which the exempt amount changes, for a calculation that does not know the month of the salary. -/
 def exemptAmountStepDays : List Day := RoFiscal.Parameters.Payroll.minimumWageExemptAmount.steps.map (·.first)
