@@ -3,11 +3,13 @@
 
 import RoFiscal.Procedure.CpfBridge
 import RoFiscal.Parameters.Payroll
+import RoFiscal.Articles.Art135_150_Cas
 
 namespace RoFiscal.Articles.Art157_220s5_CassCam
 
 open RoFiscal.Core
 open RoFiscal.Procedure.CpfBridge
+open RoFiscal.Articles.Art135_150_Cas (statedExemptAmount exemptAmountStepDays)
 
 /-!
 ## 1. Article 157(1)-(2) — Salary CASS Monthly Base, 2.5x / 3-Salary Travel Ceiling & Exclusions
@@ -56,6 +58,10 @@ structure Art157SalaryCassFacts where
   travelDaysInMonth : Option Nat
   workingDaysInMonth : Option Nat
   isForeignEmployerDelegatedInRo : Option Bool
+  /-- The part of a minimum-wage salary that owes no contributions, as the payslip calculation shows it, `0` when the
+      conditions are not met. The month is not a fact here, so the highest amounts of all periods decide when it is asked
+      and what is accepted (`Art135_150_Cas.statedExemptAmount`). -/
+  minimumWageExemptAmountBani : Option Nat := none
   deriving Repr, DecidableEq
 
 inductive Art157CassStatus where
@@ -101,10 +107,13 @@ private def art157SalaryMissingFacts (f : Art157SalaryCassFacts) : List FactKey 
     travelMissingFacts f.travelAllowancePaidBani f.travelLegalDailyRateBani f.travelBaseMonthlySalaryBani
       f.travelDaysInMonth f.workingDaysInMonth f.isForeignEmployerDelegatedInRo
 
+private def exemptAmountMissing : List FactKey := [.inputFact "f_minimum_wage_exempt_amount_lei" []]
+
 /-- `Art. 157(1)-(2)` & `HG Titlul V pct. 11`: monthly salary CASS base and 10% CASS. Gross pay is entered without meal
     and holiday vouchers and without travel allowances. The vouchers are added because Art. 157(2) keeps them in the CASS
     base, and travel allowances are added only above their ceiling. Every amount must be stated, even when zero, and the
-    excluded items must be part of the gross pay. Amounts are exact, before whole-leu rounding in the D112 return. -/
+    excluded items must be part of the gross pay. The exempt part of a minimum-wage salary leaves the base
+    (`OUG 54/2026 Art. 60(1)` and the acts before it). Amounts are exact, before whole-leu rounding in the D112 return. -/
 def evalArt157SalaryCassBaseAndTravelCeiling (f : Art157SalaryCassFacts) :
     Verdict Art157SalaryCassResult :=
   match f.subjectToRoSocialSecurityLegislation with
@@ -121,8 +130,13 @@ def evalArt157SalaryCassBaseAndTravelCeiling (f : Art157SalaryCassFacts) :
           else
             match vouchersOpt, travel with
             | some vouchers, .taxable excess =>
-                let base : Rat := ((gross - excluded + vouchers : Nat) : Rat) + excess
-                .value ⟨.taxableMonthlyCassBaseComputedArt157, some excess, some base, some (base * 10 / 100), []⟩
+                match statedExemptAmount exemptAmountStepDays f.minimumWageExemptAmountBani
+                    (((gross - excluded : Nat) : Rat) + excess) with
+                | .needsAmount => .value ⟨.needsEvidence, none, none, none, exemptAmountMissing⟩
+                | .aboveMaximum => .value ⟨.invalidInput, none, none, none, []⟩
+                | .applies exempt =>
+                    let base : Rat := ((gross - excluded + vouchers : Nat) : Rat) + excess - (exempt : Rat)
+                    .value ⟨.taxableMonthlyCassBaseComputedArt157, some excess, some base, some (base * 10 / 100), []⟩
             | _, _ => .value ⟨.needsEvidence, none, none, none, art157SalaryMissingFacts f⟩
       | _, _, _, _ => .value ⟨.needsEvidence, none, none, none, art157SalaryMissingFacts f⟩
 
@@ -525,6 +539,10 @@ structure Art220_4And220_5Facts where
   travelDaysInMonth : Option Nat
   workingDaysInMonth : Option Nat
   isForeignEmployerDelegatedInRo : Option Bool
+  /-- The part of a minimum-wage salary that owes no contributions, as the payslip calculation shows it, `0` when the
+      conditions are not met. The month is not a fact here, so the highest amounts of all periods decide when it is asked
+      and what is accepted (`Art135_150_Cas.statedExemptAmount`). -/
+  minimumWageExemptAmountBani : Option Nat := none
   deriving Repr, DecidableEq
 
 inductive Art220_4And220_5Status where
@@ -559,8 +577,9 @@ private def art220_4MissingFacts (f : Art220_4And220_5Facts) : List FactKey :=
 /-- `Art. 220^4(1)-(2), 220^5` & `HG Titlul V pct. 31`: monthly CAM base and 2.25% CAM. Gross pay is entered without travel
     allowances, which are added only above their ceiling. The Art. 142 items must be part of the gross pay and leave the
     base, meal and holiday vouchers included. Benefits paid from the social insurance, unemployment or health fund budgets
-    owe no CAM, and an employer-paid travel allowance contradicts such a source. Amounts are exact, before whole-leu
-    rounding in the D112 return. -/
+    owe no CAM, and an employer-paid travel allowance contradicts such a source. The exempt part of a minimum-wage salary
+    leaves the base (`OUG 54/2026 Art. 60(1)` and the acts before it). Amounts are exact, before whole-leu rounding in the
+    D112 return. -/
 def evalArt220s4And220s5CamBaseAndBudgetExclusions (f : Art220_4And220_5Facts) :
     Verdict Art220_4And220_5Result :=
   match f.subjectToRoSocialSecurityLegislation, f.fundingSource with
@@ -581,8 +600,13 @@ def evalArt220s4And220s5CamBaseAndBudgetExclusions (f : Art220_4And220_5Facts) :
           else
             match travel with
             | .taxable excess =>
-                let base : Rat := ((gross - excluded : Nat) : Rat) + excess
-                .value ⟨.taxableMonthlyCamBaseComputedArt220_4, some excess, some base, some (base * 225 / 10000), []⟩
+                let pay : Rat := ((gross - excluded : Nat) : Rat) + excess
+                match statedExemptAmount exemptAmountStepDays f.minimumWageExemptAmountBani pay with
+                | .needsAmount => .value ⟨.needsEvidence, none, none, none, exemptAmountMissing⟩
+                | .aboveMaximum => .value ⟨.invalidInput, none, none, none, []⟩
+                | .applies exempt =>
+                    let base : Rat := pay - (exempt : Rat)
+                    .value ⟨.taxableMonthlyCamBaseComputedArt220_4, some excess, some base, some (base * 225 / 10000), []⟩
             | _ => .value ⟨.needsEvidence, none, none, none, art220_4MissingFacts f⟩
       | _, _, _ => .value ⟨.needsEvidence, none, none, none, art220_4MissingFacts f⟩
   | _, _ => .value ⟨.needsEvidence, none, none, none, art220_4MissingFacts f⟩
@@ -593,8 +617,8 @@ def evalArt220s4And220s5CamBaseAndBudgetExclusions (f : Art220_4And220_5Facts) :
 
 /-- `Art. 157(1)`: no Romanian salary CASS when another state's social security legislation applies. -/
 theorem art157_foreign_social_security_exempt
-    (g v e tp tr tb td wd : Option Nat) (fe : Option Bool) :
-    evalArt157SalaryCassBaseAndTravelCeiling ⟨some false, g, v, e, tp, tr, tb, td, wd, fe⟩ =
+    (g v e tp tr tb td wd exempt : Option Nat) (fe : Option Bool) :
+    evalArt157SalaryCassBaseAndTravelCeiling ⟨some false, g, v, e, tp, tr, tb, td, wd, fe, exempt⟩ =
       .value ⟨.exemptOutsideRoSocialSecurityCoordination, none, none, none, []⟩ := by
   rfl
 
@@ -659,9 +683,9 @@ theorem art220_2_2_art60_exemption_does_not_exempt_cam (art60 ro : Option Bool) 
 
 /-- `Art. 220^5`: a health-fund benefit without an employer-paid travel allowance owes no CAM. -/
 theorem art220_5_budget_funded_benefits_excluded_from_cam
-    (fe : Option Bool) (g e tr tb td wd : Option Nat) :
+    (fe : Option Bool) (g e tr tb td wd exempt : Option Nat) :
     evalArt220s4And220s5CamBaseAndBudgetExclusions
-      ⟨.singleNationalHealthFundFnuassArt220_5, some true, g, e, none, tr, tb, td, wd, fe⟩ =
+      ⟨.singleNationalHealthFundFnuassArt220_5, some true, g, e, none, tr, tb, td, wd, fe, exempt⟩ =
       .value ⟨.excludedFromCamUnderArt220_5BudgetFundedBenefit, none, some 0, some 0, []⟩ := by
   rfl
 
@@ -684,9 +708,10 @@ theorem art157_220_4_travel_excess_checks :
      .contradictory, .contradictory, .contradictory, .contradictory, .needsEvidence, .needsEvidence] := by
   decide +kernel
 
-private def salaryCass (gross vouchers excluded travel : Option Nat) : Verdict Art157SalaryCassResult :=
+private def salaryCass (gross vouchers excluded travel : Option Nat) (exempt : Option Nat := none) :
+    Verdict Art157SalaryCassResult :=
   evalArt157SalaryCassBaseAndTravelCeiling
-    ⟨some true, gross, vouchers, excluded, travel, some 2300, some 500000, some 10, some 20, some false⟩
+    ⟨some true, gross, vouchers, excluded, travel, some 2300, some 500000, some 10, some 20, some false, exempt⟩
 
 /-- `Art. 157(1)-(2)`: vouchers stay in the base, every amount must be stated, and exclusions above gross pay are refused. -/
 theorem art157_salary_cass_checks :
@@ -788,15 +813,15 @@ theorem art220_1_taxpayer_checks :
      .value ⟨.needsEvidence, .notApplicable, [.inputFact "f_income_earned_in_romania_art220_1_b" []]⟩] := by
   decide +kernel
 
-private def monthlyCam (source : Art220_5BenefitFundingSource) (ro : Option Bool) (gross excluded travel : Option Nat) :
-    Verdict Art220_4And220_5Result :=
+private def monthlyCam (source : Art220_5BenefitFundingSource) (ro : Option Bool) (gross excluded travel : Option Nat)
+    (exempt : Option Nat := none) : Verdict Art220_4And220_5Result :=
   evalArt220s4And220s5CamBaseAndBudgetExclusions
-    ⟨source, ro, gross, excluded, travel, some 2300, some 500000, some 10, some 20, some false⟩
+    ⟨source, ro, gross, excluded, travel, some 2300, some 500000, some 10, some 20, some false, exempt⟩
 
 /-- `Arts. 220^3-220^5`: exact 2.25%, required amounts, and contradictory exclusions or funding sources. -/
 theorem art220_4_220_5_cam_checks :
     [monthlyCam .employerOrGeneralSalaryFunding (some true) (some 1000000) (some 40000) (some 0),
-     monthlyCam .employerOrGeneralSalaryFunding (some true) (some 100300) (some 0) (some 0),
+     monthlyCam .employerOrGeneralSalaryFunding (some true) (some 100300) (some 0) (some 0) (some 0),
      monthlyCam .employerOrGeneralSalaryFunding (some true) (some 500000) (some 0) (some 100000),
      monthlyCam .employerOrGeneralSalaryFunding (some true) (some 500000) none (some 0),
      monthlyCam .employerOrGeneralSalaryFunding (some true) (some 500000) (some 0) none,
@@ -815,6 +840,31 @@ theorem art220_4_220_5_cam_checks :
      .value ⟨.exemptOutsideRoSocialSecurityCoordination, none, none, none, []⟩,
      .value ⟨.invalidInput, none, none, none, []⟩,
      .value ⟨.excludedFromCamUnderArt220_5BudgetFundedBenefit, none, some 0, some 0, []⟩] := by
+  decide +kernel
+
+/-- A minimum-wage salary of `4,325 lei` with an exempt part of `200 lei` (`OUG 54/2026 Art. 60(1)`): `412.50 lei` CASS and
+    `92.8125 lei` CAM on `4,125 lei`. The amount is asked up to a gross of `4,800 lei`, the highest limit of any period,
+    vouchers of the CASS base left out of the comparison, and refused above `300 lei`, the highest amount. A salary from
+    the social insurance budget owes no CAM whatever its exempt part. -/
+theorem minimum_wage_exempt_amount_in_cass_and_cam :
+    let missing := [FactKey.inputFact "f_minimum_wage_exempt_amount_lei" []]
+    let cass (gross vouchers : Nat) (exempt : Option Nat) := salaryCass (some gross) (some vouchers) (some 0) (some 0) exempt
+    let cam (gross : Nat) (exempt : Option Nat) :=
+      monthlyCam .employerOrGeneralSalaryFunding (some true) (some gross) (some 0) (some 0) exempt
+    cass 432500 0 (some 20000) = .value ⟨.taxableMonthlyCassBaseComputedArt157, some 0, some 412500, some 41250, []⟩ ∧
+    cass 432500 0 (some 0) = .value ⟨.taxableMonthlyCassBaseComputedArt157, some 0, some 432500, some 43250, []⟩ ∧
+    cass 432500 80000 (some 20000) = .value ⟨.taxableMonthlyCassBaseComputedArt157, some 0, some 492500, some 49250, []⟩ ∧
+    cass 432500 80000 none = .value ⟨.needsEvidence, none, none, none, missing⟩ ∧
+    cass 480000 0 none = .value ⟨.needsEvidence, none, none, none, missing⟩ ∧
+    cass 480001 0 none =
+      .value ⟨.taxableMonthlyCassBaseComputedArt157, some 0, some 480001, some (480001 / 10), []⟩ ∧
+    cass 432500 0 (some 30001) = .value ⟨.invalidInput, none, none, none, []⟩ ∧
+    cam 432500 (some 20000) =
+      .value ⟨.taxableMonthlyCamBaseComputedArt220_4, some 0, some 412500, some (37125 / 4), []⟩ ∧
+    cam 432500 none = .value ⟨.needsEvidence, none, none, none, missing⟩ ∧
+    cam 432500 (some 30001) = .value ⟨.invalidInput, none, none, none, []⟩ ∧
+    monthlyCam .stateSocialInsuranceBudgetArt220_5 none none none none =
+      .value ⟨.excludedFromCamUnderArt220_5BudgetFundedBenefit, none, some 0, some 0, []⟩ := by
   decide +kernel
 
 end RoFiscal.Articles.Art157_220s5_CassCam
