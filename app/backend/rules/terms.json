@@ -31879,17 +31879,17 @@
     "Desființarea o singură dată în contestație, art. 279 alin. (3) Cod procedură fiscală",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.answer": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.answer": [
     "Taxpayer can be reactivated",
     "Contribuabilul poate fi reactivat",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.f": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.f": [
     "Reactivation facts",
     "Date privind reactivarea",
     "plain"
   ],
-  "RoFiscal.Procedure.Cpf_Full.canReactivate.title": [
+  "RoFiscal.Procedure.Cpf_Full.evalCanReactivate.title": [
     "Reactivation of an inactive taxpayer, Art. 92(5)-(8) Fiscal Procedure Code",
     "Reactivarea contribuabilului inactiv, art. 92 alin. (5)-(8) Cod procedură fiscală",
     "plain"

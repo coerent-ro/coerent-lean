@@ -1497,7 +1497,7 @@ RoFiscal.Procedure.Cpf_Full.canBypassAppealAfter6MonthsVerdict	catalog
 RoFiscal.Procedure.Cpf_Full.canMaintainClassicRescheduling	catalog
 RoFiscal.Procedure.Cpf_Full.canMaintainSimplifiedRescheduling	catalog
 RoFiscal.Procedure.Cpf_Full.canOrderSettingAside	catalog
-RoFiscal.Procedure.Cpf_Full.canReactivate	catalog
+RoFiscal.Procedure.Cpf_Full.evalCanReactivate	catalog
 RoFiscal.Procedure.Cpf_Full.canResumeTerminatedInspection	catalog
 RoFiscal.Procedure.Cpf_Full.canSuspendAppealOnRequest	catalog
 RoFiscal.Procedure.Cpf_Full.cpcFreeDaysDeadline	internal

@@ -3086,6 +3086,10 @@
       "en": "Blocked: stating that no transitional reapplication was filed conflicts with stating that a transitional reapplication is still pending (OUG 89/2025 Art. V).",
       "ro": "Blocat: declararea că nu a fost depusă cerere de reautorizare intră în conflict cu declararea că cererea este încă în curs de soluționare (OUG 89/2025 art. V)."
     },
+    "9201:9206": {
+      "en": "Blocked: the reactivation date is earlier than the first day on which the stated ground of inactivity was in force, so no declaration on that ground can be lifted then (Fiscal Procedure Code Art. 92(1), (1^2), (6)). Check the reactivation date and the ground.",
+      "ro": "Blocat: data reactivării este anterioară primei zile în care motivul de inactivitate indicat era în vigoare, deci atunci nu putea exista o declarare pe acest motiv (Codul de procedură fiscală, art. 92 alin. (1), (1^2) și (6)). Verifică data reactivării și motivul."
+    },
     "9203:9203": {
       "en": "Blocked: a pre-declaration fiscal-inactivity notice communication date cannot be supplied when the notice is marked as not communicated (CPF Art. 92(3)).",
       "ro": "Blocat: data comunicării notificării prealabile privind inactivitatea fiscală nu poate fi furnizată atunci când notificarea este marcată ca necomunicată (CPF art. 92 alin. (3))."
