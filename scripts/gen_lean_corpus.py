@@ -57,6 +57,9 @@ PARA_VALID_FROM_BY_DOM: dict[str, str] = {
     # Art. 123(1^1), Law 153/2020 I.5 and IV, applicable the month after entry into force.
     "id_litA1000470739": "2020-08-01",
 }
+# The corpus tables are one consolidated projection. A repeal in them has a legal day and no knowledge day, so a lookup
+# returns it for every `knowledgeCut`, also for one before the act was published. Only saving clauses and version pins
+# carry a `knownFrom` day.
 # Art. 460(1),(4), Law 239/2025 XII.32 and XIII(1)(c) as amended by OUG 52/2026 III.2 and XV(2).
 # Art. 220^8(4), OUG 54/2026 Art. 10(1) pct. 6 and Art. 69(3).
 SCHEDULED_REPEALS = {
@@ -70,11 +73,12 @@ PARA_ELIMINATED_ON_OVERRIDE_BY_DOM: dict[str, str] = {
 # Fiscal years an article applies to, for articles that stop without a repeal of their stored text:
 # - Art. 18^1 alin. (17): IMCA applies through 2026-12-31 / end of modified FY ending in 2027.
 # - Art. 46^1 alin. (1) lit. a)-c): bank turnover tax applies through 2028-12-31 inclusive (OUG 54/2026 Art. 10(1) pct. 1).
-# - Art. 46^2 alin. (10): ICAS applies through 2028-12-31 / end of modified FY ending in 2029 (OUG 54/2026 Art. 10(1) pct. 2).
+# - Art. 46^2 alin. (10): ICAS applies through 2028-12-31 / end of modified FY ending in 2029 (OUG 54/2026 Art. 10(1) pct. 2),
+#   from FY 2025 / modified FY starting in 2025 (OG 3/2025 Art. III alin. (2)).
 ARTICLE_APPLICABILITY: dict[str, str] = {
     "18^1": ".untilEnd 2026 2027",
     "46^1": ".untilEnd 2028 2028",
-    "46^2": ".untilEnd 2028 2029",
+    "46^2": ".startingFromUntilEnd 2025 2028 2029",
 }
 # Titlul X is repealed from calendar year 2029 and from a modified FY that starts in 2029
 # (OUG 89/2025 Art. I pct. 52, as changed by OUG 54/2026 Art. 11).

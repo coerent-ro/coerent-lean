@@ -746,7 +746,7 @@ def emit_all_module(
         "  titleTrees.map fun (i, t) => (i, t.count)",
         "",
         "/-- Unified balanced BST of all 645 articles. Art. 18^1 (IMCA) applies until 31 December 2026 or a modified FY ending in 2027,",
-        "    Art. 46^1 (bank turnover) until 31 December 2028, Art. 46^2 (ICAS) until 31 December 2028 or a modified FY ending in 2029,",
+        "    Art. 46^1 (bank turnover) until 31 December 2028, Art. 46^2 (ICAS) from FY 2025 until 31 December 2028 or a modified FY ending in 2029,",
         "    and Titlul X (construction tax) to fiscal years that start until 2028. -/",
         "def corpus13 : ATree :=",
         "  " + build_atree_global(arts_sorted),

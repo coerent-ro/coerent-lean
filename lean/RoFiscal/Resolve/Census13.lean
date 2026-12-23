@@ -115,14 +115,14 @@ theorem sum_of_13_titles_eq_645 :
   decide +kernel
 
 /-- The 13-Title unified BST `corpus13` covers the exact same 645 ordered article keys as `CF.corpus`,
-    and BOTH trees agree on `Art. 46^2` (ICAS) carrying `.untilEnd 2028 2029` applicability (`C-BUG-03`,
+    and BOTH trees agree on `Art. 46^2` (ICAS) carrying `.startingFromUntilEnd 2025 2028 2029` applicability (`C-BUG-03`,
     extended by `OUG 54/2026 Art. 10(1) pct. 2`). -/
 theorem corpus13_matches_CF_desigs :
     corpus13.toList.map (·.desig) = RoFiscal.Generated.CF.corpus.toList.map (·.desig) ∧
     (corpus13.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2028 2028) ∧
     (RoFiscal.Generated.CF.corpus.find (mkDesig 46 1)).map (·.app) = some (.untilEnd 2028 2028) ∧
-    (corpus13.find (mkDesig 46 2)).map (·.app) = some (.untilEnd 2028 2029) ∧
-    (RoFiscal.Generated.CF.corpus.find (mkDesig 46 2)).map (·.app) = some (.untilEnd 2028 2029) ∧
+    (corpus13.find (mkDesig 46 2)).map (·.app) = some (.startingFromUntilEnd 2025 2028 2029) ∧
+    (RoFiscal.Generated.CF.corpus.find (mkDesig 46 2)).map (·.app) = some (.startingFromUntilEnd 2025 2028 2029) ∧
     evalVerdict corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
       RoFiscal.Generated.CF.ref_40_2_4_to_18_3_2 = .value (.okViaRedirect 1 (mkDesig 46 2) (mkDesig 2)) ∧
     evalVerdict RoFiscal.Generated.CF.corpus RoFiscal.Generated.CF.reviewedSavingClauses
@@ -572,7 +572,7 @@ theorem sunset_2027_T02_full_sweep :
   decide +kernel
 
 /-- Titlul II^1 (`T03`, containing `Art. 46^1` and `Art. 46^2`) on 2027-01-01:
-    all 45 intra-article `Art. 46^1` (`.untilEnd 2028 2028`) and `Art. 46^2` (`.untilEnd 2028 2029`) references
+    all 45 intra-article `Art. 46^1` (`.untilEnd 2028 2028`) and `Art. 46^2` (`.startingFromUntilEnd 2025 2028 2029`) references
     still apply and resolve, and `breaksOn` reports `[]` (`C-BUG-03`, `R-5`). -/
 theorem sunset_2027_T03_clean :
     summarizeRefs corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxNextCal
@@ -595,12 +595,23 @@ theorem bankTurnoverTax_lookup_matches_applicability_window :
 
 /-- `Art. 45(21)` exempts the taxpayers of `Art. 46^1` and `Art. 46^2` "pe perioada aplicării acestor prevederi": its
     references #436 and #437 resolve in 2028, are retired with their tax in the calendar year 2029, and the ICAS one
-    still resolves in a modified fiscal year that ends in 2029. -/
+    still resolves in a modified fiscal year that ends in 2029. The ICAS one starts with fiscal year 2025 (`OG 3/2025
+    Art. III(2)`): on 1 March 2025 it resolves in the calendar year 2025 and not in the modified year that began in
+    2024, where the article itself does not apply either. -/
 theorem art45_21_references_follow_the_sector_taxes :
     let refs := RoFiscal.Generated.CF.T02.internalRefs.filter (fun r => r.id == 436 || r.id == 437)
     let modifiedYearEnding2029 :=
       { ctxAfterConstructionTaxRepeal with fiscalYear := mkModifiedFiscalYear 2028 7 1 2029 7 1, incomeYear := 2028 }
+    let icasRef := refs.filter (fun r => r.id == 437)
+    let march2025 := { ctxNextCal with evalDay := ymd 2025 3 1, fiscalYear := mkCalendarFiscalYear 2025, incomeYear := 2025 }
+    let modifiedYearFrom2024 := { march2025 with fiscalYear := mkModifiedFiscalYear 2024 7 1 2025 7 1, incomeYear := 2024 }
     refs.map (fun r => (r.id, r.src.para, r.dst.art)) = [(436, 2100, 4601), (437, 2100, 4602)] ∧
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 march2025 icasRef = [(437, .value .ok)] ∧
+    census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 modifiedYearFrom2024 icasRef =
+      [(437, .value .outsideCohort)] ∧
+    lookupLiteral corpus13 march2025 4602 100 = .ok ∧
+    lookupLiteral corpus13 modifiedYearFrom2024 4602 100 = .sunsetForFiscalYear 4602 ∧
+    lookupLiteral RoFiscal.Generated.CF.corpus modifiedYearFrom2024 4602 100 = .sunsetForFiscalYear 4602 ∧
     census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxFutureCal refs =
       [(436, .value .ok), (437, .value .ok)] ∧
     census corpus13 censusSavingClauses unreviewedTransitionalRepeals13 ctxAfterConstructionTaxRepeal refs =
@@ -631,7 +642,9 @@ theorem constructionTax_lookup_stops_with_years_that_start_after_the_repeal :
   decide +kernel
 
 /-- `Art. 220^8(4)` is repealed on 1 January 2028 (`OUG 54/2026 Art. 10(1) pct. 6` and `Art. 69(3)`): both trees resolve
-    it on 31 December 2027 and refuse it the day after, with and without the version pins. -/
+    it on 31 December 2027 and refuse it the day after, with and without the version pins. The trees carry no knowledge
+    day for a repeal, so the answer is the same for a `knowledgeCut` before 19 December 2026, when the ordinance was
+    published. -/
 theorem pensioner_health_transition_paragraph_is_repealed_on_its_scheduled_day :
     let lastDay := { ctxNextCal with evalDay := ymd 2027 12 31 }
     lookupLiteral corpus13 lastDay 22008 400 = .ok ∧

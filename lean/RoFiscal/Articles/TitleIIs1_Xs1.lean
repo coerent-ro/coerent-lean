@@ -164,7 +164,7 @@ theorem titleIIs1_Xs1_cites_rejects_single_bit_mutation :
 /-- Applicability and legislative-act provenance sentinels verified against `T02`/`T03`/`T12` and `Corpus.BatchAProvenance`. -/
 theorem titleIIs1_Xs1_corpus_sentinels :
     RoFiscal.Generated.CF.T03.a_4601.app = .untilEnd 2028 2028 ∧
-    RoFiscal.Generated.CF.T03.a_4602.app = .untilEnd 2028 2029 ∧
+    RoFiscal.Generated.CF.T03.a_4602.app = .startingFromUntilEnd 2025 2028 2029 ∧
     RoFiscal.Generated.CF.T12.a_50001.app = .always ∧
     RoFiscal.Generated.CF.T12.a_50002.app = .always ∧
     RoFiscal.Generated.CF.T12.a_50003.app = .always ∧
@@ -688,9 +688,9 @@ Adjudicated resolutions integrated:
 - **Div 12**: Derived statutory representative joint liability + `Option BnrRate` missing-fixing guard + exact 30-day execution predicate & `GuaranteeSanction`!
 -/
 
-/-- Applicability of `Art. 46^2` (matches `T03.a_4602.app = .untilEnd 2028 2029`: `Art. 46^2(10)` as changed by
-    `OUG nr. 54/2026 art. 10 alin. (1) pct. 2`). -/
-def icasApplicability : Applicability := .untilEnd 2028 2029
+/-- Applicability of `Art. 46^2` (matches `T03.a_4602.app`): from fiscal year 2025 (`OG nr. 3/2025 art. III alin. (2)`) to
+    the last years of `Art. 46^2(10)`, as changed by `OUG nr. 54/2026 art. 10 alin. (1) pct. 2`. -/
+def icasApplicability : Applicability := .startingFromUntilEnd 2025 2028 2029
 
 /-- Statutory `0.5%` ICAS rate (`5 / 1000`, `Art. 46^2(2)`). -/
 def icasRate : Rate := { num := 5, den := 1000, den_pos := by omega }
@@ -1370,10 +1370,10 @@ def evalGuaranteeSanction (compliedWithParas16To20 : Bool) : GuaranteeSanction :
 -/
 
 /-- `Art. 45(21)`: Exact IMCA mutual-exclusion predicate respecting `Art. 46^1` (`[2025-01-01, 2028-12-31]`)
-    and `Art. 46^2` (`.untilEnd 2028 2029`) distinct sunsets (Div 8 & D1 resolution):
+    and `Art. 46^2` (`.startingFromUntilEnd 2025 2028 2029`) distinct sunsets (Div 8 & D1 resolution):
     - When `refDay = some d`: checks whether `d` falls in `fiscalYear` and inside the active statutory window
       (so for modified FY `Jul 2028–Jun 2029`, a bank IS IMCA-exempt on `2028-09-30` and NOT exempt on `2029-03-31`!).
-    - When `refDay = none`: checks whole-FY applicability (`.untilEnd 2028 2028` vs `.untilEnd 2028 2029`).
+    - When `refDay = none`: checks whole-FY applicability (`.untilEnd 2028 2028` vs `.startingFromUntilEnd 2025 2028 2029`).
     The predicate says only whether `Art. 46^1` or `Art. 46^2` applies. The minimum turnover tax itself ends earlier,
     by `Art. 18^1(17)`: 31 December 2026 or the last day of the modified FY that ends in 2027. -/
 def isExemptFromImcaArt45_21 (bank : BankEntityKind) (oilGasLiableInFiscalYear : Bool) (fiscalYear : FiscalYear)
@@ -2280,7 +2280,7 @@ theorem check_div_07_deadlines_and_cpf_rolling :
   decide +kernel
 
 /-- **Regression Div 8**: `Art. 45(21)` IMCA exemption enforces `Art. 46^1` (`[2025-01-01, 2028-12-31]`)
-    vs `Art. 46^2` (`.untilEnd 2028 2029`) distinct sunsets on modified FY `2028-07..2029-06`! -/
+    vs `Art. 46^2` (`.startingFromUntilEnd 2025 2028 2029`) distinct sunsets on modified FY `2028-07..2029-06`! -/
 theorem check_div_08_imca_sunset_asymmetry :
     let mod26 := mkModifiedFiscalYear 2026 7 1 2027 7 1
     let mod28 := mkModifiedFiscalYear 2028 7 1 2029 7 1

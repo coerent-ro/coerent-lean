@@ -71,9 +71,9 @@ def art46s2LastCalendarDay : Day := ymd art46s2LastCalendarYear 12 31
 /-- Last day on which a modified fiscal year that owes the tax can end (`Art. 46^2(10)`). -/
 def art46s2LastModifiedCloseDay : Day := ymd art46s2LastModifiedCloseYear 12 31
 
-/-- The last years of the rules are the ones the corpus holds for `Art. 46^2`. -/
+/-- The first and the last years of the rules are the ones the corpus holds for `Art. 46^2`. -/
 theorem art46s2_last_years_match_corpus :
-    RoFiscal.Generated.CF.T03.a_4602.app = .untilEnd art46s2LastCalendarYear art46s2LastModifiedCloseYear := by
+    RoFiscal.Generated.CF.T03.a_4602.app = .startingFromUntilEnd 2025 art46s2LastCalendarYear art46s2LastModifiedCloseYear := by
   decide +kernel
 
 private def credibleYear46 (y : Nat) : Bool :=
