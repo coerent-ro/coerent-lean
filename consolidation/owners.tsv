@@ -1190,7 +1190,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 41		RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	9	no		section	lead
 41		RoFiscal.Procedure.CpfBridge.assessmentDecisionDueDateVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	1	no		section	lead
 41		RoFiscal.Procedure.CpfBridge.centralBudgetEffectiveDeadline	RoFiscal.Procedure.CpfBridge	procedure	dependency	10	no		section	lead
-41		RoFiscal.Procedure.CpfBridge.cpcFreeDaysDeadlineVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	20	no		section	lead
+41		RoFiscal.Procedure.CpfBridge.cpcFreeDaysDeadlineVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	21	no		section	lead
 41	(1)	RoFiscal.Procedure.CpfBridge.d100DueDateForRegime	RoFiscal.Procedure.CpfBridge	procedure	internal	2	no		doc	lead
 41	(8)	RoFiscal.Procedure.CpfBridge.d100DueDateForRegime	RoFiscal.Procedure.CpfBridge	procedure	internal	2	no		doc	lead
 41		RoFiscal.Procedure.CpfBridge.d100DueDateForRegimeVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	5	no		section	lead
@@ -1248,7 +1248,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 42		RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	9	no		section	lead
 42		RoFiscal.Procedure.CpfBridge.assessmentDecisionDueDateVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	1	no		section	lead
 42		RoFiscal.Procedure.CpfBridge.centralBudgetEffectiveDeadline	RoFiscal.Procedure.CpfBridge	procedure	dependency	10	no		section	lead
-42		RoFiscal.Procedure.CpfBridge.cpcFreeDaysDeadlineVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	20	no		section	lead
+42		RoFiscal.Procedure.CpfBridge.cpcFreeDaysDeadlineVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	21	no		section	lead
 42		RoFiscal.Procedure.CpfBridge.d100DueDateForRegime	RoFiscal.Procedure.CpfBridge	procedure	internal	2	no		doc	lead
 42		RoFiscal.Procedure.CpfBridge.d100DueDateForRegimeVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	5	no		section	lead
 42		RoFiscal.Procedure.CpfBridge.d100DueDateVerdict	RoFiscal.Procedure.CpfBridge	procedure	internal	0	no		section	lead
@@ -1450,7 +1450,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 45		RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	9	no		section	lead
 45		RoFiscal.Procedure.CpfBridge.assessmentDecisionDueDateVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	1	no		section	lead
 45		RoFiscal.Procedure.CpfBridge.centralBudgetEffectiveDeadline	RoFiscal.Procedure.CpfBridge	procedure	dependency	10	no		section	lead
-45		RoFiscal.Procedure.CpfBridge.cpcFreeDaysDeadlineVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	20	no		section	lead
+45		RoFiscal.Procedure.CpfBridge.cpcFreeDaysDeadlineVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	21	no		section	lead
 45		RoFiscal.Procedure.CpfBridge.d100DueDateForRegimeVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	5	no		section	lead
 45		RoFiscal.Procedure.CpfBridge.d100DueDateVerdict	RoFiscal.Procedure.CpfBridge	procedure	internal	0	no		section	lead
 45		RoFiscal.Procedure.CpfBridge.d100MonthlyDueDate	RoFiscal.Procedure.CpfBridge	procedure	internal	0	no		section	lead
@@ -3406,7 +3406,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 122		RoFiscal.Procedure.CpfBridge.addWorkingDaysVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	9	no		section	lead
 122		RoFiscal.Procedure.CpfBridge.assessmentDecisionDueDateVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	1	no		section	lead
 122		RoFiscal.Procedure.CpfBridge.centralBudgetEffectiveDeadline	RoFiscal.Procedure.CpfBridge	procedure	dependency	10	no		section	lead
-122		RoFiscal.Procedure.CpfBridge.cpcFreeDaysDeadlineVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	20	no		section	lead
+122		RoFiscal.Procedure.CpfBridge.cpcFreeDaysDeadlineVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	21	no		section	lead
 122		RoFiscal.Procedure.CpfBridge.d100DueDateForRegimeVerdict	RoFiscal.Procedure.CpfBridge	procedure	dependency	5	no		section	lead
 122		RoFiscal.Procedure.CpfBridge.d100DueDateVerdict	RoFiscal.Procedure.CpfBridge	procedure	internal	0	no		section	lead
 122		RoFiscal.Procedure.CpfBridge.d100MonthlyDueDate	RoFiscal.Procedure.CpfBridge	procedure	internal	0	no		section	lead
@@ -6162,9 +6162,9 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 340	(11^1)-(11^2)	RoFiscal.Articles.TitleVIII.cigaretteExciseCoreRat	RoFiscal.Articles.TitleVIII	topic	internal	0	no		doc	lead
 340	(13)–(14)	RoFiscal.Articles.TitleVIII.cigaretteForestallingCap	RoFiscal.Articles.TitleVIII	topic	dependency	1	no		doc	lead
 340		RoFiscal.Articles.TitleVIII.evalMixedRefillComponentLei	RoFiscal.Articles.TitleVIII	topic		1	no		doc	lead
-340	(10)-(11)	RoFiscal.Articles.TitleVIII.evalTaxableReleasedQty	RoFiscal.Articles.TitleVIII	topic	dependency	7	no		doc	lead
-340	(11^1)-(11^2)	RoFiscal.Articles.TitleVIII.evalTaxableReleasedQty	RoFiscal.Articles.TitleVIII	topic	dependency	7	no		doc	lead
-340	(6)-(7)	RoFiscal.Articles.TitleVIII.evalTaxableReleasedQty	RoFiscal.Articles.TitleVIII	topic	dependency	7	no		doc	lead
+340	(10)-(11)	RoFiscal.Articles.TitleVIII.evalTaxableReleasedQty	RoFiscal.Articles.TitleVIII	topic	dependency	6	no		doc	lead
+340	(11^1)-(11^2)	RoFiscal.Articles.TitleVIII.evalTaxableReleasedQty	RoFiscal.Articles.TitleVIII	topic	dependency	6	no		doc	lead
+340	(6)-(7)	RoFiscal.Articles.TitleVIII.evalTaxableReleasedQty	RoFiscal.Articles.TitleVIII	topic	dependency	6	no		doc	lead
 340	(1)–(12)	RoFiscal.Articles.TitleVIII.exciseTextCoveredFrom	RoFiscal.Articles.TitleVIII	topic	dependency	5	no		doc	lead
 340	(4)	RoFiscal.Articles.TitleVIII.isMisuseOfRelief	RoFiscal.Articles.TitleVIII	topic	dependency	4	no		doc	lead
 341	(1)–(2)	RoFiscal.Articles.Art335s1_344.evalArts341And344ExcisePayersAndObligations	RoFiscal.Articles.Art335s1_344	article	catalog	0	yes	the owner's rows are leads only	section	lead
@@ -6913,7 +6913,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 434		RoFiscal.Articles.Art428_438.evalArt432To434ControlsSuspensionAndFuelImport	RoFiscal.Articles.Art428_438	article	catalog	0	yes		card	checked
 435	(1), (2), (6), (7), (11)-(11^2)	RoFiscal.Articles.Art435.art435AlcoholMissingFacts	RoFiscal.Articles.Art435	article		1	yes		section	lead
 435	(9), (9^1), (10)	RoFiscal.Articles.Art435.art435RawTobaccoMissingFacts	RoFiscal.Articles.Art435	article		1	yes		section	lead
-435	(1), (2), (6), (7), (11)-(11^2)	RoFiscal.Articles.Art435.cigaretteLotteryAudience	RoFiscal.Articles.Art435	article		2	yes		section	lead
 435	(11^1)	RoFiscal.Articles.Art435.cigarettePromotionBanFirstDay	RoFiscal.Articles.Art435	article	dependency	2	yes		doc	lead
 435		RoFiscal.Articles.Art435.cigarettePromotionFacts	RoFiscal.Articles.Art435	article		0	yes		module	checked
 435	(1), (2), (6), (7), (11)-(11^2)	RoFiscal.Articles.Art435.evalArt435AlcoholAndMarkingRestrictions	RoFiscal.Articles.Art435	article	catalog	0	yes		card	checked
@@ -6994,6 +6993,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 448^1		RoFiscal.Articles.Art439_450.evalArt448s1WarehouseException	RoFiscal.Articles.Art439_450	article	catalog	0	yes		card	checked
 448^1		RoFiscal.Articles.Art439_450.latestArt448_1_5NoticeDay	RoFiscal.Articles.Art439_450	article		1	yes		name	checked
 448^1		RoFiscal.Articles.TitleVIII.evalMixedRefillComponentLei	RoFiscal.Articles.TitleVIII	topic		1	no		doc	lead
+448^1		RoFiscal.Articles.TitleVIII.evalWarehouseReleasedQty	RoFiscal.Articles.TitleVIII	topic		2	no		doc	lead
 448^2	(1)-(3)	RoFiscal.Articles.Art440_452.art443RefundMissingFacts	RoFiscal.Articles.Art440_452	article		1	yes		section	lead
 448^2		RoFiscal.Articles.Art440_452.evalArt443And448_2NonHarmonizedExciseRefunds	RoFiscal.Articles.Art440_452	article	catalog	0	yes		card	checked
 448^2		RoFiscal.Articles.TitleVIII.evalReliefCeilingLei	RoFiscal.Articles.TitleVIII	topic	catalog	0	no		card	checked
@@ -7106,10 +7106,9 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 456	(1)	RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456	RoFiscal.Articles.Art455_465	article	dependency	7	yes		doc	lead
 456	(1), (2^4)–(2^8), (3)	RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456	RoFiscal.Articles.Art455_465	article	dependency	7	yes		doc	lead
 456	(3^1)	RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456	RoFiscal.Articles.Art455_465	article	dependency	7	yes		doc	lead
+456	(1^1)	RoFiscal.Articles.TitleIX_X.evalDocumentsKeepExemption	RoFiscal.Articles.Art455_465	article		1	yes		doc	lead
+456	(2^8)	RoFiscal.Articles.TitleIX_X.evalDocumentsKeepExemption	RoFiscal.Articles.Art455_465	article		1	yes		doc	lead
 456	(1^1)	RoFiscal.Articles.TitleIX_X.exemptionDocumentsFirstYear	RoFiscal.Articles.Art455_465	article	internal	2	yes		doc	lead
-456	(1)	RoFiscal.Articles.TitleIX_X.exemptionWithDocuments	RoFiscal.Articles.Art455_465	article		2	yes		doc	lead
-456	(1^1)	RoFiscal.Articles.TitleIX_X.exemptionWithDocuments	RoFiscal.Articles.Art455_465	article		2	yes		doc	lead
-456	(2^8)	RoFiscal.Articles.TitleIX_X.exemptionWithDocuments	RoFiscal.Articles.Art455_465	article		2	yes		doc	lead
 456		RoFiscal.Articles.Art457.evalCumulativeUtilities457	RoFiscal.Articles.Art457	article		1	no		section	lead
 456		RoFiscal.Articles.Art457.evalFabricForUse	RoFiscal.Articles.Art457	article		1	no		section	lead
 456	(2^4)-(2^6)	RoFiscal.Articles.Art457.reliefCompatibleWithUse	RoFiscal.Articles.Art457	article		1	no		doc	lead
@@ -7354,9 +7353,8 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 464	(2)-(3)	RoFiscal.Articles.Art455_465.evalArt464LandOptionalExemptionsAndProcedure	RoFiscal.Articles.Art455_465	article	catalog	0	yes		card	checked
 464	(1)(a)	RoFiscal.Articles.Art455_465.exemptFinalUse	RoFiscal.Articles.Art455_465	article		1	yes		doc	lead
 464	(2)(m)	RoFiscal.Articles.TitleIX_X.art464MonumentReferenceFirstYear	RoFiscal.Articles.Art455_465	article	dependency	3	yes		doc	lead
+464	(2^8)	RoFiscal.Articles.TitleIX_X.evalDocumentsKeepExemption	RoFiscal.Articles.Art455_465	article		1	yes		doc	lead
 464	(1^1)	RoFiscal.Articles.TitleIX_X.exemptionDocumentsFirstYear	RoFiscal.Articles.Art455_465	article	internal	2	yes		doc	lead
-464	(1)	RoFiscal.Articles.TitleIX_X.exemptionWithDocuments	RoFiscal.Articles.Art455_465	article		2	yes		doc	lead
-464	(2^8)	RoFiscal.Articles.TitleIX_X.exemptionWithDocuments	RoFiscal.Articles.Art455_465	article		2	yes		doc	lead
 464		RoFiscal.Articles.TitleIX_Exemptions.allActiveLetters96	RoFiscal.Articles.TitleIX_Exemptions	topic	internal	0	no		section	lead
 464	(2^4)	RoFiscal.Articles.TitleIX_Exemptions.evalApuseniDeltaReliefAmount	RoFiscal.Articles.TitleIX_Exemptions	topic	catalog	0	no		card	checked
 464		RoFiscal.Articles.TitleIX_Exemptions.evalDisabilityReliefAmount	RoFiscal.Articles.TitleIX_Exemptions	topic	catalog	0	no		card	checked
@@ -7449,9 +7447,8 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 469	(2^1)-(2^3)	RoFiscal.Articles.Art453_476.vehicleReliefOfCoveredYear	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
 469	(1), (2), (2^1)-(2^3), (3)	RoFiscal.Articles.Art453_476.vehicleReliefPending	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
 469	(1), (2), (2^1)-(2^3), (3)	RoFiscal.Articles.Art453_476.withoutVehicleRelief	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
+469	(2^3)	RoFiscal.Articles.TitleIX_X.evalDocumentsKeepExemption	RoFiscal.Articles.Art455_465	article		1	no		doc	lead
 469	(1^1)	RoFiscal.Articles.TitleIX_X.exemptionDocumentsFirstYear	RoFiscal.Articles.Art455_465	article	internal	2	no		doc	lead
-469	(1)	RoFiscal.Articles.TitleIX_X.exemptionWithDocuments	RoFiscal.Articles.Art455_465	article		2	no		doc	lead
-469	(2^3)	RoFiscal.Articles.TitleIX_X.exemptionWithDocuments	RoFiscal.Articles.Art455_465	article		2	no		doc	lead
 469		RoFiscal.Articles.TitleIX_Exemptions.allActiveLetters96	RoFiscal.Articles.TitleIX_Exemptions	topic	internal	0	no		section	lead
 469	(1)(e)	RoFiscal.Articles.TitleIX_Exemptions.chosenVehicle	RoFiscal.Articles.TitleIX_Exemptions	topic	dependency	3	no		doc	lead
 469	(8)	RoFiscal.Articles.TitleIX_Exemptions.evalApuseniDeltaReliefAmount	RoFiscal.Articles.TitleIX_Exemptions	topic	catalog	0	no		card	checked
@@ -7558,7 +7555,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 474		RoFiscal.Articles.Art453_476.inOrder	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
 474		RoFiscal.Articles.Art453_476.permitAnswer	RoFiscal.Articles.Art453_476	article		4	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
-474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1886	yes		section	lead
+474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1887	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.evalDrillingExcavationFee	RoFiscal.Articles.Art453_476	article	dependency	2	yes		doc	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.evalDrillingExcavationFeeExact	RoFiscal.Articles.Art453_476	article	dependency	1	yes		doc	lead
@@ -7607,7 +7604,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 475		RoFiscal.Articles.Art453_476.inOrder	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
 475		RoFiscal.Articles.Art453_476.permitAnswer	RoFiscal.Articles.Art453_476	article		4	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
-475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1886	yes		section	lead
+475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1887	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisaFee	RoFiscal.Articles.Art453_476	article	dependency	2	yes		doc	lead
 475	(3)	RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisaFeeExact	RoFiscal.Articles.Art453_476	article	dependency	1	yes		doc	lead
@@ -7628,7 +7625,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 476	(1)-(2)	RoFiscal.Articles.Art453_476.permitReliefCheck	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
 476		RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 476	(1)–(2)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.noRelief	RoFiscal.Articles.Art453_476	article	internal	1	yes		doc	lead
-476		RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1886	yes		section	lead
+476		RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1887	yes		section	lead
 476		RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 476	(1)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.covers	RoFiscal.Articles.Art453_476	article	dependency	0	yes		doc	lead
 476		RoFiscal.Articles.TitleIX_Rem.blockerMissingArt476Relief	RoFiscal.Articles.Art453_476	article	dependency	2	yes		name	checked
