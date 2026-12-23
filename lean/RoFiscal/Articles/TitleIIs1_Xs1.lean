@@ -1136,11 +1136,22 @@ def calendarAnnualCitReturnDay (year : Nat) : Day :=
   if 2025 ≤ year then ymd ((year + 1 : Nat) : Int) 6 25 -- statutory-date: OUG nr. 153/2020 Art. I(13), OUG nr. 8/2026 Art. 6 pct. 12 (Art. 42(1))
   else ymd ((year + 1 : Nat) : Int) 3 25
 
+/-- The last day on which the annual profit tax return can be in time: `calendarAnnualCitReturnDay` for a calendar year and
+    the 25th of the sixth month after the closing of a modified year (`Art. 42(2)`). A modified year that returns to the
+    calendar year ends earlier, on 25 March, which `evalArt46s2DeadlinesAndFiling` tells apart. -/
+def lastAnnualCitReturnDay (fiscalYear : FiscalYear) : Day :=
+  if !fiscalYear.isModified then calendarAnnualCitReturnDay fiscalYear.startYear
+  else
+    let (y, m, _) := Core.dayToYmd (fiscalYear.endDayExcl - 1)
+    let (dueYear, dueMonth) := addMonthsYM y m 6
+    ymd dueYear dueMonth 25
+
 /-- Nominal ICAS quarterly filing & payment deadline (`Art. 46^2(3)` & `(3^1)`, Div 7 & B3 resolution):
     - Q1–Q3: 25th of the calendar month following the actual quarter end of `fiscalYear`
       (e.g., calendar FY -> `Apr 25`, `Jul 25`, `Oct 25`; modified `Jul 2026–Jun 2027` -> `Oct 25 2026`, `Jan 25 2027`, `Apr 25 2027`!).
     - Q4 non-resident without PE (`(3^1)`): 25th of the calendar month following Q4 end (`Jan 25` for calendar FY; `Jul 25` for `Jul–Jun`).
-    - Q4 general (`(3) lit. b)`): uses explicit `annualCitReturnDay` if supplied; for calendar FY uses
+    - Q4 general (`(3) lit. b)`): uses explicit `annualCitReturnDay` if supplied, but no later day than
+      `lastAnnualCitReturnDay`, because a late return does not move the deadline; for calendar FY uses
       verbatim `Art. 42(1)` `calendarAnnualCitReturnDay fy.startYear` (`2027-06-25` for FY 2026!);
       for modified FY blocks with `.missing [.transitionalAct 4202]` when `annualCitReturnDay = none`. -/
 def icasNominalDeadlineVerdict (regime : IcasRegime) (fiscalYear : FiscalYear) (q : Quarter)
@@ -1155,7 +1166,12 @@ def icasNominalDeadlineVerdict (regime : IcasRegime) (fiscalYear : FiscalYear) (
       | .q1 | .q2 | .q3 => .value (nextMonth25 (fiscalYearQuarterBounds fiscalYear q).2)
       | .q4 =>
           match annualCitReturnDay with
-          | some d => .value d
+          | some d =>
+              let lastDay := lastAnnualCitReturnDay fiscalYear
+              let isInTime := match centralBudgetEffectiveDeadline lastDay with
+                | .value lastEffectiveDay => decide (d < lastDay ∧ d ≤ lastEffectiveDay)
+                | _ => decide (d < lastDay)
+              .value (if isInTime then d else lastDay)
           | none =>
               if !fiscalYear.isModified then .value (calendarAnnualCitReturnDay fiscalYear.startYear)
               else .blocked (.missing [.transitionalAct 4202])
@@ -1264,11 +1280,14 @@ def icasCoveredByDoubleTaxTreaty : Bool := false
 
 /-- `Art. 46^2(13)`: Non-EU non-residents without PE MUST appoint a fiscal representative (`some true`);
     EU non-residents without PE may comply directly (`some false`); others `none`. The duty binds "persoanele juridice
-    străine prevăzute la alin. (1^1)", so a company without supplies in or from Romania is not among them. -/
-def evalIcasRequiresFiscalRepresentative : IcasEntityStatus → Option Bool
-  | .foreignWithoutPermanentEstablishment _ (some false) => none
-  | .foreignWithoutPermanentEstablishment eu _ => some (!eu)
-  | _ => none
+    străine prevăzute la alin. (1^1)", so a company without supplies in or from Romania is not among them, and a non-EU
+    company is asked about them. An EU company has no duty either way. -/
+def evalIcasRequiresFiscalRepresentative : IcasEntityStatus → Verdict (Option Bool)
+  | .foreignWithoutPermanentEstablishment _ (some false) => .value none
+  | .foreignWithoutPermanentEstablishment false none =>
+      .blocked (.missing [.inputFact "a_foreign_without_permanent_establishment_supplies_in_or_from_romania" []])
+  | .foreignWithoutPermanentEstablishment eu _ => .value (some (!eu))
+  | _ => .value none
 
 /-- `Art. 46^2(14)-(15)` representative record (Div 12 resolution: joint & several liability is a DERIVED
     statutory consequence, never an input flag!). -/
@@ -3386,12 +3405,33 @@ theorem icasTurnoverTax_closing_day_cutoff_and_mixed_operator :
       .blocked (.conflict 4602 4602) := by
   decide +kernel
 
+/-- `Art. 46^2(3) lit. b)`: the fourth quarter is due on the day of the annual return and no later than the last day of
+    that return. Calendar 2028: 15 March 2029 stays, 28 September 2029 becomes 25 June. Fiscal year July 2026-June 2027:
+    a return of 23 December 2027 is after the 21 December of `CPF Art. 155(2)` and does not move it. -/
+theorem icas_fourth_quarter_ends_with_the_annual_return :
+    let due := fun (fiscalYear : FiscalYear) (filed : Day) =>
+      icasEffectiveDeadline .general fiscalYear .q4 (some filed)
+    let modified := mkModifiedFiscalYear 2026 7 1 2027 7 1
+    due (mkCalendarFiscalYear 2028) (ymd 2029 3 15) = .value (ymd 2029 3 15) ∧
+    due (mkCalendarFiscalYear 2028) (ymd 2029 6 25) = .value (ymd 2029 6 25) ∧
+    due (mkCalendarFiscalYear 2028) (ymd 2029 9 28) = .value (ymd 2029 6 25) ∧
+    due modified (ymd 2027 12 20) = .value (ymd 2027 12 20) ∧
+    due modified (ymd 2027 12 21) = .value (ymd 2027 12 21) ∧
+    due modified (ymd 2027 12 23) = .value (ymd 2027 12 21) := by
+  decide +kernel
+
 /-- `Art. 46^2(13)` binds the companies of `(1^1)`, which make supplies in or from Romania. -/
 theorem icas_fiscal_representative_needs_supplies_in_romania :
-    evalIcasRequiresFiscalRepresentative (.foreignWithoutPermanentEstablishment false (some true)) = some true ∧
-    evalIcasRequiresFiscalRepresentative (.foreignWithoutPermanentEstablishment true (some true)) = some false ∧
-    evalIcasRequiresFiscalRepresentative (.foreignWithoutPermanentEstablishment false (some false)) = none ∧
-    evalIcasRequiresFiscalRepresentative (.foreignWithoutPermanentEstablishment true (some false)) = none := by
+    let answer := evalIcasRequiresFiscalRepresentative
+    answer (.foreignWithoutPermanentEstablishment false (some true)) = .value (some true) ∧
+    answer (.foreignWithoutPermanentEstablishment false (some false)) = .value none ∧
+    answer (.foreignWithoutPermanentEstablishment false none) = .blocked (.missing
+      [.inputFact "a_foreign_without_permanent_establishment_supplies_in_or_from_romania" []]) ∧
+    answer (.foreignWithoutPermanentEstablishment true (some true)) = .value (some false) ∧
+    answer (.foreignWithoutPermanentEstablishment true (some false)) = .value none ∧
+    answer (.foreignWithoutPermanentEstablishment true none) = .value (some false) ∧
+    answer (.foreignWithPermanentEstablishment none) = .value none ∧
+    answer (.roLegalPerson false) = .value none := by
   decide
 
 theorem title_iis1_xs1_missing_facts_examples :
