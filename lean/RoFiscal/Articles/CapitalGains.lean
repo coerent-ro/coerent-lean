@@ -1133,14 +1133,15 @@ def evalMonthlyPension (monthDay : Day) (grossPensionBani : Int)
 
 /-- Monthly net pension after CASS and PIT for one pension right, exact in bani, as `evalMonthlyPension` computes them on
     `monthDay`: the income tax falls away for a severe or pronounced disability (`Art. 60 pct. 1(c)`), the CASS for a
-    recipient exempt under `Art. 154(1)`. A day before `pensionCoveredFrom` blocks with `.beforeCoverage`, and a
-    pension month whose CASS is not settled waits for an act (`evalPensionCassSettled`). -/
+    recipient exempt under `Art. 154(1)`. An unstated exemption counts as absent. A day before `pensionCoveredFrom`
+    blocks with `.beforeCoverage`, and a pension month whose CASS is not settled waits for an act
+    (`evalPensionCassSettled`). -/
 def evalPensionMonthlyNetExact (monthDay : Day) (grossPensionBani : Int)
-    (nonContributoryPart : Option Bool := none) (hasSevereOrPronouncedDisability : Bool := false)
-    (cassExempt : Bool := false) : Verdict Rat :=
+    (nonContributoryPart : Option Bool := none) (hasSevereOrPronouncedDisability : Option Bool := none)
+    (cassExempt : Option Bool := none) : Verdict Rat :=
   remapNonContribKey (.inputFact "non_contributory_part" []) <|
-    (evalMonthlyPension monthDay grossPensionBani hasSevereOrPronouncedDisability cassExempt nonContributoryPart).map
-      (·.netExactBani)
+    (evalMonthlyPension monthDay grossPensionBani (hasSevereOrPronouncedDisability == some true) (cassExempt == some true)
+      nonContributoryPart).map (·.netExactBani)
 
 /-- Multi-right pension evaluator (`Art. 157^6` "pentru fiecare drept de pensie", `Art. 100(1)`, `Art. 60 pct. 1(c)`).
     A day before `pensionCoveredFrom` blocks with `.beforeCoverage`, and a month whose CASS on the largest
@@ -1201,6 +1202,8 @@ structure PensionArrearsResult where
   totalPitExactBani : Rat
   totalPitArt66RoundedBani : Bani
   totalNetExactBani : Rat
+  /-- What is paid out after the rounded CASS and income tax. -/
+  totalNetPayoutBani : Bani
   monthCount : Nat
   channel : CollectionChannel
 deriving DecidableEq, Repr
@@ -1256,7 +1259,8 @@ def pensionArrearsLawDay (paymentDay : Option Day) (monthDay : Day) : Option Day
     `pensionArrearsLawDay`. A month whose CASS is not settled waits for an act (`evalPensionCassSettled`).
     A difference to a pension already paid owes what the recalculated month owes above the paid one: `Art. 101(4)`
     divides the arrears by month "în vederea calculării/recalculării, după caz, a impozitului datorat", and
-    `Art. 100(1)` and `Art. 157^6` deduct one sum a month for each pension right.
+    `Art. 100(1)` and `Art. 157^6` deduct one sum a month for each pension right. `Art. 66` rounds the sum due for a month
+    to one leu, so each month owes its rounded sum after the recalculation less the rounded sum of the pension paid.
     The payment day and every month are tested first: a payment day or a law day before `pensionCoveredFrom`
     blocks with `.beforeCoverage`, also with no month, and a month whose law day needs the payment day asks for
     it, before any other question. -/
@@ -1266,17 +1270,18 @@ def evalPensionArrears (paymentDay : Option Day) (entitlements : List PensionEnt
   let merged := aggregatePensionEntitlementMonths entitlements
   let lawDays := merged.map fun ((yr, mo), amounts) => (pensionArrearsLawDay paymentDay (ymd yr mo 1), amounts)
   let rec go (items : List (Day × Int × Int))
-      (gAcc : Int) (cAcc tAcc pAcc nAcc : Rat) : Verdict PensionArrearsResult :=
+      (gAcc : Int) (cAcc tAcc pAcc nAcc : Rat) (cassDue pitDue : Bani) : Verdict PensionArrearsResult :=
     match items with
     | [] =>
         .value {
           totalGrossBani := gAcc
           totalCassExactBani := cAcc
-          totalCassArt66RoundedBani := roundArt66HalfDownRat cAcc
+          totalCassArt66RoundedBani := cassDue
           totalTaxableBaseExactBani := tAcc
           totalPitExactBani := pAcc
-          totalPitArt66RoundedBani := roundArt66HalfDownRat pAcc
+          totalPitArt66RoundedBani := pitDue
           totalNetExactBani := nAcc
+          totalNetPayoutBani := gAcc - cassDue - pitDue
           monthCount := merged.length
           channel := if cAcc == 0 && pAcc == 0 then .exemptZero else .withholdingMonthly25 }
     | (lawDay, monthArrears, paid) :: rest =>
@@ -1291,12 +1296,14 @@ def evalPensionArrears (paymentDay : Option Day) (entitlements : List PensionEnt
             (tAcc + r.taxableBaseExactBani - before.taxableBaseExactBani)
             (pAcc + r.pitExactBani - before.pitExactBani)
             (nAcc + r.netExactBani - before.netExactBani)
+            (cassDue + r.cassArt66RoundedBani - before.cassArt66RoundedBani)
+            (pitDue + r.pitArt66RoundedBani - before.pitArt66RoundedBani)
   if paymentDay.any (· < pensionCoveredFrom) then .blocked (.beforeCoverage pensionCoveredFrom)
   else if lawDays.any (·.1.isNone) then .blocked (.missing [.inputFact "payment_date" []])
   else if lawDays.any (fun (d, _) => d.any (· < pensionCoveredFrom)) then
     .blocked (.beforeCoverage pensionCoveredFrom)
   else remapNonContribKey (.inputFact "non_contributory_part" []) <|
-    go (lawDays.map fun (d, g) => (d.getD pensionCoveredFrom, g)) 0 0 0 0 0
+    go (lawDays.map fun (d, g) => (d.getD pensionCoveredFrom, g)) 0 0 0 0 0 0 0
 
 /-- Input facts for Pillar II / Pillar III / Occupational private pension payout
     (`Art. 60 pct. 1(c)`, `Art. 99(2), 100(2)-(5), 157^6`). -/
@@ -2458,7 +2465,7 @@ theorem pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom ≤ d
   obtain ⟨rate, hterms, hrate⟩ := evalPensionAllowanceAndRate_covered d hcov
   refine ⟨rate, hrate, ?_, ?_⟩
   · unfold evalPensionMonthlyNetExact evalMonthlyPension pensionRegimeFor; rw [hterms]
-    simp only [Verdict.bind, hcass, hreg, ite_self]; rfl
+    simp only [Verdict.bind, Option.none_beq_some, hcass, hreg, ite_self]; rfl
   · unfold evalMonthlyPension pensionRegimeFor; rw [hterms]
     simp only [Verdict.bind, hcass, hreg, ite_self]; rfl
 
@@ -2478,7 +2485,8 @@ theorem pension_above_deduction_waits_for_an_act (d : Day) (hday : ymd 2029 1 1 
   have hexempt := (pension_cass_settled_by_day d grossBani true).2.1 hday (Or.inl rfl)
   have hreg := pensionRegimeVerdict_flat d (Int.le_trans (by decide +kernel) hday) nc
   refine ⟨?_, ?_, ?_⟩
-  · unfold evalPensionMonthlyNetExact evalMonthlyPension; rw [hterms]; simp only [Verdict.bind, hwait]; rfl
+  · unfold evalPensionMonthlyNetExact evalMonthlyPension; rw [hterms]
+    simp only [Verdict.bind, Option.none_beq_some, hwait]; rfl
   · unfold evalMonthlyPension; rw [hterms]; simp only [Verdict.bind, hwait]
   · unfold evalMonthlyPension pensionRegimeFor; rw [hterms]
     simp only [Verdict.bind, hexempt, hreg, ite_self]
@@ -3947,11 +3955,19 @@ set_option synthInstance.maxSize 1024 in
     the first payment for the month owe nothing. A difference to `4,000 lei` owes `10%` CASS and `9%` tax on all of
     it, and a difference that stays within `3,500 lei` nothing. For December 2027 the deduction is `3,000 lei`. Two rows
     of one month count the pension already paid once. A month of 2029 waits for an act only when the whole pension is
-    above the deduction. -/
+    above the deduction.
+
+    Each month is rounded to one leu before the pension paid is taken off (`Art. 66`): `20 lei` on top of `3,540 lei` raise
+    the tax of January 2028 from `3.60 lei`, withheld as `4 lei`, to `5.40 lei`, owed as `5 lei`. So `1 leu` of tax and
+    `2 lei` of CASS are due and `17 lei` are paid. The same difference for two months owes twice that, and a first payment
+    of `3,560 lei` owes `6 lei` and `5 lei`. -/
 theorem pension_difference_is_recalculated_with_the_pension_paid :
     let arrears (rows : List PensionEntitlementMonth) (paymentDay : Day := ymd 2028 3 15) :=
       (evalPensionArrears (some paymentDay) rows false).map
         (fun r => (r.totalGrossBani, r.totalCassExactBani, r.totalPitExactBani, r.totalNetExactBani))
+    let due (rows : List PensionEntitlementMonth) :=
+      (evalPensionArrears (some (ymd 2028 3 15)) rows false).map
+        (fun r => (r.totalCassArt66RoundedBani, r.totalPitArt66RoundedBani, r.totalNetPayoutBani))
     arrears [⟨ymd 2028 1 1, 50000, some 350000⟩] = .value (50000, 5000, 4500, 40500) ∧
     arrears [⟨ymd 2028 1 1, 50000, none⟩] = .value (50000, 0, 0, 50000) ∧
     arrears [⟨ymd 2028 1 1, 50000, some 0⟩] = arrears [⟨ymd 2028 1 1, 50000, none⟩] ∧
@@ -3962,7 +3978,11 @@ theorem pension_difference_is_recalculated_with_the_pension_paid :
       .value (50000, 5000, 4500, 40500) ∧
     arrears [⟨ymd 2029 1 1, 50000, some 350000⟩] (ymd 2029 3 15) =
       .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
-    arrears [⟨ymd 2029 1 1, 50000, some 300000⟩] (ymd 2029 3 15) = .value (50000, 0, 0, 50000) := by
+    arrears [⟨ymd 2029 1 1, 50000, some 300000⟩] (ymd 2029 3 15) = .value (50000, 0, 0, 50000) ∧
+    due [⟨ymd 2028 1 1, 2000, some 354000⟩] = .value (200, 100, 1700) ∧
+    due [⟨ymd 2028 1 1, 2000, some 354000⟩, ⟨ymd 2028 2 1, 2000, some 354000⟩] = .value (400, 200, 3400) ∧
+    due [⟨ymd 2028 1 1, 356000, none⟩] = .value (600, 500, 354900) ∧
+    due [⟨ymd 2028 1 1, 0, some 354000⟩] = .value (0, 0, 0) := by
   decide +kernel
 
 /-- `4,000 lei` of public pension and a Pillar II payout of `5,000 lei` with `1,000 lei` net contributions in January 2028,
@@ -3972,15 +3992,16 @@ theorem pension_difference_is_recalculated_with_the_pension_paid :
     - a recipient exempt under `Art. 154(1)`, such as a child under 18, owes no CASS: `50 lei` tax and `3,950 lei` net on the
       pension, and on the payout `50 lei` tax on `5,000 - 1,000 - 3,500 lei` and `4,950 lei` net instead of `4,815 lei`. -/
 theorem pension_exemptions_of_the_recipient :
-    let net (disability cassExempt : Bool) :=
+    let net (disability cassExempt : Option Bool) :=
       evalPensionMonthlyNetExact (ymd 2028 1 15) 400000 none disability cassExempt
     let payout (disability cassExempt : Bool) :=
       (evalPrivatePensionPayoutTax ⟨ymd 2028 1 15, 500000, 100000, disability, some cassExempt⟩).map
         (fun r => (r.cassExactBani, r.pitExactBani, r.netExactBani))
-    net false false = .value 390500 ∧
-    net true false = .value 395000 ∧
-    net false true = .value 395000 ∧
-    net true true = .value 400000 ∧
+    net none none = .value 390500 ∧
+    net (some false) (some false) = .value 390500 ∧
+    net (some true) none = .value 395000 ∧
+    net none (some true) = .value 395000 ∧
+    net (some true) (some true) = .value 400000 ∧
     payout false false = .value (15000, 3500, 481500) ∧
     payout false true = .value (0, 5000, 495000) ∧
     payout true false = .value (15000, 0, 485000) ∧

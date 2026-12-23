@@ -761,21 +761,25 @@ private def Art101ArrearsMonthEntry.withInflation (e : Art101ArrearsMonthEntry) 
 /-- The months of a court award as CASS takes them, each with its part of the inflation update. `Art. 155(1) lit. a^2)`
     puts under CASS the pension income "definite conform art. 99", and `Art. 99(1)` includes "sume reprezentând
     actualizarea acestora cu indicele de inflație". Interest is not on that list: `Art. 101(6)` only taxes it. One month
-    takes the whole update. Several months need the part of each, unless none of them can owe CASS. -/
+    takes the whole update. Several months need the part of each, unless none of them can owe CASS, even with all of the
+    update that is not allocated. A single part that is not stated is what the other parts leave. -/
 private def evalCourtAwardMonths (rows : List Art101ArrearsMonthEntry) (inflationBani : Nat) :
     Verdict (List Art101ArrearsMonthEntry) :=
   let stated := (rows.map (·.inflationUpdateBani.getD 0)).sum
-  let owesNoCass := rows.all fun e => e.cassExemptArt154 ||
-    RoFiscal.Articles.CapitalGains.evalPensionCassApplies (ymd e.entitlementYear e.entitlementMonth 1) == .value false
+  let openBani := inflationBani - stated
+  let owesNoCass := rows.all fun e =>
+    let monthDay := ymd e.entitlementYear e.entitlementMonth 1
+    let mostBani := e.previouslyPaidGrossBani + (e.withInflation openBani).arrearsGrossBani
+    e.cassExemptArt154 || mostBani ≤ RoFiscal.Articles.CapitalGains.pensionCassDeductionBani monthDay ||
+      RoFiscal.Articles.CapitalGains.evalPensionCassApplies monthDay == .value false
   if stated == inflationBani || owesNoCass && stated < inflationBani then .value (rows.map (·.withInflation))
   else if inflationBani < stated || rows.all (·.inflationUpdateBani.isSome) then
     .blocked (.conflict clauseIdArt101InflationParts clauseIdArt101InflationParts)
-  else match rows with
-    | [e] => .value [e.withInflation inflationBani]
-    | _ => .blocked (.missing (rows.zipIdx.filterMap fun (e, idx) =>
-        if e.inflationUpdateBani.isNone then
-          some (.inputFact "inp_mode_court_awarded_pension_allocated_months_inflation_update_lei" [idx])
-        else none))
+  else if (rows.filter (·.inflationUpdateBani.isNone)).length == 1 then .value (rows.map (·.withInflation openBani))
+  else .blocked (.missing (rows.zipIdx.filterMap fun (e, idx) =>
+    if e.inflationUpdateBani.isNone then
+      some (.inputFact "inp_mode_court_awarded_pension_allocated_months_inflation_update_lei" [idx])
+    else none))
 
 -- Recalculate the original entitlement, subtracting what was already due, including rounding.
 private def arrearsTaxes (paymentLawDay : Option Day) (entries : List Art101ArrearsMonthEntry)
@@ -1737,12 +1741,16 @@ theorem pension_forms_by_month :
     fund (ymd 2029 1 1) true = .value (0, 5000) := by
   decide +kernel
 
+set_option synthInstance.maxSize 1024 in
 /-- The inflation update of a court award is pension income (`Art. 99(1)`), so it enters CASS in the month it belongs
     to, and interest does not, as (CASS, income tax, net) in bani for awards paid in March 2028:
     - `4,000 lei` for January 2028 with an update of `100 lei`: `10%` of `4,100 - 3,500` is `60 lei` CASS, the tax on
       `4,100 - 3,500 - 60` is `54 lei`, and `3,986 lei` are paid. The same `100 lei` as interest leaves CASS at `50 lei`;
     - for two months the part of each month is asked. With `60 lei` for December 2027 and `40 lei` for January 2028
-      CASS is `106 + 54 lei`. Parts above the update are refused, and a recipient exempt from CASS is not asked. -/
+      CASS is `106 + 54 lei`, also when January is left open. Parts above or below the update are refused, and a recipient
+      exempt from CASS is not asked;
+    - `1,500 lei` for each of January and February 2028 stay below `3,500 lei` with the whole `100 lei`, so nothing is asked
+      and `3,100 lei` are paid. With `3,400 lei` in January the update still fits, and `1 ban` more asks the parts. -/
 theorem court_award_inflation_update_enters_cass :
     let award (months : List Art101ArrearsMonthEntry) (interest inflation : Nat) :=
       Core.Verdict.map (fun r => (r.totalCassExactBani, r.totalPitExactBani, r.totalNetPayoutBani))
@@ -1755,7 +1763,16 @@ theorem court_award_inflation_update_enters_cass :
     award [⟨2028, 1, 400000, 0, false, some 10000⟩] 0 10000 = .value (6000, 5400, 398600) ∧
     award [⟨2028, 1, 400000, 0, false, none⟩] 10000 0 = .value (5000, 5500, 399500) ∧
     award (twoMonths none none) 0 10000 = .blocked (.missing [.inputFact part [0], .inputFact part [1]]) ∧
-    award (twoMonths (some 6000) none) 0 10000 = .blocked (.missing [.inputFact part [1]]) ∧
+    award (twoMonths (some 6000) none) 0 10000 = .value (16000, 44400, 749600) ∧
+    award (twoMonths none (some 4000)) 0 10000 = .value (16000, 44400, 749600) ∧
+    award (twoMonths (some 11000) none) 0 10000 =
+      .blocked (.conflict clauseIdArt101InflationParts clauseIdArt101InflationParts) ∧
+    award (twoMonths (some 6000) (some 3000)) 0 10000 =
+      .blocked (.conflict clauseIdArt101InflationParts clauseIdArt101InflationParts) ∧
+    award [⟨2028, 1, 150000, 0, false, none⟩, ⟨2028, 2, 150000, 0, false, none⟩] 0 10000 = .value (0, 0, 310000) ∧
+    award [⟨2028, 1, 340000, 0, false, none⟩, ⟨2028, 2, 10000, 0, false, none⟩] 0 10000 = .value (0, 1000, 359000) ∧
+    award [⟨2028, 1, 340001, 0, false, none⟩, ⟨2028, 2, 10000, 0, false, none⟩] 0 10000 =
+      .blocked (.missing [.inputFact part [0], .inputFact part [1]]) ∧
     award (twoMonths (some 6000) (some 4000)) 0 10000 = .value (16000, 44400, 749600) ∧
     award (twoMonths (some 6000) (some 5000)) 0 10000 =
       .blocked (.conflict clauseIdArt101InflationParts clauseIdArt101InflationParts) ∧

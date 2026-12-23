@@ -1977,7 +1977,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 66		RoFiscal.Calculations.PfaOrMicro.pfaNetKeptArt66	RoFiscal.Calculations.PfaOrMicro	calculation	internal	3	no		name	checked
 66		RoFiscal.Core.roundArt66HalfDownBani	RoFiscal.Core.Money	foundation		1	no		name	checked
 66		RoFiscal.Core.roundArt66HalfDownPosRat	RoFiscal.Core.Money	foundation		1	no		name	checked
-66		RoFiscal.Core.roundArt66HalfDownRat	RoFiscal.Core.Money	foundation		77	no		name	checked
+66		RoFiscal.Core.roundArt66HalfDownRat	RoFiscal.Core.Money	foundation		76	no		name	checked
 66		RoFiscal.CrossCheck.D212_SpecB.art66	RoFiscal.CrossCheck.D212_SpecB	spec		6	no		doc	lead
 66		RoFiscal.CrossCheck.D212_SpecB.mutantTruncateThenRound	RoFiscal.CrossCheck.D212_SpecB	spec		0	no		doc	lead
 66		RoFiscal.Examples.Anaf.evalD212Bonus	RoFiscal.Examples.Anaf	foundation	catalog	0	no		doc	lead
@@ -3730,6 +3730,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 142		RoFiscal.Articles.Art135_150_Cas.evalArt141And142CasExemptionsAndExclusions	RoFiscal.Articles.Art135_150_Cas	article	catalog	0	yes		card	checked
 142		RoFiscal.Articles.Art157_220s5_CassCam.art220_4MissingFacts	RoFiscal.Articles.Art157_220s5_CassCam	article		1	no		section	lead
 142		RoFiscal.Calculations.Payslip.FringeBenefitItem.atPlaceOfWork	RoFiscal.Articles.Art76	article	dependency	1	no		doc	lead
+142	lit. r)	RoFiscal.Articles.Art78_82.uncountedPay	RoFiscal.Articles.Art78_82	article		1	no		doc	lead
 142	lit. b)	RoFiscal.Calculations.Payslip.occasionalGiftCapBani	RoFiscal.Calculations.Payslip	calculation	dependency	1	no		doc	lead
 143	(3)-(5)	RoFiscal.Articles.Art143.art143CasRate	RoFiscal.Articles.Art143	article	dependency	0	yes		doc	lead
 143	(2)	RoFiscal.Articles.Art143.art143CeilingMultiplier	RoFiscal.Articles.Art143	article	dependency	2	yes		doc	lead
@@ -3981,7 +3982,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 156		RoFiscal.Calculations.Payslip.pitSalaryRate	RoFiscal.Calculations.Payslip	calculation	dependency	0	no		doc	lead
 156		RoFiscal.CrossCheck.D212_SpecA.cassRate	RoFiscal.CrossCheck.D212_SpecA	spec		0	no		doc	lead
 156		RoFiscal.CrossCheck.D212_SpecA.evalBucketB	RoFiscal.CrossCheck.D212_SpecA	spec		1	no		doc	lead
-156		RoFiscal.CrossCheck.D212_SpecB.cassDue	RoFiscal.CrossCheck.D212_SpecB	spec		5	no		doc	lead
+156		RoFiscal.CrossCheck.D212_SpecB.cassDue	RoFiscal.CrossCheck.D212_SpecB	spec		6	no		doc	lead
 156		RoFiscal.Parameters.Payroll.cassEmployeeRate	RoFiscal.Parameters.Payroll	parameter		0	shared	dated parameter read by the owner, not a copy	parameter	checked
 156	(2)	RoFiscal.Procedure.CpfBridge.assessmentDecisionDueDate	RoFiscal.Procedure.CpfBridge	procedure	internal	0	no		doc	lead
 156	(3)	RoFiscal.Procedure.CpfBridge.assessmentDecisionDueDate	RoFiscal.Procedure.CpfBridge	procedure	internal	0	no		doc	lead
