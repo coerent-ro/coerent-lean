@@ -47,8 +47,8 @@ verbatim-statute-faithful resolution on ALL 13 adjudicated divergences from `Cap
     (zero fractional loss destruction, exact conservation `used + surviving = eligiblePrior`) AND
     `Verdict.blocked` on malformed future-dated (`lossYear ≥ incomeYear`) or negative vintages.
 8.  **Div 8 (`Art. 99(2)` + `Art. 157^6` + `Art. 100(2)-(5)` Pillar II/III CASS base)**: Computes
-    monthly CASS on `max(0, payout - 3,000)` per verbatim `Art. 99(2)` + `Art. 157^6` and deducts
-    CASS from `gain - 3,000` strictly *"în limita venitului impozabil"* per verbatim `Art. 100(2)-(5)`.
+    monthly CASS on the payout above the deduction of the month per verbatim `Art. 99(2)` + `Art. 157^6` and deducts
+    CASS from the gain above the non-taxable amount strictly *"în limita venitului impozabil"* per verbatim `Art. 100(2)-(5)`.
 9.  **Div 9 (`Art. 105(4)` & exact `Rat` agriculture norms)**: Preserves own-livestock fodder
     exemption, `Art. 107(4)` D212 waiver, and single-step exact `Rat` norm + calamity calculation.
 10. **Div 10 (`Art. 108(2)`)**: Promotional materials and commercial discounts excluded (`0` tax)
@@ -229,7 +229,7 @@ def capitalGain_titleV_cites : List Cite := [
   { art := 15400, para :=  100, textSha := 0x011ca1bab6135097e5bb1909cb978b21ea2867737313645280ca61d35042da94 }, -- Art. 154(1) lit. a), b), h^2)
   { art := 15500, para :=  100, textSha := 0x818186361731860f3dd7831392b5d6e80f0a7d967842c1dbdcd78856220a0028 }, -- Art. 155(1) lit. a^2)
   { art := 15600, para :=    0, textSha := 0xbbd241c913805fa045e475ec3165630e96a1ab8ad7df796c886ec8296ad097ca }, -- Art. 156 (10% CASS)
-  { art := 15706, para :=    0, textSha := 0x1024a6a098e59f7d093f4fbb5e09e74253a2401eaae1f8025c4f7523bc6b833f }, -- Art. 157^6 (pension - 3,000 lei)
+  { art := 15706, para :=    0, textSha := 0x1024a6a098e59f7d093f4fbb5e09e74253a2401eaae1f8025c4f7523bc6b833f }, -- Art. 157^6 (pension - 3,000 lei, 3,500 lei from 2028-01-01)
   { art := 16800, para :=  100, textSha := 0xd6fa0d88f9d8c6d8a87215a4991ccf7d9a2abd7c466f1c79d18695aa8ff6728e }, -- Art. 168(1) withholding by pension payer
   { art := 16800, para :=  500, textSha := 0x9c01f68f350b57b616d657d7d20ad7e644ece4067dfc1b95013be0e108719356 }, -- Art. 168(5) 10% * Art. 157^6 base
   { art := 22008, para :=  400, textSha := 0xf5e42678c05206ad64ed3a20b2eba0321945f3dbfe23dbeff7f2c6c7a4906250 }  -- Art. 220^8(4), repealed from 2028-01-01 by OUG 54/2026 Art. 10(1) pct. 6
@@ -1209,7 +1209,7 @@ def dayToYearMonth (z : Day) : Int × Nat :=
   (year, month)
 
 /-- Merge pension-arrears entries belonging to the same `(year, month)` into a single monthly total
-    before applying the single `3,000 lei` monthly threshold (`Arts. 100(1), 101(3)-(4), 157^6`). -/
+    before applying the single monthly threshold (`Arts. 100(1), 101(3)-(4), 157^6`). -/
 private def mergePensionMonthEntry (ym : Int × Nat) (grossBani : Int) :
     List ((Int × Nat) × Int) → List ((Int × Nat) × Int)
   | [] => [(ym, grossBani)]
