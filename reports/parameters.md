@@ -528,7 +528,7 @@ From 2026-01-01: No stored act sets a separate rate for interim statements of a 
 
 ### Monthly amount deducted from each pension right for the base of the health insurance contribution, art. 157^6, by the pension month / Suma lunară dedusă din fiecare drept de pensie pentru baza contribuției de asigurări sociale de sănătate, art. 157^6, după luna pensiei
 
-`pensionHealthContributionDeduction`
+`pensionCassDeduction`
 
 | From / De la | Value / Valoare | Act | Provision / Prevedere | Evidence / Dovadă |
 | --- | --- | --- | --- | --- |

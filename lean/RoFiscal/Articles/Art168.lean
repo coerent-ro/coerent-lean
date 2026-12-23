@@ -76,10 +76,10 @@ def art168StandardCassRate : Rate := { num := 10, den := 100, den_pos := by omeg
     schedule: `3,000 lei` (`Legea nr. 141/2025 Art. II pct. 25`), and `3,500 lei` from January 2028
     (`OUG nr. 54/2026 Art. 10(1) pct. 5`, `Art. 69(3)`). `evalPensionCassApplies` says for which days CASS applies. -/
 def pensionCassDeductionBani (d : Day) : Nat :=
-  (RoFiscal.Parameters.Investment.pensionHealthContributionDeduction.stepOn d).value
+  (RoFiscal.Parameters.Investment.pensionCassDeduction.stepOn d).value
 
 /-- Whether CASS applies to pension income of the month of `d` (`Art. 155(1) lit. a^2)`, `Art. 157^6`), read from
-    the schedule `pensionHealthContributionDeduction`:
+    the schedule `pensionCassDeduction`:
     - before August 2025 it does not, because `Legea nr. 141/2025 Art. VII(3)` applies it to income from
       `2025-08-01`;
     - from August 2025 to December 2028 it does, under that paragraph up to `2027-12-31` and under
@@ -90,7 +90,7 @@ def pensionCassDeductionBani (d : Day) : Nat :=
       2028, while `Art. 155(1) lit. a^2)` and `Art. 157^6` stay in the Code with no end date and no exemption
       is left. A pension that owes no CASS on either reading (`owesNoneEitherWay`) does not wait. -/
 def evalPensionCassApplies (d : Day) (owesNoneEitherWay : Bool := false) : Verdict Bool :=
-  let deduction := RoFiscal.Parameters.Investment.pensionHealthContributionDeduction
+  let deduction := RoFiscal.Parameters.Investment.pensionCassDeduction
   match deduction.on d with
   | .beforeCoverage _ => .value false
   | .inForce _ _ => .value true
@@ -111,7 +111,7 @@ theorem pension_cass_period_and_deduction :
     pensionCassDeductionBani (ymd 2028 1 1) = 350000 ∧
     evalPensionCassApplies (ymd 2028 12 31) = .value true ∧
     evalPensionCassApplies (ymd 2029 1 1) =
-      .blocked (.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)) ∧
+      .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
     evalPensionCassApplies (ymd 2029 1 1) true = .value false ∧
     [ymd 2025 7 31, ymd 2025 8 1, ymd 2028 12 31, ymd 2029 1 1].map pensionCassAppliesOn =
       [false, true, true, false] := by
@@ -1623,7 +1623,7 @@ theorem art168_pension_amount_and_period :
       (evalArt168RetroactiveCass ⟨.pensionArrearsArt168_7_2, paidYear, paidMonth, some .finalCourtJudgment,
         months.map (fun (y, m) => ⟨y, m, 1, 400000, some 0, some 0, some exempt, none⟩), none⟩).map
         (fun r => (r.status, r.totalCassDueExactBani))
-    let waits := Blocker.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)
+    let waits := Blocker.pendingAct "pensionCassDeduction" (ymd 2029 1 1)
     base 2027 12 (some true) [⟨1, 400000⟩] = .value (.calculated, some 100000, some 10000) ∧
     base 2028 1 (some true) [⟨1, 400000⟩] = .value (.calculated, some 50000, some 5000) ∧
     base 2028 1 (some true) [⟨1, 350000⟩] = .value (.calculated, some 0, some 0) ∧

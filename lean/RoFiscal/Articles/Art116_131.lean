@@ -2365,7 +2365,7 @@ theorem foreign_pension_tax_by_month :
         [⟨month, 400000, contributions, some true⟩]
     let undocumented (month : Nat) :=
       Art130ForeignIncomeKind.comparablePrivateForeignPensionArt130_2s2 false false [⟨month, 400000, 0, some true⟩]
-    let waits := Blocker.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)
+    let waits := Blocker.pendingAct "pensionCassDeduction" (ymd 2029 1 1)
     tax 2027 (standard 12 (some true)) = .value (10000, 9000) ∧
     tax 2028 (standard 1 (some true)) = .value (5000, 4500) ∧
     tax 2028 (undocumented 12) = .value (5000, 4500) ∧

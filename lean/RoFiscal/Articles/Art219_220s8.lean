@@ -1146,7 +1146,7 @@ theorem art220_8_4_answers_by_income_year :
     pension 2027 (some true) = .value (.pensionCassNotExemptBefore2028Art220_8_4, some false) ∧
     pension 2028 (some true) = .value (.outsideTransitionalRuleScope, some false) ∧
     pension 2029 (some true) =
-      .blocked (.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)) ∧
+      .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
     pension 2029 (some false) = .value (.outsideTransitionalRuleScope, some false) ∧
     pension 2029 none = .value (.needsTransitionalEligibilityFact, none) := by
   decide +kernel

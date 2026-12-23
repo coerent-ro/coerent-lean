@@ -2312,9 +2312,9 @@ theorem pension_amounts_by_day (d : Day) :
   by_cases h : d < ymd 2028 1 1
   · have hnot : ¬ ymd 2028 1 1 ≤ d := Int.not_le.mpr h
     simp [RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount,
-      RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, h, hnot]
+      RoFiscal.Parameters.Investment.pensionCassDeduction, h, hnot]
   · simp [RoFiscal.Parameters.Investment.pensionNonTaxableMonthlyAmount,
-      RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, h, Int.not_lt.mp h]
+      RoFiscal.Parameters.Investment.pensionCassDeduction, h, Int.not_lt.mp h]
 
 /-- From `pensionCoveredFrom` on, the schedules give the sum of `Art. 100(1)`, which is the one of `Art. 157^6`, and
     a `10%` rate. -/
@@ -2454,9 +2454,9 @@ theorem pension_rules_on_covered_days (d : Day) (hcov : pensionCoveredFrom ≤ d
 theorem pension_above_deduction_waits_for_an_act (d : Day) (hday : ymd 2029 1 1 ≤ d) (grossBani : Int)
     (hgross : 350000 < grossBani) (dis : Bool) (nc : Option Bool) :
     evalPensionMonthlyNetExact d grossBani nc =
-      .blocked (.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)) ∧
+      .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
     evalMonthlyPension d grossBani dis false nc =
-      .blocked (.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)) ∧
+      .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
     ∃ r, evalMonthlyPension d grossBani dis true nc = .value r ∧ r.cassExactBani = 0 := by
   obtain ⟨rate, hterms, _⟩ :=
     evalPensionAllowanceAndRate_covered d (Int.le_trans (by decide +kernel) hday)
@@ -3889,7 +3889,7 @@ theorem pension_coverage_boundaries :
     evalPensionMonthlyNetExact (ymd 2028 1 1) 350000 = .value 350000 ∧
     evalPensionMonthlyNetExact (ymd 2028 12 31) 400000 = .value 390500 ∧
     evalPensionMonthlyNetExact (ymd 2029 1 1) 400000 =
-      .blocked (.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)) ∧
+      .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1)) ∧
     evalPensionMonthlyNetExact (ymd 2029 1 1) 350000 = .value 350000 ∧
     (evalMonthlyPension (ymd 2025 2 14) 400000 true).map (·.pitExactBani) = .value 0 ∧
     (evalMonthlyPension (ymd 2025 2 14) 200000 false).map (·.pitExactBani) = .value 0 ∧

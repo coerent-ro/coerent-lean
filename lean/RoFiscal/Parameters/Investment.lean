@@ -43,15 +43,15 @@ def pensionNonTaxableMonthlyAmount : Schedule Nat :=
 theorem pensionNonTaxableMonthlyAmount_wellFormed : pensionNonTaxableMonthlyAmount.wellFormed = true := by decide +kernel
 
 /-- Monthly amount deducted from each pension right for the base of the health insurance contribution, art. 157^6, by the pension month -/
-def pensionHealthContributionDeduction : Schedule Nat :=
-  { name := "pensionHealthContributionDeduction"
+def pensionCassDeduction : Schedule Nat :=
+  { name := "pensionCassDeduction"
     earliest := { first := ymd 2025 8 1, value := 300000, source := ⟨"Legea nr. 141/2025", "art. II pct. 25, art. VII alin. (3)"⟩ }
     later := [
       { first := ymd 2028 1 1, value := 350000, source := ⟨"OUG nr. 54/2026", "art. 10 alin. (1) pct. 5, art. 69 alin. (3) și (4)"⟩ }
     ]
     publishedBefore := some (ymd 2029 1 1) }
 
-theorem pensionHealthContributionDeduction_wellFormed : pensionHealthContributionDeduction.wellFormed = true := by decide +kernel
+theorem pensionCassDeduction_wellFormed : pensionCassDeduction.wellFormed = true := by decide +kernel
 
 /-- Tax rate on the monthly taxable income from pensions, art. 101 alin. (2), by the pension month -/
 def pensionIncomeTaxRate : Schedule Rate :=

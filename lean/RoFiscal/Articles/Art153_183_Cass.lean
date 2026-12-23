@@ -2247,7 +2247,7 @@ theorem pension_cass_scope_and_filing_by_month :
         ⟨.retroactivePensionOrBenefitArt169_3_2, paidYear, paidMonth, some true, .notThirdParty, .notApplicableDirectPay,
          .notApplicableInstitutionalPayer, none, none, none, none, some .otherPensionPayerLitF3, months, none⟩).map
         (·.distinctAffectedMonthsCount)
-    let waits := Blocker.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)
+    let waits := Blocker.pendingAct "pensionCassDeduction" (ymd 2029 1 1)
     pension 2025 7 400000 = .value (.outsideStatutoryIncomeEffectiveWindow, .no) ∧
     pension 2027 12 340000 = .value (.cassDueOnThisIncome, .yes) ∧
     pension 2028 1 340000 = .value (.exemptUnderArt154_1ForThisIncome, .no) ∧

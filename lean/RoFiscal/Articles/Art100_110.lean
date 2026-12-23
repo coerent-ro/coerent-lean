@@ -87,23 +87,23 @@ theorem pension_cass_settled_by_day (d : Day) (grossBani : Int) (cassExempt : Bo
       evalPensionCassSettled d grossBani cassExempt = .value ()) ∧
     (ymd 2029 1 1 ≤ d → cassExempt = false → 350000 < grossBani →
       evalPensionCassSettled d grossBani cassExempt =
-        .blocked (.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1))) := by
+        .blocked (.pendingAct "pensionCassDeduction" (ymd 2029 1 1))) := by
   have hded : ymd 2029 1 1 ≤ d → pensionCassDeductionBani d = 350000 := by
     intro h
     have h28 : ymd 2028 1 1 ≤ d := Int.le_trans (by decide) h
-    simp [pensionCassDeductionBani, Schedule.stepOn, RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, h28]
+    simp [pensionCassDeductionBani, Schedule.stepOn, RoFiscal.Parameters.Investment.pensionCassDeduction, h28]
   have hon : ymd 2029 1 1 ≤ d →
-      RoFiscal.Parameters.Investment.pensionHealthContributionDeduction.on d = .pendingAct (ymd 2029 1 1) := by
+      RoFiscal.Parameters.Investment.pensionCassDeduction.on d = .pendingAct (ymd 2029 1 1) := by
     intro h
     have hnot : ¬ d < ymd 2025 8 1 := Int.not_lt.mpr (Int.le_trans (by decide) h)
-    simp [Schedule.on, RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, hnot, h]
+    simp [Schedule.on, RoFiscal.Parameters.Investment.pensionCassDeduction, hnot, h]
   refine ⟨?_, ?_, ?_⟩
   · intro h
     have hopen : ¬ ymd 2029 1 1 ≤ d := Int.not_le.mpr h
     unfold evalPensionCassSettled evalPensionCassApplies Schedule.on
     by_cases h25 : d < ymd 2025 8 1
-    · simp [RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, h25, Verdict.map]
-    · simp [RoFiscal.Parameters.Investment.pensionHealthContributionDeduction, h25, hopen, Verdict.map]
+    · simp [RoFiscal.Parameters.Investment.pensionCassDeduction, h25, Verdict.map]
+    · simp [RoFiscal.Parameters.Investment.pensionCassDeduction, h25, hopen, Verdict.map]
   · intro h howes
     have hnone : (cassExempt || decide ((grossBani : Rat) ≤ (pensionCassDeductionBani d : Rat))) = true := by
       rcases howes with hex | hle
@@ -1644,6 +1644,45 @@ theorem art101_months_before_coverage_block :
       taxWithheldAtPaymentDay := some true } with
      | .value r => r.totalPitExactBani == 0
      | _ => false) = true := by
+  decide +kernel
+
+/-- A pension of `4,000 lei` around each date of `OUG nr. 54/2026 Art. 69(3)-(4)`, in every payment form of
+    `Arts. 100-101`, as (CASS, income tax) in bani:
+    - for December 2027, `100 lei` CASS and `90 lei` tax (`3,000 lei` deducted from both bases); for a month of 2028,
+      `50 lei` and `45 lei` (`3,500 lei`), also as one of two survivor shares or months, or from a private fund;
+    - arrears and court awards paid in 2028 or 2029 take the amounts of each month they are for;
+    - for January 2029 every form waits for an act, and a recipient exempt from CASS owes `50 lei` tax. -/
+theorem pension_forms_by_month :
+    let pay (paymentDay : Day) (mode : Art101PensionMode) :=
+      Core.Verdict.map (fun r => (r.totalCassExactBani, r.totalPitExactBani))
+        (evalArt101PensionTaxAndSpecialPayments ⟨paymentDay, mode, some true, none⟩)
+    let monthly (day : Day) (exempt : Bool) := pay day (.monthlyRegular 400000 day false exempt)
+    let arrears (paymentDay : Day) (months : List (Nat × Nat)) :=
+      pay paymentDay (.retroactiveArrearsNonJudicial (months.map fun (y, m) => ⟨y, m, 400000, 0, false⟩) false)
+    let award (paymentDay : Day) (months : List (Nat × Nat)) :=
+      pay paymentDay (.courtAwardedPension true (months.map fun (y, m) => ⟨y, m, 400000, 0, false⟩) 0 0 false)
+    let fund (payDay : Day) (exempt : Bool) :=
+      Core.Verdict.map (fun r => (r.totalCassDueExactBani, r.totalPitExactBani))
+        (evalArt100PrivatePensionFund ⟨.participant, false, exempt,
+          [⟨1, .pillarIIPrivateLaw411_2004, 0, .lumpSum payDay 400000⟩]⟩)
+    let waits := Blocker.pendingAct "pensionCassDeduction" (ymd 2029 1 1)
+    monthly (ymd 2027 12 15) false = .value (10000, 9000) ∧
+    monthly (ymd 2028 1 15) false = .value (5000, 4500) ∧
+    monthly (ymd 2028 12 15) false = .value (5000, 4500) ∧
+    monthly (ymd 2029 1 15) false = .blocked waits ∧
+    monthly (ymd 2029 1 15) true = .value (0, 5000) ∧
+    pay (ymd 2028 2 15) (.nonMonthlyPeriodic 800000 [⟨2027, 12, false, false⟩, ⟨2028, 1, false, false⟩]) =
+      .value (15000, 13500) ∧
+    pay (ymd 2028 1 15) (.survivorPensionIndividualized [⟨400000, false, false⟩, ⟨350000, false, false⟩] (ymd 2028 1 15)) =
+      .value (5000, 4500) ∧
+    arrears (ymd 2028 2 15) [(2027, 12), (2028, 1)] = .value (15000, 13500) ∧
+    arrears (ymd 2029 2 15) [(2028, 12)] = .value (5000, 4500) ∧
+    arrears (ymd 2029 2 15) [(2028, 12), (2029, 1)] = .blocked waits ∧
+    award (ymd 2029 2 15) [(2029, 1)] = .blocked waits ∧
+    fund (ymd 2027 12 31) false = .value (10000, 9000) ∧
+    fund (ymd 2028 1 1) false = .value (5000, 4500) ∧
+    fund (ymd 2029 1 1) false = .blocked waits ∧
+    fund (ymd 2029 1 1) true = .value (0, 5000) := by
   decide +kernel
 
 end RoFiscal.Articles.Art100_110
