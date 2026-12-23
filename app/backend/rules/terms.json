@@ -154774,6 +154774,11 @@
     "Cumpărătorul sau primitorul este consumator în sensul OG 99/2000 art. 4 lit. a) (art. 435 alin. (11), (11^2))",
     "plain"
   ],
+  "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.cigaretteLotteryTargetsConsumers": [
+    "Lottery only: the promotion of cigarettes is aimed at consumers, whether or not anyone buys (Art. 435(11^1))",
+    "Numai pentru loterie: promovarea țigaretelor se adresează consumatorilor, indiferent dacă cineva cumpără (art. 435 alin. (11^1))",
+    "plain"
+  ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.conductDay": [
     "Date of the practice",
     "Data practicii comerciale",
@@ -154781,17 +154786,17 @@
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.hasTrademarkOrLicenceProofAndProducerOnPackaging": [
     "Delivery carries trademark/license copy and packaging shows producer info (Art. 435(6), HG pt. 160(4))",
-    "Livrarea include copia certificatului de marca/licenta iar ambalajul indica producătorul (art. 435 alin. (6), HG pct. 160 alin. (4))",
+    "Livrarea include copia certificatului de marcă/licență, iar ambalajul indică producătorul (art. 435 alin. (6), HG pct. 160 alin. (4))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.illegalProvenanceEstablished": [
     "Has illegal origin been established under Art. 435(7)?",
-    "S-a constatat provenienta nelegală conform art. 435 alin. (7)?",
+    "S-a constatat proveniența nelegală conform art. 435 alin. (7)?",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.legalProvenanceDocumented": [
     "Legal provenance of held products is documented (Art. 435(7))",
-    "Provenienta legală a produselor deținute este documentata (art. 435 alin. (7))",
+    "Proveniența legală a produselor deținute este documentată (art. 435 alin. (7))",
     "plain"
   ],
   "RoFiscal.Articles.Art435.Art435AlcoholAndMarkingFacts.practice": [
@@ -177275,13 +177280,13 @@
     ""
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.publishedReductionLei": [
-    "Published reduction",
-    "Publicat reducere",
+    "Amount of the reduction published by the Ministry of Finance",
+    "Cuantumul reducerii publicat de Ministerul Finanțelor",
     "lei"
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.reductionPct": [
-    "Reduction set by the local council",
-    "Reducere stabilită prin hotărâre a consiliului local",
+    "Diesel excise reduction published by the Ministry of Finance for the half-month (Law 162/2026)",
+    "Reducerea accizei la motorină publicată de Ministerul Finanțelor pentru perioada de jumătate de lună (Legea 162/2026)",
     "percent"
   ],
   "RoFiscal.Articles.TitleVIII.DieselPlattsPublication.unit": [
