@@ -168924,6 +168924,11 @@
     "Total net exact al restanțelor de pensie",
     "bani"
   ],
+  "RoFiscal.Articles.CapitalGains.PensionArrearsResult.totalNetPayoutBani": [
+    "Net payout after rounded CASS and income tax",
+    "Suma netă de plată după CASS și impozitul rotunjite",
+    "bani"
+  ],
   "RoFiscal.Articles.CapitalGains.PensionArrearsResult.totalPitArt66RoundedBani": [
     "Total PIT Art. 66 rounded",
     "Total impozit pe venit art. 66 rotunjit",

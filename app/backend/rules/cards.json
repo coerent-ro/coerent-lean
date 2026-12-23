@@ -25170,14 +25170,14 @@
   "pension_arrears": {
     "en": {
       "name": "Arts. 100, 101(3)-(4), 157^6 retroactive pension arrears tax and CASS",
-      "purpose": "Calculate income tax and CASS on arrears for a single pension right by grouping gross amounts by entitlement month, recalculating each month together with the pension already paid for it, and using the payment date when it determines the applicable rules",
+      "purpose": "Calculate income tax and CASS on arrears for a single pension right by grouping gross amounts by entitlement month, recalculating each month together with the pension already paid for it, rounding the tax and CASS of each month to one leu, and using the payment date when it determines the applicable rules",
       "evidence": "Gross arrears and corresponding entitlement months, the pension already paid for each month (left out only when nothing was paid), payment date when relevant, severe or pronounced disability status and non-contributory portion",
       "result": "Total arrears income tax, total CASS due, and net arrears payout",
       "excludes": "Regular current-month public or private pension payments combined arrears for separate pension rights, and recipients exempt from CASS (use art101_pension_tax_and_special_payments)"
     },
     "ro": {
       "name": "Art. 100, 101 alin. (3)-(4), 157^6 impozit și CASS pe restanțe de pensii",
-      "purpose": "Calculează impozitul pe venit și CASS pentru restanțele unui singur drept de pensie, grupând sumele brute pe lunile pentru care se cuvin, recalculând fiecare lună împreună cu pensia deja plătită pentru ea și folosind data plății când aceasta determină regulile aplicabile",
+      "purpose": "Calculează impozitul pe venit și CASS pentru restanțele unui singur drept de pensie, grupând sumele brute pe lunile pentru care se cuvin, recalculând fiecare lună împreună cu pensia deja plătită pentru ea, rotunjind la un leu impozitul și CASS ale fiecărei luni și folosind data plății când aceasta determină regulile aplicabile",
       "evidence": "Restanțele brute și lunile pentru care se cuvin, pensia deja plătită pentru fiecare lună (lipsește numai dacă nu s-a plătit nimic), data plății când este relevantă, încadrarea în grad de handicap grav sau accentuat și partea necontributivă",
       "result": "Impozitul total pe restanțe, CASS total datorat și suma netă de plată",
       "excludes": "Pensiile lunare curente publice sau private cumularea restanțelor pentru drepturi de pensie distincte și beneficiarii scutiți de CASS (folosește art101_pension_tax_and_special_payments)"

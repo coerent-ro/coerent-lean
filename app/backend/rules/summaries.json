@@ -9284,6 +9284,7 @@
       "total_pit_lei",
       "total_pit_art66_rounded_lei",
       "total_net_lei",
+      "total_net_payout_lei",
       "month_count",
       "channel"
     ]
