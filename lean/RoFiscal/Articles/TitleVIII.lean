@@ -878,23 +878,25 @@ def evalAlcoholExciseLei (d : Core.Date) (op : HarmonizedOperation) (prod : Alco
 /-- Year-end small-producer excess clawback (`Arts. 349(4), 350(4), 351(9), 353(6)`):
     the standard rate on the volume above the statutory cap. "Sumele astfel calculate se stabilesc la data de
     31 decembrie a anului în care s-a înregistrat depășirea" (`Arts. 349(5), 350(5), 351(10), 353(8)`), so the rate is
-    the one of 31 December of the year of `d`, whatever day of that year is given. -/
+    the one of 31 December of the year of `d`, whatever day of that year is given, also a day before the stored annex. -/
 def evalSmallProducerExcessClawbackLei (d : Core.Date) (prod : AlcoholProduct)
     (actualAnnualQty : Rat) : Verdict Rat :=
-  if d.serial < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom)
+  let settlementDay := ymd d.year 12 31
+  if settlementDay < annexCoveredFrom then .blocked (.beforeCoverage annexCoveredFrom)
   else if actualAnnualQty < 0 then .blocked (.conflict 3494 3494)
   else
-    match standardAlcoholUnitRate (ymd d.year 12 31) prod with
-    | .blocked b => .blocked b
-    | .ask q y n => .ask q y n
-    | .value stdRate =>
-        match prod with
-        | .beer plato => .value (plato * stdRate * RatUtil.clampNonneg (actualAnnualQty - smallBreweryMaxHl))
-        | .sparklingWine => .value (stdRate * RatUtil.clampNonneg (actualAnnualQty - smallWineProducerMaxHl))
-        | .fermented _ _ _ | .sparklingApplePearCider _ | .sparklingMead _ =>
-            .value (stdRate * RatUtil.clampNonneg (actualAnnualQty - smallFermentedProducerMaxHl))
-        | .ethylAlcohol _ => .value (stdRate * RatUtil.clampNonneg (actualAnnualQty - smallDistilleryMaxHlPureAlcohol))
-        | .stillWine | .intermediateProduct => .value 0
+    let taxedExcess : Rat := match prod with
+      | .beer plato => plato * RatUtil.clampNonneg (actualAnnualQty - smallBreweryMaxHl)
+      | .sparklingWine => RatUtil.clampNonneg (actualAnnualQty - smallWineProducerMaxHl)
+      | .fermented _ _ _ | .sparklingApplePearCider _ | .sparklingMead _ =>
+          RatUtil.clampNonneg (actualAnnualQty - smallFermentedProducerMaxHl)
+      | .ethylAlcohol _ => RatUtil.clampNonneg (actualAnnualQty - smallDistilleryMaxHlPureAlcohol)
+      | .stillWine | .intermediateProduct => 0
+    match standardAlcoholUnitRate settlementDay prod with
+    | .blocked (.disputed row) =>
+        -- Which annex row prices the drink does not matter without an excess.
+        if taxedExcess == 0 then .value 0 else .blocked (.disputed row)
+    | rate => rate.map (· * taxedExcess)
 
 /-!
 ## 5. Harmonized Excises — Tobacco & Cigarettes (`Arts. 342(2), 343, 354, 398` — Fixes **D2, D3**)
@@ -1473,6 +1475,21 @@ inductive NonHarmonizedOperation where
   | romanianWarehouseArt448_1 (relOp : HarmonizedOperation)
 deriving DecidableEq, Repr
 
+/-- Whether the harmonized rules write `op` for wine, energy products or electricity only (`Arts. 340(12), 342(20)-(21),
+    356-358`), so that it cannot concern the tobacco of a production warehouse (`Art. 448^1`). -/
+def isWineOrEnergyOperation : HarmonizedOperation → Bool
+  | .energyOfferedOrUsedAsFuel | .vesselAircraftFuelNonEU
+  | .smallWineProducerCommercialSale | .smallWineProducerSaleToWarehouse _
+  | .naturalGasSupplyToFinalConsumer | .naturalGasSelfConsumption | .naturalGasGridCapacityMaintenance
+  | .coalCokeDeliveryInRO
+  | .electricitySupplyToFinalConsumer | .electricitySelfConsumption | .electricityGridOrGenMaintenance => true
+  | _ => false
+
+/-- The quantity released from a Romanian production warehouse of heated, chewing or nasal tobacco, or of a refill with
+    heated tobacco (`Art. 448^1`; `HG 1/2016 pct. 165(8)`). -/
+private def evalWarehouseReleasedQty (op : HarmonizedOperation) (grossQty : Rat) : Verdict Rat :=
+  if isWineOrEnergyOperation op then .blocked (.conflict 44801 439) else evalTaxableReleasedQty op grossQty
+
 /-- Complete Gold non-harmonized excise evaluation (remediates **D14**, **F4**, **F6**):
     - Short-circuits to `0` on `Art. 443(1)` export, intra-EU delivery, return/withdrawal, & unsold stock!
     - Strictly validates `Art. 442(5)` stamp deduction: ONLY `(a)` heated tobacco and `(g)` chewing/nasal tobacco;
@@ -1492,7 +1509,7 @@ def evalNonHarmonizedExciseLei (d : Core.Date) (op : NonHarmonizedOperation)
   | .romanianWarehouseArt448_1 relOp =>
       match prod with
       | .heatedTobaccoCn2404_11_00 | .chewingOrNasalTobaccoCn2403_99_10_00 =>
-          match evalTaxableReleasedQty relOp qty with
+          match evalWarehouseReleasedQty relOp qty with
           | .blocked b => .blocked b
           | .ask q y n => .ask q y n
           | .value relQty =>
@@ -1526,7 +1543,7 @@ private def evalMixedRefillComponentLei (d : Core.Date) (op : NonHarmonizedOpera
     (prod : NonHarmonizedProduct) (qty usedStampLei : Rat) : Verdict Rat :=
   match op with
   | .romanianWarehouseArt448_1 relOp =>
-      Core.Verdict.bind (evalTaxableReleasedQty relOp qty) fun released =>
+      Core.Verdict.bind (evalWarehouseReleasedQty relOp qty) fun released =>
         if released == 0 then .value 0
         else evalNonHarmonizedExciseLei d .domesticProductionSaleInRO prod released usedStampLei
   | _ => evalNonHarmonizedExciseLei d op prod qty usedStampLei
@@ -1566,7 +1583,8 @@ def evalNonHarmonizedPaymentDeadline (d : Core.Date) (op : NonHarmonizedOperatio
   | .directExportOutsideEU | .intraEUDeliveryToOtherMS
   | .returnToSupplierOrMarketWithdraw | .producedButUnsold => .value .notPayable
   | .romanianWarehouseArt448_1 relOp =>
-      evalHarmonizedPaymentDeadline d relOp .manufacturedTobacco .other
+      if isWineOrEnergyOperation relOp then .blocked (.conflict 44801 439)
+      else evalHarmonizedPaymentDeadline d relOp .manufacturedTobacco .other
 
 /-- `Art. 448^3(5)` personal-use traveler limits from another EU Member State (`≤ 250 g` AND `≤ 800 sticks`
     — remediates **F7** so exceeding either quantitative ceiling triggers commercial treatment under alin. (6)!). -/
@@ -2999,13 +3017,21 @@ def evalMixedVapingRefillExcise (facts : MixedVapingRefillExciseFacts) : Verdict
         facts.liquidMl facts.heatedTobaccoKg facts.substituteKg facts.stampsOnTobaccoLei
 
 /-- `Arts. 349(5), 350(5)`: the excess of a year is settled on 31 December at the level of that day, also when the given
-    day comes before the change of level on 1 April (sparkling wine 1,001 hl: `83.81` for 2026, `88` for 2027). -/
+    day comes before the change of level on 1 April (sparkling wine 1,001 hl: `83.81` for 2026, `88` for 2027) or before
+    the stored annex (`76.19` for 2025). Without an excess nothing is due, whichever annex row the drink has. -/
 theorem small_producer_excess_settled_at_year_end :
     [(⟨2026, 1, 10⟩ : Core.Date), ⟨2026, 12, 31⟩].all (fun d =>
       evalSmallProducerExcessClawbackLei d .sparklingWine 1001 == .value ((8381 : Rat) / 100)) = true ∧
     [(⟨2027, 1, 1⟩ : Core.Date), ⟨2027, 3, 31⟩, ⟨2027, 4, 1⟩, ⟨2027, 12, 31⟩].all (fun d =>
       evalSmallProducerExcessClawbackLei d .sparklingWine 1001 == .value 88) = true ∧
-    evalSmallProducerExcessClawbackLei ⟨2027, 3, 31⟩ .sparklingWine 1000 = .value 0 := by
+    [(⟨2025, 1, 1⟩ : Core.Date), ⟨2025, 7, 31⟩, ⟨2025, 8, 1⟩, ⟨2025, 12, 31⟩].all (fun d =>
+      evalSmallProducerExcessClawbackLei d .sparklingWine 1001 == .value ((7619 : Rat) / 100)) = true ∧
+    evalSmallProducerExcessClawbackLei ⟨2024, 12, 31⟩ .sparklingWine 1001 =
+      .blocked (.beforeCoverage annexCoveredFrom) ∧
+    evalSmallProducerExcessClawbackLei ⟨2027, 3, 31⟩ .sparklingWine 1000 = .value 0 ∧
+    evalSmallProducerExcessClawbackLei ⟨2027, 3, 31⟩ (.fermented 7 true true) 15000 = .value 0 ∧
+    evalSmallProducerExcessClawbackLei ⟨2027, 3, 31⟩ (.fermented 7 true true) 15001 = .blocked (.disputed 3514) ∧
+    evalSmallProducerExcessClawbackLei ⟨2027, 3, 31⟩ (.fermented 1 true true) 15000 = .blocked (.conflict 351 352) := by
   decide +kernel
 
 /-- `Art. 342(20)-(21)`: the still wine a small producer sells to a tax warehouse owes nothing when it moved there from
@@ -3021,7 +3047,8 @@ theorem small_wine_producer_warehouse_sale_needs_the_movement :
 
 /-- `HG 1/2016 pct. 165(8)`: a refill of 10 ml of liquid and 0.1 kg of heated tobacco released from a Romanian
     production warehouse owes the duty of both components, before and after 1 April 2027, and nothing while it stays
-    under suspension. Without heated tobacco the warehouse regime does not apply. -/
+    under suspension. Without heated tobacco the warehouse regime does not apply. An operation of the harmonized rules
+    for wine or energy fits neither the refill nor heated tobacco on its own, also for the payment day. -/
 theorem mixed_refill_from_romanian_warehouse :
     let refill (d : Core.Date) (relOp : HarmonizedOperation) (tobaccoKg substituteKg : Rat) :=
       evalMixedVapingRefillExcise ⟨d, .romanianWarehouseArt448_1 relOp, 10, tobaccoKg, substituteKg, 0⟩
@@ -3029,7 +3056,15 @@ theorem mixed_refill_from_romanian_warehouse :
     refill ⟨2027, 4, 1⟩ .exitFromSuspension (1 / 10) 0 = .value ((178794 : Rat) / 1000) ∧
     refill ⟨2027, 4, 1⟩ .suspendedMoveToWarehouse (1 / 10) 0 = .value 0 ∧
     refill ⟨2027, 4, 1⟩ .exitFromSuspension 0 (1 / 10) = .blocked (.conflict 44801 439) ∧
-    refill ⟨2027, 4, 1⟩ (.partialNaturalLoss 1 0 .noSuspicion) (1 / 10) 0 = .blocked (.outOfScope 439168) := by
+    refill ⟨2027, 4, 1⟩ (.partialNaturalLoss 1 0 .noSuspicion) (1 / 10) 0 = .blocked (.outOfScope 439168) ∧
+    [HarmonizedOperation.smallWineProducerSaleToWarehouse (some true), .smallWineProducerCommercialSale,
+     .vesselAircraftFuelNonEU, .energyOfferedOrUsedAsFuel, .naturalGasGridCapacityMaintenance,
+     .electricitySelfConsumption, .coalCokeDeliveryInRO].all (fun relOp =>
+      let warehouse := NonHarmonizedOperation.romanianWarehouseArt448_1 relOp
+      refill ⟨2027, 4, 1⟩ relOp (1 / 10) 0 == .blocked (.conflict 44801 439) &&
+      evalNonHarmonizedExciseLei ⟨2027, 4, 1⟩ warehouse .heatedTobaccoCn2404_11_00 1 ==
+        .blocked (.conflict 44801 439) &&
+      evalNonHarmonizedPaymentDeadline ⟨2027, 4, 1⟩ warehouse == .blocked (.conflict 44801 439)) = true := by
   decide +kernel
 
 theorem title8_combined_operations_verified :
