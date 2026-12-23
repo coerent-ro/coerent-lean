@@ -349,7 +349,7 @@ def bankWindowEndIncl : Day := ymd 2028 12 31
     the modified fiscal year of `Art. 16(5)` rests, but not to credit institutions ("Prevederile alin. (3) nu se
     aplică: instituțiilor de credit"). `true` for a taxpayer of `Art. 46^1` with a modified fiscal year or one that runs over
     1 January. -/
-def bankWithNonCalendarFiscalYear (entity : BankEntityKind) (fiscalYear : FiscalYear) : Bool :=
+def isBankWithNonCalendarFiscalYear (entity : BankEntityKind) (fiscalYear : FiscalYear) : Bool :=
   entity.inScope &&
     (fiscalYear.isModified || yearOfDay fiscalYear.startDay != yearOfDay (fiscalYear.endDayExcl - 1))
 
@@ -548,12 +548,12 @@ def bankTaxEffectiveDeadlineForFiscalYear (fiscalYear : FiscalYear) (q : Quarter
 
 /-- End-to-end single-period `Art. 46^1` evaluator. A reference day before `bankWindowStart` is before
     coverage, whatever the other facts say. A credit institution has no modified fiscal year
-    (`bankWithNonCalendarFiscalYear`). -/
+    (`isBankWithNonCalendarFiscalYear`). -/
 def evalBankTurnoverTax (entity : BankEntityKind) (fiscalYear : FiscalYear) (refDay : Day)
     (priorYearObs : List MarketShareObservation) (c : BankTurnoverComponents) : Verdict Rat :=
   if refDay < bankWindowStart then .blocked (.beforeCoverage bankWindowStart)
   else if !entity.inScope then .value 0
-  else if bankWithNonCalendarFiscalYear entity fiscalYear then .blocked (.outOfScope 46102)
+  else if isBankWithNonCalendarFiscalYear entity fiscalYear then .blocked (.outOfScope 46102)
   else match bankTaxRateForFiscalYear fiscalYear refDay priorYearObs with
     | .value r => .value (bankTurnoverTax r c)
     | .blocked (.missing [.transitionalAct 4601]) => .blocked (.missing [.inputFact "prior_year_obs" []])
@@ -2941,13 +2941,13 @@ structure Art46s1BankTurnoverFacts where
 deriving DecidableEq, Repr
 
 /-- Single-record `Art. 46^1` bank turnover tax calculation refusing a modified fiscal year of a credit institution
-    (`bankWithNonCalendarFiscalYear`) and enforcing quarter-end reference dates, observation bounds, complete-mean confirmation, and split-base period consistency before delegating
+    (`isBankWithNonCalendarFiscalYear`) and enforcing quarter-end reference dates, observation bounds, complete-mean confirmation, and split-base period consistency before delegating
     to `evalBankTurnoverTaxQuote`. -/
 def evalArt46s1BankTurnoverTax (f : Art46s1BankTurnoverFacts) : Verdict BankTaxQuote :=
   let qEnd := (fiscalYearQuarterBounds f.fiscalYear f.quarter).2
   if f.referenceDay < bankWindowStart || qEnd < bankWindowStart then
     .blocked (.beforeCoverage bankWindowStart)
-  else if bankWithNonCalendarFiscalYear f.entity f.fiscalYear then
+  else if isBankWithNonCalendarFiscalYear f.entity f.fiscalYear then
     .blocked (.outOfScope 46102)
   else if f.referenceDay != qEnd then
     .blocked (.conflict 4601 46013)
@@ -3322,7 +3322,7 @@ theorem creditInstitution_modifiedFiscalYear_refused (entity : BankEntityKind) (
     (hScope : entity.inScope = true) (hModified : fiscalYear.isModified = true) (hCovered : bankWindowStart ≤ refDay) :
     evalBankTurnoverTax entity fiscalYear refDay obs c = .blocked (.outOfScope 46102) := by
   have h : ¬ refDay < bankWindowStart := Int.not_lt.mpr hCovered
-  simp [evalBankTurnoverTax, bankWithNonCalendarFiscalYear, hScope, hModified, h]
+  simp [evalBankTurnoverTax, isBankWithNonCalendarFiscalYear, hScope, hModified, h]
 
 /-- The public bank tax on both sides of its limits: the turnover of April-June 2028 belongs to the second calendar
     quarter and is due on 25 July 2028, the same turnover in a fiscal year July 2027-June 2028 is refused, and a company

@@ -444,8 +444,9 @@ inductive Art18s1Status where
 deriving DecidableEq, Repr
 
 /-- Member figures communicated under Art. 18^1(8) and Art. 42^5(4)-(4^1).
-    Sponsorship is the individually eligible, limited amount, including the registry test. `subjectToArt46s1Or46s2` is
-    `some true` for a member that owes the bank or the oil and gas turnover tax (Art. 45(21)-(22)). -/
+    Sponsorship is the individually eligible, limited amount, including the registry test. `subjectToArt46s1Or46s2` says
+    whether the member owes the bank or the oil and gas turnover tax (Art. 45(21)-(22)); it is asked when the minimum
+    tax of the group is due. -/
 structure Art18s1Member where
   priorTurnoverLei : Rat
   regulatedAnreReceiptsLei : Rat
@@ -518,11 +519,11 @@ private def imcaFloor (rate vt vs i a : Rat) : Rat :=
   RatUtil.clampNonneg (vt - vs - i - a) * rate / 100
 
 /-- Art. 45(21)-(22): the exemption of the taxpayers of Arts. 46^1 and 46^2 is judged for each member. -/
-private def memberUnderArt46 (m : Art18s1Member) : Bool :=
+private def isUnderArt46 (m : Art18s1Member) : Bool :=
   m.subjectToArt46s1Or46s2 == some true
 
 private def memberFloor (rate : Rat) (m : Art18s1Member) : Rat :=
-  if memberUnderArt46 m || anreExcluded m.regulatedAnreReceiptsLei m.priorTurnoverLei then 0
+  if isUnderArt46 m || anreExcluded m.regulatedAnreReceiptsLei m.priorTurnoverLei then 0
   else imcaFloor rate m.vtLei m.vsLei m.iLei m.aLei
 
 private def invalidMember (m : Art18s1Member) : Bool :=
@@ -531,9 +532,19 @@ private def invalidMember (m : Art18s1Member) : Bool :=
     m.eligibleSponsorshipLei, m.rdDeductionExpensesLei, m.annualRdCreditLei].any (· < 0) ||
   (m.rdDeductionExpensesLei > 0 && m.annualRdCreditLei > 0)
 
+/-- The exemption facts of Art. 45(21)-(22) that are still unknown and can lower the minimum tax: the one of the company,
+    or the one of each member with a floor above zero. -/
+private def unknownExemptions (f : Art18s1ImcaFacts) (members : List Art18s1Member) (rate : Rat) : List FactKey :=
+  if f.isFiscalGroup then
+    (members.zipIdx.filter fun (m, _) => m.subjectToArt46s1Or46s2.isNone && memberFloor rate m > 0).map
+      fun (_, idx) => .inputFact "f_members_subject_to_art46s1_or46s2" [idx]
+  else if f.subjectToArt46s1Or46s2.isNone then [.inputFact "f_subject_to_art46s1_or46s2" []]
+  else []
+
 /-- HG 1/2016 Titlul II pct. 4^1(2), example 3. A winning advance is this quarter's
-    instalment. A winning cumulative minimum is reduced by prior tax due, not scheduled advances. -/
-private def compareAdvances (f : Art18s1ImcaFacts) (gross : Rat)
+    instalment. A winning cumulative minimum is reduced by prior tax due, not scheduled advances, and needs the
+    `exemptions` of Art. 45(21)-(22) first. -/
+private def compareAdvances (f : Art18s1ImcaFacts) (gross : Rat) (exemptions : List FactKey)
     (base : Art18s1ImcaResult) : Art18s1ImcaResult := Id.run do
   let some payments := f.cumulativeAdvancesPaidQ1ToQ3LeiArt18s1_6
     | return { base with missingFacts := [.inputFact "f_cumulative_advances_paid_q1_to_q3_lei_art18s1_6_lei" []] }
@@ -541,6 +552,11 @@ private def compareAdvances (f : Art18s1ImcaFacts) (gross : Rat)
   let period := if binding then f.priorQuartersTaxDueLei else f.currentQuarterAdvanceLei
   if payments < 0 || period.any (fun x => x < 0 || (!binding && x > payments)) then
     return { status := .invalidInput }
+  if binding && !exemptions.isEmpty then
+    return { base with
+      grossImcaBeforeCreditsLei := .pendingEvidence
+      comparisonTaxOrAdvancesLei := .determined payments
+      missingFacts := exemptions ++ (if period.isNone then [.inputFact "f_prior_quarters_tax_due_lei" []] else []) }
   return { base with
     status := if binding then .advanceComparisonImcaHigher else .advanceComparisonAdvancesAtLeastImca
     comparisonTaxOrAdvancesLei := .determined payments
@@ -566,10 +582,15 @@ private def annualRdCreditArt20s1Window : Window :=
 private def oug153ReductionWindow : Window :=
   { first := ymd 2021 1 1, stop := some (ymd 2026 1 1) }
 
+/-- OUG 153/2020 Art. I(12)(a), Art. VI: "ultimul an fiscal modificat pentru care se aplică reducerile este anul care se
+    încheie în anul 2026". A year from April 2025 to January 2027 has no reduction. -/
+private def oug153LastClosingYear : Nat := 2026
+
 /-- Art. 18^1(5),(9)-(11^1) and pct. 4^1(1)(e),(g),(h). After comparison,
-    reductions never reopen it. The separate annual Art. 20^1 credit is applied last. -/
+    reductions never reopen it. The separate annual Art. 20^1 credit is applied last. A minimum tax that is due needs the
+    `exemptions` of Art. 45(21)-(22) first; ordinary profit tax is the same with and without them. -/
 private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
-    (gross : Rat) (base : Art18s1ImcaResult) : Art18s1ImcaResult := Id.run do
+    (gross : Rat) (exemptions : List FactKey) (base : Art18s1ImcaResult) : Art18s1ImcaResult := Id.run do
   let invalid : Art18s1ImcaResult := { status := .invalidInput }
   let missingComp : List FactKey :=
     (if f.grossOrdinaryCitBeforeCreditsLei.isNone then [.inputFact "f_gross_ordinary_cit_before_credits_lei" []] else []) ++
@@ -587,8 +608,9 @@ private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
   let annual := f.paymentMode != .quarterlySystemArt18s1_1_8_a
   let fyFirstDay := ymd (f.fiscalYearStartYear : Int) 1 1
   let rdAvailable := annual && annualRdCreditArt20s1Window.contains fyFirstDay
-  let ougAvailable := annual && oug153ReductionWindow.contains fyFirstDay
+  let ougAvailable := annual && oug153ReductionWindow.contains fyFirstDay && f.fiscalYearEndYear ≤ oug153LastClosingYear
   let missingSettle : List FactKey :=
+    (if binding then exemptions else []) ++
     (if f.foreignTaxCreditArt39Lei.isNone then [.inputFact "f_foreign_tax_credit_art39_lei" []] else []) ++
     (if rdAvailable && !f.isFiscalGroup && f.annualRdCreditArt20s1Lei.isNone then
       [.inputFact "f_annual_rd_credit_art20s1_lei" []] else []) ++
@@ -613,6 +635,7 @@ private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
        else [])
      else [])
   let pending := { base with
+    grossImcaBeforeCreditsLei := if binding && !exemptions.isEmpty then .pendingEvidence else .determined gross
     comparisonTaxOrAdvancesLei := .determined comparison
     oug153AndArt22BarredAgainstImcaArt18s1_9 := if binding then .yes else .no
     imcaSponsorshipCreditLeiArt18s1_10 := if binding then .pendingEvidence else .notApplicable
@@ -643,6 +666,7 @@ private def compareCit (f : Art18s1ImcaFacts) (members : List Art18s1Member)
   let some expenses := if f.isFiscalGroup then some (members.map (·.rdDeductionExpensesLei)).sum
       else f.eligibleRdProjectExpensesArt20Lei | return pending
   if eligible < 0 || expenses < 0 then return invalid
+  if !exemptions.isEmpty then return pending
   let afterForeign := RatUtil.clampNonneg (gross - foreign)
   let allowed := RatUtil.minRat eligible afterForeign
   let afterSponsor := afterForeign - allowed
@@ -662,17 +686,22 @@ private def inScopeImca (f : Art18s1ImcaFacts) (prior rate : Rat) : Art18s1ImcaR
       netTaxDueAfterImcaCreditsLei := .pendingEvidence, missingFacts := m }
   let settle := fun (gross : Rat) (members : List Art18s1Member) =>
     let base := { need [] with grossImcaBeforeCreditsLei := .determined gross }
-    if f.paymentMode == .annualWithAdvancesQ1ToQ3Art18s1_6_8_b then compareAdvances f gross base
-    else compareCit f members gross base
+    let exemptions := unknownExemptions f members rate
+    if f.paymentMode == .annualWithAdvancesQ1ToQ3Art18s1_6_8_b then compareAdvances f gross exemptions base
+    else compareCit f members gross exemptions base
   if f.isFiscalGroup then
+    let isIncoherent := fun (members : List Art18s1Member) =>
+      members.length < 2 || members.any invalidMember || (members.map (·.priorTurnoverLei)).sum != prior
+    -- Art. 45(21)-(22): a group of exempt members has no individual minimum tax to communicate under Art. 18^1(8).
+    if f.members.any fun members => !isIncoherent members && members.all isUnderArt46 then
+      return outsideImca .excludedAsBankOrOilGasTurnoverTaxpayerArt45_21
     let some communicated := f.allGroupMembersCommunicatedIndividualImcaArt18s1_8
       | return need [.inputFact "f_all_group_members_communicated_individual_imca_art18s1_8" []]
     if !communicated then return { status := .missingGroupCommunicationArt18s1_8 }
     let some members := f.members | return need [.inputFact "f_members" []]
-    if members.length < 2 || members.any invalidMember ||
-        (members.map (·.priorTurnoverLei)).sum != prior then return invalid
-    if members.all (fun m => memberUnderArt46 m || anreExcluded m.regulatedAnreReceiptsLei m.priorTurnoverLei) then
-      return outsideImca (if members.any memberUnderArt46 then .excludedAsBankOrOilGasTurnoverTaxpayerArt45_21
+    if isIncoherent members then return invalid
+    if members.all (fun m => isUnderArt46 m || anreExcluded m.regulatedAnreReceiptsLei m.priorTurnoverLei) then
+      return outsideImca (if members.any isUnderArt46 then .excludedAsBankOrOilGasTurnoverTaxpayerArt45_21
         else .excludedFromImcaUnderAnreArt18s1_14)
     return settle (members.map (memberFloor rate)).sum members
   let some regulated := f.regulatedOrLicensedByAnreArt18s1_14
@@ -705,7 +734,7 @@ def imcaLastModifiedClosingYear : Nat := 2027
 /-- The closing year fits the start year: the same year for a calendar fiscal year, one of the next two for a modified
     one, because `Art. 16(5^1) lit. b)` joins the months up to a new cycle to the first year of that cycle
     (1 April 2025 to 31 January 2027). -/
-private def closingYearFits (f : Art18s1ImcaFacts) : Bool :=
+private def isClosingYearPossible (f : Art18s1ImcaFacts) : Bool :=
   if f.isModifiedFiscalYear then
     decide (f.fiscalYearStartYear + 1 ≤ f.fiscalYearEndYear ∧ f.fiscalYearEndYear ≤ f.fiscalYearStartYear + 2)
   else f.fiscalYearEndYear == f.fiscalYearStartYear
@@ -719,11 +748,12 @@ private def closingYearFits (f : Art18s1ImcaFacts) : Bool :=
     veniturile" (`Art. 18^1(1)`): for a calendar fiscal year the stored BNR rate of the day before it starts,
     which a given rate never replaces; for a modified fiscal year the rate the caller gives.
     A taxpayer of Art. 46^1 or Art. 46^2 is exempt while those articles apply (`Art. 45(21)`). A fiscal group is judged
-    member by member (`Art. 45(22)`), so the fact is stated for each member and refused for the group. -/
+    member by member (`Art. 45(22)`), so the fact is stated for each member and refused for the group. While it is
+    unknown, no minimum tax is answered as due. -/
 def evalArt18s1ImcaRateScopeCreditsAndGroup (f : Art18s1ImcaFacts) : Verdict Art18s1ImcaResult :=
   if f.fiscalYearStartYear < imcaFirstCoveredYear then
     .blocked (.beforeCoverage (ymd imcaFirstCoveredYear 1 1))
-  else if !closingYearFits f || (f.isFiscalGroup && f.subjectToArt46s1Or46s2 == some true) then
+  else if !isClosingYearPossible f || (f.isFiscalGroup && f.subjectToArt46s1Or46s2 == some true) then
     .value { status := .invalidInput }
   else if imcaLastModifiedClosingYear < f.fiscalYearEndYear then
     .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17)
@@ -1124,8 +1154,8 @@ theorem art18s1_17_repealed_after_sunset
     (hGt : (f.isModifiedFiscalYear = false ∧ 2026 < f.fiscalYearEndYear) ∨ 2027 < f.fiscalYearEndYear) :
     evalArt18s1ImcaRateScopeCreditsAndGroup f = .value (outsideImca .imcaRepealedAfterSunsetArt18s1_17) := by
   have hNotBefore : ¬ f.fiscalYearStartYear < imcaFirstCoveredYear := by unfold imcaFirstCoveredYear; omega
-  have hFits : closingYearFits f = true := by
-    unfold closingYearFits
+  have hFits : isClosingYearPossible f = true := by
+    unfold isClosingYearPossible
     cases h : f.isModifiedFiscalYear with
     | false => simp [hCalendar h]
     | true => simp [hModified h]
@@ -1212,6 +1242,7 @@ theorem art13_19_concrete_checks :
       regulatedOrLicensedByAnreArt18s1_14 := some false
       foreignTaxCreditArt39Lei := some 0, annualRdCreditArt20s1Lei := some 0
       paymentMode := .quarterlySystemArt18s1_1_8_a
+      subjectToArt46s1Or46s2 := some false
       priorYearTurnoverVtMinusVsLei := some 300000000, priorFiscalYearClosingEurRate := some 5
       ytdVtLei := some 500000000, ytdVsTotalLei := some 50000000
       ytdILei := some 30000000, ytdALei := some 20000000
@@ -1288,7 +1319,7 @@ theorem imca_scope_reads_the_stored_rate :
       isModifiedFiscalYear := false, fiscalYearStartYear := 2025, fiscalYearEndYear := 2025
       isArt15ExcludedEntity := false, isFiscalGroup := false, paymentMode := .quarterlySystemArt18s1_1_8_a
       priorYearTurnoverVtMinusVsLei := some 250000000, priorFiscalYearClosingEurRate := fx
-      regulatedOrLicensedByAnreArt18s1_14 := some false
+      regulatedOrLicensedByAnreArt18s1_14 := some false, subjectToArt46s1Or46s2 := some false
       allGroupMembersCommunicatedIndividualImcaArt18s1_8 := none
       ytdVtLei := some 100000000, ytdVsTotalLei := some 0, ytdILei := some 0, ytdALei := some 0
       grossOrdinaryCitBeforeCreditsLei := some 0, comparisonSponsorshipAndPatronageLeiArt18s1_5 := some 0
@@ -1302,46 +1333,105 @@ theorem imca_scope_reads_the_stored_rate :
       .value (.determined 1000000) := by
   decide +kernel
 
-/-- `Art. 45(21)-(22)` and `Art. 16(5^1)` in the minimum turnover tax:
-    - an oil producer with the fiscal year July 2026-June 2027 and 100,000,000 lei of turnover owes 500,000 lei without the
-      fact and nothing as a taxpayer of `Art. 46^2`;
-    - in a group the exempt member counts in the 50,000,000 euro limit and has no floor, and the fact is refused for the group;
-    - the year 1 April 2025-31 January 2027 is valid and pays the 1% of its start year, a year that ends in 2028 is after
-      the last day of `Art. 18^1(17)`, and one that would end three years after its start is refused. -/
-theorem imca_exempts_bank_and_oil_gas_taxpayers_and_accepts_extended_years :
-    let company : Art18s1ImcaFacts := {
-      isModifiedFiscalYear := true, fiscalYearStartYear := 2026, fiscalYearEndYear := 2027
-      isArt15ExcludedEntity := false, isFiscalGroup := false, paymentMode := .annualWithoutAdvancesArt18s1_7_8_c
-      priorYearTurnoverVtMinusVsLei := some 300000000, priorFiscalYearClosingEurRate := some 5
-      regulatedOrLicensedByAnreArt18s1_14 := some false
-      allGroupMembersCommunicatedIndividualImcaArt18s1_8 := some true
-      ytdVtLei := some 100000000, ytdVsTotalLei := some 0, ytdILei := some 0, ytdALei := some 0
-      grossOrdinaryCitBeforeCreditsLei := some 0, comparisonSponsorshipAndPatronageLeiArt18s1_5 := some 0
-      comparisonSpecialLawDeductionsLeiArt18s1_5 := some 0, cumulativeAdvancesPaidQ1ToQ3LeiArt18s1_6 := none
-      foreignTaxCreditArt39Lei := some 0, oug153ReductionLeiArt18s1_9 := some 0
-      accountingTurnoverForImcaSponsorshipLei := some 0, imcaSponsorshipOrPatronageAmountLei := some 0
-      sponsorshipBeneficiaryIsNonProfitOrCult := none, beneficiaryInAnafRegistryAtContractDateArt18s1_11 := none
-      eligibleRdProjectExpensesArt20Lei := some 0, annualRdCreditArt20s1Lei := some 0 }
-    let member (exempt : Option Bool) : Art18s1Member := {
-      priorTurnoverLei := 150000000, regulatedAnreReceiptsLei := 0, vtLei := 50000000, vsLei := 0, iLei := 0, aLei := 0
-      eligibleSponsorshipLei := 0, rdDeductionExpensesLei := 0, annualRdCreditLei := 0, subjectToArt46s1Or46s2 := exempt }
-    let group (first second : Option Bool) : Art18s1ImcaFacts :=
-      { company with isFiscalGroup := true, members := some [member first, member second] }
-    let years (start close : Nat) : Art18s1ImcaFacts :=
-      { company with fiscalYearStartYear := start, fiscalYearEndYear := close, ytdVtLei := some 1000000 }
-    let answer := fun f => (evalArt18s1ImcaRateScopeCreditsAndGroup f).map (fun r => (r.status, r.grossImcaBeforeCreditsLei))
-    answer company = .value (.imcaBindingDue, .determined 500000) ∧
-    answer { company with subjectToArt46s1Or46s2 := some false } = .value (.imcaBindingDue, .determined 500000) ∧
-    answer { company with subjectToArt46s1Or46s2 := some true } =
-      .value (.excludedAsBankOrOilGasTurnoverTaxpayerArt45_21, .determined 0) ∧
-    answer (group none none) = .value (.imcaBindingDue, .determined 500000) ∧
-    answer (group (some true) none) = .value (.imcaBindingDue, .determined 250000) ∧
-    answer (group (some true) (some true)) =
-      .value (.excludedAsBankOrOilGasTurnoverTaxpayerArt45_21, .determined 0) ∧
-    answer { group none none with subjectToArt46s1Or46s2 := some true } = .value (.invalidInput, .notApplicable) ∧
+/-- Facts of a company with the fiscal year July 2026-June 2027, 100,000,000 lei of turnover and no other amount. -/
+private def companyWithoutProfit : Art18s1ImcaFacts := {
+  isModifiedFiscalYear := true, fiscalYearStartYear := 2026, fiscalYearEndYear := 2027
+  isArt15ExcludedEntity := false, isFiscalGroup := false, paymentMode := .annualWithoutAdvancesArt18s1_7_8_c
+  priorYearTurnoverVtMinusVsLei := some 300000000, priorFiscalYearClosingEurRate := some 5
+  regulatedOrLicensedByAnreArt18s1_14 := some false
+  allGroupMembersCommunicatedIndividualImcaArt18s1_8 := some true
+  ytdVtLei := some 100000000, ytdVsTotalLei := some 0, ytdILei := some 0, ytdALei := some 0
+  grossOrdinaryCitBeforeCreditsLei := some 0, comparisonSponsorshipAndPatronageLeiArt18s1_5 := some 0
+  comparisonSpecialLawDeductionsLeiArt18s1_5 := some 0, cumulativeAdvancesPaidQ1ToQ3LeiArt18s1_6 := none
+  foreignTaxCreditArt39Lei := some 0, reinvestedProfitExemptionArt22Lei := some 0
+  agriculturalExemptionLaw566Lei := some 0, oug153ReductionLeiArt18s1_9 := some 0
+  accountingTurnoverForImcaSponsorshipLei := some 0, imcaSponsorshipOrPatronageAmountLei := some 0
+  sponsorshipBeneficiaryIsNonProfitOrCult := none, beneficiaryInAnafRegistryAtContractDateArt18s1_11 := none
+  eligibleRdProjectExpensesArt20Lei := some 0, annualRdCreditArt20s1Lei := some 0 }
+
+/-- `Art. 45(21)` in the minimum turnover tax. A company that does not say whether it owes the tax of `Art. 46^1` or
+    `Art. 46^2` gets the question and no amount. It owes 500,000 lei when it does not, and nothing when it does. The
+    question is left out when the profit tax or the advance payment is at least the minimum tax, and when there is no
+    turnover, because the tax is then the same. -/
+theorem imca_asks_a_company_for_the_sector_tax :
+    let exempt := fun (fact : Option Bool) => { companyWithoutProfit with subjectToArt46s1Or46s2 := fact }
+    let advances := fun (paid : Rat) (fact : Option Bool) =>
+      { exempt fact with paymentMode := .annualWithAdvancesQ1ToQ3Art18s1_6_8_b
+                         cumulativeAdvancesPaidQ1ToQ3LeiArt18s1_6 := some paid
+                         currentQuarterAdvanceLei := some paid, priorQuartersTaxDueLei := some 0 }
+    let profitTax := fun (cit : Rat) => { exempt none with grossOrdinaryCitBeforeCreditsLei := some cit }
+    let answer := fun f => (evalArt18s1ImcaRateScopeCreditsAndGroup f).map fun r =>
+      (r.status, r.grossImcaBeforeCreditsLei, r.netTaxDueAfterImcaCreditsLei, r.missingFacts)
+    let asked := Verdict.value (Art18s1Status.needsEvidence, Art13_19AmountStatus.pendingEvidence,
+      Art13_19AmountStatus.pendingEvidence, [FactKey.inputFact "f_subject_to_art46s1_or46s2" []])
+    [exempt none, exempt (some false), exempt (some true), profitTax 499999, profitTax 500000,
+      { exempt none with ytdVtLei := some 0 }, advances 400000 none, advances 400000 (some false),
+      advances 500000 none].map answer =
+    [asked,
+      .value (.imcaBindingDue, .determined 500000, .determined 500000, []),
+      .value (.excludedAsBankOrOilGasTurnoverTaxpayerArt45_21, .determined 0, .notApplicable, []),
+      asked,
+      .value (.ordinaryCitOrAdvanceExceedsImca, .determined 500000, .determined 500000, []),
+      .value (.ordinaryCitOrAdvanceExceedsImca, .determined 0, .determined 0, []),
+      asked,
+      .value (.advanceComparisonImcaHigher, .determined 500000, .notApplicable, []),
+      .value (.advanceComparisonAdvancesAtLeastImca, .determined 500000, .notApplicable, [])] := by
+  decide +kernel
+
+/-- `Art. 45(22)` in the minimum turnover tax: the exempt member of a group counts in the 50,000,000 euro limit and has no
+    floor, the question names each member with a floor, and a group of exempt members needs no communications of
+    `Art. 18^1(8)`. The fact is refused for the group itself. -/
+theorem imca_judges_the_sector_tax_for_each_group_member :
+    let member := fun (fact : Option Bool) (vt : Rat) => ({
+      priorTurnoverLei := 150000000, regulatedAnreReceiptsLei := 0, vtLei := vt, vsLei := 0, iLei := 0, aLei := 0
+      eligibleSponsorshipLei := 0, rdDeductionExpensesLei := 0, annualRdCreditLei := 0
+      subjectToArt46s1Or46s2 := fact } : Art18s1Member)
+    let group := fun (first second : Option Bool) (communicated : Option Bool) =>
+      { companyWithoutProfit with
+        isFiscalGroup := true, members := some [member first 50000000, member second 50000000]
+        allGroupMembersCommunicatedIndividualImcaArt18s1_8 := communicated }
+    let answer := fun f => (evalArt18s1ImcaRateScopeCreditsAndGroup f).map fun r =>
+      (r.status, r.grossImcaBeforeCreditsLei, r.missingFacts)
+    let asked := fun (members : List Nat) => Verdict.value (Art18s1Status.needsEvidence,
+      Art13_19AmountStatus.pendingEvidence, members.map fun n => FactKey.inputFact "f_members_subject_to_art46s1_or46s2" [n])
+    let exempt := Verdict.value (Art18s1Status.excludedAsBankOrOilGasTurnoverTaxpayerArt45_21,
+      Art13_19AmountStatus.determined 0, ([] : List FactKey))
+    [group none none (some true),
+      { group none none (some true) with members := some [member none 50000000, member none 0] },
+      group (some true) none (some true), group (some true) (some false) (some true),
+      group (some false) (some false) (some true), group (some true) (some true) (some true),
+      group (some true) (some true) (some false), group (some true) (some true) none,
+      group (some true) (some false) (some false),
+      { group (some false) (some false) (some true) with subjectToArt46s1Or46s2 := some true }].map answer =
+    [asked [0, 1], asked [0], asked [1], .value (.imcaBindingDue, .determined 250000, []),
+      .value (.imcaBindingDue, .determined 500000, []), exempt, exempt, exempt,
+      .value (.missingGroupCommunicationArt18s1_8, .notApplicable, []),
+      .value (.invalidInput, .notApplicable, [])] := by
+  decide +kernel
+
+/-- `Art. 16(5^1) lit. b)` in the minimum turnover tax: the year 1 April 2025-31 January 2027 is valid and pays the 1% of
+    its start year, a year that ends in 2028 is after the last day of `Art. 18^1(17)`, and one that would end three years
+    after its start is refused. The reductions of `OUG nr. 153/2020` end with the modified year that closes in 2026: a
+    year from 2025 to 2026 asks for them and takes 400 lei off 20,000 lei of profit tax, one from 2025 to 2027 owes the
+    20,000 lei without the question and refuses the reduction. -/
+theorem imca_extended_fiscal_years_and_the_last_oug153_reduction :
+    let years := fun (start close : Nat) =>
+      { companyWithoutProfit with
+        fiscalYearStartYear := start, fiscalYearEndYear := close, ytdVtLei := some 1000000
+        subjectToArt46s1Or46s2 := some false }
+    let reduced := fun (close : Nat) (reduction : Option Rat) =>
+      { years 2025 close with grossOrdinaryCitBeforeCreditsLei := some 20000, oug153ReductionLeiArt18s1_9 := reduction }
+    let run := evalArt18s1ImcaRateScopeCreditsAndGroup
+    let answer := fun f => (run f).map fun r => (r.status, r.grossImcaBeforeCreditsLei)
+    let net := fun f => (run f).map fun r => (r.netTaxDueAfterImcaCreditsLei, r.missingFacts)
     answer (years 2025 2027) = .value (.imcaBindingDue, .determined 10000) ∧
     answer (years 2026 2028) = .value (.imcaRepealedAfterSunsetArt18s1_17, .determined 0) ∧
-    answer (years 2025 2028) = .value (.invalidInput, .notApplicable) := by
+    answer (years 2025 2028) = .value (.invalidInput, .notApplicable) ∧
+    net (reduced 2026 (some 400)) = .value (.determined 19600, []) ∧
+    net (reduced 2026 none) = .value (.pendingEvidence, [.inputFact "f_oug153_reduction_lei_art18s1_9_lei" []]) ∧
+    net (reduced 2027 none) = .value (.determined 20000, []) ∧
+    net (reduced 2027 (some 0)) = .value (.determined 20000, []) ∧
+    answer (reduced 2027 (some 400)) = .value (.invalidInput, .notApplicable) := by
   decide +kernel
 
 /-- `Art. 18^1(15)`: half of an odd useful life is not rounded, and the asset may leave exactly then. -/
