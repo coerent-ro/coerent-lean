@@ -3087,8 +3087,8 @@
       "ro": "Blocat: declararea că nu a fost depusă cerere de reautorizare intră în conflict cu declararea că cererea este încă în curs de soluționare (OUG 89/2025 art. V)."
     },
     "9201:9206": {
-      "en": "Blocked: the reactivation date is earlier than the first day on which the stated ground of inactivity was in force, so no declaration on that ground can be lifted then (Fiscal Procedure Code Art. 92(1), (1^2), (6)). Check the reactivation date and the ground.",
-      "ro": "Blocat: data reactivării este anterioară primei zile în care motivul de inactivitate indicat era în vigoare, deci atunci nu putea exista o declarare pe acest motiv (Codul de procedură fiscală, art. 92 alin. (1), (1^2) și (6)). Verifică data reactivării și motivul."
+      "en": "Blocked: the reactivation date is earlier than the first day on which anyone could be declared inactive on the stated ground, so there is no declaration to lift then (Fiscal Procedure Code Art. 92(1), (1^2), (3^1), (6)). For missing e-invoices (lit. h) the ground starts on 19 December 2026 and the 5 days of the notice must pass first, so the first possible day is 29 December 2026. Check the reactivation date and the ground.",
+      "ro": "Blocat: data reactivării este anterioară primei zile în care cineva putea fi declarat inactiv pe motivul indicat, deci atunci nu exista o declarare de înlăturat (Codul de procedură fiscală, art. 92 alin. (1), (1^2), (3^1) și (6)). Pentru facturile netransmise (lit. h) motivul se aplică din 19 decembrie 2026 și trebuie să treacă întâi cele 5 zile ale notificării, deci prima zi posibilă este 29 decembrie 2026. Verifică data reactivării și motivul."
     },
     "9203:9203": {
       "en": "Blocked: a pre-declaration fiscal-inactivity notice communication date cannot be supplied when the notice is marked as not communicated (CPF Art. 92(3)).",
@@ -3695,8 +3695,8 @@
       "ro": "Blocat: cota de impozit pe clădiri rezidențiale adoptată pentru acest an nu poate fi mai mică decât cota minimă legală în vigoare pentru 2026 (art. 457)."
     },
     "45711:45711": {
-      "en": "Blocked by an input conflict: the prior 2025 residential building rate under Art. 457(1) must lie within 0.08% to 0.20%.",
-      "ro": "Blocat de un conflict al datelor: cota din 2025 pentru clădiri rezidențiale conform art. 457 alin. (1) trebuie să se încadreze între 0,08% și 0,20%."
+      "en": "Blocked by an input conflict: the residential building rate of the floor year under Art. 457(1^1) (2025 for fiscal year 2026, 2026 from fiscal year 2027) must lie within 0.08% to 0.20%.",
+      "ro": "Blocat de un conflict al datelor: cota pentru clădiri rezidențiale din anul de prag conform art. 457 alin. (1^1) (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027) trebuie să se încadreze între 0,08% și 0,20%."
     },
     "45761:45761": {
       "en": "Blocked by an input conflict: the original building completion year under Art. 457(6^1) must be positive and cannot exceed the reference fiscal year.",

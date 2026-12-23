@@ -21105,8 +21105,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art457.evalArt457ResidentialTax.prior2025Rate": [
-    "Council residential building rate established for 2025",
-    "Cota impozitului pe clădiri rezidențiale stabilită pentru anul 2025",
+    "Council residential building rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota impozitului pe clădiri rezidențiale din anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "rate"
   ],
   "RoFiscal.Articles.Art457.evalArt457ResidentialTax.rank": [
@@ -31395,8 +31395,8 @@
     "plain"
   ],
   "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.noLitHGround": [
-    "Not in the situation of Art. 92(1)(h): no issued invoice sent through RO e-Factura for 3 consecutive months",
-    "Nu se află în situația de la art. 92 alin. (1) lit. h): nicio factură emisă transmisă în RO e-Factura timp de 3 luni consecutive",
+    "Not in the situation of Art. 92(1)(h) on the day of the reactivation: no issued invoice sent through RO e-Factura for 3 consecutive months",
+    "Nu se află în situația de la art. 92 alin. (1) lit. h) la data reactivării: nicio factură emisă transmisă în RO e-Factura timp de 3 luni consecutive",
     "plain"
   ],
   "RoFiscal.Procedure.Cpf_Full.ReactivationFacts.noOtherLitDToGGround": [
@@ -53525,13 +53525,18 @@
     "factor"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.councilGrant2026": [
-    "2026 local council reduction decision",
-    "Hotărârea consiliului local privind reducerea pentru 2026",
+    "Local council reduction decision for the tax year",
+    "Hotărârea consiliului local privind reducerea pentru anul fiscal",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.documents": [
     "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
     "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.publicPropertyContractStartDay": [
+    "Only for a building charge under a concession, lease, administration or use contract for public property of at most one year: first day of the contract (the first payment term is then the 25th of the following month)",
+    "Numai pentru taxa pe clădiri datorată în baza unui contract de concesiune, închiriere, administrare sau folosință a unui bun public, de cel mult un an: prima zi a contractului (primul termen de plată este atunci data de 25 a lunii următoare)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.evalPrivateHealthcareBuilding.isFamilyMedicineCabinet": [
@@ -129655,13 +129660,13 @@
     "plain"
   ],
   "RoFiscal.Articles.Art455_465.Art458_459IndividualBuildingFacts.prior2025NonResRatePct": [
-    "2025 non-residential council rate for the 2026 minimum",
-    "Cota locală nerezidențială din 2025 pentru pragul din 2026",
+    "Non-residential council rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota locală nerezidențială din anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "percent"
   ],
   "RoFiscal.Articles.Art455_465.Art458_459IndividualBuildingFacts.prior2025ResRatePct": [
-    "2025 residential council rate for the 2026 minimum",
-    "Cota locală rezidențială din 2025 pentru pragul din 2026",
+    "Residential council rate of the floor year (2025 for fiscal year 2026, 2026 from fiscal year 2027)",
+    "Cota locală rezidențială din anul de prag (2025 pentru anul fiscal 2026, 2026 din anul fiscal 2027)",
     "percent"
   ],
   "RoFiscal.Articles.Art455_465.Art458_459IndividualBuildingFacts.residentialReliefMultiplier": [
@@ -177225,8 +177230,8 @@
     "percent"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented.isCiderHidromelBerryRecipe": [
-    "Cider, mead or forest-fruit beverage of Annex 1 rows 3.1.1-3.1.3 (still drinks). For a sparkling one choose sparkling cider or sparkling mead as the product",
-    "Cidru, hidromel sau băutură din fructe de pădure de la pozițiile 3.1.1-3.1.3 din anexa nr. 1 (băuturi liniștite). Pentru una spumoasă alege ca produs cidrul spumos sau hidromelul spumos",
+    "Cider, mead or forest-fruit beverage of Annex 1 rows 3.1.1-3.1.3 (still drinks). For sparkling cider or sparkling mead choose that product instead. For a sparkling forest-fruit beverage answer no: it stays in row 3.2",
+    "Cidru, hidromel sau băutură din fructe de pădure de la pozițiile 3.1.1-3.1.3 din anexa nr. 1 (băuturi liniștite). Pentru cidrul spumos sau hidromelul spumos alege acel produs. Pentru o băutură spumoasă din fructe de pădure răspunde nu: rămâne la poziția 3.2",
     "plain"
   ],
   "RoFiscal.Articles.TitleVIII.AlcoholProduct.fermented.isSparkling": [
