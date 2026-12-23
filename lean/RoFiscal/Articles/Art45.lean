@@ -537,6 +537,12 @@ structure Art45DeadlineResult where
   missingFacts : List FactKey := []
 deriving DecidableEq, Repr
 
+/-- Last calendar year in which a fiscal year of `Art. 45(21^4)` can close: the second after its start for a continuing
+    year, which may include the months up to a new cycle (`Art. 16(5^1) lit. b)`), and the next one otherwise. -/
+private def lastClosingYear21s4 (fiscalYearStartYear : Nat) : Art45YearEndingKind → Nat
+  | .ordinaryContinuingYear | .unknown => fiscalYearStartYear + 2
+  | _ => fiscalYearStartYear + 1
+
 /-- `Art. 45(8)`, `(11)`, `(12)`, `(15)`, and `(21^4)` + `CPF Art. 155(2)` & `CPF Art. 75` (`2025–2032`):
     - `(8)`: 2022–2026 Q1 advance for annual advance payers (`Art. 41(2)`) at `16% * max(0, q1Profit)`
       (accepting signed accounting loss floored to 0), validating regular 3-month Q1 geometry against
@@ -551,7 +557,9 @@ deriving DecidableEq, Repr
       without asserting a tax payment or Q4 communication obligation (`includesTaxPaymentObligation = false`).
     - `(21^4)`: applies the 6-month (`25 June` / 25th of 6th month, with `CPF Art. 155(2)` pullback)
       deadline to ordinary continuing FYs starting `2026+`; routes `Art. 16(5^1)(a)` reversions and
-      `Art. 16(5^2)` pre-micro final years to `25 March`, and excludes `Art. 41(16)/(17)` exits. -/
+      `Art. 16(5^2)` pre-micro final years to `25 March`, and excludes `Art. 41(16)/(17)` exits. A continuing year may
+      close in the second calendar year after its start, because `Art. 16(5^1) lit. b)` joins the months up to a new
+      cycle to the first year of that cycle (1 April 2026 to 31 January 2028). -/
 private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResult :=
   let finishDay (raw : Day) (amt : Option Rat) (inclPay : Option Bool) (q4Comm : Option Day) :
       Art45DeadlineResult :=
@@ -648,7 +656,7 @@ private def art45DeadlineOutcome (c : Art45DeadlineScenario) : Art45DeadlineResu
               finishDay raw none (some false) none
   | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
       let (cy, cm, cd) := Core.dayToYmd closeD
-      if !credibleYear45 fyY || !credibleDay45 closeD || cy < fyY || fyY + 1 < cy then
+      if !credibleYear45 fyY || !credibleDay45 closeD || cy < fyY || lastClosingYear21s4 fyY endKind < cy then
         ⟨.invalidInput, none, none, none, none, none, []⟩
       else if fyY < 2026 then -- statutory-date: OUG nr. 8/2026 Art. 6 pct. 14 (Art. 45(21^4))
         ⟨.outsideTransitionalWindow, none, none, none, none, none, []⟩
@@ -689,7 +697,7 @@ private def art45DeadlineDueDay (c : Art45DeadlineScenario) : Day :=
       dayOf25thAfterMonths closeD (if qual153 == some false then 3 else 6)
   | .para21s4_sixMonthReturnFrom2026 fyY closeD endKind _ =>
       let (cy, cm, cd) := Core.dayToYmd closeD
-      if fyY ≤ cy && cy ≤ fyY + 1 then
+      if fyY ≤ cy && cy ≤ lastClosingYear21s4 fyY endKind then
         match endKind with
         | .modifiedFiscalYearReversionToCalendarArt16s5s1a | .modifiedFiscalYearPreMicroEntryArt16s5s2 =>
             if cm == 12 && cd == 31 then ymd (cy + 1) 3 25 else dayOf25thAfterMonths closeD 6
@@ -1313,6 +1321,21 @@ theorem art45_21s1_icas_deductions_after_cutoff :
       [.inputFact "c_para21s1_retention_clawback_deduction_fiscal_year_start_year" []]⟩ ∧
     evalArt45TitleIIs1ExemptionRetentionAndGroup
       (.para21s1_retentionClawback .imcaArt18s1 (some 2027) (some false) 100 49 100000 .none) = .value owesNothing := by
+  decide +kernel
+
+/-- `Art. 16(5^1) lit. b)` and `Art. 45(21^4)`: a cycle that moves from April-March to February-January makes one fiscal
+    year from 1 April 2026 to 31 January 2028, whose return and payment are due on 25 July 2028. A year cannot close in the
+    third calendar year after its start, and a return to the calendar year closes at the latest in the next one. -/
+theorem art45_21s4_extended_year_deadline :
+    let due := fun (close : Day) (ending : Art45YearEndingKind) =>
+      evalArt45FilingAndPaymentDeadlines (.para21s4_sixMonthReturnFrom2026 2026 close ending false)
+    due (ymd 2028 1 31) .ordinaryContinuingYear =
+      .value ⟨.deadlineCalculated, some (ymd 2028 7 25), some (ymd 2028 7 25), none, some true, none, []⟩ ∧
+    (due (ymd 2028 1 31) .unknown).map (·.status) = .value .needsEvidence ∧
+    (due (ymd 2029 1 31) .ordinaryContinuingYear).map (·.status) = .value .invalidInput ∧
+    (due (ymd 2028 12 31) .modifiedFiscalYearReversionToCalendarArt16s5s1a).map (·.status) = .value .invalidInput ∧
+    due (ymd 2027 12 31) .modifiedFiscalYearReversionToCalendarArt16s5s1a =
+      .value ⟨.deadlineCalculated, some (ymd 2028 3 25), some (ymd 2028 3 27), none, some true, none, []⟩ := by
   decide +kernel
 
 theorem art45_missing_facts_examples :
