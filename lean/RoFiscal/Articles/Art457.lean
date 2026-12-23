@@ -214,10 +214,10 @@ def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : 
   | .blocked (.missing [.transitionalAct 45628]) =>
       .blocked (.missing [FactKey.inputFact "disability_timing" []])
   | .blocked (.disputed 45611) =>
-      let m : List FactKey :=
-        (if documents.issued.isNone then [FactKey.inputFact "documents_issued_date" []] else []) ++
-        (if documents.lodged.isNone then [FactKey.inputFact "documents_lodged_date" []] else [])
-      .blocked (.missing m)
+      .blocked (.missing (documents.missingFacts
+        (FactKey.inputFact "documents_filing" [])
+        (FactKey.inputFact "documents_issued_date" [])
+        (FactKey.inputFact "documents_lodged_date" [])))
   | .blocked (.disputed 4571) =>
       let m : List FactKey :=
         if c.currentRate.isNone then [FactKey.inputFact "c_current_rate_pct" []]
@@ -227,13 +227,18 @@ def evalBuildingTaxResPFFromBase (base : Rat) (relief : BuildingRelief456) (c : 
 
 /-- Exact (pre-rounding) end-to-end `Art. 457` PF residential building tax from full `Building457Facts`.
     An exemption of `Art. 456(1)` owes nothing in a covered year with its documents (`withExemptionDocuments`),
-    before any amount of the year is read. -/
+    before any amount of the year is read. Without them the building is taxed like any other. -/
 def evalBuildingTaxResPFExact (b : Building457Facts) (c : CouncilRate)
     (councilSupplement : Option Rate := none) : Verdict Rat :=
   if b.refYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
-  else if b.relief == .exemptArt456_1 then withExemptionDocuments b.refYear b.exemptionDocuments (.value 0)
-  else Core.Verdict.bind (evalResidentialBase457 b) fun base =>
-    evalBuildingTaxResPFFromBaseExact base b.relief c b.refYear b.disabilityTiming councilSupplement
+  else
+    let bill := Core.Verdict.bind (evalResidentialBase457 b) fun base =>
+      evalBuildingTaxResPFFromBaseExact base b.relief c b.refYear b.disabilityTiming councilSupplement
+        b.exemptionDocuments
+    if b.relief == .exemptArt456_1 then
+      Core.Verdict.bind (withExemptionDocuments b.refYear b.exemptionDocuments (.value 0)) fun mult =>
+        if mult == 0 then .value 0 else bill
+    else bill
 
 /-- Whole-leu rounded (`B1` fix!) end-to-end `Art. 457` PF residential building tax from full `Building457Facts`. -/
 def evalBuildingTaxResPF (b : Building457Facts) (c : CouncilRate)
@@ -1204,7 +1209,8 @@ deriving DecidableEq, Repr
     - Applies `Art. 457(6)` 24-cell zone/rank coefficient and `Art. 457(6^1)-(6^2)` effective age
       (guarding same-year original completion under `Art. 461(2)`, short-circuiting decisive `< 50%`
       renovations, and isolating unresolved post-Jan-1 renovations to FY 2027).
-    - Short-circuits valid `0%` `Art. 456` exemptions without requiring council rates; otherwise resolves
+    - Short-circuits valid `0%` `Art. 456` exemptions without requiring council rates (from
+      `exemptionDocumentsFirstYear` with their `documents`, `Art. 456(1^1)`); otherwise resolves
       decisive authority/adoption invalidity BEFORE requesting missing rate facts, then enforces
       `0.08%-0.20%` band and `Art. 457(1^1)` floor/open-question handling.
     - Applies `HG pct. 35` distinct section summing with `HG pct. 11 lit. n)(ii)-(iv)` 2-decimal
@@ -1230,7 +1236,8 @@ def evalArt457ResidentialTax
     (art489AdditionalRate : Rat := 0)
     (art489NeglectedRate : Rat := 0)
     (floorPolicy : Art457FloorPolicy := .surfaceOmissionBothReadings)
-    (councilSupplement : Option Rate := none) :
+    (councilSupplement : Option Rate := none)
+    (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := {}) :
     Verdict Art457ResidentialTaxResult :=
   if refYear < RoFiscal.Articles.TitleIX_X.firstCoveredTaxYear then
     .blocked (.beforeCoverage RoFiscal.Articles.TitleIX_X.firstCoveredDay)
@@ -1259,9 +1266,15 @@ def evalArt457ResidentialTax
                   Core.Verdict.bind (evalArt457GrossFloorArea areaInput) fun areaRes =>
                     Core.Verdict.bind (evalArt457EffectiveAge refYear originalCompletionYear renovations) fun ageRes =>
                       let relMultV :=
-                        match RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456 refYear relief disabilityTiming with
+                        match RoFiscal.Articles.TitleIX_X.evalBuildingReliefMult456 refYear relief disabilityTiming
+                            documents with
                         | .blocked (.missing [.transitionalAct 45628]) =>
                             .blocked (.missing [FactKey.inputFact "disability_timing" []])
+                        | .blocked (.disputed 45611) =>
+                            .blocked (.missing (documents.missingFacts
+                              (FactKey.inputFact "documents_filing" [])
+                              (FactKey.inputFact "documents_issued_date" [])
+                              (FactKey.inputFact "documents_lodged_date" [])))
                         | v => v
                       Core.Verdict.bind relMultV fun relMult =>
                         let uVal := RoFiscal.Articles.TitleIX_X.unitValue457 fab allUtil
@@ -1624,6 +1637,34 @@ theorem art457_1_authority_open_question_and_tax_verified :
      tax2027 2027 none = .blocked (.pendingAct "councilSupplementaryRate" (ymd 2027 1 1)) ∧
      tax2027 2028 none = .blocked (.pendingAct "localTaxInflationRate" (ymd 2028 1 1)) ∧
      tax2027 2025 none = .blocked (.beforeCoverage RoFiscal.Articles.TitleIX_X.firstCoveredDay)) := by
+  decide +kernel
+
+/-- `Art. 456(1^1)`: a home exempt under `Art. 456(1)` owes nothing in 2026 without documents, and in 2027 with documents
+    in time. Without the facts the rule asks for the filing duty and the two days, and with late documents or none the
+    ordinary tax is due (696 lei, as in `art457_1_authority_open_question_and_tax_verified`). -/
+theorem residential_exemption_needs_its_documents_from_2027 :
+    let noSupplement : Option Rate := some ⟨0, 1, by decide⟩
+    let homeRate : RoFiscal.Articles.TitleIX_X.CouncilRate := ⟨some (10 / 10000), some (10 / 10000)⟩
+    let tax (year : Nat) (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments) :=
+      (evalArt457ResidentialTax year .naturalPerson .residential (.bucharestSector .sector1)
+        (some .bucharestGeneralCouncil) (some true) (some (10 / 10000)) (some (10 / 10000))
+        (.directFabric .typeA) ⟨some true, some true, some true, some true, false⟩
+        (.documentedGrossArea 100 0 0 none none) .zoneA .rank0 2010 [] .exemptArt456_1 none 0 0
+        .surfaceOmissionBothReadings noSupplement documents).map (·.outcome)
+    let taxFromBase (documents : RoFiscal.Articles.TitleIX_X.ExemptionDocuments) :=
+      RoFiscal.Articles.TitleIX_X.evalBuildingTaxResPFFromBase 696020 .exemptArt456_1 homeRate 2027 none noSupplement documents
+    let documentFacts := [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+      FactKey.inputFact "documents_lodged_date" []]
+    let lateDays : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 4 1), none⟩
+    tax 2026 {} = .value (.determinate 0) ∧
+    tax 2027 {} = .blocked (.missing documentFacts) ∧
+    tax 2027 ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩ = .value (.determinate 0) ∧
+    tax 2027 lateDays = .blocked (.missing [FactKey.inputFact "documents_filing" []]) ∧
+    tax 2027 { lateDays with filing := some .fileForTheYear } = .value (.determinate 696) ∧
+    tax 2027 { filing := some .noValidDocumentsFiled } = .value (.determinate 696) ∧
+    taxFromBase {} = .blocked (.missing documentFacts) ∧
+    taxFromBase lateDays = .blocked (.missing [FactKey.inputFact "documents_filing" []]) ∧
+    taxFromBase { filing := some .noValidDocumentsFiled } = .value 696 := by
   decide +kernel
 
 theorem art457_missing_facts_checks :

@@ -5498,14 +5498,14 @@
     "en": {
       "name": "Complete individual residential building tax Art. 457(1)-(6^2)",
       "purpose": "Compute end-to-end FY 2026 natural-person residential or annex building tax under Art. 457(1)-(6^2) and HG pct. 8, 11(n), 28-36, validating territory-rank consistency (HG pct. 8(2)/33), relief-use compatibility (Art. 453(c),(f), Art. 456(2^4)-(3)), prior-year completion (Art. 461(2)), independent reinforced concrete frames and wall materials, cumulative utilities, guarded 1.4 area fallback, age/renovations and council rate authority; Art. 456 relief eligibility, Art. 489 surcharge adoption and effective annual decision timing are externally supplied",
-      "evidence": "Reference year 2026, natural person owner, residential/annex use, territory and enacting council facts, 2026 and 2025 rates, direct fabric or mixed wall materials, four utilities as of 1 January, documented/section/usable area evidence, locality zone and rank, completion year, renovation records, Art. 456 relief and Art. 489 surcharges",
+      "evidence": "Reference year 2026, natural person owner, residential/annex use, territory and enacting council facts, 2026 and 2025 rates, direct fabric or mixed wall materials, four utilities as of 1 January, documented/section/usable area evidence, locality zone and rank, completion year, renovation records, Art. 456 relief and Art. 489 surcharges, and from 2027 the documents of an Art. 456(1) exemption",
       "result": "Resolved building type, utilities, area breakdown, effective completion year, section taxable values, pre-surcharge tax and rounded annual tax (or both supplied-rate and 2025-floor taxes when Art. 457(1^1) omitted-year ambiguity is triggered)",
       "excludes": "Municipal UAT residential building or land tax quotes (use local_property_tax); non-residential, mixed, or company buildings"
     },
     "ro": {
       "name": "Impozit complet clădire rezidențială persoane fizice Art. 457 alin. (1)-(6^2)",
       "purpose": "Calculează complet impozitul pe clădirile rezidențiale sau anexe ale persoanelor fizice pentru 2026 conform art. 457 alin. (1)-(6^2) și HG pct. 8, 11 lit. n), 28-36, validand coerenta localitate-rang (HG pct. 8 alin. (2)/33), compatibilitatea facilității cu destinația (art. 453 lit. c), f), art. 456 alin. (2^4)-(3)), finalizarea anterioară (art. 461 alin. (2)), cadrele din beton armat și pereții, utilitatile cumulative, factorul 1,4, vechimea/renovarile și autoritatea cotei; eligibilitatea scutirilor art. 456, majorările art. 489 și adoptarea la termen a hotărârii anuale sunt furnizate extern",
-      "evidence": "Anul 2026, proprietar persoana fizică, destinație rezidențială/anexa, localitate și autoritate emitentă, cote 2026 și 2025, tip direct sau pereți micsti, patru instalații la 1 ianuarie, date suprafața, zona și rang, an terminare, renovari majore, facilitate art. 456 și majorari art. 489",
+      "evidence": "Anul 2026, proprietar persoana fizică, destinație rezidențială/anexa, localitate și autoritate emitentă, cote 2026 și 2025, tip direct sau pereți micsti, patru instalații la 1 ianuarie, date suprafața, zona și rang, an terminare, renovari majore, facilitate art. 456 și majorari art. 489, iar din 2027 documentele unei scutiri conform art. 456 alin. (1)",
       "result": "Tipul clădirii, instalațiile, detalierea suprafețelor, anul efectiv al terminării, valorile impozabile pe secțiuni, impozitul pre-majorari și impozitul anual rotunjit (sau ambele variante când se activeaza ambiguitatea art. 457 alin. (1^1))",
       "excludes": "Calculul impozitului local pe locuință sau teren pe UAT și zonă fiscală (folosește local_property_tax); clădiri PJ sau mixte"
     },
@@ -8735,14 +8735,14 @@
     "en": {
       "name": "Art. 470 motorcycle with sidecar tax",
       "purpose": "Calculate motorcycle with sidecar tax from vehicle specifications and applicable relief",
-      "evidence": "Engine cm³, propulsion, Euro norm, CO2 g/km, discounts, relief timing",
+      "evidence": "Engine cm³, propulsion, Euro norm, CO2 g/km, discounts, relief timing, and from 2027 the documents of an Art. 469(1) exemption",
       "result": "Motorcycle with sidecar tax in whole lei",
       "excludes": "Standalone sidecar tax calculation"
     },
     "ro": {
       "name": "Art. 470 impozit motocicleta cu atas",
       "purpose": "Calculează impozitul motocicletei cu atas din caracteristicile vehiculului și facilitățile aplicabile",
-      "evidence": "Motor cm³, propulsie, norma Euro, CO2 g/km, reduceri, aplicarea facilitatilor",
+      "evidence": "Motor cm³, propulsie, norma Euro, CO2 g/km, reduceri, aplicarea facilitatilor, iar din 2027 documentele unei scutiri conform art. 469 alin. (1)",
       "result": "Impozit motocicleta cu atas în lei întregi",
       "excludes": "Calculul impozitului pentru atas separat"
     },
@@ -24041,15 +24041,15 @@
     "en": {
       "name": "Art. 456(1) mandatory local building tax exemption",
       "purpose": "Evaluate mandatory local building tax exemptions under Art. 456(1), certifying the relief year, Art. 456(1^1) supporting document requirements, taxable multiplier, and resulting tax amount",
-      "evidence": "Tax year, mandatory Art. 456(1) exemption ground, supporting documents, and optional base building tax in lei",
-      "result": "Taxable multiplier (0% or 100%) and resulting building tax after exemption",
+      "evidence": "Tax year, mandatory Art. 456(1) exemption ground, supporting documents, and optional base building tax in lei, and for a building charge under a public-property contract of at most one year its start date",
+      "result": "Taxable multiplier (0% when exempt, 100% when not, in between when rooms with another use or a third party's share stay taxable) and resulting building tax after exemption",
       "excludes": "Disability percentage reductions (Art. 456(2^5)) or Apuseni/Delta 50% relief"
     },
     "ro": {
       "name": "Art. 456 alin. (1) scutirea obligatorie de la impozitul pe clădiri",
       "purpose": "Evaluează scutirile obligatorii de la impozitul pe clădiri conform art. 456 alin. (1), certificând anul aplicării, documentele justificative conform art. 456 alin. (1^1), multiplicatorul și impozitul rezultat",
-      "evidence": "Anul fiscal, temeiul scutirii obligatorii art. 456 alin. (1), documentele justificative și impozitul de bază opțional în lei",
-      "result": "Multiplicatorul impozabil (0% sau 100%) și impozitul pe clădire rezultat după scutire",
+      "evidence": "Anul fiscal, temeiul scutirii obligatorii art. 456 alin. (1), documentele justificative și impozitul de bază opțional în lei, iar pentru taxa pe clădiri datorată în baza unui contract de cel mult un an asupra unui bun public, data de început a contractului",
+      "result": "Multiplicatorul impozabil (0% la scutire, 100% fără scutire, o valoare intermediară când rămân impozabile încăperi cu altă folosință sau cota unui terț) și impozitul pe clădire rezultat după scutire",
       "excludes": "Reducerile procentuale pentru handicap (art. 456 alin. (2^5)) sau reducerea Apuseni/Delta Dunării"
     },
     "related": "disability_relief_amount, apuseni_delta_relief_amount, local_property_tax",
@@ -24776,14 +24776,14 @@
     "en": {
       "name": "Art. 464(1) mandatory local land tax exemption",
       "purpose": "Evaluate mandatory local land tax exemptions under Art. 464(1), enforcing relief-year coverage and Art. 464(1^1) supporting document rules, and compute resulting land tax",
-      "evidence": "Tax year, mandatory Art. 464(1) land exemption ground, supporting documents, and optional base land tax in lei",
+      "evidence": "Tax year, mandatory Art. 464(1) land exemption ground, supporting documents, and optional base land tax in lei, and for a land charge under a public-property contract of at most one year its start date",
       "result": "Taxable multiplier and resulting land tax after exemption",
       "excludes": "Disability or Apuseni/Delta land reductions"
     },
     "ro": {
       "name": "Art. 464 alin. (1) scutirea obligatorie de la impozitul pe teren",
       "purpose": "Evaluează scutirile obligatorii de la impozitul pe teren conform art. 464 alin. (1), aplicând cerințele privind documentele justificative art. 464 alin. (1^1), și calculează impozitul rezultat",
-      "evidence": "Anul fiscal, temeiul scutirii obligatorii art. 464 alin. (1), documentele justificative și impozitul de bază opțional pe teren",
+      "evidence": "Anul fiscal, temeiul scutirii obligatorii art. 464 alin. (1), documentele justificative și impozitul de bază opțional pe teren, iar pentru taxa pe teren datorată în baza unui contract de cel mult un an asupra unui bun public, data de început a contractului",
       "result": "Multiplicatorul impozabil și impozitul pe teren rezultat după scutire",
       "excludes": "Reducerile pentru handicap sau zonele Apuseni/Delta Dunării"
     },
@@ -25848,17 +25848,17 @@
   "vehicle_mandatory_exemption": {
     "en": {
       "name": "Art. 469(1) mandatory local motor vehicle tax exemption",
-      "purpose": "Evaluate mandatory motor vehicle tax exemptions under Art. 469(1) (veterans, persecuted persons, historic vehicles, public transport, agricultural machinery), enforcing document rules",
+      "purpose": "Evaluate mandatory motor vehicle tax exemptions under Art. 469(1) (veterans, persecuted persons, historic vehicles, public transport), enforcing document rules",
       "evidence": "Tax year, mandatory Art. 469(1) vehicle exemption ground, supporting documents, and optional base vehicle tax in lei",
       "result": "Taxable multiplier and resulting motor vehicle tax after exemption",
-      "excludes": "Disability vehicle reductions under Art. 469(1^1)/(7) or Apuseni/Delta 50% relief"
+      "excludes": "Disability reductions under Art. 469(2^1)-(2^3), council relief under Art. 469(2) (for example agricultural vehicles), and the 50% relief for Apuseni/Delta"
     },
     "ro": {
       "name": "Art. 469 alin. (1) scutirea obligatorie de la impozitul pe mijloacele de transport",
-      "purpose": "Evaluează scutirile obligatorii de la impozitul auto conform art. 469 alin. (1) (veterani, persoane persecutate, vehicule istorice, transport public, utilaje agricole), verificând documentele",
+      "purpose": "Evaluează scutirile obligatorii de la impozitul auto conform art. 469 alin. (1) (veterani, persoane persecutate, vehicule istorice, transport public), verificând documentele",
       "evidence": "Anul fiscal, temeiul scutirii obligatorii art. 469 alin. (1), documentele justificative și impozitul auto de bază opțional",
       "result": "Multiplicatorul impozabil și impozitul auto rezultat după scutire",
-      "excludes": "Reducerile pentru handicap sau reducerea de 50% pentru Apuseni/Delta Dunării"
+      "excludes": "Reducerile pentru handicap din art. 469 alin. (2^1)-(2^3), facilitățile locale din art. 469 alin. (2) (de exemplu vehiculele agricole) și reducerea de 50% pentru Apuseni/Delta Dunării"
     },
     "related": "vehicle_tax_and_instalments, disability_relief_amount, apuseni_delta_relief_amount",
     "tier": "primary"

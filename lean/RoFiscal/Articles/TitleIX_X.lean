@@ -777,7 +777,8 @@ def evalMotorVehicleTableTaxExact (kind : EngineClass) (ccOpt : Option Nat) (pro
 /-- Exact (pre-rounding) motor vehicle tax of a fiscal year: the table tax of `evalMotorVehicleTableTaxExact`
     plus the supplementary rate of the council for that year (`evalCouncilSupplement`). A year before
     `firstCoveredTaxYear` is blocked as before coverage. A tax of zero needs no supplementary rate. An exemption of
-    `Art. 469(1)` owes nothing, from `exemptionDocumentsFirstYear` with its `documents` (`withExemptionDocuments`). -/
+    `Art. 469(1)` owes nothing, from `exemptionDocumentsFirstYear` with its `documents` (`withExemptionDocuments`).
+    Without them the vehicle is taxed like any other. -/
 def evalMotorVehicleTaxExact (kind : EngineClass) (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief := .none)
     (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
@@ -785,7 +786,10 @@ def evalMotorVehicleTaxExact (kind : EngineClass) (ccOpt : Option Nat) (prop : P
   if taxYear < firstCoveredTaxYear then .blocked (.beforeCoverage firstCoveredDay)
   else
     let tableV : Verdict Rat :=
-      if exempt469 == some true then withExemptionDocuments taxYear documents (.value 0)
+      if exempt469 == some true then
+        Core.Verdict.bind (withExemptionDocuments taxYear documents (.value 0)) fun taxedShare =>
+          if taxedShare == 0 then .value 0
+          else evalMotorVehicleTableTaxExact kind ccOpt prop (some false) disability disabilityTiming
       else evalMotorVehicleTableTaxExact kind ccOpt prop exempt469 disability disabilityTiming
     Core.Verdict.bind tableV fun tax =>
       if tax == 0 then .value 0
@@ -828,11 +832,12 @@ def evalMotorcycleWithSidecarTax (motorcycleTax : Verdict Rat) : Verdict Rat :=
 
 /-- End-to-end `Art. 470(4)` combined motorcycle + sidecar tax composing `evalMotorVehicleTaxExact` and
     `evalMotorcycleWithSidecarTaxExact` with a SINGLE `roundHalfUpLei` at the end (`HG pct. 11 lit. n) (ii)`,
-    Opus `N2`: `600 cmc` Euro 6 = `49.5 + 24.75 = 74.25 -> 74`, never double-rounded to `75`). -/
+    Opus `N2`: `600 cmc` Euro 6 = `49.5 + 24.75 = 74.25 -> 74`, never double-rounded to `75`). An exempt
+    motorcycle owes nothing, from `exemptionDocumentsFirstYear` with its `documents` (`Art. 469(1^1)`). -/
 def evalMotorcycleWithSidecarTaxFromSpec (ccOpt : Option Nat) (prop : Propulsion)
     (exempt469 : Option Bool) (disability : VehicleDisabilityRelief)
     (taxYear : Nat := 2026) (disabilityTiming : Option DisabilityTiming := none)
-    (councilSupplement : Option Rate := none) : Verdict Rat :=
+    (councilSupplement : Option Rate := none) (documents : ExemptionDocuments := {}) : Verdict Rat :=
   let mapMotoMissing {α : Type} : Verdict α → Verdict α
     | .blocked (.disputed 469) => .blocked (.missing [FactKey.inputFact "exempt469" []])
     | .blocked (.disputed 4709) => .blocked (.missing [FactKey.inputFact "cc_opt" []])
@@ -843,11 +848,16 @@ def evalMotorcycleWithSidecarTaxFromSpec (ccOpt : Option Nat) (prop : Propulsion
         | _ => .blocked (.missing [FactKey.inputFact "prop_hybrid_local_discount_rate_pct" []])
     | .blocked (.missing [.transitionalAct 45628]) =>
         .blocked (.missing [FactKey.inputFact "disability_timing" []])
+    | .blocked (.disputed 45611) =>
+        .blocked (.missing (documents.missingFacts
+          (FactKey.inputFact "documents_filing" [])
+          (FactKey.inputFact "documents_issued_date" [])
+          (FactKey.inputFact "documents_lodged_date" [])))
     | v => v
   mapMotoMissing <|
     evalMotorcycleWithSidecarTax
       (evalMotorVehicleTaxExact .motorcycleTricycleQuad ccOpt prop exempt469 disability taxYear disabilityTiming
-        councilSupplement)
+        councilSupplement documents)
 
 /-- Unindexed 2016 statutory base amounts for `Art. 470(7)` trailers/semitrailers/caravans by MTMA (kg):
     `≤ 1t -> 9`, `(1t, 3t] -> 34`, `(3t, 5t] -> 52`, `> 5t -> 64` lei.
@@ -1511,7 +1521,7 @@ theorem exemptions_ask_for_their_documents :
       .blocked (.disputed 45611) ∧
     evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none docs = .value 0 ∧
     evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none
-      ⟨some (ymd 2027 1 5), some (ymd 2027 3 31), some .fileForTheYear⟩ = .blocked (.outOfScope 45611) ∧
+      ⟨some (ymd 2027 1 5), some (ymd 2027 3 31), some .fileForTheYear⟩ = .blocked (.disputed 4606) ∧
     evalBuildingTaxPJ 2026 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate = .value 0 ∧
     evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .exemptArt456_1 } noCouncilRate =
       .blocked (.missing [FactKey.inputFact "b_exemption_documents_filing" [], FactKey.inputFact "b_exemption_documents_issued_date" [],
@@ -1528,7 +1538,42 @@ theorem exemptions_ask_for_their_documents :
       .value 0 ∧
     evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 = .blocked (.disputed 45611) ∧
     evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 none none docs = .value 0 ∧
-    evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2026 = .value 0 := by
+    evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2026 = .value 0 ∧
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some true) .none 2027 =
+      .blocked (.missing [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+        FactKey.inputFact "documents_lodged_date" []]) ∧
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some true) .none 2027 none none docs = .value 0 ∧
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some true) .none 2026 = .value 0 := by
+  decide +kernel
+
+/-- `Arts. 456(1^1), 464(1^1), 469(1^1)`: from 2027 every calculator of this module charges the ordinary tax when the
+    documents of a claimed exemption came late or no valid documents were filed, exactly as without the claim. -/
+theorem lost_exemptions_owe_the_ordinary_tax :
+    let homeRate : CouncilRate := ⟨some (10 / 10000), some (10 / 10000)⟩
+    let businessRate : CouncilRate := ⟨some (100 / 10000), some (100 / 10000)⟩
+    let noSupplement : Option Rate := some ⟨0, 1, by decide⟩
+    [(⟨some (ymd 2027 1 5), some (ymd 2027 3 31), some .fileForTheYear⟩ : ExemptionDocuments),
+     ⟨some (ymd 2026 12 31), some (ymd 2027 4 1), some .fileForTheYear⟩,
+     { filing := some .noValidDocumentsFiled }].all (fun documents =>
+      evalBuildingTaxPJ 2027 ⟨0, 100000, 0⟩ .current .unknown homeRate businessRate .exemptArt456_1 documents ==
+        .value 1000 &&
+      evalBuildingTaxNonResPF 2027 (.newBuild 2026 100000) 0 .unknown businessRate .exemptArt456_1 documents ==
+        .value 1000 &&
+      evalBuildingTaxResPFFromBase 100000 .exemptArt456_1 homeRate 2027 none noSupplement documents == .value 100 &&
+      evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .exemptArt456_1, exemptionDocuments := documents }
+          homeRate noSupplement ==
+        evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .none } homeRate noSupplement &&
+      evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) (some false) .exemptArt464_1 2027 none
+          noSupplement documents ==
+        evalLandTax 1 .zoneB .rankI .orchard .outsideBuiltUpArea (some 150) (some false) .none 2027 none noSupplement &&
+      evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 none noSupplement documents ==
+        evalMotorVehicleTax .car (some 1500) (.combustion none) (some false) .none 2027 none noSupplement &&
+      evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some true) .none 2027 none noSupplement
+          documents ==
+        evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion none) (some false) .none 2027 none noSupplement) =
+      true ∧
+    evalMotorcycleWithSidecarTaxFromSpec (some 600) (.combustion (some .euro6)) (some true) .none 2027 none noSupplement
+      { filing := some .noValidDocumentsFiled } = .value 74 := by
   decide +kernel
 
 /-- **B3 Closure (`Art. 470(7)` trailer tax 2026 indexation per `Art. 491(1)` + non-combination guard)**:

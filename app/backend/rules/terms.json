@@ -21054,6 +21054,11 @@
     "Momentul de la care se aplică facilitatea pentru dizabilitate în 2026",
     "plain"
   ],
+  "RoFiscal.Articles.Art457.evalArt457ResidentialTax.documents": [
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
+    "plain"
+  ],
   "RoFiscal.Articles.Art457.evalArt457ResidentialTax.enactingAuthority": [
     "Authority that enacted the local rate resolution",
     "Autoritatea care a adoptat hotărârea privind cota",
@@ -55345,13 +55350,13 @@
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.issued": [
-    "Day the supporting documents of the exemption were issued",
-    "Ziua în care au fost emise documentele justificative ale scutirii",
+    "Day the supporting documents valid for the tax year were issued (by 31 December of the previous year)",
+    "Ziua în care au fost emise documentele justificative valabile pentru anul fiscal (până la 31 decembrie a anului anterior)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.lodged": [
-    "Day the supporting documents were lodged with the local tax office",
-    "Ziua în care documentele justificative au fost depuse la organul fiscal local",
+    "Day these documents were lodged with the local tax office (by the first payment term, normally 31 March)",
+    "Ziua în care aceste documente au fost depuse la organul fiscal local (până la primul termen de plată, de regulă 31 martie)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.ExemptionDocuments.filing": [
@@ -55359,20 +55364,25 @@
     "Dacă documentele trebuie depuse pentru anul fiscal (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))",
     "plain"
   ],
-  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.fileForTheYear": [
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.fileForTheYear": [
     "Documents must be filed for the year",
     "Documentele trebuie depuse pentru anul fiscal",
     "plain"
   ],
-  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.coveredByEarlierExemption": [
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.coveredByEarlierExemption": [
     "Already exempt on documents filed earlier: they are still valid and the conditions still hold",
     "Scutire anterioară pe baza documentelor deja depuse: sunt încă valabile, iar condițiile se mențin",
     "plain"
   ],
-  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFiling.notRequiredByLaw": [
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.notRequiredByLaw": [
     "The law grants this exemption without documents",
     "Legea acordă această scutire fără depunerea de documente",
     "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.ExemptionDocumentFilingKind.noValidDocumentsFiled": [
+    "No documents valid for the tax year were filed by the first payment term: full tax",
+    "Nu s-au depus documente valabile pentru anul fiscal până la primul termen de plată: impozit integral",
+    ""
   ],
   "RoFiscal.Articles.TitleIX_X.FloorAreaFacts.builtSqm": [
     "Built floor area",
@@ -56107,6 +56117,11 @@
   "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.disabilityTiming": [
     "When the disability relief starts",
     "Momentul de la care se aplică facilitatea pentru dizabilitate",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.documents": [
+    "Supporting documents of the exemption: days of issue and filing, and whether they must be filed for the year (from 2027)",
+    "Documentele justificative ale scutirii: zilele emiterii și depunerii și dacă trebuie depuse pentru anul fiscal (din 2027)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_X.evalMotorcycleWithSidecarTaxFromSpec.exempt469": [
@@ -174394,6 +174409,11 @@
     "Temeiul legal de scutire obligatorie pentru clădire conform art. 456 alin. (1)",
     "plain"
   ],
+  "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.publicPropertyContractStartDay": [
+    "Only for a building charge under a concession, lease, administration or use contract for public property of at most one year: first day of the contract (the first payment term is then the 25th of the following month)",
+    "Numai pentru taxa pe clădiri datorată în baza unui contract de concesiune, închiriere, administrare sau folosință a unui bun public, de cel mult un an: prima zi a contractului (primul termen de plată este atunci data de 25 a lunii următoare)",
+    "plain"
+  ],
   "RoFiscal.Articles.TitleIX_Exemptions.BuildingMandatoryExemptionFacts.taxYear": [
     "Tax year",
     "Anul fiscal",
@@ -174782,6 +174802,11 @@
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.ground": [
     "Statutory mandatory land exemption ground under Art. 464(1)",
     "Temeiul legal de scutire obligatorie pentru teren conform art. 464 alin. (1)",
+    "plain"
+  ],
+  "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.publicPropertyContractStartDay": [
+    "Only for a land charge under a concession, lease, administration or use contract for public property of at most one year: first day of the contract (the first payment term is then the 25th of the following month)",
+    "Numai pentru taxa pe teren datorată în baza unui contract de concesiune, închiriere, administrare sau folosință a unui bun public, de cel mult un an: prima zi a contractului (primul termen de plată este atunci data de 25 a lunii următoare)",
     "plain"
   ],
   "RoFiscal.Articles.TitleIX_Exemptions.LandMandatoryExemptionFacts.taxYear": [

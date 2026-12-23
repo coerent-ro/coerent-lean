@@ -3069,12 +3069,12 @@
       "ro": "Data adoptării HCL"
     },
     "exemption_documents_issued_date": {
-      "en": "Date the supporting documents of the exemption were issued",
-      "ro": "Data emiterii documentelor justificative ale scutirii"
+      "en": "Date the supporting documents valid for the tax year were issued",
+      "ro": "Data emiterii documentelor justificative valabile pentru anul fiscal"
     },
     "exemption_documents_lodged_date": {
-      "en": "Date the supporting documents were lodged with the local tax office",
-      "ro": "Data depunerii documentelor justificative la compartimentul de specialitate al autorității locale"
+      "en": "Date these supporting documents were lodged with the local tax office",
+      "ro": "Data depunerii acestor documente justificative la compartimentul de specialitate al autorității locale"
     },
     "hcl_rate_lei": {
       "en": "HCL adopted fee (lei)",
@@ -12751,12 +12751,12 @@
       "ro": "Consiliul local a aprobat această facilitate?"
     },
     "exemption_documents_issued_date": {
-      "en": "On what day were the supporting documents of the exemption issued?",
-      "ro": "În ce zi au fost emise documentele justificative ale scutirii?"
+      "en": "On what day were the supporting documents that are valid for the tax year issued?",
+      "ro": "În ce zi au fost emise documentele justificative valabile pentru anul fiscal?"
     },
     "exemption_documents_lodged_date": {
-      "en": "On what day were the supporting documents lodged with the local tax office?",
-      "ro": "În ce zi au fost depuse documentele justificative la organul fiscal local?"
+      "en": "On what day were these supporting documents lodged with the local tax office?",
+      "ro": "În ce zi au fost depuse aceste documente justificative la organul fiscal local?"
     },
     "hcl_adopted_indexation": {
       "en": "Did the local council adopt indexation for this tax year?",
