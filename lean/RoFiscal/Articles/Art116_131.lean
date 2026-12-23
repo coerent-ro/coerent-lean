@@ -10,6 +10,7 @@ import RoFiscal.Corpus.CF.T05
 import RoFiscal.Articles.Art84
 import RoFiscal.Articles.Art94_97
 import RoFiscal.Articles.Art133
+import RoFiscal.Articles.Art168
 import RoFiscal.Parameters.Companies
 import RoFiscal.Parameters.Income
 import RoFiscal.Parameters.Investment
@@ -1113,13 +1114,21 @@ structure Art130ForeignIncomeResult where
   paymentDestination : Art116PaymentDestination
 deriving DecidableEq, Repr
 
-private def pensionCassWindow : Window :=
-  { first := ymd 2025 8 1, stop := some (ymd 2028 1 1) }
+/-- The CASS of `Art. 157^6` that a recipient subject to it would owe on a pension base of a month of `incomeYear`:
+    `10%` above the deduction in force in the month (`Art168.pensionCassDeductionBani`), and `0` in a month without
+    CASS on pensions. In a month whose CASS waits for an act it is the sum at stake (`evalDuePensionCassSettled`). -/
+private def pensionCassIfSubjectExactBani (incomeYear month : Nat) (baseRonExactBani : Rat) : Rat :=
+  let day := ymd incomeYear month 1
+  if RoFiscal.Articles.Art168.evalPensionCassApplies day == .value false then 0
+  else RatUtil.clampNonneg (baseRonExactBani - (RoFiscal.Articles.Art168.pensionCassDeductionBani day : Rat)) *
+    RoFiscal.Articles.CapitalGains.rate10Pct.toRat
 
-/-- Whether `Art. 157^6` pension CASS applies in `(incomeYear, month)` (`Legea nr. 141/2025` & `Art. 220^8(4)`:
-    `[2025-08-01, 2028-01-01)`). -/
-private def isPensionCassMonth (incomeYear month : Nat) : Bool :=
-  1 ≤ month && month ≤ 12 && pensionCassWindow.contains (ymd (incomeYear : Int) month 1)
+/-- The CASS that lowers the income tax of a pension is settled by a stored act in every month in which the recipient
+    is subject to it (`Art168.evalPensionCassApplies`). `dueByMonth` pairs each month with that CASS. -/
+private def evalDuePensionCassSettled (incomeYear : Nat) (dueByMonth : List (Nat × Rat)) : Verdict Unit :=
+  dueByMonth.foldl (fun settled (month, cass) => Core.Verdict.bind settled fun _ =>
+    (RoFiscal.Articles.Art168.evalPensionCassApplies (ymd incomeYear month 1) (cass == 0)).map fun _ => ())
+    (.value ())
 
 /-- Monthly `Art. 100(1)` non-taxable pension allowance in force in a month of `incomeYear`, read from the
     schedule `pensionNonTaxableMonthlyAmount`. `evalArt130ForeignIncomeTax` tests the income year for coverage
@@ -1132,8 +1141,9 @@ private def monthlyPensionAllowanceExactBani (incomeYear month : Nat) : Rat :=
     - Counts monthly `Art. 100(1)` allowances ONLY for months with a positive pension payment (`0 < grossPaymentRonBani`),
       preventing zero-payment rows from lowering certified PIT.
     - Floors ordinary PIT annually (`max(0, sum gross - sum allowances - CASS)`).
-    - Evaluates `Art. 157^6` CASS month by month (Aug 2025 – Dec 2027) using per-month `subjectToRomanianPensionCassArt153_2`
-      so partial-year foreign health cover is computed accurately, blocking only when an omitted affected month can change PIT. -/
+    - Evaluates `Art. 157^6` CASS month by month (`pensionCassIfSubjectExactBani`) using per-month `subjectToRomanianPensionCassArt153_2`
+      so partial-year foreign health cover is computed accurately, blocking only when an omitted affected month can change PIT.
+    - A month from January 2029 whose CASS would lower the PIT waits for an act (`evalDuePensionCassSettled`). -/
 private def evalForeignStandardPensionSchedule (incomeYear : Nat)
     (entries : List Art130StandardPensionMonth) : Verdict (Rat × Rat × Rat × Rat) :=
   let months := entries.map (·.month)
@@ -1146,23 +1156,19 @@ private def evalForeignStandardPensionSchedule (incomeYear : Nat)
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let al : Rat :=
             if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceExactBani incomeYear e.month else 0
-          let potCass : Rat :=
-            if isPensionCassMonth incomeYear e.month then
-              RatUtil.clampNonneg (g - (300000 : Rat)) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat
-            else 0
+          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month g
           let addKnown : Rat := if e.subjectToRomanianPensionCassArt153_2 == some true then potCass else 0
           let addUnk : Rat := if e.subjectToRomanianPensionCassArt153_2.isNone then potCass else 0
           (gAcc + g, aAcc + al, kAcc + addKnown, uAcc + addUnk))
         ((0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat))
     let preCassAnnual : Rat := RatUtil.clampNonneg (grossSum - allowSum)
+    Core.Verdict.bind (evalDuePensionCassSettled incomeYear (entries.map fun e =>
+      (e.month, if e.subjectToRomanianPensionCassArt153_2 == some true && 0 < preCassAnnual then
+        pensionCassIfSubjectExactBani incomeYear e.month (e.grossPaymentRonBani : Rat) else 0))) fun _ =>
     if 0 < unkCassSum && knownCassSum < preCassAnnual then
       let missingRows :=
         entries.zipIdx.filterMap fun (e, idx) =>
-          let potCass : Rat :=
-            if isPensionCassMonth incomeYear e.month then
-              RatUtil.clampNonneg ((e.grossPaymentRonBani : Rat) - (300000 : Rat)) *
-                RoFiscal.Articles.CapitalGains.rate10Pct.toRat
-            else 0
+          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month (e.grossPaymentRonBani : Rat)
           if e.subjectToRomanianPensionCassArt153_2.isNone && 0 < potCass then
             some (factKeyArt130StandardPensionCass idx)
           else none
@@ -1196,23 +1202,19 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let al : Rat :=
             if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceExactBani incomeYear e.month else 0
-          let potCass : Rat :=
-            if isPensionCassMonth incomeYear e.month then
-              RatUtil.clampNonneg (g - (300000 : Rat)) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat
-            else 0
+          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month g
           let addKnown : Rat := if e.subjectToRomanianPensionCassArt153_2 == some true then potCass else 0
           let addUnk : Rat := if e.subjectToRomanianPensionCassArt153_2.isNone then potCass else 0
           (gAcc + g, aAcc + al, kAcc + addKnown, uAcc + addUnk))
         ((0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat))
     let preCassAnnual : Rat := RatUtil.clampNonneg (grossSum - allowSum)
+    Core.Verdict.bind (evalDuePensionCassSettled incomeYear (entries.map fun e =>
+      (e.month, if e.subjectToRomanianPensionCassArt153_2 == some true && 0 < preCassAnnual then
+        pensionCassIfSubjectExactBani incomeYear e.month (e.grossPaymentRonBani : Rat) else 0))) fun _ =>
     if 0 < unkCassSum && knownCassSum < preCassAnnual then
       let missingRows :=
         entries.zipIdx.filterMap fun (e, idx) =>
-          let potCass : Rat :=
-            if isPensionCassMonth incomeYear e.month then
-              RatUtil.clampNonneg ((e.grossPaymentRonBani : Rat) - (300000 : Rat)) *
-                RoFiscal.Articles.CapitalGains.rate10Pct.toRat
-            else 0
+          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month (e.grossPaymentRonBani : Rat)
           if e.subjectToRomanianPensionCassArt153_2.isNone && 0 < potCass then
             some (factKeyArt130PrivatePensionCass idx)
           else none
@@ -1231,25 +1233,24 @@ private def evalForeignPrivatePensionSchedule (incomeYear : Nat)
           let al : Rat :=
             if 0 < e.grossPaymentRonBani then monthlyPensionAllowanceExactBani incomeYear e.month else 0
           let preCass : Rat := RatUtil.clampNonneg (base - al)
-          let potCass : Rat :=
-            if isPensionCassMonth incomeYear e.month then
-              RatUtil.clampNonneg (base - (300000 : Rat)) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat
-            else 0
+          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month base
           let potCassDed : Rat := RatUtil.minRat potCass preCass
           let addKnown : Rat := if e.subjectToRomanianPensionCassArt153_2 == some true then potCassDed else 0
           let addUnk : Rat := if e.subjectToRomanianPensionCassArt153_2.isNone then potCassDed else 0
           (gAcc + g, dAcc + cDoc + al, pAcc + preCass, kAcc + addKnown, uAcc + addUnk))
         ((0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat), (0 : Rat))
+    Core.Verdict.bind (evalDuePensionCassSettled incomeYear (entries.map fun e =>
+      let base : Rat := RatUtil.clampNonneg ((e.grossPaymentRonBani : Rat) - (e.documentedNetContributionsRonBani : Rat))
+      let preCass : Rat := RatUtil.clampNonneg (base - monthlyPensionAllowanceExactBani incomeYear e.month)
+      (e.month, if e.subjectToRomanianPensionCassArt153_2 == some true then
+        RatUtil.minRat (pensionCassIfSubjectExactBani incomeYear e.month base) preCass else 0))) fun _ =>
     if 0 < unkCassDedSum then
       let missingRows :=
         entries.zipIdx.filterMap fun (e, idx) =>
           let g : Rat := (e.grossPaymentRonBani : Rat)
           let cDoc : Rat := (e.documentedNetContributionsRonBani : Rat)
           let base : Rat := RatUtil.clampNonneg (g - cDoc)
-          let potCass : Rat :=
-            if isPensionCassMonth incomeYear e.month then
-              RatUtil.clampNonneg (base - (300000 : Rat)) * RoFiscal.Articles.CapitalGains.rate10Pct.toRat
-            else 0
+          let potCass : Rat := pensionCassIfSubjectExactBani incomeYear e.month base
           if e.subjectToRomanianPensionCassArt153_2.isNone && 0 < potCass then
             some (factKeyArt130PrivatePensionCass idx)
           else none
@@ -1268,8 +1269,9 @@ private def distributedYearOf : Art130ForeignIncomeKind → Option Nat
       income from domestic exemptions still declared via D212 (e.g., `Art. 122(5)` disability relief).
     - Replaces domestic income norms with `Art. 68` real system or gross foreign income (`Art. 130(3^1)`),
       and preserves reportable real-system fiscal losses (`Art. 118(7)`, `Art. 122(1),(4)`) on D212.
-    - Computes exact per-month `Art. 100` allowances & `Art. 157^6` CASS (Aug 2025 – Dec 2027) for
+    - Computes exact per-month `Art. 100` allowances & `Art. 157^6` CASS, each at the amount in force in the month, for
       foreign standard (`Art. 130(2^1)`) and comparable private (`Art. 130(2^2)`) pensions without annual averaging.
+      From January 2029 a pension whose CASS would lower the tax waits for an act (`Art168.evalPensionCassApplies`).
     - Applies category-specific Romanian rates (dividends at the rate of their year of distribution, read from
       the schedule `dividendTaxRate`, and post-`Art. 119` direct capital gains at the rate of
       the income year, read from the schedule `annualCapitalGainTaxRate`) and integrates
@@ -2345,6 +2347,36 @@ theorem foreign_dividends_read_the_rate_of_their_distribution :
     rateAndTax 2027 2027 none = some (16, 160000) ∧
     rateAndTax 2026 2026 (some 2025) = some (10, 100000) ∧
     rateAndTax 2025 2025 (some 2024) = some (8, 80000) := by
+  decide +kernel
+
+/-- One month of a foreign pension of `4,000 lei` around each date of `OUG nr. 54/2026 Art. 69(3)-(4)` (`Art. 130(2^1),
+    (2^2)` with `Art. 100(1)` and `Art. 157^6`): a recipient under Romanian health cover owes `90 lei` for December 2027
+    (`1,000 lei` above the allowance less `100 lei` CASS) and `45 lei` for January 2028 (`500 lei` less `50 lei`). From
+    2029 that tax waits for an act, a recipient outside the cover owes `50 lei`, and an unknown cover is asked. A
+    documented private pension with `500 lei` contributions has a base of `3,500 lei`, so it owes nothing from 2028. -/
+theorem foreign_pension_tax_by_month :
+    let tax (year : Nat) (kind : Art130ForeignIncomeKind) :=
+      Core.Verdict.map (fun r => (r.cassDeductedForPitExactBani, r.netRoTaxPayableExactBani))
+        (evalArt130ForeignIncomeTax ⟨year, .romanianDomicileArt59_1a, kind, .noTreatyOrUnqualified⟩)
+    let standard (month : Nat) (cover : Option Bool) :=
+      Art130ForeignIncomeKind.standardForeignPensionArt130_2s1 [⟨month, 400000, cover⟩]
+    let documented (month contributions : Nat) :=
+      Art130ForeignIncomeKind.comparablePrivateForeignPensionArt130_2s2 true false
+        [⟨month, 400000, contributions, some true⟩]
+    let undocumented (month : Nat) :=
+      Art130ForeignIncomeKind.comparablePrivateForeignPensionArt130_2s2 false false [⟨month, 400000, 0, some true⟩]
+    let waits := Blocker.pendingAct "pensionHealthContributionDeduction" (ymd 2029 1 1)
+    tax 2027 (standard 12 (some true)) = .value (10000, 9000) ∧
+    tax 2028 (standard 1 (some true)) = .value (5000, 4500) ∧
+    tax 2028 (undocumented 12) = .value (5000, 4500) ∧
+    tax 2027 (documented 12 50000) = .value (5000, 4500) ∧
+    tax 2028 (documented 1 50000) = .value (0, 0) ∧
+    tax 2029 (standard 1 (some true)) = .blocked waits ∧
+    tax 2029 (undocumented 1) = .blocked waits ∧
+    tax 2029 (documented 1 0) = .blocked waits ∧
+    tax 2029 (documented 1 50000) = .value (0, 0) ∧
+    tax 2029 (standard 1 (some false)) = .value (0, 5000) ∧
+    tax 2029 (standard 1 none) = .blocked (.missing [factKeyArt130StandardPensionCass 0]) := by
   decide +kernel
 
 end RoFiscal.Articles.Art116_131
