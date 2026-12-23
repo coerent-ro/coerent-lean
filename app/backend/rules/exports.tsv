@@ -556,7 +556,7 @@ RoFiscal.Articles.Art435.evalArt435HighRiskWholesalerRegime	catalog
 RoFiscal.Articles.Art435.evalArt435RawTobaccoTradingAndSanction	catalog
 RoFiscal.Articles.Art435.evalArt435WholesaleGuaranteesAndAssets	catalog
 RoFiscal.Articles.Art435.evalArt435WholesaleRetailRegistrationAndExemptions	catalog
-RoFiscal.Articles.Art435.otherSmokingTobaccoRateBoundedOpt	internal
+RoFiscal.Articles.Art435.otherSmokingTobaccoRateOpt	internal
 RoFiscal.Articles.Art435.subtractWorkingDaysVerdict	internal
 RoFiscal.Articles.Art439_450.Art449Offence.isMinor	internal
 RoFiscal.Articles.Art439_450.Art449PermitOrAttestation.isAuthorizationArt449_4	internal
