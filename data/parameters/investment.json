@@ -50,7 +50,32 @@
          "evidence": [
            {"file": "fiscal_code_dated_articles.json", "quote": "Venitul impozabil lunar din pensii se stabilește prin deducerea din venitul din pensie a sumei neimpozabile lunare de 3.000 lei."},
            {"file": "fiscal_code_official.json", "quote": "Venitul impozabil lunar din pensii se stabilește prin deducerea din venitul din pensie a sumei neimpozabile lunare de 3.000 lei și, după caz, a contribuției de asigurări sociale de sănătate"}
+         ]},
+        {"from": "2028-01-01", "value": "3500", "act": "OUG nr. 54/2026", "provision": "art. 10 alin. (1) pct. 3, art. 69 alin. (3)",
+         "evidence": [
+           {"file": "law_texts/oug_54_2026.json", "quote": "(1) Venitul impozabil lunar din pensii se stabilește prin deducerea din venitul din pensie a sumei neimpozabile lunare de 3.500 lei"},
+           {"file": "law_texts/oug_54_2026.json", "quote": "Prevederile art. 10 alin. (1) pct. 3-6 intră în vigoare la data de 1 ianuarie 2028 și se aplică începând cu veniturile din pensii aferente lunii ianuarie 2028."}
          ]}
+      ]
+    },
+    {
+      "name": "pensionCassDeduction",
+      "title": {"en": "Monthly amount deducted from each pension right for the base of the health insurance contribution, art. 157^6, by the pension month", "ro": "Suma lunară dedusă din fiecare drept de pensie pentru baza contribuției de asigurări sociale de sănătate, art. 157^6, după luna pensiei"},
+      "unit": "lei",
+      "published_before": "2029-01-01",
+      "steps": [
+        {"from": "2025-08-01", "value": "3000", "act": "Legea nr. 141/2025", "provision": "art. II pct. 25, art. VII alin. (3)",
+         "evidence": [
+           {"file": "law_texts/legea_141_2025.json", "quote": "se stabileşte prin deducerea din venitul din pensie a sumei lunare de 3.000 lei, pentru fiecare drept de pensie"},
+           {"file": "law_texts/legea_141_2025.json", "quote": "sănătate datorată pentru veniturile din pensii se aplică veniturilor aferente perioadei cuprinse între 1 august 2025 şi 31 decembrie 2027"}
+         ],
+         "note": {"en": "The act that introduces the contribution on pensions applies to income from August 2025, so a pension of an earlier month carries none.", "ro": "Actul care introduce contribuția pentru pensii se aplică veniturilor începând cu august 2025, deci pentru o pensie dintr-o lună anterioară nu se datorează contribuția."}},
+        {"from": "2028-01-01", "value": "3500", "act": "OUG nr. 54/2026", "provision": "art. 10 alin. (1) pct. 5, art. 69 alin. (3) și (4)",
+         "evidence": [
+           {"file": "law_texts/oug_54_2026.json", "quote": "se stabilește prin deducerea din venitul din pensie a sumei lunare de 3.500 lei, pentru fiecare drept de pensie"},
+           {"file": "law_texts/oug_54_2026.json", "quote": "Prevederile art. 10 referitoare la obligațiile fiscale privind contribuția de asigurări sociale de sănătate datorată pentru veniturile din pensii se aplică veniturilor aferente perioadei cuprinse între 1 ianuarie 2028 și 31 decembrie 2028."}
+         ],
+         "note": {"en": "Art. 69 alin. (4) applies the contribution to pension income up to 31 December 2028. The stored text does not say whether a pension of a later month carries it: art. 155 alin. (1) lit. a^2) and art. 157^6 stay in the Code with no end date and the exemption of art. 220^8 alin. (4) is repealed.", "ro": "Art. 69 alin. (4) aplică contribuția veniturilor din pensii de până la 31 decembrie 2028. Textul stocat nu spune dacă o pensie dintr-o lună ulterioară o datorează: art. 155 alin. (1) lit. a^2) și art. 157^6 rămân în Cod fără dată de încetare, iar scutirea de la art. 220^8 alin. (4) este abrogată."}}
       ]
     },
     {

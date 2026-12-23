@@ -13,7 +13,8 @@
     ["cpf", "155"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
-    ["codul_muncii", "139"]
+    ["codul_muncii", "139"],
+    ["oug_54_2026", "69"]
   ],
   "art101_pension_tax_and_special_payments": [
     ["fiscal_code", "101"],
@@ -29,7 +30,8 @@
     ["cpf", "155"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
-    ["codul_muncii", "139"]
+    ["codul_muncii", "139"],
+    ["oug_54_2026", "69"]
   ],
   "art105_non_taxable_agricultural_income": [
     ["fiscal_code", "105"],
@@ -286,7 +288,8 @@
     ["hg_norme", "Titlul IV | pct. 45"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
-    ["codul_muncii", "139"]
+    ["codul_muncii", "139"],
+    ["oug_54_2026", "69"]
   ],
   "art131_foreign_tax_relief_and_fx": [
     ["fiscal_code", "131"],
@@ -428,7 +431,8 @@
     ["fiscal_code", "154"],
     ["fiscal_code", "155"],
     ["hg_norme", "Titlul V | pct. 9"],
-    ["legea_141_2025", "overview"]
+    ["legea_141_2025", "overview"],
+    ["oug_54_2026", "69"]
   ],
   "art154_and155_cass_exemption_and_scope": [
     ["fiscal_code", "154"],
@@ -437,7 +441,8 @@
     ["fiscal_code", "153"],
     ["fiscal_code", "157^6"],
     ["hg_norme", "Titlul V | pct. 10"],
-    ["legea_141_2025", "overview"]
+    ["legea_141_2025", "overview"],
+    ["oug_54_2026", "69"]
   ],
   "art157_salary_cass_base_and_travel_ceiling": [
     ["fiscal_code", "157"],
@@ -475,7 +480,8 @@
     ["cpf", "155"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
-    ["codul_muncii", "139"]
+    ["codul_muncii", "139"],
+    ["oug_54_2026", "69"]
   ],
   "art169s1_to182s1_cass_declarations_and_dependant_option": [
     ["fiscal_code", "169^1"],
@@ -643,7 +649,8 @@
   "art220s8_transitional_regime_and_deadlines": [
     ["fiscal_code", "220^8"],
     ["fiscal_code", "180"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "174"],
+    ["oug_54_2026", "69"]
   ],
   "art221_and222_non_resident_taxpayer_and_gross_base_scope": [
     ["fiscal_code", "221"],
@@ -667,7 +674,8 @@
     ["hg_norme", "Titlul VI | pct. 3"],
     ["hg_norme", "Titlul VI | pct. 4"],
     ["hg_norme", "Titlul VI | pct. 5"],
-    ["hg_norme", "Titlul VI | pct. 6"]
+    ["hg_norme", "Titlul VI | pct. 6"],
+    ["oug_54_2026", "69"]
   ],
   "art224_bank_and_capitalized_interest_withholding": [
     ["fiscal_code", "224"],
@@ -5070,7 +5078,8 @@
     ["fiscal_code", "100"],
     ["fiscal_code", "101"],
     ["fiscal_code", "154"],
-    ["fiscal_code", "157^6"]
+    ["fiscal_code", "157^6"],
+    ["oug_54_2026", "69"]
   ],
   "non_declaration_penalty": [
     ["cpf", "181"],
@@ -5132,13 +5141,15 @@
     ["oug_156_2024", "page_20"],
     ["oug_89_2025", "page_16"],
     ["oug_89_2025", "page_17"],
-    ["legea_165_2018", "14"]
+    ["legea_165_2018", "14"],
+    ["oug_54_2026", "60"]
   ],
   "pension_arrears": [
     ["fiscal_code", "60"],
     ["fiscal_code", "100"],
     ["fiscal_code", "101"],
-    ["fiscal_code", "157^6"]
+    ["fiscal_code", "157^6"],
+    ["oug_54_2026", "69"]
   ],
   "permit_mandatory_exemption": [
     ["fiscal_code", "476"]
@@ -5166,7 +5177,8 @@
     ["fiscal_code", "100"],
     ["fiscal_code", "101"],
     ["fiscal_code", "154"],
-    ["fiscal_code", "157^6"]
+    ["fiscal_code", "157^6"],
+    ["oug_54_2026", "69"]
   ],
   "prize": [
     ["fiscal_code", "108"],
@@ -5190,7 +5202,8 @@
     ["fiscal_code", "100"],
     ["fiscal_code", "101"],
     ["fiscal_code", "154"],
-    ["fiscal_code", "157^6"]
+    ["fiscal_code", "157^6"],
+    ["oug_54_2026", "69"]
   ],
   "rd_project": [
     ["fiscal_code", "20"],
@@ -5279,7 +5292,8 @@
     ["fiscal_code", "100"],
     ["fiscal_code", "101"],
     ["fiscal_code", "154"],
-    ["fiscal_code", "157^6"]
+    ["fiscal_code", "157^6"],
+    ["oug_54_2026", "69"]
   ],
   "target_net_payout_summary": [
     ["fiscal_code", "16"],

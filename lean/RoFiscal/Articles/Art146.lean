@@ -1,5 +1,5 @@
 -- ABOUTME: Level 2 Gold formalization of Fiscal Code Art. 146(1)-(12) (Titlul V — CAS duty allocation, third-party benefits, per-source 5x cap with sourceId aggregation, dated Art. 141-gated floor/exemptions/docs, retroactive arrears/reclassification differentials/capped cumulative benefits, and foreign management CAS).
--- ABOUTME: Enforces Romanian CAS nexus, Art. 146(4) presence exclusions, sourceId aggregation, OUG 156/2024 & OUG 89/2025 dated floor reductions, D112 rounding alignment, prior-rate differentials for (9^2), per-month 5xG caps for (10)/(11), Law 296/2020 effective-date gating for (12), and preserves the open Art. 146(5^7) birthday-month question.
+-- ABOUTME: Enforces Romanian CAS nexus, Art. 146(4) presence exclusions, sourceId aggregation, OUG 156/2024, OUG 89/2025 & OUG 54/2026 dated floor reductions, D112 rounding alignment, prior-rate differentials for (9^2), per-month 5xG caps for (10)/(11), Law 296/2020 effective-date gating for (12), and preserves the open Art. 146(5^7) birthday-month question.
 
 import RoFiscal.Core.Time
 import RoFiscal.Core.Money
@@ -512,10 +512,11 @@ def evalArt146InstitutionalSourcesCap (f : Art146InstitutionalSourcesFacts) : Ar
 ## 5. Art. 146(5^6), (5^7), (5^8) — Dated, Art. 141-Gated Minimum-Base CAS Floor & Open Birthday-Month Question
 -/
 
-/-- Statutory minimum wage and OUG 156/2024 LXVI(5) / OUG 89/2025 III(5) floor reduction in bani
-    for a calendar month, read from the dated payroll schedules on the first day of the month
-    (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`; `2026-07..2026-12`: `4,325 - 200 = 4,125 lei`;
-    from `2027-01` the law holds no exempt amount, so nothing reduces the floor). A month before the
+/-- Statutory minimum wage and OUG 156/2024 LXVI(5) / OUG 89/2025 III(5) / OUG 54/2026 60(5) floor
+    reduction in bani for a calendar month, read from the dated payroll schedules on the first day of the
+    month (`2025-01..2026-06`: `4,050 - 300 = 3,750 lei`; `2026-07..2027-06`: `4,325 - 200 = 4,125 lei`;
+    `2027-07..2027-12`: `4,325 - 100 = 4,225 lei`; from `2028-01` the law holds no exempt amount, so nothing
+    reduces the floor). A month before the
     first stored wage is answered with `beforeCoverage` and that wage's first day. The caller checks
     that `month` is a calendar month. -/
 def evalStatutoryFloorParams (year month : Nat) : Verdict (Nat × Nat) :=
@@ -524,16 +525,19 @@ def evalStatutoryFloorParams (year month : Nat) : Verdict (Nat × Nat) :=
   Core.Verdict.bind (RoFiscal.Parameters.Payroll.minimumWageExemptAmount.eval firstDay) fun reductionBani =>
     .value (wageBani, reductionBani.getD 0)
 
-/-- For every month of 2025 and 2026 the schedules give the pinned wage and reduction. -/
-theorem evalStatutoryFloorParams_eq (year month : Nat) (hyear : year = 2025 ∨ year = 2026)
+/-- For every month of 2025 to 2028 the schedules give the pinned wage and reduction. -/
+theorem evalStatutoryFloorParams_eq (year month : Nat)
+    (hyear : year = 2025 ∨ year = 2026 ∨ year = 2027 ∨ year = 2028)
     (hmonth : 1 ≤ month ∧ month ≤ 12) :
     evalStatutoryFloorParams year month =
       if year == 2025 then .value (405000, 30000)
       else if year == 2026 && month ≤ 6 then .value (405000, 30000)
-      else .value (432500, 20000) := by
+      else if year == 2026 || year == 2027 && month ≤ 6 then .value (432500, 20000)
+      else if year == 2027 then .value (432500, 10000)
+      else .value (432500, 0) := by
   have hrange : month = 1 ∨ month = 2 ∨ month = 3 ∨ month = 4 ∨ month = 5 ∨ month = 6 ∨
       month = 7 ∨ month = 8 ∨ month = 9 ∨ month = 10 ∨ month = 11 ∨ month = 12 := by omega
-  rcases hyear with rfl | rfl <;>
+  rcases hyear with rfl | rfl | rfl | rfl <;>
     rcases hrange with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     decide +kernel
 
@@ -579,8 +583,8 @@ inductive Art146FloorStatus where
 deriving DecidableEq, Repr
 
 /-- Inputs for Art. 146(5^6)-(5^8) dated CAS minimum-base floor, Art. 141 liability gate, exemptions,
-    and Art. 146(5^8) proof obligations. Derives minimum wage and OUG 156/2024 / OUG 89/2025 floor
-    reduction directly from `(incomeYear, incomeMonth)` (2025-2026). -/
+    and Art. 146(5^8) proof obligations. Derives minimum wage and OUG 156/2024 / OUG 89/2025 /
+    OUG 54/2026 floor reduction directly from `(incomeYear, incomeMonth)`. -/
 structure Art146FloorFacts where
   isEmploymentContract : Bool
   exemptFromCasArt141 : Bool
@@ -596,7 +600,7 @@ structure Art146FloorFacts where
   supportingDocsProvided : Option Bool
 deriving DecidableEq, Repr
 
-/-- Result for Art. 146(5^6)-(5^8): derives dated statutory floor base (`3,750` or `4,125` lei),
+/-- Result for Art. 146(5^6)-(5^8): derives dated statutory floor base (`3,750` to `4,325` lei),
     preserves known `actualEmployeeCasExactBani` even on `birthdayMonthAgeLimitOpen`, and aligns
     `employerCasTopUpD112RoundedBani` with `Payslip` (`max 0 (round minCas - round actualCas)`). -/
 structure Art146FloorResult where
@@ -630,7 +634,7 @@ private def art146FloorMissingFacts (f : Art146FloorFacts) (st : Art146FloorStat
   | _ => []
 
 /-- Art. 146(5^6), (5^7), (5^8): Assess the dated CAS minimum-base floor on full-time or part-time CIM
-    contracts with an explicit Art. 141 CAS-exemption gate, statutory OUG 156/2024 / OUG 89/2025 floor reduction,
+    contracts with an explicit Art. 141 CAS-exemption gate, statutory OUG 156/2024 / OUG 89/2025 / OUG 54/2026 floor reduction,
     known-CAS preservation on open birthday months, immediate zero-top-up resolution when `actualCas >= minCas`,
     and D112 rounding reconciled with `Payslip.lean`. A month before the first stored minimum wage
     is answered with `beforeCoverage`. -/
@@ -1376,6 +1380,30 @@ theorem art146_first_covered_month :
     (arrears 2025 1 r2025).map (·.status) = .value .invalidHistoricalRateOrPriorRate ∧
     evalArt146RetroactiveCas ⟨.judicialWorkingConditionsReclassArt146_9_2, 2026, 10, some true, none, none,
       [⟨2021, 1, 1, 1000000, r8, some r4, none⟩]⟩ = .blocked (.beforeCoverage (ymd 2025 1 1)) := by
+  decide +kernel
+
+set_option synthInstance.maxSize 1024 in
+/-- The floor of a contract with a base of `2,000 lei` around each start date of `OUG 54/2026 Art. 60`: the
+    reduction of `Art. 60(5)` is `200 lei` to June 2027 and `100 lei` to December 2027, and from January 2028
+    the floor is the full minimum wage of `4,325 lei`. A sum of bases of `4,125 lei` over several contracts
+    (`Art. 146(5^7) lit. e)`) reaches the floor of June 2027 and not that of July 2027. -/
+theorem art146_floor_follows_exempt_amount :
+    let floor (year month : Nat) :=
+      (evalArt146FloorAndExemptions
+        ⟨true, false, year, month, 21, 21, 200000, .noneClaimed, .aboveLimit, none, none, none⟩).map
+        (fun r => (r.status, r.statutoryFloorReductionBani, r.proratedFloorBaseBani, r.employerCasTopUpExactBani))
+    let severalContracts (year month : Nat) :=
+      (evalArt146FloorAndExemptions
+        ⟨true, false, year, month, 21, 21, 200000, .multipleEmploymentContractsLitE, .aboveLimit, none, some 412500,
+          some true⟩).map (·.status)
+    floor 2026 12 = .value (.floorApplied, some 20000, some 412500, some 53125) ∧
+    floor 2027 1 = floor 2026 12 ∧
+    floor 2027 6 = floor 2026 12 ∧
+    floor 2027 7 = .value (.floorApplied, some 10000, some 422500, some 55625) ∧
+    floor 2027 12 = floor 2027 7 ∧
+    floor 2028 1 = .value (.floorApplied, some 0, some 432500, some 58125) ∧
+    severalContracts 2027 6 = .value .exemptFromFloor ∧
+    severalContracts 2027 7 = .value .floorApplied := by
   decide +kernel
 
 set_option synthInstance.maxSize 1024 in
