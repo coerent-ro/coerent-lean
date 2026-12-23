@@ -908,12 +908,14 @@ private def partTimeFloorStatusKeys (f : PartTimeFloorFacts) (summedBase : Optio
      [.inputFact "facts_part_time_floor_status_public_old_age_pension" []] else []) ++
   (if f.publicOldAgePension == some true && f.specialOrNonIntegratedPension.isNone then
      [.inputFact "facts_part_time_floor_status_special_or_non_integrated_pension" []] else []) ++
-  (if f.employmentContractCount.isNone then
-     [.inputFact "facts_part_time_floor_status_employment_contract_count" []] else []) ++
-  (if f.employmentContractCount.any (2 ≤ ·) && f.cumulativeEmploymentContractBaseBani.isNone then
-     [.inputFact "facts_part_time_floor_status_cumulative_employment_contract_base_lei" []] else []) ++
-  (if f.employmentContractCount.any (2 ≤ ·) && summedBase == some .needsActiveDays then
-     [.inputFact "facts_part_time_floor_status_employment_contracts_active_working_days" []] else [])
+  -- Without the declaration on several contracts no fact about them can lift the floor.
+  (if f.evidencedMultipleCims == some false then [] else
+    (if f.employmentContractCount.isNone then
+       [.inputFact "facts_part_time_floor_status_employment_contract_count" []] else []) ++
+    (if f.employmentContractCount.any (2 ≤ ·) && f.cumulativeEmploymentContractBaseBani.isNone then
+       [.inputFact "facts_part_time_floor_status_cumulative_employment_contract_base_lei" []] else []) ++
+    (if f.employmentContractCount.any (2 ≤ ·) && summedBase == some .needsActiveDays then
+       [.inputFact "facts_part_time_floor_status_employment_contracts_active_working_days" []] else []))
 
 def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (w : WorkingTime) (f : PartTimeFloorFacts) :
     Verdict Bool :=
@@ -952,10 +954,11 @@ def evalPartTimeFloorExemptWith (useCatalogKeys : Bool) (d : Day) (w : WorkingTi
             | some false =>
                 if f.evidencedPension == some true then .exempt else .missingEvidence
       let gMultiple : FloorGroundStatus :=
-        match f.employmentContractCount with
+        if f.evidencedMultipleCims == some false then .ruledOut
+        else match f.employmentContractCount with
         | none => .missingStatus
         | some cnt =>
-            if cnt < 2 || f.evidencedMultipleCims == some false then .ruledOut
+            if cnt < 2 then .ruledOut
             else match summedBase with
               | none | some .needsActiveDays => .missingStatus
               | some .activeDaysOutOfRange => .contradictoryWorkingTime
@@ -2509,7 +2512,9 @@ theorem minimum_wage_payslip_by_exempt_amount :
       outside the month are refused;
     - `2,200 lei` each for the whole month, together `4,400 lei`: exempt with the declaration of `Art. 2(1)`. Without
       it (`Art. 2(5), (7)`) the employee still pays CAS `550 lei` and CASS `220 lei`, and the employer adds
-      `481.25 lei` and `192.50 lei` to reach the floor of `4,125 lei`. An unknown declaration is asked. -/
+      `481.25 lei` and `192.50 lei` to reach the floor of `4,125 lei`. An unknown declaration is asked;
+    - without the declaration the days and the sum of the contracts decide nothing, so an open question about a
+      disability or a right to reduced hours is the only one asked. -/
 theorem multiple_contracts_floor_by_days_and_declaration :
     let contract (grossBani activeDays summedBani : Nat) (contractsDays : Option Nat) (declared : Option Bool) :=
       evalMonthlyPayrollWith true { fullTimePayslip (ymd 2027 2 1) grossBani with
@@ -2534,7 +2539,16 @@ theorem multiple_contracts_floor_by_days_and_declaration :
     (contract 220000 20 440000 none (some false)).map (fun r => (r.casEmployeeBani, r.cassEmployeeBani)) =
       .value (55000, 22000) ∧
     topUps (contract 220000 20 440000 none none) = .blocked (.missing
-      [.inputFact "facts_part_time_floor_status_evidenced_multiple_cims" []]) := by
+      [.inputFact "facts_part_time_floor_status_evidenced_multiple_cims" []]) ∧
+    evalPartTimeFloorExemptWith true (ymd 2027 2 1) { totalWorkingDays := 20, activeWorkingDays := 10 }
+      { noPartTimeExemptions 35 with
+        disabilityOrReducedHoursRight := none, employmentContractCount := some 2
+        cumulativeEmploymentContractBaseBani := some 240000, evidencedMultipleCims := some false } =
+      .blocked (.missing [.inputFact "facts_part_time_floor_status_disability_or_reduced_hours_right" []]) ∧
+    evalPartTimeFloorExemptWith true (ymd 2027 2 1) { totalWorkingDays := 20, activeWorkingDays := 10 }
+      { noPartTimeExemptions 35 with
+        employmentContractCount := none, cumulativeEmploymentContractBaseBani := none
+        evidencedMultipleCims := some false } = .value false := by
   decide +kernel
 
 /-- The conditions of `OUG 54/2026 Art. 60` on both sides of each amount:
