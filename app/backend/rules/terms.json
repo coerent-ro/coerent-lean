@@ -1825,8 +1825,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146FloorFacts.incomeYear": [
-    "Reference income year (supported 2025-2026 floor schedule)",
-    "Anul de referință al venitului (grila susținută 2025-2026)",
+    "Reference income year (from 2025)",
+    "Anul de referință al venitului (din 2025)",
     "year"
   ],
   "RoFiscal.Articles.Art146.Art146FloorFacts.isEmploymentContract": [
@@ -1840,13 +1840,18 @@
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146FloorFacts.supportingDocsProvided": [
-    "Required supporting documents or ministerial-order declaration provided",
-    "Documentele justificative sau declarația ceruta de ordinul ministrului au fost furnizate",
+    "Required supporting documents or the declaration on several contracts provided (false = declaration not filed, the minimum base applies)",
+    "Documentele justificative cerute sau declarația pentru contracte multiple au fost depuse (fals = declarație nedepusă, se aplică baza minimă)",
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146FloorFacts.totalWorkingDays": [
     "Total working days in the month",
     "Numărul total de zile lucrătoare din luna",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146FloorFacts.employmentContractsActiveWorkingDays": [
+    "Working days of the month on which at least one of these contracts was active",
+    "Zilele lucrătoare din lună în care cel puțin unul dintre aceste contracte a fost activ",
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146FloorResult.actualEmployeeCasExactBani": [
@@ -1947,6 +1952,11 @@
   "RoFiscal.Articles.Art146.Art146FloorStatus.notSubjectNonEmploymentContract": [
     "Not subject to the Art. 146(5^6) floor because income is not under an employment contract",
     "Nu intră sub baza minimă din art. 146 alin. (5^6) deoarece nu există contract individual de muncă",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art146.Art146FloorStatus.needsContractsActiveWorkingDays": [
+    "State the working days on which at least one of the contracts was active. The total base is below the full-month minimum wage and is compared with the wage for those days",
+    "Indică zilele lucrătoare în care cel puțin unul dintre contracte a fost activ. Baza totală este sub salariul minim pentru o lună întreagă și se compară cu salariul aferent acelor zile",
     "plain"
   ],
   "RoFiscal.Articles.Art146.Art146ForeignMgmtFacts.activityPerformedAbroad": [
@@ -4154,6 +4164,11 @@
     "Număr total de zile lucrătoare în luna",
     "plain"
   ],
+  "RoFiscal.Articles.Art168.Art168FloorFacts.employmentContractsActiveWorkingDays": [
+    "Working days of the month on which at least one of these contracts was active",
+    "Zilele lucrătoare din lună în care cel puțin unul dintre aceste contracte a fost activ",
+    "plain"
+  ],
   "RoFiscal.Articles.Art168.Art168FloorResult.actualEmployeeCassExactBani": [
     "Actual employee CASS (10% exact)",
     "CASS efectivă a angajatului (10% exact)",
@@ -4257,6 +4272,11 @@
   "RoFiscal.Articles.Art168.Art168FloorStatus.pendingSupportingDocumentsProof": [
     "Supporting documents not yet supplied; employer CASS top-up remains unresolved until proof is provided or non-submission is established",
     "Documentele justificative nu au fost depuse; diferenta CASS a angajatorului rămâne nerezolvata până la depunerea dovezii sau constatarea nedepunerii",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art168.Art168FloorStatus.needsContractsActiveWorkingDays": [
+    "State the working days on which at least one of the contracts was active. The total base is below the full-month minimum wage and is compared with the wage for those days",
+    "Indică zilele lucrătoare în care cel puțin unul dintre contracte a fost activ. Baza totală este sub salariul minim pentru o lună întreagă și se compară cu salariul aferent acelor zile",
     "plain"
   ],
   "RoFiscal.Articles.Art168.Art168ForeignMgmtFacts.activityPerformedAbroad": [
@@ -33687,6 +33707,16 @@
   "RoFiscal.Articles.CapitalGains.evalPensionMonthlyNetExact.title": [
     "Exact monthly net pension after CASS and income tax",
     "Pensia netă lunară exactă după CASS și impozitul pe venit",
+    "plain"
+  ],
+  "RoFiscal.Articles.CapitalGains.evalPensionMonthlyNetExact.hasSevereOrPronouncedDisability": [
+    "Severe or pronounced disability (Art. 60 pct. 1(c))",
+    "Handicap grav sau accentuat (art. 60 pct. 1 lit. c)",
+    "plain"
+  ],
+  "RoFiscal.Articles.CapitalGains.evalPensionMonthlyNetExact.cassExempt": [
+    "Recipient exempt from CASS on pension income under Art. 154(1), such as a child under 18",
+    "Beneficiar scutit de CASS pentru venitul din pensii conform art. 154 alin. (1), de exemplu un copil sub 18 ani",
     "plain"
   ],
   "RoFiscal.Articles.CapitalGains.isOwnForestTimberExempt.answer": [
@@ -102770,8 +102800,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.employerEntriesArt140": [
-    "Per-employee monthly Art. 139 gross bases for employer Art. 140(1) aggregation",
-    "Bazele lunare art. 139 pe salariat pentru cumularea la angajator conform art. 140 alin. (1)",
+    "Monthly Art. 139 base of each employee for employer Art. 140(1) aggregation, without the exempt part of a minimum-wage salary",
+    "Baza lunară art. 139 a fiecărui salariat pentru cumularea la angajator conform art. 140 alin. (1), fără partea scutită din salariul minim",
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.exemptUnderArt141": [
@@ -103915,14 +103945,19 @@
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.incomeMonth": [
-    "Income month (1-12), required for the May 2022 change under Law 72/2022",
-    "Luna venitului (1-12), necesară pentru modificarea din mai 2022 prin Legea 72/2022",
+    "Income month (1-12), which sets the days of the month and the exempt part of a minimum-wage salary",
+    "Luna venitului (1-12), care stabilește numărul de zile și partea scutită din salariul minim",
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.standardCasRateAppliesArt138a": [
     "Does the standard 25% CAS rate cover the entire monthly base, with no sector reduction (2019-2024)?",
     "Cota standard CAS de 25% se aplică intregii baze lunare, fără reduceri sectoriale (2019-2024)?",
     "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art139_140Facts.minimumWageExemptAmountBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Status.invalidIncomeMonth": [
     "Income month must be between 1 and 12",
@@ -103937,6 +103972,16 @@
   "RoFiscal.Articles.Art135_150_Cas.Art139_140Status.outsideStandardWorkCalendar": [
     "Check the full month's working days. Exceptional schedules require separate review",
     "Verifică zilele lucrătoare ale intregii luni. Programele atipice necesită analiză separată",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art139_140Status.needsMinimumWageExemptAmount": [
+    "State the exempt part of the minimum-wage salary, 0 if there is none",
+    "Indică partea scutită din salariul minim, 0 dacă nu există",
+    "plain"
+  ],
+  "RoFiscal.Articles.Art135_150_Cas.Art139_140Status.invalidMinimumWageExemptAmount": [
+    "The stated exempt part is above the amount in force for the month or above the gross pay",
+    "Partea scutită indicată depășește suma în vigoare pentru lună sau venitul brut",
     "plain"
   ],
   "RoFiscal.Articles.Art135_150_Cas.Art140WorkingConditions.otherConditions0Pct": [
@@ -105269,6 +105314,11 @@
     "Numărul total de zile lucrătoare din luna (1-23)",
     "plain"
   ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art157SalaryCassFacts.minimumWageExemptAmountBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
+  ],
   "RoFiscal.Articles.Art157_220s5_CassCam.Art157SalaryCassResult.cassDue10PctBani": [
     "Monthly CASS due at 10%, before whole-leu rounding in the D112 return (Art. 156)",
     "CASS lunară datorată la cota de 10%, înainte de rotunjirea la leu din declarația D112 (art. 156)",
@@ -105708,6 +105758,11 @@
     "Total working days in the month (1-23)",
     "Numărul total de zile lucrătoare din luna (1-23)",
     "plain"
+  ],
+  "RoFiscal.Articles.Art157_220s5_CassCam.Art220_4And220_5Facts.minimumWageExemptAmountBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
   ],
   "RoFiscal.Articles.Art157_220s5_CassCam.Art220_4And220_5Result.camBaseStatus": [
     "CAM base calculation or Art. 220^5 exclusion status",
@@ -157180,8 +157235,8 @@
     "plain"
   ],
   "RoFiscal.Articles.Art219_220s8.Art220_8Status.pensionCassExemptFrom2028Art220_8_4": [
-    "Pensioner pension income is exempt from CASS from 1 January 2028 (Art. 220^8(4))",
-    "Veniturile din pensii ale pensionarilor sunt scutite de CASS începând cu 1 ianuarie 2028 (Art. 220^8 alin. 4)",
+    "Pension CASS exemption of Art. 220^8(4), repealed on 1 January 2028, its first day (OUG 54/2026)",
+    "Scutirea de CASS pentru pensii de la art. 220^8 alin. (4), abrogată la 1 ianuarie 2028, prima ei zi (OUG 54/2026)",
     "plain"
   ],
   "RoFiscal.Articles.Art219_220s8.Art220_8Status.pensionCassNotExemptBefore2028Art220_8_4": [
@@ -160210,8 +160265,8 @@
     ""
   ],
   "RoFiscal.Articles.Art100_110.Art101ArrearsMonthEntry.arrearsGrossBani": [
-    "Gross arrears allocated to entitlement month",
-    "Restanta brută aferentă lunii de drept",
+    "Gross arrears for this month, without the inflation update",
+    "Restanța brută aferentă lunii, fără actualizarea cu inflația",
     "bani"
   ],
   "RoFiscal.Articles.Art100_110.Art101ArrearsMonthEntry.cassExemptArt154": [
@@ -160232,6 +160287,11 @@
   "RoFiscal.Articles.Art100_110.Art101ArrearsMonthEntry.previouslyPaidGrossBani": [
     "Gross pension already paid for this right and month",
     "Pensie brută deja plătită pentru acest drept și această luna",
+    "bani"
+  ],
+  "RoFiscal.Articles.Art100_110.Art101ArrearsMonthEntry.inflationUpdateBani": [
+    "Inflation update awarded for this month",
+    "Actualizarea cu inflația acordată pentru această lună",
     "bani"
   ],
   "RoFiscal.Articles.Art100_110.Art101PensionMode.courtAwardedPension": [
@@ -160365,8 +160425,8 @@
     ""
   ],
   "RoFiscal.Articles.Art100_110.Art101PensionTaxResult.remittanceDueDay": [
-    "State-budget remittance deadline",
-    "Termen legal de plată la bugetul de stat",
+    "Income tax payment deadline (the CASS deadline when no income tax is due)",
+    "Termenul de plată a impozitului (termenul CASS când nu se datorează impozit)",
     ""
   ],
   "RoFiscal.Articles.Art100_110.Art101PensionTaxResult.taxIsFinalArt101_1_6": [
@@ -160427,6 +160487,11 @@
   "RoFiscal.Articles.Art100_110.Art101PensionTaxResult.withholdingTimingStatus": [
     "At-payment withholding compliance",
     "Conformitatea reținerii la data plății",
+    ""
+  ],
+  "RoFiscal.Articles.Art100_110.Art101PensionTaxResult.cassRemittanceDueDay": [
+    "CASS payment deadline",
+    "Termenul de plată a CASS",
     ""
   ],
   "RoFiscal.Articles.Art100_110.Art101Survivor.cassExemptArt154": [
@@ -162255,8 +162320,8 @@
     "bani"
   ],
   "RoFiscal.Articles.Art78_82.Art78MonthlyTaxFacts.mandatoryRoSocialContribBani": [
-    "Mandatory Romanian social contributions (CAS, CASS, other)",
-    "Contribuții sociale obligatorii datorate în România (CAS, CASS, altele)",
+    "Mandatory Romanian social contributions (CAS, CASS, other), as owed after the exempt part of a minimum-wage salary",
+    "Contribuții sociale obligatorii datorate în România (CAS, CASS, altele), așa cum se datorează după partea scutită din salariul minim",
     "bani"
   ],
   "RoFiscal.Articles.Art78_82.Art78MonthlyTaxFacts.payerRegime": [
@@ -162288,6 +162353,11 @@
     "Union dues paid directly by the employee this month (HG IV pct. 14(8)); answer false if no union dues were paid",
     "Cotizația sindicală a fost plătită direct de salariat în această luna (HG IV pct. 14 alin. (8)); răspunde nu dacă nu ai plătit cotizații",
     ""
+  ],
+  "RoFiscal.Articles.Art78_82.Art78MonthlyTaxFacts.minimumWageExemptAmountBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
   ],
   "RoFiscal.Articles.Art78_82.Art78MonthlyTaxResult.appliedEurCappedDeductionsExactBani": [
     "Deductible EUR-capped employee deductions applied",
@@ -162973,6 +163043,11 @@
     "Union dues paid directly by the employee (HG IV pct. 14(8))",
     "Cotizația sindicală a fost plătită direct de salariat (HG IV pct. 14 alin. (8))",
     ""
+  ],
+  "RoFiscal.Articles.Art78_82.Art82DeductionEvidence.minimumWageExemptAmountBani": [
+    "Exempt part of a minimum-wage salary, as the payslip calculation shows it, 0 if there is none. Meal vouchers, holiday vouchers and the food allowance do not count towards its gross limit, so state it even when only they raise the gross above the limit",
+    "Partea scutită din salariul minim, așa cum o arată calculul fluturașului de salariu, 0 dacă nu există. Tichetele de masă, voucherele de vacanță și indemnizația de hrană nu intră în limita de venit brut, deci indic-o și când numai ele ridică brutul peste limită",
+    "bani"
   ],
   "RoFiscal.Articles.Art78_82.Art82EmployerInstitutionKind.diplomaticMissionOrConsularPostAccreditedInRo": [
     "Diplomatic mission or consular post accredited in Romania",
@@ -168845,14 +168920,19 @@
     "bani"
   ],
   "RoFiscal.Articles.CapitalGains.PensionEntitlementMonth.entitlementMonthDay": [
-    "Entitlement month day",
-    "Drept lună dată",
+    "A day of the month the pension is for",
+    "O zi din luna pentru care se cuvine pensia",
     "plain"
   ],
   "RoFiscal.Articles.CapitalGains.PensionEntitlementMonth.grossForMonthBani": [
-    "Gross for month",
-    "Brut pentru lună",
+    "Gross arrears paid now for this month",
+    "Restanța brută plătită acum pentru această lună",
     "signed_bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.PensionEntitlementMonth.previouslyPaidGrossBani": [
+    "Gross pension already paid for this month (leave out only when nothing was paid)",
+    "Pensia brută deja plătită pentru această lună (se omite numai dacă nu s-a plătit nimic)",
+    "bani"
   ],
   "RoFiscal.Articles.CapitalGains.PensionMonthlyResult.cassActive": [
     "CASS active",
@@ -168918,6 +168998,11 @@
     "Payout",
     "Plată",
     "signed_bani"
+  ],
+  "RoFiscal.Articles.CapitalGains.PrivatePensionFacts.cassExempt": [
+    "Recipient exempt from CASS on pension income under Art. 154(1), such as a child under 18",
+    "Beneficiar scutit de CASS pentru venitul din pensii conform art. 154 alin. (1), de exemplu un copil sub 18 ani",
+    "plain"
   ],
   "RoFiscal.Articles.CapitalGains.PrivatePensionResult.cassActive": [
     "CASS active",
@@ -181215,8 +181300,8 @@
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.PartTimeFloorFacts.evidencedMultipleCims": [
-    "Evidenced multiple cims",
-    "Dovedit multiplu CIM-uri",
+    "Employee filed the declaration on several employment contracts (no = the minimum contribution base applies)",
+    "Salariatul a depus declarația pe propria răspundere pentru mai multe contracte de muncă (nu = se aplică baza minimă de contribuții)",
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.PartTimeFloorFacts.evidencedPension": [
@@ -181244,9 +181329,14 @@
     "Beneficiază de pensie de serviciu sau cumulează cu un sistem neintegrat sistemului public",
     "plain"
   ],
+  "RoFiscal.Calculations.Payslip.PartTimeFloorFacts.employmentContractsActiveWorkingDays": [
+    "Working days of the month on which at least one of these contracts was active",
+    "Zilele lucrătoare din lună în care cel puțin unul dintre aceste contracte a fost activ",
+    "plain"
+  ],
   "RoFiscal.Calculations.Payslip.PayrollFacts.baseSalaryNotReduced": [
-    "Base salary not reduced",
-    "Salariul de bază nu a fost redus",
+    "Contractual base salary not reduced in the period the law names: for 2025 income from 31 December 2024 to the end of 2025, for 2026 income from 24 December 2025 to the end of 2026, for 2027 income from 19 December 2026 to the end of 2027",
+    "Salariul de bază din contract nu a fost redus în perioada prevăzută de lege: pentru veniturile din 2025, de la 31 decembrie 2024 până la sfârșitul lui 2025, pentru cele din 2026, de la 24 decembrie 2025 până la sfârșitul lui 2026, pentru cele din 2027, de la 19 decembrie 2026 până la sfârșitul lui 2027",
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.PayrollFacts.bnrEurRon4": [
@@ -181770,8 +181860,8 @@
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.WorkingTime.fractionAtMinimumWage": [
-    "Fraction at minimum wage",
-    "Fracție la minim salariu",
+    "Fraction of the whole month at minimum wage, at most the part of the month worked",
+    "Fracțiunea din luna întreagă în care salariul de bază a fost la nivelul salariului minim, cel mult partea lucrată din lună",
     "plain"
   ],
   "RoFiscal.Calculations.Payslip.WorkingTime.totalWorkingDays": [

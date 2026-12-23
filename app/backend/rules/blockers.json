@@ -5533,6 +5533,10 @@
     "77130002:7713": {
       "en": "Blocked: contradictory employer evidence: the child deduction cannot be claimed at another employer while declaring single-employer status or non-receipt elsewhere.",
       "ro": "Blocat: dovezi contradictorii privind angajatorii: deducerea pentru copil nu poate fi solicitată la alt angajator simultan cu declararea unui singur angajator sau a nebeneficierii la alt angajator."
+    },
+    "1010602:1010602": {
+      "en": "Blocked: the inflation updates stated by month must add up to the inflation update awarded by the court (Art. 101(6)).",
+      "ro": "Blocat: actualizările cu inflația indicate pe luni trebuie să însumeze actualizarea acordată de instanță (art. 101 alin. (6))."
     }
   },
   "disputed": {
@@ -7895,8 +7899,8 @@
       "ro": "Blocat: contribuțiile sociale declarate ale salariatului nu sunt compatibile cu valorile rotunjite legale pentru CAS și CASS (art. 146)."
     },
     "14605600": {
-      "en": "Blocked: total working days in the month must be strictly positive and active working days cannot exceed total working days (Art. 146(5^6)).",
-      "ro": "Blocat: numărul total de zile lucrătoare din lună trebuie să fie strict pozitiv, iar zilele lucrate efectiv nu pot depăși totalul zilelor lucrătoare (art. 146 alin. (5^6))."
+      "en": "Blocked: total working days in the month must be strictly positive, active working days cannot exceed total working days (Art. 146(5^6)), and the fraction of the month at minimum wage cannot exceed the part of the month worked.",
+      "ro": "Blocat: numărul total de zile lucrătoare din lună trebuie să fie strict pozitiv, zilele lucrate efectiv nu pot depăși totalul zilelor lucrătoare (art. 146 alin. (5^6)), iar fracțiunea din lună la salariul minim nu poate depăși partea lucrată din lună."
     },
     "16400100": {
       "en": "Blocked: the contractual base salary for a full-time employment contract cannot be below the statutory minimum gross wage (Labour Code Art. 164).",
@@ -8005,6 +8009,10 @@
     "80010000": {
       "en": "Blocked: the salary tax filing month must be between 1 and 12 (Art. 80).",
       "ro": "Blocat: luna de declarare a impozitului pe salarii trebuie să fie între 1 și 12 (art. 80)."
+    },
+    "780005": {
+      "en": "Blocked. The stated exempt part of the minimum-wage salary is above the amount in force for the month or above the gross pay.",
+      "ro": "Blocat. Partea scutită indicată din salariul minim depășește suma în vigoare pentru lună sau venitul brut."
     }
   },
   "fallback": {
