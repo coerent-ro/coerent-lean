@@ -17053,7 +17053,7 @@
     },
     "ro": {
       "name": "Art. 157 baza lunară CASS salarii și plafon diurnă 2,5x/3 salarii",
-      "purpose": "Calculează baza lunară CASS salarii și contribuția de 10% conform art. 157 alin. (1)-(2) și HG Titlul V pct. 11, incluzând câștigul brut/veniturile asimilate lit. a)-v), tichetele de masă și voucherele de vacanță (rămase în baza CASS) și excesul impozabil de diurnă peste plafonul 2,5x/3 salarii de bază",
+      "purpose": "Calculează baza lunară CASS salarii și contribuția de 10% conform art. 157 alin. (1)-(2) și HG Titlul V pct. 11, incluzând câștigul brut/veniturile asimilate lit. a)-v), tichetele de masă și voucherele de vacanță (rămase în baza CASS) și excesul impozabil de diurnă peste plafonul 2,5x/3 salarii de bază (sau 1x diurna pentru angajatorii străini în România)",
       "evidence": "Aplicarea legislației române de securitate socială, câștigul brut fără tichete și fără diurnă, tichetele de masă și voucherele de vacanță, sumele excluse incluse în câștigul brut și diurna cu nivelul legal, salariul de bază, zilele de delegare și zilele lucrătoare. Fiecare sumă trebuie declarată, chiar dacă este zero. Partea scutită din salariul minim (100-300 lei pe lună până în decembrie 2027) se introduce ca sumă: o stabilește calculul fluturașului de salariu (payslip). Dacă nu este indicată, este cerută cât timp salariul se încadrează în limita scutirii și este considerată 0 peste limită, deci indic-o când indemnizația de hrană ridică salariul peste limită",
       "result": "Partea impozabilă a diurnei, baza lunară CASS și CASS exactă de 10% înainte de rotunjirea la leu",
       "excludes": "Încadrarea concediilor medicale OUG 158/2005, tabelele HG de diurnă pe țări și sub-calculele detaliate ale tuturor plafonelor art. 142"
@@ -17161,17 +17161,17 @@
   "art220s4_and220s5_cam_base_and_budget_exclusions": {
     "en": {
       "name": "Arts. 220^4-220^5 CAM monthly base, travel ceiling & budget-funded exclusions",
-      "purpose": "Exclude benefits funded from the state social insurance budget, unemployment budget, or FNUASS (Art. 220^5), exclude all Art. 142 amounts including meal and holiday vouchers (Art. 220^4(2)), add taxable travel allowance excess over the 2.5x/3-salary ceiling (Art. 220^4(1)(h)-(k)), and compute the monthly CAM base and 2.25% CAM contribution",
+      "purpose": "Exclude benefits funded from the state social insurance budget, unemployment budget, or FNUASS (Art. 220^5), exclude all Art. 142 amounts including meal and holiday vouchers (Art. 220^4(2)), add taxable travel allowance excess over the 2.5x/3-salary ceiling, or 1x for foreign employers in Romania (Art. 220^4(1)(h)-(k)), and compute the monthly CAM base and 2.25% CAM contribution",
       "evidence": "Funding source, whether Romanian social security applies, gross pay without travel allowances, Art. 142 amounts included in it, and the travel allowance with daily rate, base pay, travel days and working days. Each amount must be stated, even when it is zero. The exempt part of a minimum-wage salary (100 to 300 lei a month until December 2027) is taken as a stated amount: the payslip calculation determines it. When it is not stated, it is asked while the salary is within the limit for the exemption, and taken as 0 above that limit, so state it when the food allowance of public employees lifts the salary above the limit",
       "result": "CAM base or Art. 220^5 exclusion, taxable travel excess, and exact 2.25% CAM before whole-leu rounding",
       "excludes": "Foreign-country HG per-diem tables, detailed Art. 142 cap sub-calculations, and D112 reporting mechanics"
     },
     "ro": {
       "name": "Art. 220^4-220^5 baza lunară CAM, plafon diurnă și excluderi bugete art. 220^5",
-      "purpose": "Exclude prestațiile suportate din bugetul asigurărilor sociale de stat, bugetul șomajului sau FNUASS (art. 220^5), exclude integral sumele art. 142 inclusiv tichetele de masă și voucherele de vacanță (art. 220^4 alin. (2)), adaugă excesul impozabil de diurnă peste plafonul 2,5x/3 salarii și calculează baza lunară CAM și contribuția de 2,25%",
+      "purpose": "Exclude prestațiile suportate din bugetul asigurărilor sociale de stat, bugetul șomajului sau FNUASS (art. 220^5), exclude integral sumele art. 142 inclusiv tichetele de masă și voucherele de vacanță (art. 220^4 alin. (2)), adaugă excesul impozabil de diurnă peste plafonul 2,5x/3 salarii, sau 1x pentru angajatorii străini în România (art. 220^4 alin. (1) lit. h)-k)), și calculează baza lunară CAM și contribuția de 2,25%",
       "evidence": "Sursa de finanțare, aplicarea legislației române de securitate socială, câștigul brut fără diurnă, sumele art. 142 incluse în el și diurna cu nivelul legal, salariul de bază, zilele de delegare și zilele lucrătoare. Fiecare sumă trebuie declarată, chiar dacă este zero. Partea scutită din salariul minim (100-300 lei pe lună până în decembrie 2027) se introduce ca sumă: o stabilește calculul fluturașului de salariu (payslip). Dacă nu este indicată, este cerută cât timp salariul se încadrează în limita scutirii și este considerată 0 peste limită, deci indic-o când indemnizația de hrană ridică salariul peste limită",
       "result": "Baza CAM sau excluderea art. 220^5, excesul impozabil de diurnă și CAM exactă de 2,25% înainte de rotunjirea la leu",
-      "excludes": "Tabelele HG de diurnă externa, sub-calculele detaliate ale plafoanelor art. 142 și mecanica declarației D112"
+      "excludes": "Tabelele HG de diurnă externă, sub-calculele detaliate ale plafoanelor art. 142 și mecanica declarației D112"
     },
     "related": "art220s1_and220s2_cam_taxpayer_and_scope, payslip",
     "articles": [
@@ -25243,14 +25243,14 @@
     "en": {
       "name": "Arts. 99(2), 100(2)-(5), 157^6 private Pillar 2/3 pension payout tax",
       "purpose": "Compute income tax and CASS on private Pillar 2, Pillar 3, or occupational pension lump-sum or instalment payouts, with the monthly amount (3,000 lei, 3,500 lei from January 2028) deducted from the gross payout for CASS and from the part above net contributions for income tax",
-      "evidence": "Payment date, fund type, payout form (lump sum or instalments), gross payout, net contributions, disability status, and any CASS exemption of the recipient under Art. 154(1). Without a stated exemption CASS is owed",
+      "evidence": "Payment date, fund type, payout form (lump sum or instalments), gross payout, net contributions, disability status, and any CASS exemption of the recipient under Art. 154(1). Without a stated exemption the recipient counts as not exempt, and CASS is owed on payments from August 2025 on the part above the monthly amount",
       "result": "Taxable gain above contributions, CASS due, income tax due, and net payout",
       "excludes": "Public state pension payments"
     },
     "ro": {
       "name": "Art. 99 alin. (2), art. 100 alin. (2)-(5), art. 157^6 impozit pensii private Pilon 2/3",
       "purpose": "Calculează impozitul pe venit și CASS la plata unică sau eșalonată din fondurile de pensii private Pilon 2, Pilon 3 sau ocupaționale, cu suma lunară (3.000 lei, 3.500 lei din ianuarie 2028) dedusă din plata brută pentru CASS și din partea care depășește contribuțiile nete pentru impozit",
-      "evidence": "Data plății, tipul fondului, modalitatea de plată (sumă unică sau tranșe), suma brută, contribuțiile nete, statutul de handicap și eventuala scutire de CASS a beneficiarului conform art. 154 alin. (1). Fără o scutire declarată, CASS se datorează",
+      "evidence": "Data plății, tipul fondului, modalitatea de plată (sumă unică sau tranșe), suma brută, contribuțiile nete, statutul de handicap și eventuala scutire de CASS a beneficiarului conform art. 154 alin. (1). Fără o scutire declarată, beneficiarul este considerat fără scutire, iar CASS se datorează pentru plățile începând cu august 2025, la partea care depășește suma lunară",
       "result": "Câștigul impozabil peste contribuții, CASS datorat, impozitul pe venit și plata netă",
       "excludes": "Pensiile din sistemul public de stat"
     },
