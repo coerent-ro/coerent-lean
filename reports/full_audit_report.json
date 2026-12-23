@@ -1,8 +1,8 @@
 {
   "audit_version": "phase4_full_audit_v1",
-  "timestamp_utc": "2026-12-23T11:33:27.177943+00:00",
+  "timestamp_utc": "2026-12-23T15:39:30.510289+00:00",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "total_duration_seconds": 898.411,
+  "total_duration_seconds": 165.43,
   "all_passed": true,
   "gates": {
     "1_forbidden_token_scan": {
@@ -225,7 +225,7 @@
       "passed": true,
       "lake_build": {
         "exit_code": 0,
-        "duration_seconds": 0.424,
+        "duration_seconds": 0.164,
         "stdout_tail": [
           "Build completed successfully (594 jobs)."
         ],
@@ -233,20 +233,20 @@
       },
       "leanchecker_RoFiscal": {
         "exit_code": 0,
-        "duration_seconds": 225.996,
+        "duration_seconds": 59.294,
         "stdout_tail": [],
         "stderr_tail": []
       }
     },
     "3_exported_theorems_and_axioms": {
       "passed": true,
-      "duration_seconds": 2.146,
+      "duration_seconds": 0.561,
       "lean_exit_code": 0,
       "stderr": "",
-      "total_exported_theorems": 3064,
+      "total_exported_theorems": 3101,
       "total_private_theorems": 199,
-      "total_declared_theorems": 3263,
-      "verified_via_print_axioms": 3064,
+      "total_declared_theorems": 3300,
+      "verified_via_print_axioms": 3101,
       "duplicate_qualified_names": [],
       "missing_from_output": [],
       "unexpected_in_output": [],
@@ -262,18 +262,18 @@
         "propext"
       ],
       "axiom_usage_counts": {
-        "Classical.choice": 1957,
-        "Quot.sound": 2138,
-        "propext": 2501
+        "Classical.choice": 1986,
+        "Quot.sound": 2171,
+        "propext": 2536
       },
-      "zero_axiom_theorem_count": 563,
+      "zero_axiom_theorem_count": 565,
       "disallowed_axioms_found": {},
       "module_count_with_theorems": 175,
       "per_module_breakdown": {
         "RoFiscal/Articles/Art100_110.lean": {
-          "exported_count": 10,
+          "exported_count": 12,
           "private_count": 1,
-          "total_count": 11,
+          "total_count": 13,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -289,7 +289,9 @@
             "RoFiscal.Articles.Art100_110.art110_2s1_online_wallet_untransferred_no_withholding",
             "RoFiscal.Articles.Art100_110.art100_110_checks",
             "RoFiscal.Articles.Art100_110.art101_months_before_coverage_block",
-            "RoFiscal.Articles.Art100_110.pension_forms_by_month"
+            "RoFiscal.Articles.Art100_110.pension_forms_by_month",
+            "RoFiscal.Articles.Art100_110.court_award_inflation_update_enters_cass",
+            "RoFiscal.Articles.Art100_110.multi_month_pension_cass_deadline"
           ]
         },
         "RoFiscal/Articles/Art111.lean": {
@@ -373,9 +375,9 @@
           ]
         },
         "RoFiscal/Articles/Art135_150_Cas.lean": {
-          "exported_count": 22,
+          "exported_count": 24,
           "private_count": 2,
-          "total_count": 24,
+          "total_count": 26,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -387,6 +389,7 @@
             "RoFiscal.Articles.Art135_150_Cas.art135_cas_rate_steps_match_standard_rate",
             "RoFiscal.Articles.Art135_150_Cas.listMinNat_le_all",
             "RoFiscal.Articles.Art135_150_Cas.jan1MinimumWageBani_eq",
+            "RoFiscal.Articles.Art135_150_Cas.statedExemptAmount_by_day",
             "RoFiscal.Articles.Art135_150_Cas.art135_1_3_jan1_2025_2026_ignores_midyear",
             "RoFiscal.Articles.Art135_150_Cas.art137_2_preserves_salary_cas_under_art60",
             "RoFiscal.Articles.Art135_150_Cas.art139_4_invariant_to_affiliation_pensioner_employment_contract",
@@ -397,6 +400,7 @@
             "RoFiscal.Articles.Art135_150_Cas.art135_150_crossval_checks",
             "RoFiscal.Articles.Art135_150_Cas.art148_inclusive_thresholds",
             "RoFiscal.Articles.Art135_150_Cas.art139_142_independent_limits",
+            "RoFiscal.Articles.Art135_150_Cas.art139_minimum_wage_exempt_amount",
             "RoFiscal.Articles.Art135_150_Cas.minBase_spec",
             "RoFiscal.Articles.Art135_150_Cas.minDueBani_exact",
             "RoFiscal.Articles.Art135_150_Cas.cliff12",
@@ -407,9 +411,9 @@
           ]
         },
         "RoFiscal/Articles/Art13_19.lean": {
-          "exported_count": 11,
+          "exported_count": 13,
           "private_count": 0,
-          "total_count": 11,
+          "total_count": 13,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -425,6 +429,8 @@
             "RoFiscal.Articles.Art13_19.art18_tax_at_least_five_pct_of_revenues",
             "RoFiscal.Articles.Art13_19.art13_19_concrete_checks",
             "RoFiscal.Articles.Art13_19.imca_scope_reads_the_stored_rate",
+            "RoFiscal.Articles.Art13_19.imca_exempts_bank_and_oil_gas_taxpayers_and_accepts_extended_years",
+            "RoFiscal.Articles.Art13_19.imca_retention_half_of_odd_useful_life",
             "RoFiscal.Articles.Art13_19.art19_correction_follows_coverage",
             "RoFiscal.Articles.Art13_19.art13_19_missing_facts_examples"
           ]
@@ -455,9 +461,9 @@
           ]
         },
         "RoFiscal/Articles/Art146.lean": {
-          "exported_count": 14,
+          "exported_count": 16,
           "private_count": 0,
-          "total_count": 14,
+          "total_count": 16,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -469,11 +475,13 @@
             "RoFiscal.Articles.Art146.art146_cas_rate_steps_match_standard_rate",
             "RoFiscal.Articles.Art146.evalStatutoryFloorParams_eq",
             "RoFiscal.Articles.Art146.evalStatutoryFloorParams_before_coverage",
+            "RoFiscal.Articles.Art146.compareSummedBase_none_agrees",
             "RoFiscal.Articles.Art146.art146_6_split_same_source_equals_merged",
             "RoFiscal.Articles.Art146.art146_2_2_rejects_ineligible_employer_election",
             "RoFiscal.Articles.Art146.art146_floor_art141_exempt_zero_topup",
             "RoFiscal.Articles.Art146.art146_first_covered_month",
             "RoFiscal.Articles.Art146.art146_floor_follows_exempt_amount",
+            "RoFiscal.Articles.Art146.art146_summed_base_follows_active_days",
             "RoFiscal.Articles.Art146.art146_review_counterexample_checks",
             "RoFiscal.Articles.Art146.art146_rereview_counterexample_checks",
             "RoFiscal.Articles.Art146.art146_approval_pass_checks",
@@ -582,9 +590,9 @@
           ]
         },
         "RoFiscal/Articles/Art157_220s5_CassCam.lean": {
-          "exported_count": 15,
+          "exported_count": 16,
           "private_count": 0,
-          "total_count": 15,
+          "total_count": 16,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -605,7 +613,8 @@
             "RoFiscal.Articles.Art157_220s5_CassCam.art182_1_dependant_option_checks",
             "RoFiscal.Articles.Art157_220s5_CassCam.art217_registration_checks",
             "RoFiscal.Articles.Art157_220s5_CassCam.art220_1_taxpayer_checks",
-            "RoFiscal.Articles.Art157_220s5_CassCam.art220_4_220_5_cam_checks"
+            "RoFiscal.Articles.Art157_220s5_CassCam.art220_4_220_5_cam_checks",
+            "RoFiscal.Articles.Art157_220s5_CassCam.minimum_wage_exempt_amount_in_cass_and_cam"
           ]
         },
         "RoFiscal/Articles/Art16.lean": {
@@ -625,9 +634,9 @@
           ]
         },
         "RoFiscal/Articles/Art168.lean": {
-          "exported_count": 11,
+          "exported_count": 12,
           "private_count": 0,
-          "total_count": 11,
+          "total_count": 12,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -642,6 +651,7 @@
             "RoFiscal.Articles.Art168.art168_first_covered_month",
             "RoFiscal.Articles.Art168.art168_pension_amount_and_period",
             "RoFiscal.Articles.Art168.art168_floor_follows_exempt_amount",
+            "RoFiscal.Articles.Art168.art168_summed_base_follows_active_days",
             "RoFiscal.Articles.Art168.art168_5_split_same_pension_right_equals_merged",
             "RoFiscal.Articles.Art168.art168_core_examples",
             "RoFiscal.Articles.Art168.art168_missing_facts_examples"
@@ -1421,9 +1431,9 @@
             "RoFiscal.Articles.Art335s1_344.art342s1_two_stage_2024_fuel_indexation",
             "RoFiscal.Articles.Art335s1_344.art343_wap_and_retail_price_controls",
             "RoFiscal.Articles.Art335s1_344.art343_attested_floor_before_stored_annex_is_before_coverage",
-            "RoFiscal.Articles.Art335s1_344.cigarette_minimum_before_april_2027",
+            "RoFiscal.Articles.Art335s1_344.cigarette_minimum_before_the_vat_difference",
             "RoFiscal.Articles.Art335s1_344.cigarette_minimum_total_tax_is_constant",
-            "RoFiscal.Articles.Art335s1_344.art343_minimum_total_tax_from_april_2027",
+            "RoFiscal.Articles.Art335s1_344.art343_minimum_total_tax_adds_the_vat_difference",
             "RoFiscal.Articles.Art335s1_344.art335s1_344_missing_facts_branches"
           ]
         },
@@ -1487,7 +1497,7 @@
             "RoFiscal.Articles.Art342.art342_cites_fresh",
             "RoFiscal.Articles.Art342.art342_cites_catch_mutation",
             "RoFiscal.Articles.Art342.art342_cpi_freeze_pinned_2026_and_rounding",
-            "RoFiscal.Articles.Art342.art342_levels_for_2027",
+            "RoFiscal.Articles.Art342.art342_levels_keep_the_pinned_september_factor",
             "RoFiscal.Articles.Art342.art342_small_producer_counterexample_invariants",
             "RoFiscal.Articles.Art342.art342_family_and_household_counterexamples",
             "RoFiscal.Articles.Art342.art342_cert_art342_15_17_wine_and_diesel_boundaries",
@@ -2113,7 +2123,7 @@
             "RoFiscal.Articles.Art435.art435_2_distillates_excluded_hg160_1",
             "RoFiscal.Articles.Art435.art435_11_consumer_premium_sales_marked_prohibited",
             "RoFiscal.Articles.Art435.art435_10_unauthorized_raw_tobacco_excise_apr2026",
-            "RoFiscal.Articles.Art435.art435_10_sanction_excise_on_both_sides_of_april_2027",
+            "RoFiscal.Articles.Art435.art435_10_sanction_excise_follows_the_level_of_the_day",
             "RoFiscal.Articles.Art435.art435_11_1_11_2_prohibited_exactly_from_first_day",
             "RoFiscal.Articles.Art435.art435_11_1_11_2_first_day_and_facts",
             "RoFiscal.Articles.Art435.art435_kernel_checks",
@@ -2147,7 +2157,7 @@
             "RoFiscal.Articles.Art439_450.art448_3_excess_for_romania_always_due",
             "RoFiscal.Articles.Art439_450.art449_criminal_always_excluded",
             "RoFiscal.Articles.Art439_450.art449_o435_13_14_no_product_confiscation",
-            "RoFiscal.Articles.Art439_450.art449_2_u_and_3_a3_from_january_2027",
+            "RoFiscal.Articles.Art439_450.art449_2_u_and_3_a3_start_with_the_promotion_bans",
             "RoFiscal.Articles.Art439_450.art450_suspension_competence_iff_art449_4",
             "RoFiscal.Articles.Art439_450.art450_certified_attestation_basis",
             "RoFiscal.Articles.Art439_450.art450_1_1_police_limited_to_449_2_k",
@@ -2194,17 +2204,17 @@
             "RoFiscal.Articles.Art442.finding2_art443_subsequent_ops_never_certify_unconditional_relief",
             "RoFiscal.Articles.Art442.finding3_oral_nicotine_preserves_physical_mass_and_never_invents_zero",
             "RoFiscal.Articles.Art442.finding4_mixed_refill_requires_at_least_two_positive_components",
-            "RoFiscal.Articles.Art442.annex2_levels_from_april_2027",
-            "RoFiscal.Articles.Art442.annex2_levels_on_both_sides_of_april_2027",
+            "RoFiscal.Articles.Art442.annex2_levels_in_the_wording_of_oug_54_2026",
+            "RoFiscal.Articles.Art442.annex2_levels_start_on_their_first_day",
             "RoFiscal.Articles.Art442.mixed_refill_excess_stamps_never_silently_offset",
             "RoFiscal.Articles.Art442.art442_examples",
             "RoFiscal.Articles.Art442.art442_missing_facts_checks"
           ]
         },
         "RoFiscal/Articles/Art45.lean": {
-          "exported_count": 7,
+          "exported_count": 8,
           "private_count": 0,
-          "total_count": 7,
+          "total_count": 8,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2217,6 +2227,7 @@
             "RoFiscal.Articles.Art45.art45_21s1_zero_deducted_never_rectifies",
             "RoFiscal.Articles.Art45.art45_worked_examples",
             "RoFiscal.Articles.Art45.art45_21s1_icas_deductions_after_cutoff",
+            "RoFiscal.Articles.Art45.art45_21s4_extended_year_deadline",
             "RoFiscal.Articles.Art45.art45_missing_facts_examples"
           ]
         },
@@ -2238,7 +2249,7 @@
             "RoFiscal.Articles.Art453_476.art453_b_possible_wind_turbine_stays_open",
             "RoFiscal.Articles.Art453_476.art468_unregistered_owes_no_vehicle_tax",
             "RoFiscal.Articles.Art453_476.art469_disability_ge_2000cmc_never_qualifies",
-            "RoFiscal.Articles.Art453_476.art469_public_transport_documents_from_2027",
+            "RoFiscal.Articles.Art453_476.art469_public_transport_follows_the_document_rule",
             "RoFiscal.Articles.Art453_476.art469_before_first_covered_year_is_before_coverage",
             "RoFiscal.Articles.Art453_476.art472_whole_lei_payment_checks",
             "RoFiscal.Articles.Art453_476.art470_table_and_indexation_checks",
@@ -2247,9 +2258,9 @@
           ]
         },
         "RoFiscal/Articles/Art455_465.lean": {
-          "exported_count": 16,
+          "exported_count": 18,
           "private_count": 0,
-          "total_count": 16,
+          "total_count": 18,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2266,7 +2277,9 @@
             "RoFiscal.Articles.Art455_465.greenhouse_half_reduction_starts_with_the_stored_step",
             "RoFiscal.Articles.Art455_465.art456_domicile_exemption_asks_for_its_documents_from_2027",
             "RoFiscal.Articles.Art455_465.exemption_kept_without_filing_for_the_year",
+            "RoFiscal.Articles.Art455_465.exemption_lost_without_valid_documents",
             "RoFiscal.Articles.Art455_465.late_exemption_documents_ask_for_the_filing_duty",
+            "RoFiscal.Articles.Art455_465.first_payment_term_follows_the_contract",
             "RoFiscal.Articles.Art455_465.art455_463_outside_romania_never_liable",
             "RoFiscal.Articles.Art455_465.art456_greenhouse_half_reduction_from_its_first_year",
             "RoFiscal.Articles.Art455_465.art465_6_natural_person_stays_built_up_area",
@@ -2275,9 +2288,9 @@
           ]
         },
         "RoFiscal/Articles/Art457.lean": {
-          "exported_count": 10,
+          "exported_count": 11,
           "private_count": 0,
-          "total_count": 10,
+          "total_count": 11,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2293,6 +2306,7 @@
             "RoFiscal.Articles.Art457.art457_4_5_area_and_hg34_verified",
             "RoFiscal.Articles.Art457.art457_6_1_and_6_2_age_and_renovation_verified",
             "RoFiscal.Articles.Art457.art457_1_authority_open_question_and_tax_verified",
+            "RoFiscal.Articles.Art457.residential_exemption_needs_its_documents",
             "RoFiscal.Articles.Art457.art457_missing_facts_checks"
           ]
         },
@@ -2427,9 +2441,9 @@
           ]
         },
         "RoFiscal/Articles/Art46s2.lean": {
-          "exported_count": 18,
+          "exported_count": 19,
           "private_count": 7,
-          "total_count": 25,
+          "total_count": 26,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2445,6 +2459,7 @@
             "RoFiscal.Articles.Art46s2.art46s2_2_exact_half_percent_rate",
             "RoFiscal.Articles.Art46s2.art46s2_standalone_gate_2024_start_always_outside",
             "RoFiscal.Articles.Art46s2.art46s2_standalone_gate_mod_closing_after_last_close_day_outside",
+            "RoFiscal.Articles.Art46s2.art46s2_standalone_gate_around_last_close_day",
             "RoFiscal.Articles.Art46s2.art46s2_11_retention_cap_at_60",
             "RoFiscal.Articles.Art46s2.art46s2_11_eval_caps_required_months_at_60",
             "RoFiscal.Articles.Art46s2.art46s2_21_and_22_ban_and_breach_notice_coupled",
@@ -2567,9 +2582,9 @@
           ]
         },
         "RoFiscal/Articles/Art496_503.lean": {
-          "exported_count": 8,
+          "exported_count": 9,
           "private_count": 0,
-          "total_count": 8,
+          "total_count": 9,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2581,15 +2596,16 @@
             "RoFiscal.Articles.Art496_503.art502_1_1_repeal_jan1_2026",
             "RoFiscal.Articles.Art496_503.art501_default_entry_into_force_2016",
             "RoFiscal.Articles.Art496_503.art500_2_below_or_at_threshold_zero_tax",
+            "RoFiscal.Articles.Art496_503.construction_scope_follows_the_repeal",
             "RoFiscal.Articles.Art496_503.art496_498_title_x_verified",
             "RoFiscal.Articles.Art496_503.art498_construction_tax_until_repeal",
             "RoFiscal.Articles.Art496_503.art500_502_title_x1_and_xi_verified"
           ]
         },
         "RoFiscal/Articles/Art499.lean": {
-          "exported_count": 14,
+          "exported_count": 15,
           "private_count": 0,
-          "total_count": 14,
+          "total_count": 15,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2609,6 +2625,7 @@
             "RoFiscal.Articles.Art499.art499_final_approval_checks",
             "RoFiscal.Articles.Art499.art499_strict_policy_definite_denial_checks",
             "RoFiscal.Articles.Art499.art499_schedule_until_repeal",
+            "RoFiscal.Articles.Art499.art499_administration_follows_the_repeal",
             "RoFiscal.Articles.Art499.art499_missing_facts_checks"
           ]
         },
@@ -2743,9 +2760,9 @@
           ]
         },
         "RoFiscal/Articles/Art78_82.lean": {
-          "exported_count": 17,
+          "exported_count": 18,
           "private_count": 0,
-          "total_count": 17,
+          "total_count": 18,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -2768,6 +2785,7 @@
             "RoFiscal.Articles.Art78_82.art82_period_credit_check",
             "RoFiscal.Articles.Art78_82.art78_cei_deduction_check",
             "RoFiscal.Articles.Art78_82.art78_82_first_covered_month",
+            "RoFiscal.Articles.Art78_82.art78_minimum_wage_exempt_amount",
             "RoFiscal.Articles.Art78_82.art78_82_checks"
           ]
         },
@@ -2944,9 +2962,9 @@
           ]
         },
         "RoFiscal/Articles/CapitalGains.lean": {
-          "exported_count": 64,
+          "exported_count": 66,
           "private_count": 21,
-          "total_count": 85,
+          "total_count": 87,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3014,6 +3032,8 @@
             "RoFiscal.Articles.CapitalGains.check_D10_to_D12",
             "RoFiscal.Articles.CapitalGains.case2_B3_B5_D5D7_D6_D12_closed",
             "RoFiscal.Articles.CapitalGains.pension_coverage_boundaries",
+            "RoFiscal.Articles.CapitalGains.pension_difference_is_recalculated_with_the_pension_paid",
+            "RoFiscal.Articles.CapitalGains.pension_exemptions_of_the_recipient",
             "RoFiscal.Articles.CapitalGains.mutant_M30_successor_family_gift_300bani",
             "RoFiscal.Articles.CapitalGains.check_B1_G05_M1_closed",
             "RoFiscal.Articles.CapitalGains.capital_gains_combined_catalog_sanity"
@@ -3322,9 +3342,9 @@
           ]
         },
         "RoFiscal/Articles/TitleIIs1_Xs1.lean": {
-          "exported_count": 76,
+          "exported_count": 80,
           "private_count": 3,
-          "total_count": 79,
+          "total_count": 83,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3406,13 +3426,17 @@
             "RoFiscal.Articles.TitleIIs1_Xs1.check_G15_defective_local_tax_notification_rejected",
             "RoFiscal.Articles.TitleIIs1_Xs1.banks_icas_luxury_wrappers_sanity",
             "RoFiscal.Articles.TitleIIs1_Xs1.bank_and_icas_turnover_taxes_follow_the_last_day_of_the_law",
+            "RoFiscal.Articles.TitleIIs1_Xs1.creditInstitution_modifiedFiscalYear_refused",
+            "RoFiscal.Articles.TitleIIs1_Xs1.bankTurnoverTax_calendar_years_and_scope",
+            "RoFiscal.Articles.TitleIIs1_Xs1.icasTurnoverTax_closing_day_cutoff_and_mixed_operator",
+            "RoFiscal.Articles.TitleIIs1_Xs1.icas_fiscal_representative_needs_supplies_in_romania",
             "RoFiscal.Articles.TitleIIs1_Xs1.title_iis1_xs1_missing_facts_examples"
           ]
         },
         "RoFiscal/Articles/TitleIX_Exemptions.lean": {
-          "exported_count": 25,
+          "exported_count": 27,
           "private_count": 0,
-          "total_count": 25,
+          "total_count": 27,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3443,6 +3467,8 @@
             "RoFiscal.Articles.TitleIX_Exemptions.check_BUG1_BUG2_closed",
             "RoFiscal.Articles.TitleIX_Exemptions.fgik_I1_I2_I4_and_BUG12_closed",
             "RoFiscal.Articles.TitleIX_Exemptions.titleIX_exemption_amounts_sanity",
+            "RoFiscal.Articles.TitleIX_Exemptions.short_contract_documents_are_due_by_the_first_monthly_term",
+            "RoFiscal.Articles.TitleIX_Exemptions.new_logistics_exemption_follows_the_tax_year",
             "RoFiscal.Articles.TitleIX_Exemptions.titleIX_exemptions_missing_facts_checks"
           ]
         },
@@ -3486,9 +3512,9 @@
           ]
         },
         "RoFiscal/Articles/TitleIX_X.lean": {
-          "exported_count": 23,
+          "exported_count": 25,
           "private_count": 0,
-          "total_count": 23,
+          "total_count": 25,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3511,11 +3537,13 @@
             "RoFiscal.Articles.TitleIX_X.tax_years_follow_the_stored_law",
             "RoFiscal.Articles.TitleIX_X.second_reading_cases",
             "RoFiscal.Articles.TitleIX_X.exemptions_ask_for_their_documents",
+            "RoFiscal.Articles.TitleIX_X.lost_exemptions_owe_the_ordinary_tax",
             "RoFiscal.Articles.TitleIX_X.check_B3_trailer_indexation_and_combination_guard",
             "RoFiscal.Articles.TitleIX_X.bugs_closure",
             "RoFiscal.Articles.TitleIX_X.check_B6_I3_midyear_disability_timing_proration",
             "RoFiscal.Articles.TitleIX_X.vehicle_instalments_and_construction_bill_sanity",
             "RoFiscal.Articles.TitleIX_X.construction_tax_bill_until_repeal",
+            "RoFiscal.Articles.TitleIX_X.construction_tax_bill_ceasing_new_and_working_days",
             "RoFiscal.Articles.TitleIX_X.title_ix_x_bonus_and_conflict_checks",
             "RoFiscal.Articles.TitleIX_X.titleIX_x_missing_facts_checks"
           ]
@@ -3665,9 +3693,9 @@
           ]
         },
         "RoFiscal/Articles/TitleVIII.lean": {
-          "exported_count": 40,
+          "exported_count": 43,
           "private_count": 0,
-          "total_count": 40,
+          "total_count": 43,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3708,10 +3736,13 @@
             "RoFiscal.Articles.TitleVIII.pinned_periods_and_mf_diesel",
             "RoFiscal.Articles.TitleVIII.cigarette_loss_chargeable_qty",
             "RoFiscal.Articles.TitleVIII.bug1_bug2_domestic_brewery_and_omf377_april_cycle",
-            "RoFiscal.Articles.TitleVIII.cigarette_minimum_total_tax_from_april_2027",
+            "RoFiscal.Articles.TitleVIII.cigarette_minimum_total_tax_adds_the_vat_difference",
             "RoFiscal.Articles.TitleVIII.check_B2_oug89_artV_reauthorization_window",
             "RoFiscal.Articles.TitleVIII.check_G12_art342_1s11_traditional_non_sale_exclusion",
             "RoFiscal.Articles.TitleVIII.check_M2_art342_1s6_product_claim_compatibility",
+            "RoFiscal.Articles.TitleVIII.small_producer_excess_settled_at_year_end",
+            "RoFiscal.Articles.TitleVIII.small_wine_producer_warehouse_sale_needs_the_movement",
+            "RoFiscal.Articles.TitleVIII.mixed_refill_from_romanian_warehouse",
             "RoFiscal.Articles.TitleVIII.title8_combined_operations_verified",
             "RoFiscal.Articles.TitleVIII.titleVIII_missing_facts_checks"
           ]
@@ -3899,9 +3930,9 @@
           ]
         },
         "RoFiscal/Calculations/Payslip.lean": {
-          "exported_count": 40,
+          "exported_count": 41,
           "private_count": 5,
-          "total_count": 45,
+          "total_count": 46,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -3945,6 +3976,7 @@
             "RoFiscal.Calculations.Payslip.cei_contributions_apply_from_start",
             "RoFiscal.Calculations.Payslip.cei_refused_claim_needs_no_further_fact",
             "RoFiscal.Calculations.Payslip.minimum_wage_payslip_by_exempt_amount",
+            "RoFiscal.Calculations.Payslip.multiple_contracts_floor_by_days_and_declaration",
             "RoFiscal.Calculations.Payslip.minimum_wage_exempt_amount_conditions",
             "RoFiscal.Calculations.Payslip.payslips_with_cei_contributions",
             "RoFiscal.Calculations.Payslip.payslip_and_salary_filing_deadline_sanity"
@@ -4072,9 +4104,9 @@
           ]
         },
         "RoFiscal/Core/Time.lean": {
-          "exported_count": 42,
+          "exported_count": 44,
           "private_count": 5,
-          "total_count": 47,
+          "total_count": 49,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -4122,7 +4154,9 @@
             "RoFiscal.Core.yearOfDay_mono",
             "RoFiscal.Core.dayToYmd_nonneg_era_equiv",
             "RoFiscal.Core.adjacent_unique",
-            "RoFiscal.Core.adjacent_disjoint"
+            "RoFiscal.Core.adjacent_disjoint",
+            "RoFiscal.Core.modifiedFiscalYear_endYear_is_year_of_last_day",
+            "RoFiscal.Core.fiscalYearsStartingUntil_covers_the_year_that_starts_in_time"
           ]
         },
         "RoFiscal/Core/Verdict.lean": {
@@ -5199,7 +5233,7 @@
             "RoFiscal.Procedure.Cpf_Full.art278_2_guarantee_monotone",
             "RoFiscal.Procedure.Cpf_Full.art278_2_guarantee_le_10pct",
             "RoFiscal.Procedure.Cpf_Full.div01_02_03_art92",
-            "RoFiscal.Procedure.Cpf_Full.art92_6_reactivation_from_december_2026",
+            "RoFiscal.Procedure.Cpf_Full.art92_6_reactivation_respects_missing_e_invoices",
             "RoFiscal.Procedure.Cpf_Full.div04_05_inspection_and_doccheck",
             "RoFiscal.Procedure.Cpf_Full.div06_07_08_09_10_classic_rescheduling",
             "RoFiscal.Procedure.Cpf_Full.div11_12_simplified_rescheduling",
@@ -5211,7 +5245,7 @@
             "RoFiscal.Procedure.Cpf_Full.check_U01_to_U07_closed",
             "RoFiscal.Procedure.Cpf_Full.deadline_governed_by_its_starting_event",
             "RoFiscal.Procedure.Cpf_Full.cpf_full_combined_calculations_sanity",
-            "RoFiscal.Procedure.Cpf_Full.art92_1_h_declaration_from_december_2026"
+            "RoFiscal.Procedure.Cpf_Full.art92_1_h_declaration_needs_a_notice_under_the_ground"
           ]
         },
         "RoFiscal/Procedure/ProcSanctions.lean": {
@@ -5255,9 +5289,9 @@
           ]
         },
         "RoFiscal/Resolve/Census13.lean": {
-          "exported_count": 56,
+          "exported_count": 59,
           "private_count": 4,
-          "total_count": 60,
+          "total_count": 63,
           "distinct_axioms": [
             "Classical.choice",
             "Quot.sound",
@@ -5314,7 +5348,10 @@
             "RoFiscal.Resolve.Census13.sunset_2027_compound_census",
             "RoFiscal.Resolve.Census13.sunset_2027_T02_full_sweep",
             "RoFiscal.Resolve.Census13.sunset_2027_T03_clean",
-            "RoFiscal.Resolve.Census13.art46_1_sunset_2028_12_31_verified",
+            "RoFiscal.Resolve.Census13.bankTurnoverTax_lookup_matches_applicability_window",
+            "RoFiscal.Resolve.Census13.art45_21_references_follow_the_sector_taxes",
+            "RoFiscal.Resolve.Census13.constructionTax_lookup_stops_with_years_that_start_after_the_repeal",
+            "RoFiscal.Resolve.Census13.pensioner_health_transition_paragraph_is_repealed_on_its_scheduled_day",
             "RoFiscal.Resolve.Census13.portal_defects_certified",
             "RoFiscal.Resolve.Census13.art45_24_eliminated_in_corpus13_and_cf",
             "RoFiscal.Resolve.Census13.art45_24_never_operative_on_any_day",
@@ -5382,7 +5419,7 @@
       "verify_roundtrip": {
         "passed": true,
         "exit_code": 0,
-        "duration_seconds": 2.117,
+        "duration_seconds": 0.608,
         "output_lines": [
           "Manifest OK: 645 articles, 3017 paragraph DOM nodes (3015 distinct keys), snapshot=2026-12-10, raw_sha256=d61055e7bd9d2efb...",
           "ROUND-TRIP PASSED: 645/645 articles (and 3017/3017 paragraphs, lookup_2026=3017/3017 mismatches=0, eliminated=1, Art.45(24) lookup_2026=brokenEliminatedPara) matched bit-for-bit with zero drift!"
@@ -5392,7 +5429,7 @@
       "verify_triage_quotes": {
         "passed": true,
         "exit_code": 0,
-        "duration_seconds": 0.189,
+        "duration_seconds": 0.061,
         "headline": [
           "Total records:       82 (expected 82)",
           "Verbatim quotes OK:  82 / 82 (after normalize_v1)",
@@ -5404,7 +5441,7 @@
       "legislative_ci_simulate_oug": {
         "passed": true,
         "exit_code": 0,
-        "duration_seconds": 2.345,
+        "duration_seconds": 0.54,
         "summary": {
           "total_lean_pins_scanned": 3312,
           "total_root_cite_entries_scanned": 3283,
@@ -5440,7 +5477,7 @@
       "legislative_ci_verify_local": {
         "passed": true,
         "exit_code": 0,
-        "duration_seconds": 6.734,
+        "duration_seconds": 2.521,
         "step_passed": {
           "manifest_byte_span_sha256_and_legal_status": true,
           "oug52_provenance": true,
@@ -5518,9 +5555,9 @@
       "all_mutants_killed": true,
       "all_expected_failures_hit": true,
       "m2_unmutated_control_passed": true,
-      "m2_unmutated_control_seconds": 7.418,
+      "m2_unmutated_control_seconds": 1.063,
       "m14_unmutated_control_passed": true,
-      "m14_unmutated_control_seconds": 116.676,
+      "m14_unmutated_control_seconds": 11.708,
       "parameter_unmutated_controls_passed": {
         "RoFiscal/Articles/Art94_97.lean + RoFiscal/Articles/Art153_183_Cass.lean": true,
         "RoFiscal/Calculations/AnnualReturn.lean + RoFiscal/CrossCheck/D212_CrossCheck.lean": true,
@@ -5550,12 +5587,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 137.943,
+          "duration_seconds": 13.168,
           "error_count": 1,
           "failing_theorems": [
             "citations_fresh"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M1_checks_sha256_citation_drift.lean:150:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M1_checks_sha256_citation_drift.lean:150:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M2",
@@ -5569,13 +5606,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 8.881,
+          "duration_seconds": 1.182,
           "error_count": 2,
           "failing_theorems": [
             "d212_trap_vector_and_exact_rat_checks",
             "art66_negative_symmetry_and_loss_zero"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M2_l2_rounding_art66_half_down_to_half_up.lean:385:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M2_l2_rounding_art66_half_down_to_half_up.lean:385:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M3",
@@ -5589,12 +5626,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 33.996,
+          "duration_seconds": 8.512,
           "error_count": 1,
           "failing_theorems": [
             "dividend_net_not_gross"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M3_l2_dividend_16pct_to_10pct_rate_bug.lean:4500:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M3_l2_dividend_16pct_to_10pct_rate_bug.lean:4500:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M4",
@@ -5608,13 +5645,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.515,
+          "duration_seconds": 3.287,
           "error_count": 3,
           "failing_theorems": [
             "boundary_consistent",
             "micro_boundary_witnesses"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M4_l2_micro_lt_to_le_boundary_gap.lean:1433:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M4_l2_micro_lt_to_le_boundary_gap.lean:1433:2: error: unsolved goals"
         },
         {
           "id": "M5",
@@ -5628,12 +5665,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 16.514,
+          "duration_seconds": 4.66,
           "error_count": 1,
           "failing_theorems": [
             "reg1_no_rd_double_deduction"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M5_l2_title2_3_gold_rd_double_deduction.lean:1017:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M5_l2_title2_3_gold_rd_double_deduction.lean:1017:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M6",
@@ -5647,7 +5684,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 41.618,
+          "duration_seconds": 7.549,
           "error_count": 4,
           "failing_theorems": [
             "salaryIpContributions_agreesWithAnnualReturn",
@@ -5655,7 +5692,7 @@
             "art151_4_nonrefundable_cas_no_cross_netting",
             "bug4_salaried_ip_art150_2_cas_exempt"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M6_l2_d212_gold_salaried_ip_art150_2_regression.lean:581:90: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M6_l2_d212_gold_salaried_ip_art150_2_regression.lean:581:90: error: unsolved goals"
         },
         {
           "id": "M7",
@@ -5669,13 +5706,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 43.824,
+          "duration_seconds": 8.325,
           "error_count": 4,
           "failing_theorems": [
             "loss_never_taxed",
             "bug5_loss_plus_ip_zero_tax"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M7_l2_d212_gold_negative_share_loss_bug.lean:1012:6: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M7_l2_d212_gold_negative_share_loss_bug.lean:1012:6: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern"
         },
         {
           "id": "M8",
@@ -5689,7 +5726,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 101.441,
+          "duration_seconds": 15.431,
           "error_count": 9,
           "failing_theorems": [
             "nonDeclarationPenaltyDueRat_nonneg",
@@ -5702,7 +5739,7 @@
             "cpf_reg_bug_l3_01_payable_decision_reduced75_rounding",
             "art176_art181_mutually_exclusive"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M8_l3_cpf_art181_threshold_order_regression.lean:1532:12: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M8_l3_cpf_art181_threshold_order_regression.lean:1532:12: error: (deterministic) timeout at `whnf`, maximum number of heartbeats (200000) has been reached"
         },
         {
           "id": "M9",
@@ -5716,14 +5753,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 5.707,
+          "duration_seconds": 0.972,
           "error_count": 3,
           "failing_theorems": [
             "checkNormRef_ok_implies_active_article",
             "certified_6_missing_para_defects_verified",
             "unnumbered_article_para_ref_detected"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M9_l3_norme_unnumbered_article_para_bypass.lean:125:22: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M9_l3_norme_unnumbered_article_para_bypass.lean:125:22: error: unsolved goals"
         },
         {
           "id": "M10",
@@ -5737,7 +5774,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 65.466,
+          "duration_seconds": 5.728,
           "error_count": 8,
           "failing_theorems": [
             "ro_small_enterprise_threshold_iff_fx_ge_46471",
@@ -5748,7 +5785,7 @@
             "ro_cross_border_small_enterprise_satisfies_art284_2",
             "eu_small_enterprise_headroom_verified"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M10_l3_vat_art284_sme_threshold_396000.lean:317:2: error: omega could not prove the goal:"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M10_l3_vat_art284_sme_threshold_396000.lean:317:2: error: omega could not prove the goal:"
         },
         {
           "id": "M11",
@@ -5762,14 +5799,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 13.841,
+          "duration_seconds": 4.46,
           "error_count": 3,
           "failing_theorems": [
             "art20_1CreditEligible_false_on_interim",
             "case_9a_q2_ordinary_no_art20_1_credit",
             "case_9b_q1_ordinary_no_art20_1_credit"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M11_title2_3_art20_1_interim_bypass.lean:648:64: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M11_title2_3_art20_1_interim_bypass.lean:648:64: error: unsolved goals"
         },
         {
           "id": "M12",
@@ -5783,7 +5820,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 14.954,
+          "duration_seconds": 4.255,
           "error_count": 7,
           "failing_theorems": [
             "accepted_suspension_expiry_ge_end",
@@ -5794,7 +5831,7 @@
             "cpf_reg_c23_fiscal_year2020_anniversary_day_events",
             "cpf_overlap_suspensions_union"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M12_cpf_art111_2_suspension_clip_bug.lean:2203:2: error: `simp` made no progress"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M12_cpf_art111_2_suspension_clip_bug.lean:2203:2: error: `simp` made no progress"
         },
         {
           "id": "M13",
@@ -5808,13 +5845,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 19.819,
+          "duration_seconds": 4.558,
           "error_count": 2,
           "failing_theorems": [
             "d212InterestStartDay_late_lt_timely",
             "cpf_reg_c4_late_d212_art175_1_d_jan1_interest"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M13_cpf_art175_1_d_late_d212_jan1_bypass.lean:1395:27: error: Application type mismatch: The argument"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M13_cpf_art175_1_d_late_d212_jan1_bypass.lean:1395:27: error: Application type mismatch: The argument"
         },
         {
           "id": "M14",
@@ -5828,13 +5865,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 113.823,
+          "duration_seconds": 11.565,
           "error_count": 2,
           "failing_theorems": [
             "art45_24_eliminated_in_corpus13_and_cf",
             "lookupLiteral_never_operative_of_coincident_elim"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M14_l1_art45_24_eliminated_returns_ok.lean:994:111: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M14_l1_art45_24_eliminated_returns_ok.lean:1053:111: error: unsolved goals"
         },
         {
           "id": "M15",
@@ -5848,13 +5885,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 73.83,
+          "duration_seconds": 5.931,
           "error_count": 4,
           "failing_theorems": [
             "vatRateOnVerdict_eq",
             "vat_reg_v6_2016_06_01_rejected"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M15_vat_v6_pre2025_lower_bound_bypass.lean:704:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M15_vat_v6_pre2025_lower_bound_bypass.lean:704:2: error: unsolved goals"
         },
         {
           "id": "M16",
@@ -5868,7 +5905,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.051,
+          "duration_seconds": 4.324,
           "error_count": 5,
           "failing_theorems": [
             "accepted_suspension_expiry_ge_end",
@@ -5877,7 +5914,7 @@
             "cpf_reg_c24_rolled_suspension_active_throughout",
             "cpf_reg_c23_fiscal_year2020_anniversary_day_events"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M16_cpf_c23_rolled_final_day_event_bypass.lean:2202:2: error: `simp` made no progress"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M16_cpf_c23_rolled_final_day_event_bypass.lean:2202:2: error: `simp` made no progress"
         },
         {
           "id": "M17",
@@ -5891,7 +5928,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 63.906,
+          "duration_seconds": 6.248,
           "error_count": 4,
           "failing_theorems": [
             "vat_bug1_bug2_m7_verified",
@@ -5899,7 +5936,7 @@
             "vat_reg_v7_municipal_window_and_gap_verified",
             "law161_municipality_window_gap_disjoint"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M17_vat_v7_municipal_window_gap_bypass.lean:1164:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M17_vat_v7_municipal_window_gap_bypass.lean:1164:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M18",
@@ -5913,12 +5950,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 13.989,
+          "duration_seconds": 4.395,
           "error_count": 1,
           "failing_theorems": [
             "g7_mixed_group_rd_54lei"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M18_title2_3_g7_mixed_group_rd_bypass.lean:2722:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M18_title2_3_g7_mixed_group_rd_bypass.lean:2722:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M19",
@@ -5932,12 +5969,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 19.104,
+          "duration_seconds": 4.559,
           "error_count": 1,
           "failing_theorems": [
             "hg1393_example3_q1_q2_q3_exact"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M19_title2_hg1393_ex3_q2_advance_offset_bug.lean:3604:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M19_title2_hg1393_ex3_q2_advance_offset_bug.lean:3604:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M20",
@@ -5951,12 +5988,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 32.119,
+          "duration_seconds": 3.357,
           "error_count": 1,
           "failing_theorems": [
             "art151_4_nonrefundable_cas_no_cross_netting"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M20_d212_art151_4_cas_refund_cross_budget_bug.lean:1284:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M20_d212_art151_4_cas_refund_cross_budget_bug.lean:1284:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M21",
@@ -5970,13 +6007,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 21.43,
+          "duration_seconds": 4.383,
           "error_count": 2,
           "failing_theorems": [
             "d101_modified_fiscal_year_june2026_close",
             "cpf_reg_c1_modified_fiscal_year_june_close_art155_2"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M21_cpf_art155_2_june_close_dec21_bypass.lean:982:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M21_cpf_art155_2_june_close_dec21_bypass.lean:982:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M22",
@@ -5990,13 +6027,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 64.503,
+          "duration_seconds": 5.661,
           "error_count": 2,
           "failing_theorems": [
             "evalResidentialHousingRate_eq",
             "vat_reg_l3_04_luxury_21_first_purchase_and_chrono"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M22_vat_luxury_home_21pct_shortcircuit_bypass.lean:953:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M22_vat_luxury_home_21pct_shortcircuit_bypass.lean:953:2: error: unsolved goals"
         },
         {
           "id": "M23",
@@ -6010,12 +6047,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 26.281,
+          "duration_seconds": 6.147,
           "error_count": 1,
           "failing_theorems": [
             "check_D11_D12_D15_regularization_fx_unpaid_and_repOffice"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M23_title6_rep_office_cpc_free_days_bypass.lean:2123:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M23_title6_rep_office_cpc_free_days_bypass.lean:2123:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M24",
@@ -6029,13 +6066,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 19.633,
+          "duration_seconds": 5.47,
           "error_count": 2,
           "failing_theorems": [
             "cash_caps_are_the_scheduled_ceiling",
             "final_recheck_01_protected_jan_feb_crossing_and_conflict"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M24_title7_cash_accounting_mar2026_cap_bypass.lean:547:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M24_title7_cash_accounting_mar2026_cap_bypass.lean:547:2: error: unsolved goals"
         },
         {
           "id": "M25",
@@ -6049,13 +6086,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 38.165,
+          "duration_seconds": 8.905,
           "error_count": 2,
           "failing_theorems": [
             "check_D14_D15_D16_stamps_refills_remission_and_partial_loss",
             "check_F7_traveler_heated_tobacco_conjunction"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M25_title8_traveler_heated_tobacco_disjunction_bug.lean:2199:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M25_title8_traveler_heated_tobacco_disjunction_bug.lean:2232:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M26",
@@ -6069,12 +6106,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 40.542,
+          "duration_seconds": 4.374,
           "error_count": 1,
           "failing_theorems": [
             "bonusLei_bounds"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M26_title9_bonificatie_10pct_cap_bypass.lean:125:4: error: Tactic `split` failed: Could not split an `if` or `match` expression in the goal"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M26_title9_bonificatie_10pct_cap_bypass.lean:125:4: error: Tactic `split` failed: Could not split an `if` or `match` expression in the goal"
         },
         {
           "id": "M27",
@@ -6088,14 +6125,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 27.323,
+          "duration_seconds": 6.445,
           "error_count": 3,
           "failing_theorems": [
             "div12_to_div15_fringe33_and_gifts",
             "check_B1_BUG1_BUG2_closed",
             "check_B4_G13_G14_M3_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M27_payroll_art76_4_a_gift_cap_stale_150_revert.lean:2167:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M27_payroll_art76_4_a_gift_cap_stale_150_revert.lean:2194:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M28",
@@ -6109,13 +6146,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 47.755,
+          "duration_seconds": 12.105,
           "error_count": 2,
           "failing_theorems": [
             "div09_to_div11_art78_and_oug8",
             "check_B1_BUG1_BUG2_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M28_payroll_oug8_2026_payment_date_gate_bypass.lean:5978:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M28_payroll_oug8_2026_payment_date_gate_bypass.lean:6048:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M29",
@@ -6129,13 +6166,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 32.412,
+          "duration_seconds": 6.382,
           "error_count": 2,
           "failing_theorems": [
             "check_D5_to_D9",
             "case2_B3_B5_D5D7_D6_D12_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M29_capgains_art107_full_year_disability_d212_waiver.lean:3602:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M29_capgains_art107_full_year_disability_d212_waiver.lean:3617:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M30",
@@ -6149,14 +6186,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 33.743,
+          "duration_seconds": 5.56,
           "error_count": 4,
           "failing_theorems": [
             "real_estate_budget_split_conserved",
             "case2_B3_B5_D5D7_D6_D12_closed",
             "mutant_M30_successor_family_gift_300bani"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M30_capgains_art111_6_3_successor_family_gift_exempt_bug.lean:2785:8: error: `simp` made no progress"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M30_capgains_art111_6_3_successor_family_gift_exempt_bug.lean:2800:8: error: `simp` made no progress"
         },
         {
           "id": "M31",
@@ -6170,14 +6207,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 26.258,
+          "duration_seconds": 3.039,
           "error_count": 3,
           "failing_theorems": [
             "oug8_2026_threshold_transition",
             "check_B1_B2_G1_G4_closed",
             "mutant_M31_fiscal_year2026_5000_boundary"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M31_profit_deep_oug8_art28_5000lei_threshold_revert.lean:501:56: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M31_profit_deep_oug8_art28_5000lei_threshold_revert.lean:501:56: error: unsolved goals"
         },
         {
           "id": "M32",
@@ -6191,7 +6228,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 24.42,
+          "duration_seconds": 3.026,
           "error_count": 6,
           "failing_theorems": [
             "atad_conservation_and_split_invariance",
@@ -6199,7 +6236,7 @@
             "check_D10_to_D16",
             "mutant_M32_atad_unaffiliated_eur1m_cap"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M32_profit_deep_atad_art40_2_eur1m_cap_600k_drop.lean:1042:12: error: `simp` made no progress"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M32_profit_deep_atad_art40_2_eur1m_cap_600k_drop.lean:1042:12: error: `simp` made no progress"
         },
         {
           "id": "M33",
@@ -6213,7 +6250,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 37.5,
+          "duration_seconds": 5.508,
           "error_count": 8,
           "failing_theorems": [
             "bankRate_holds_until_end_of_window",
@@ -6225,7 +6262,7 @@
             "check_case2_B1_B2_D2_D7_bankQ4_closed",
             "check_case3_bank_cross_year_market_share_switch"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M33_title2s1_art46_1_bank_4pct_rate_revert.lean:1958:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M33_title2s1_art46_1_bank_4pct_rate_revert.lean:1978:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M34",
@@ -6239,7 +6276,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 34.87,
+          "duration_seconds": 5.61,
           "error_count": 7,
           "failing_theorems": [
             "titleXs1_rate_tripled_2026",
@@ -6250,7 +6287,7 @@
             "check_G15_defective_local_tax_notification_rejected",
             "banks_icas_luxury_wrappers_sanity"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M34_title10s1_art500_2_luxury_09pct_rate_revert.lean:2132:69: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M34_title10s1_art500_2_luxury_09pct_rate_revert.lean:2152:69: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M35",
@@ -6264,13 +6301,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 36.017,
+          "duration_seconds": 8.385,
           "error_count": 2,
           "failing_theorems": [
             "check_F1_date_gated_cpi_and_fuel_at_annex_level",
             "pinned_periods_and_mf_diesel"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M35_title8_batchb_ins2026_cpi_enforcement_bypass.lean:2259:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M35_title8_batchb_ins2026_cpi_enforcement_bypass.lean:2292:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M36",
@@ -6284,12 +6321,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 33.493,
+          "duration_seconds": 3.682,
           "error_count": 1,
           "failing_theorems": [
             "cpf_free_days"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M36_title9_rem_cpc181_free_days_deadline_bypass.lean:1441:2: error: (kernel) application type mismatch"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M36_title9_rem_cpc181_free_days_deadline_bypass.lean:1441:2: error: (kernel) application type mismatch"
         },
         {
           "id": "M37",
@@ -6303,14 +6340,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 146.603,
+          "duration_seconds": 30.046,
           "error_count": 4,
           "failing_theorems": [
             "evalStandardVatRatePct_eq",
             "art315s3_4_standard_rate_boundaries",
             "div01_rate_window_2025_transition"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M37_vat_special_law141_2025_08_01_start_shift.lean:137:4: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M37_vat_special_law141_2025_08_01_start_shift.lean:137:4: error: unsolved goals"
         },
         {
           "id": "M38",
@@ -6324,13 +6361,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 63.861,
+          "duration_seconds": 12.852,
           "error_count": 2,
           "failing_theorems": [
             "div07_and_div08_goldCoin_notice_date_raw325_and_intermediary_conflict",
             "check_B1_to_B6_and_D1_to_D11_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M38_vat_special_art331_raw_gold_purity_325_raise.lean:2279:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M38_vat_special_art331_raw_gold_purity_325_raise.lean:2279:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M39",
@@ -6344,13 +6381,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 91.719,
+          "duration_seconds": 17.047,
           "error_count": 2,
           "failing_theorems": [
             "div11_and_div12_art305_art300_15_prorata_and_expired_cap",
             "fgik_F1_to_F7_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M39_vat_special_art305_deminimis_repeal_day_shift.lean:5098:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M39_vat_special_art305_deminimis_repeal_day_shift.lean:5098:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M40",
@@ -6364,7 +6401,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 57.558,
+          "duration_seconds": 6.83,
           "error_count": 4,
           "failing_theorems": [
             "div05_to_div07_permanent_establishment_and_ftc",
@@ -6372,7 +6409,7 @@
             "check_Bug1_Bug2_Bug3_closed",
             "fgik_G2_to_G9_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M40_cit_intl_art17_16pct_rate_drop.lean:2543:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M40_cit_intl_art17_16pct_rate_drop.lean:2543:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M41",
@@ -6386,13 +6423,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 100.081,
+          "duration_seconds": 9.868,
           "error_count": 2,
           "failing_theorems": [
             "recoverLosses_cap70_and_nonneg",
             "div01_to_div04_fiscal_group"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M41_cit_intl_art31_loss_recovery_70pct_cap_drop.lean:2034:6: error: Type mismatch"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M41_cit_intl_art31_loss_recovery_70pct_cap_drop.lean:2034:6: error: Type mismatch"
         },
         {
           "id": "M42",
@@ -6406,12 +6443,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 33.236,
+          "duration_seconds": 6.777,
           "error_count": 1,
           "failing_theorems": [
             "div11_to_div17_pillar2"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M42_cit_intl_pillar2_sbie_2026_rate_shift.lean:2723:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M42_cit_intl_pillar2_sbie_2026_rate_shift.lean:2723:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M43",
@@ -6425,12 +6462,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 53.978,
+          "duration_seconds": 11.055,
           "error_count": 1,
           "failing_theorems": [
             "treatyRegistry_suspended_exact_iso2_and_dates"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M43_dtt_russia_suspension_date_shift.lean:3968:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M43_dtt_russia_suspension_date_shift.lean:3968:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M44",
@@ -6444,7 +6481,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 64.226,
+          "duration_seconds": 12.026,
           "error_count": 18,
           "failing_theorems": [
             "laneH_provenance_verified",
@@ -6456,7 +6493,7 @@
             "case4_B1_to_B3_and_D1_to_D6_closed",
             "case5_B1_B2_D1_D2_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M44_dtt_eu883_posting_24m_cap_drop.lean:150:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M44_dtt_eu883_posting_24m_cap_drop.lean:150:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M45",
@@ -6470,13 +6507,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 65.333,
+          "duration_seconds": 11.87,
           "error_count": 3,
           "failing_theorems": [
             "laneH_provenance_verified",
             "eu883_multistate_unanimous_25pct_residence"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M45_dtt_eu987_substantial_activity_25pct_raise.lean:150:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M45_dtt_eu987_substantial_activity_25pct_raise.lean:150:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M46",
@@ -6490,13 +6527,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 47.884,
+          "duration_seconds": 5.89,
           "error_count": 2,
           "failing_theorems": [
             "vehicle_disability_ge_2000_short_circuits",
             "div01_to_div05"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M46_title9_ex_vehicle_disability_2000cmc_raise.lean:1858:13: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M46_title9_ex_vehicle_disability_2000cmc_raise.lean:1858:13: error: unsolved goals"
         },
         {
           "id": "M47",
@@ -6510,12 +6547,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 46.693,
+          "duration_seconds": 6.314,
           "error_count": 1,
           "failing_theorems": [
             "div06_to_div11"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M47_title9_ex_art457_aged_building_over100_mult.lean:2121:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M47_title9_ex_art457_aged_building_over100_mult.lean:2121:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M48",
@@ -6529,12 +6566,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 48.226,
+          "duration_seconds": 5.834,
           "error_count": 1,
           "failing_theorems": [
             "div06_to_div11"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M48_title9_ex_art470_electric_40lei_zeroed.lean:2121:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M48_title9_ex_art470_electric_40lei_zeroed.lean:2121:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M49",
@@ -6548,12 +6585,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 55.34,
+          "duration_seconds": 10.883,
           "error_count": 2,
           "failing_theorems": [
             "art197_preferential_rate_is_three_quarters_and_strictly_cheaper"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M49_cpf_full_art197_preferential_interest_rate_raise.lean:2434:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M49_cpf_full_art197_preferential_interest_rate_raise.lean:2435:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern"
         },
         {
           "id": "M50",
@@ -6567,13 +6604,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 53.978,
+          "duration_seconds": 10.913,
           "error_count": 3,
           "failing_theorems": [
             "art209_1_simplified_grant_bounded",
             "div11_12_simplified_rescheduling"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M50_cpf_full_art209_1_simplified_12m_cap_raise.lean:2578:16: error: omega could not prove the goal:"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M50_cpf_full_art209_1_simplified_12m_cap_raise.lean:2579:16: error: omega could not prove the goal:"
         },
         {
           "id": "M51",
@@ -6587,7 +6624,7 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 55.521,
+          "duration_seconds": 11.131,
           "error_count": 4,
           "failing_theorems": [
             "art126_limits_match_provenance",
@@ -6595,7 +6632,7 @@
             "div13_14_15_16_execution_and_appeals",
             "cpf_full_combined_calculations_sanity"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M51_cpf_full_art270_1_appeal_45d_deadline_drop.lean:2365:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M51_cpf_full_art270_1_appeal_45d_deadline_drop.lean:2366:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M52",
@@ -6609,13 +6646,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 128.811,
+          "duration_seconds": 13.523,
           "error_count": 2,
           "failing_theorems": [
             "eTransport_threshold_iff",
             "checks_div08_to_div11"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M52_compliance_etransport_500kg_threshold_shift.lean:1623:67: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M52_compliance_etransport_500kg_threshold_shift.lean:1623:67: error: unsolved goals"
         },
         {
           "id": "M53",
@@ -6629,12 +6666,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 132.758,
+          "duration_seconds": 13.595,
           "error_count": 1,
           "failing_theorems": [
             "eTransport_uit_validity_5_or_15_and_expiry_exclusive"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M53_compliance_etransport_uit_5d_validity_shift.lean:1658:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M53_compliance_etransport_uit_5d_validity_shift.lean:1658:2: error: unsolved goals"
         },
         {
           "id": "M54",
@@ -6648,12 +6685,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 132.614,
+          "duration_seconds": 13.528,
           "error_count": 2,
           "failing_theorems": [
             "saft_inventory_30_day_floor_iff"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M54_compliance_saft_stocuri_30d_notice_floor_drop.lean:1927:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M54_compliance_saft_stocuri_30d_notice_floor_drop.lean:1927:2: error: unsolved goals"
         },
         {
           "id": "M55",
@@ -6667,13 +6704,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 102.099,
+          "duration_seconds": 22.931,
           "error_count": 2,
           "failing_theorems": [
             "art269_270s1_statutory_boundaries_verified",
             "adjudicated_boundaries"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M55_vat_residual_art270_protocol_gift_100lei_raise.lean:1794:2: error: Tactic `decide` proved that the proposition"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M55_vat_residual_art270_protocol_gift_100lei_raise.lean:1794:2: error: Tactic `decide` proved that the proposition"
         },
         {
           "id": "M56",
@@ -6687,12 +6724,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 102.55,
+          "duration_seconds": 13.023,
           "error_count": 1,
           "failing_theorems": [
             "adjudicated_boundaries"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M56_vat_residual_art303_refund_floor_5000lei_raise.lean:2266:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M56_vat_residual_art303_refund_floor_5000lei_raise.lean:2266:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M57",
@@ -6706,12 +6743,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 108.247,
+          "duration_seconds": 13.458,
           "error_count": 1,
           "failing_theorems": [
             "adjudicated_boundaries"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M57_vat_residual_art310_ro_sme_395k_revert.lean:2266:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M57_vat_residual_art310_ro_sme_395k_revert.lean:2266:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M58",
@@ -6725,12 +6762,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 51.339,
+          "duration_seconds": 9.155,
           "error_count": 1,
           "failing_theorems": [
             "cpf_d2_to_d9"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M58_proc_sanctions_cpf_art174_interest_rate_raise.lean:2636:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M58_proc_sanctions_cpf_art174_interest_rate_raise.lean:2636:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M59",
@@ -6744,12 +6781,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 50.023,
+          "duration_seconds": 8.95,
           "error_count": 1,
           "failing_theorems": [
             "cpf_d2_to_d9"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M59_proc_sanctions_cpf_art181_nondecl_rate_raise.lean:2636:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M59_proc_sanctions_cpf_art181_nondecl_rate_raise.lean:2636:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M60",
@@ -6763,12 +6800,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 58.312,
+          "duration_seconds": 8.972,
           "error_count": 1,
           "failing_theorems": [
             "batchD_d15_to_d18"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M60_proc_sanctions_legea448_art78_disability_quota_5pct.lean:2736:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M60_proc_sanctions_legea448_art78_disability_quota_5pct.lean:2736:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M61",
@@ -6782,13 +6819,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 63.568,
+          "duration_seconds": 10.067,
           "error_count": 2,
           "failing_theorems": [
             "adjudications_D7_to_D12",
             "check_B1_to_B6_and_U1_to_U21_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M61_cit_residual_art17_cit_16pct_drop.lean:2938:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M61_cit_residual_art17_cit_16pct_drop.lean:2938:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M62",
@@ -6802,14 +6839,14 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 60.436,
+          "duration_seconds": 9.12,
           "error_count": 3,
           "failing_theorems": [
             "check_B1_to_B6_and_U1_to_U21_closed",
             "recheck_case01_to_case11_closed",
             "citResidual_combined_wrappers_sanity"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M62_cit_residual_oug107_bonificatie_3pct_raise.lean:3165:39: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M62_cit_residual_oug107_bonificatie_3pct_raise.lean:3165:39: error: unsolved goals"
         },
         {
           "id": "M63",
@@ -6823,13 +6860,13 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 63.26,
+          "duration_seconds": 9.894,
           "error_count": 2,
           "failing_theorems": [
             "adjudications_D1_to_D6",
             "check_B1_to_B6_and_U1_to_U21_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M63_cit_residual_art18_special_5pct_floor_raise.lean:2895:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M63_cit_residual_art18_special_5pct_floor_raise.lean:2895:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M64",
@@ -6843,12 +6880,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 74.465,
+          "duration_seconds": 14.713,
           "error_count": 2,
           "failing_theorems": [
             "case3_B1_and_D1_to_D4_closed"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M64_pit_ssc_art110_4_b_special_game_exemption_drop.lean:4213:12: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M64_pit_ssc_art110_4_b_special_game_exemption_drop.lean:4213:12: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M65",
@@ -6862,12 +6899,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 15.641,
+          "duration_seconds": 2.656,
           "error_count": 1,
           "failing_theorems": [
             "art118_123_checks"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M65_pit_ssc_art118_5_loss_carryforward_70pct_drop.lean:1470:2: error: Tactic `decide` failed to reduce"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M65_pit_ssc_art118_5_loss_carryforward_70pct_drop.lean:1470:2: error: Tactic `decide` failed to reduce"
         },
         {
           "id": "M66",
@@ -6881,12 +6918,12 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 78.96,
+          "duration_seconds": 14.565,
           "error_count": 4,
           "failing_theorems": [
             "cei_strictly_blocked_before_2027"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M66_pit_ssc_legea202_2026_cei_2027_gate_bypass.lean:3317:2: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M66_pit_ssc_legea202_2026_cei_2027_gate_bypass.lean:3317:2: error: unsolved goals"
         },
         {
           "id": "M67",
@@ -6900,18 +6937,23 @@
           "pattern_occurrences": 1,
           "killed": true,
           "exit_code": 1,
-          "duration_seconds": 68.559,
-          "error_count": 7,
+          "duration_seconds": 17.736,
+          "error_count": 41,
           "failing_theorems": [
+            "evalStatutoryFloorParams_eq",
+            "art146_floor_follows_exempt_amount",
+            "art146_summed_base_follows_active_days",
+            "art146_review_counterexample_checks",
             "generalMinimumWageBani_eq",
             "official_minimum_wage_payslips_2025_and_h2_2026",
             "div01_to_div04_part_time_floor",
             "div05_and_div06_slice_and_meal_vouchers",
             "check_B4_G13_G14_M3_closed",
             "minimum_wage_payslip_by_exempt_amount",
+            "multiple_contracts_floor_by_days_and_declaration",
             "minimum_wage_exempt_amount_conditions"
           ],
-          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_eyty828_/M67_parameters_minimum_wage_from_july_2026.lean:6386:4: error: unsolved goals"
+          "first_error": "/var/folders/d0/vj84n0_n5jj_z5r1j032qht40000gn/T/rofiscal_mutants_sbakqeus/M67_parameters_minimum_wage_from_july_2026.lean:6660:4: error: Tactic `decide` proved that the proposition"
         }
       ]
     }

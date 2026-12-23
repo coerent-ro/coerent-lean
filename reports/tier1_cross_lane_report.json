@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-23T15:26:27.491830+00:00",
-  "git_head": "343784a91ddc63f058eb6a8189161cab78ee6b79",
-  "total_duration_seconds": 2.421,
+  "generated_at_utc": "2026-12-23T15:32:04.912482+00:00",
+  "git_head": "c62cc9c9ad95ad0eb144e9e63ee3e3209579d7d4",
+  "total_duration_seconds": 2.408,
   "overall_passed": true,
   "summary": {
     "checks_passed": 3,
@@ -14,7 +14,7 @@
     "struct_default_modules_passed": 16,
     "struct_default_modules_failed": 0,
     "fact_asserting_struct_defaults": 0,
-    "option_none_struct_defaults": 83,
+    "option_none_struct_defaults": 85,
     "zero_amount_or_empty_collection_defaults": 25,
     "cross_lane_invariants_passed": 60,
     "cross_lane_invariants_failed": 0,
@@ -47,7 +47,7 @@
     "modules_passed_count": 16,
     "modules_failed_count": 0,
     "total_fact_asserting_defaults": 0,
-    "total_option_none_defaults": 83,
+    "total_option_none_defaults": 85,
     "total_zero_amount_or_empty_collection_defaults": 25,
     "per_module": [
       {
@@ -712,7 +712,7 @@
             "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "IcasQuarterProfile",
             "field": "priorQuarterActivity",
-            "line": 764,
+            "line": 774,
             "type": "Option PriorQuarterActivityStatus",
             "default": "none",
             "classification": "option_none"
@@ -721,7 +721,7 @@
             "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "IcasQuarterProfile",
             "field": "ceasedDuringPriorQuarter",
-            "line": 765,
+            "line": 775,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -730,7 +730,7 @@
             "module": "RoFiscal/Articles/TitleIIs1_Xs1.lean",
             "struct": "HighValueBuilding",
             "field": "communicatedTaxableValueBani",
-            "line": 1464,
+            "line": 1483,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -849,7 +849,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "SmallProducerProfile",
             "field": "fromAnotherEUMemberState",
-            "line": 653,
+            "line": 657,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -858,7 +858,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "SmallProducerProfile",
             "field": "euCertOrDocsSatisfied",
-            "line": 654,
+            "line": 658,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -867,7 +867,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "CigaretteLot",
             "field": "rollLengthMmExclFilter",
-            "line": 939,
+            "line": 952,
             "type": "Option Nat",
             "default": "none",
             "classification": "option_none"
@@ -876,7 +876,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "CigaretteLot",
             "field": "specificPer1000Override",
-            "line": 941,
+            "line": 954,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -885,7 +885,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "CigaretteLot",
             "field": "weightedAverageRetailPricePer1000",
-            "line": 945,
+            "line": 958,
             "type": "Option Rat",
             "default": "none",
             "classification": "option_none"
@@ -894,7 +894,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "isEnergyFuelOrAlcoholSubjectToOug89ArtV",
-            "line": 1617,
+            "line": 1650,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -903,7 +903,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "reapplicationFiledMar31ToMay31_2026",
-            "line": 1619,
+            "line": 1652,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -912,7 +912,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "reapplicationStillPending",
-            "line": 1621,
+            "line": 1654,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -921,7 +921,7 @@
             "module": "RoFiscal/Articles/TitleVIII.lean",
             "struct": "Oug89ArtVReauthFacts",
             "field": "coveredByArtVPara4Exception",
-            "line": 1624,
+            "line": 1657,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -973,12 +973,31 @@
         "passed": true,
         "total_structs": 18,
         "public_input_structs": 16,
-        "total_defaults_on_public_inputs": 0,
+        "total_defaults_on_public_inputs": 2,
         "fact_asserting_count": 0,
-        "option_none_count": 0,
+        "option_none_count": 2,
         "zero_amount_or_empty_collection_count": 0,
         "fact_asserting_defaults": [],
-        "option_none_defaults": [],
+        "option_none_defaults": [
+          {
+            "module": "RoFiscal/Articles/TitleIX_Exemptions.lean",
+            "struct": "BuildingMandatoryExemptionFacts",
+            "field": "publicPropertyContractStartDay",
+            "line": 2340,
+            "type": "Option Day",
+            "default": "none",
+            "classification": "option_none"
+          },
+          {
+            "module": "RoFiscal/Articles/TitleIX_Exemptions.lean",
+            "struct": "LandMandatoryExemptionFacts",
+            "field": "publicPropertyContractStartDay",
+            "line": 2369,
+            "type": "Option Day",
+            "default": "none",
+            "classification": "option_none"
+          }
+        ],
         "zero_amount_or_empty_collection_defaults": []
       },
       {
@@ -996,7 +1015,7 @@
             "module": "RoFiscal/Procedure/Cpf_Full.lean",
             "struct": "ReactivationFacts",
             "field": "reactivationDay",
-            "line": 433,
+            "line": 436,
             "type": "Option Day",
             "default": "none",
             "classification": "option_none"
@@ -1005,7 +1024,7 @@
             "module": "RoFiscal/Procedure/Cpf_Full.lean",
             "struct": "ReactivationFacts",
             "field": "noLitHGround",
-            "line": 434,
+            "line": 437,
             "type": "Option Bool",
             "default": "none",
             "classification": "option_none"
@@ -1247,7 +1266,7 @@
   "check_3_cross_lane_invariants": {
     "passed": true,
     "exit_code": 0,
-    "duration_seconds": 1.183,
+    "duration_seconds": 1.158,
     "total_invariants": 60,
     "passed_count": 60,
     "failed_count": 0,
