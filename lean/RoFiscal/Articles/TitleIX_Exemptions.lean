@@ -1378,6 +1378,7 @@ def evalPrivateHealthcareBuilding (taxYear : Nat) (isPrivateHealthUnit : Option 
     match isFamilyMedicineCabinet with
     | some true =>
         RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+          (FactKey.inputFact "documents_filing" [])
           (FactKey.inputFact "documents_issued_date" [])
           (FactKey.inputFact "documents_lodged_date" [])
           taxYear documents (evalCarveOutTaxableFraction nonMedicalEconArea)
@@ -2043,9 +2044,9 @@ theorem div01_to_div05 :
     inLocalReliefYear 2025 (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) =
       .blocked (.beforeCoverage (ymd 2026 1 1)) ∧
     -- Art. 469(1^1) from 2027: documents of 31 December 2026 lodged on 31 March 2027 count from 1 January.
-    RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩
+    RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩
       (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) = .value 0 ∧
-    RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 ⟨some (ymd 2027 1 5), some (ymd 2027 3 1)⟩
+    RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 ⟨some (ymd 2027 1 5), some (ymd 2027 3 1), some .fileForTheYear⟩
       (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) = .blocked (.outOfScope 45611) ∧
     RoFiscal.Articles.TitleIX_X.withExemptionDocuments 2027 {} (evalVehicleMandatory469_1 (.c_historicVehicle (some true))) =
       .blocked (.disputed 45611) ∧
@@ -2293,9 +2294,10 @@ theorem fgik_I1_I2_I4_and_BUG12_closed :
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2027 }) = .blocked (.conflict 4564 4891) ∧
     -- Art. 456(1)(f) continues in 2027, with the documents of Art. 456(1^1).
     evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none =
-      .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
+      .blocked (.missing [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+        FactKey.inputFact "documents_lodged_date" []]) ∧
     evalPrivateHealthcareBuilding 2027 (some true) (some true) ⟨100, 0⟩ (some true) none
-      ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩ = .value 0 ∧
+      ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩ = .value 0 ∧
     evalPrivateHealthcareBuilding 2026 (some true) (some false) ⟨100, 0⟩ (some true)
       (some { hcl2026 with grantDurationYears := 1, taxYear := 2026 }) = .value 0 ∧
     -- BUG-12 (`OUG 9/2026 Art. VIII`, `CPF Art. 75`, `CPC Art. 181(1) pct. 2 & (2)`): rolls over to Monday 2026-03-16!
@@ -2342,6 +2344,7 @@ def evalBuildingMandatoryExemption (facts : BuildingMandatoryExemptionFacts) :
   evalExemptionAmount facts.baseTaxLei <|
     inLocalReliefYear facts.taxYear <|
       RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+        (FactKey.inputFact "facts_documents_filing" [])
         (FactKey.inputFact "facts_documents_issued_date" [])
         (FactKey.inputFact "facts_documents_lodged_date" [])
         facts.taxYear facts.documents <|
@@ -2362,6 +2365,7 @@ def evalLandMandatoryExemption (facts : LandMandatoryExemptionFacts) :
   evalExemptionAmount facts.baseTaxLei <|
     inLocalReliefYear facts.taxYear <|
       RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+        (FactKey.inputFact "facts_documents_filing" [])
         (FactKey.inputFact "facts_documents_issued_date" [])
         (FactKey.inputFact "facts_documents_lodged_date" [])
         facts.taxYear facts.documents <|
@@ -2382,6 +2386,7 @@ def evalVehicleMandatoryExemption (facts : VehicleMandatoryExemptionFacts) :
   evalExemptionAmount facts.baseTaxLei <|
     inLocalReliefYear facts.taxYear <|
       RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+        (FactKey.inputFact "facts_documents_filing" [])
         (FactKey.inputFact "facts_documents_issued_date" [])
         (FactKey.inputFact "facts_documents_lodged_date" [])
         facts.taxYear facts.documents <|
@@ -2485,7 +2490,8 @@ theorem titleIX_exemption_amounts_sanity :
         baseTaxLei := 2000
         ground := .c_religiousWorshipOrParish (some true) ⟨100, 0⟩
         documents := {} } =
-      .blocked (.missing [FactKey.inputFact "facts_documents_issued_date" [], FactKey.inputFact "facts_documents_lodged_date" []]) ∧
+      .blocked (.missing [FactKey.inputFact "facts_documents_filing" [], FactKey.inputFact "facts_documents_issued_date" [],
+        FactKey.inputFact "facts_documents_lodged_date" []]) ∧
     evalDisabilityReliefAmount
       { taxYear := 2026
         baseTaxLei := 1200

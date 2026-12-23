@@ -242,10 +242,10 @@ def evalBuildingTaxResPF (b : Building457Facts) (c : CouncilRate)
   | .blocked (.missing [.transitionalAct 45628]) =>
       .blocked (.missing [FactKey.inputFact "b_disability_timing" []])
   | .blocked (.disputed 45611) =>
-      let m : List FactKey :=
-        (if b.exemptionDocuments.issued.isNone then [FactKey.inputFact "b_exemption_documents_issued_date" []] else []) ++
-        (if b.exemptionDocuments.lodged.isNone then [FactKey.inputFact "b_exemption_documents_lodged_date" []] else [])
-      .blocked (.missing m)
+      .blocked (.missing (b.exemptionDocuments.missingFacts
+        (FactKey.inputFact "b_exemption_documents_filing" [])
+        (FactKey.inputFact "b_exemption_documents_issued_date" [])
+        (FactKey.inputFact "b_exemption_documents_lodged_date" [])))
   | .blocked (.disputed 4571) =>
       let m : List FactKey :=
         if c.currentRate.isNone then [FactKey.inputFact "c_current_rate_pct" []]

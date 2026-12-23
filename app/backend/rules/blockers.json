@@ -6105,8 +6105,8 @@
       "ro": "Blocat: art. 455 alin. (2) și HG 1/2016 Titlul IX pct. 15 alin. (2) impun confirmarea dacă acesta este un contract direct cu persoana de drept public sau o retransmitere privată ulterioară (unde prima persoană de drept privat rămâne obligată)."
     },
     "45611": {
-      "en": "Blocked: provide both the issue date and the filing date of the supporting documents for the mandatory local building, land, or vehicle tax exemption (Arts. 456(1^1), 464(1^1), 469(1^1)).",
-      "ro": "Blocat: indică atât data emiterii, cât și data depunerii documentelor justificative pentru scutirea legală de impozit local pe clădiri, terenuri sau mijloace de transport (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
+      "en": "Blocked: provide both the issue date and the filing date of the supporting documents for the mandatory local building, land, or vehicle tax exemption, or state that they need not be filed for the year because an earlier exemption continues on documents that are still valid or because the law asks for none (Arts. 456(1^1), 464(1^1), 469(1^1)).",
+      "ro": "Blocat: indică atât data emiterii, cât și data depunerii documentelor justificative pentru scutirea legală de impozit local pe clădiri, terenuri sau mijloace de transport ori precizează că nu trebuie depuse pentru acest an, fiindcă o scutire anterioară continuă pe baza unor documente încă valabile sau fiindcă legea nu le cere (art. 456 alin. (1^1), art. 464 alin. (1^1), art. 469 alin. (1^1))."
     },
     "45701": {
       "en": "Blocked: Art. 457(1) and HG 1/2016 pct. 28 require knowing owner capacity, building use, enacting council authority and whether an effective annual council decision was adopted.",

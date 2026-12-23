@@ -498,7 +498,7 @@ private def reportWaivedValidity : Art460ValuationSubmission → Art460ReportVal
     `refYear`, attached to local fiscal declaration, authorized appraiser, compliant with valuation standards).
     `Art. 460(6)–(7^1)` were last amended on 24 December 2020 and keep their wording in the version of
     1 January 2028, so every year from `TitleIX_Rem.storedTextFirstYear` is covered.
-    From `exemptionDocumentsFirstYear` = 2027 (`Art. 456(1^1)`, `OUG nr. 52/2026 art. I pct. 2`), the
+    From `exemptionDocumentsFirstYear` = 2027 (`Art. 456(1^1)`, `OUG nr. 54/2026 art. 10 alin. (1) pct. 14`), the
     `Art. 460(7^1)` exemption waiver checks `withExemptionDocuments` before waiving the 5-year update, while
     preserving the independent `Art. 460(7)` final-bankruptcy waiver. -/
 def evalArt460RevaluationObligation
@@ -516,6 +516,7 @@ def evalArt460RevaluationObligation
       match exemption, bankruptcy with
       | .exemptArt456_1, .finalBankruptcyJudgmentOfOwner =>
           match RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+              (FactKey.inputFact "documents_filing" [])
               (FactKey.inputFact "documents_issued_date" [])
               (FactKey.inputFact "documents_lodged_date" [])
               refYear documents (.value 0) with
@@ -528,6 +529,7 @@ def evalArt460RevaluationObligation
       | .exemptArt456_1, _ =>
           Core.Verdict.bind
             (RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+              (FactKey.inputFact "documents_filing" [])
               (FactKey.inputFact "documents_issued_date" [])
               (FactKey.inputFact "documents_lodged_date" [])
               refYear documents (.value 0)) fun _ =>
@@ -831,7 +833,7 @@ private def combineTwoMissingVerdicts {α β : Type} (va : Verdict α) (vb : Ver
       `residentialCompanyRateLastYear` is blocked as `.unresolvedRef 4601`.
     - Checks `Art. 456(1)` full exemption (requiring supporting documents issued by 31 December of the prior
       year and lodged by the first payment term from `exemptionDocumentsFirstYear` = 2027 under
-      `Art. 456(1^1)`, `OUG nr. 52/2026 art. I pct. 2`) and `Art. 456(3)/(3^1)` qualifying greenhouse/silo
+      `Art. 456(1^1)`, `OUG nr. 54/2026 art. 10 alin. (1) pct. 14`) and `Art. 456(3)/(3^1)` qualifying greenhouse/silo
       exemption BEFORE `HG pct. 41–42` CAEN 011–016 reclassification (so exempt Art. 456(1) never blocks on
       `46003` and a 2026 qualifying silo under CAEN 521 stays exempt while only other economic rooms remain taxable).
     - Uses shared `TitleIX_X.sumOrdinaryComponentsArt460` (`HG pct. 11 lit. n)(ii)–(iii)` two-decimal
@@ -860,6 +862,7 @@ def evalArt460CorporateTax
         | .exemptArt456_1 =>
             Core.Verdict.bind
               (RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+                (FactKey.inputFact "documents_filing" [])
                 (FactKey.inputFact "documents_issued_date" [])
                 (FactKey.inputFact "documents_lodged_date" [])
                 refYear documents (.value 0)) fun _ => .value none
@@ -873,6 +876,7 @@ def evalArt460CorporateTax
         | _, .exemptArt456_1 =>
             Core.Verdict.bind
               (RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+                (FactKey.inputFact "documents_filing" [])
                 (FactKey.inputFact "documents_issued_date" [])
                 (FactKey.inputFact "documents_lodged_date" [])
                 refYear documents (.value 0)) fun _ =>
@@ -1016,7 +1020,7 @@ private def unresolvedForKind (k : Art460ChargeOrTaxKind) (issue : Art460HolderR
       allocates `penExact - ordExact` to the building owner.
     - Every year from `TitleIX_Rem.storedTextFirstYear`; the holder rate meets the floor of `Art. 460(10)`
       from `companyRateFloorFirstDay`, and a residential share after `residentialCompanyRateLastYear` is blocked.
-    - From `exemptionDocumentsFirstYear` = 2027 (`Art. 456(1^1)`, `OUG nr. 52/2026 art. I pct. 2`), an
+    - From `exemptionDocumentsFirstYear` = 2027 (`Art. 456(1^1)`, `OUG nr. 54/2026 art. 10 alin. (1) pct. 14`), an
       `Art. 456(1)` exemption (via `relief` or `status`) checks `withExemptionDocuments` before clearing tax/charge.
     - When NOT validly notified (or for private `impozit`, or current/bankruptcy status): certifies
       `ownerDifferenceApplies = false` and `ownerTaxDifferenceLei = 0` without blocking even when a holder
@@ -1040,6 +1044,7 @@ def evalArt460OwnerTaxDifference
       | .exemptArt456_1 =>
           Core.Verdict.bind
             (RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+              (FactKey.inputFact "documents_filing" [])
               (FactKey.inputFact "documents_issued_date" [])
               (FactKey.inputFact "documents_lodged_date" [])
               refYear documents (.value 0)) fun _ => .value none
@@ -1055,6 +1060,7 @@ def evalArt460OwnerTaxDifference
       | _, .exemptArt456_1 =>
           Core.Verdict.bind
             (RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+              (FactKey.inputFact "documents_filing" [])
               (FactKey.inputFact "documents_issued_date" [])
               (FactKey.inputFact "documents_lodged_date" [])
               refYear documents (.value 0)) fun _ =>
@@ -1341,26 +1347,32 @@ theorem art460_7_and_7_1_waive_update_obligation
       .value ⟨false, .exemptArt456_1, .exemptBuildingArt456_1Art460_7_1, ymd 2026 3 31, reportWaivedValidity rep, none⟩ := by
   have hdue : evalNextWorkingDayVerdict (ymd 2026 3 31) = .value (ymd 2026 3 31) := by decide +kernel
   have hdocs : RoFiscal.Articles.TitleIX_X.withExemptionDocumentsFacts
+      (FactKey.inputFact "documents_filing" [])
       (FactKey.inputFact "documents_issued_date" [])
       (FactKey.inputFact "documents_lodged_date" []) 2026 {} (.value 0) = .value 0 := by decide +kernel
   simp [evalArt460RevaluationObligation, hdue, hdocs, Core.Verdict.bind, RoFiscal.Articles.TitleIX_Rem.storedTextFirstYear]
 
-/-- **T7 (`Art. 456(1^1)` via `OUG nr. 52/2026 art. I pct. 2`)**: From 2027, an `Art. 456(1)` exemption
+/-- **T7 (`Art. 456(1^1)` via `OUG nr. 54/2026 art. 10 alin. (1) pct. 14`)**: From 2027, an `Art. 456(1)` exemption
     in BOTH `evalArt460CorporateTax` and `evalArt460OwnerTaxDifference` (whether entered via `relief` or
-    `status`) asks for supporting-document dates (`documents_issued_date`, `documents_lodged_date`), approves timely documents issued by
-    31 December 2026 and lodged by 31 March 2027, and refuses late documents (`.outOfScope 45611`).
+    `status`) asks for the supporting documents (`documents_filing`, `documents_issued_date`,
+    `documents_lodged_date`), approves timely documents issued by 31 December 2026 and lodged by 31 March 2027 and
+    a person exempt before on documents still valid, and refuses late documents (`.outOfScope 45611`).
     In 2026 no documents are required. -/
 theorem art460_exemption_documents_from_2027 :
     let nrR : RoFiscal.Articles.TitleIX_X.CouncilRate := ⟨some (100 / 10000), some (100 / 10000)⟩
     let noNotice : Art460NoticeFacts := ⟨none, .noneSent, none, none, none, none⟩
-    let timely2027 : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩
-    let lateIssued2027 : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2027 1 5), some (ymd 2027 3 31)⟩
-    let lateLodged2027 : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 4 1)⟩
-    let missingDocs := Blocker.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]
+    let timely2027 : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩
+    let lateIssued2027 : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2027 1 5), some (ymd 2027 3 31), some .fileForTheYear⟩
+    let lateLodged2027 : RoFiscal.Articles.TitleIX_X.ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 4 1), some .fileForTheYear⟩
+    let missingDocs := Blocker.missing [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+      FactKey.inputFact "documents_lodged_date" []]
     -- evalArt460CorporateTax: relief = .exemptArt456_1
     evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .current noNotice nrR nrR .exemptArt456_1 =
       .blocked missingDocs ∧
     evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .current noNotice nrR nrR .exemptArt456_1 timely2027 =
+      .value ⟨0, 500000, 0, none, .exemptZero, .determined 0 0 0 0 0⟩ ∧
+    evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .current noNotice nrR nrR .exemptArt456_1
+        { filing := some .coveredByEarlierExemption } =
       .value ⟨0, 500000, 0, none, .exemptZero, .determined 0 0 0 0 0⟩ ∧
     evalArt460CorporateTax 2027 (.directAllocatedValues 0 500000 0) .notApplicableNoAgriculturalUse .current noNotice nrR nrR .exemptArt456_1 lateIssued2027 =
       .blocked (.outOfScope 45611) ∧

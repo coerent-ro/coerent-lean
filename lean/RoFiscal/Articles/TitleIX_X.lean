@@ -295,6 +295,7 @@ def evalBuildingTaxNonResPFExact (refYear : Nat) (basis : IndividualBasis458)
       | .none => .value 1
       | .exemptArt456_1 =>
           withExemptionDocumentsFacts
+            (FactKey.inputFact "documents_filing" [])
             (FactKey.inputFact "documents_issued_date" [])
             (FactKey.inputFact "documents_lodged_date" [])
             refYear documents (.value 0)
@@ -575,6 +576,7 @@ def evalLandTaxExact (hectares : Rat) (z : LocalityZone) (r : LocalityRank)
     let multV : Verdict Rat :=
       if landRelief == .exemptArt464_1 then
         withExemptionDocumentsFacts
+          (FactKey.inputFact "documents_filing" [])
           (FactKey.inputFact "documents_issued_date" [])
           (FactKey.inputFact "documents_lodged_date" [])
           taxYear documents (.value 0)
@@ -1482,7 +1484,7 @@ theorem tax_years_follow_the_stored_law :
     nothing although the amounts or the rate of the year are not stored. -/
 theorem second_reading_cases :
     let inflation : Rate := ⟨73, 1000, by decide⟩
-    let docs : ExemptionDocuments := ⟨some (ymd 2027 12 31), some (ymd 2028 3 31)⟩
+    let docs : ExemptionDocuments := ⟨some (ymd 2027 12 31), some (ymd 2028 3 31), none⟩
     evalBuildingTaxPJ 2025 ⟨0, 100000, 0⟩ .current .unknown noCouncilRate (fixedCouncilRate (100 / 10000)) = .value 1000 ∧
     evalOwnerAnnualTax 2025 (some ⟨ymd 2020 1 1, none⟩) (some 1) (.value 226) = .value 226 ∧
     evalOwnerAnnualTax 2025 (some ⟨ymd 2025 6 1, none⟩) (some 1) (.value 226) = .value 0 ∧
@@ -1501,21 +1503,24 @@ theorem second_reading_cases :
 /-- From 2027 an exemption of `Arts. 456(1), 464(1), 469(1)` asks for the days of its documents in every
     calculator of this module, and 2026 needs none. -/
 theorem exemptions_ask_for_their_documents :
-    let docs : ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 3 31)⟩
+    let docs : ExemptionDocuments := ⟨some (ymd 2026 12 31), some (ymd 2027 3 31), none⟩
     evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate =
       .blocked (.disputed 45611) ∧
     evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none docs = .value 0 ∧
     evalBuildingTaxPJ 2027 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate .none
-      ⟨some (ymd 2027 1 5), some (ymd 2027 3 31)⟩ = .blocked (.outOfScope 45611) ∧
+      ⟨some (ymd 2027 1 5), some (ymd 2027 3 31), some .fileForTheYear⟩ = .blocked (.outOfScope 45611) ∧
     evalBuildingTaxPJ 2026 ⟨100000, 0, 0⟩ .exemptArt456_1 .unknown noCouncilRate noCouncilRate = .value 0 ∧
     evalBuildingTaxResPF { sampleApt with refYear := 2027, relief := .exemptArt456_1 } noCouncilRate =
-      .blocked (.missing [FactKey.inputFact "b_exemption_documents_issued_date" [], FactKey.inputFact "b_exemption_documents_lodged_date" []]) ∧
+      .blocked (.missing [FactKey.inputFact "b_exemption_documents_filing" [], FactKey.inputFact "b_exemption_documents_issued_date" [],
+        FactKey.inputFact "b_exemption_documents_lodged_date" []]) ∧
     evalBuildingTaxNonResPF 2027 .unknown 0 .unknown noCouncilRate .exemptArt456_1 =
-      .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
+      .blocked (.missing [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+        FactKey.inputFact "documents_lodged_date" []]) ∧
     evalBuildingTaxMixedPF 100000 .fiscalDomicileNoEconomicActivity noCouncilRate noCouncilRate .exemptArt456_1 2027 =
       .blocked (.disputed 45611) ∧
     evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .exemptArt464_1 2027 =
-      .blocked (.missing [FactKey.inputFact "documents_issued_date" [], FactKey.inputFact "documents_lodged_date" []]) ∧
+      .blocked (.missing [FactKey.inputFact "documents_filing" [], FactKey.inputFact "documents_issued_date" [],
+        FactKey.inputFact "documents_lodged_date" []]) ∧
     evalLandTax 1 .zoneA .rank0 .arable .outsideBuiltUpArea none (some false) .exemptArt464_1 2027 none none docs =
       .value 0 ∧
     evalMotorVehicleTax .car (some 1500) (.combustion none) (some true) .none 2027 = .blocked (.disputed 45611) ∧
@@ -1795,10 +1800,10 @@ def evalCompanyBuildingTax (facts : CompanyBuildingTaxFacts) : Verdict CompanyBu
               else
                 .blocked (.missing [FactKey.inputFact "facts_valuation_notice_received" []])
           | .blocked (.disputed 45611) =>
-              let m : List FactKey :=
-                (if facts.exemptionDocuments.issued.isNone then [FactKey.inputFact "facts_exemption_documents_issued_date" []] else []) ++
-                (if facts.exemptionDocuments.lodged.isNone then [FactKey.inputFact "facts_exemption_documents_lodged_date" []] else [])
-              .blocked (.missing m)
+              .blocked (.missing (facts.exemptionDocuments.missingFacts
+                (FactKey.inputFact "facts_exemption_documents_filing" [])
+                (FactKey.inputFact "facts_exemption_documents_issued_date" [])
+                (FactKey.inputFact "facts_exemption_documents_lodged_date" [])))
           | .blocked (.disputed 4601) =>
               let needsFloor : Bool := companyRateFloorFirstDay ≤ ymd facts.taxYear 1 1
               let m : List FactKey :=
@@ -1981,10 +1986,10 @@ def evalVehicleTaxAndInstalments (facts : VehicleTaxAndInstalmentsFacts) :
       | .blocked (.missing [.transitionalAct 45628]) =>
           .blocked (.missing [FactKey.inputFact "facts_disability_timing" []])
       | .blocked (.disputed 45611) =>
-          let m : List FactKey :=
-            (if facts.exemptionDocuments.issued.isNone then [FactKey.inputFact "facts_exemption_documents_issued_date" []] else []) ++
-            (if facts.exemptionDocuments.lodged.isNone then [FactKey.inputFact "facts_exemption_documents_lodged_date" []] else [])
-          .blocked (.missing m)
+          .blocked (.missing (facts.exemptionDocuments.missingFacts
+            (FactKey.inputFact "facts_exemption_documents_filing" [])
+            (FactKey.inputFact "facts_exemption_documents_issued_date" [])
+            (FactKey.inputFact "facts_exemption_documents_lodged_date" [])))
       | .blocked (.disputed 4622) => .blocked (.missing [FactKey.inputFact "facts_bonus_rate_pct" []])
       | v => v
     mapVehMissing <|
