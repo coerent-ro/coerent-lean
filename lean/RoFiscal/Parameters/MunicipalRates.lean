@@ -39,7 +39,7 @@ def municipalSchedule : Nat → Option Schedule
   | 174744 => some ⟨.rankII, ⟨some (1/1000), some (1/1000)⟩, .standard, 14306, 11446, 7153, 4292⟩ -- Focsani, 474/2025 + 91/2026
   | 75098 => some ⟨.rankI, ⟨some (9/10000), some (9/10000)⟩, .standard, 138861/10, 1049739/100, 359219/50, 341251/100⟩ -- Galati, 416/2025 + 670/2025
   | 100521 => some ⟨.rankII, ⟨some (1/1000), some (1/1000)⟩, .standard, 13672, 9539, 6035, 3191⟩ -- Giurgiu, 84/2025 + 317/2025
-  | 95060 => some ⟨.rankI, ⟨some (1/1250), some (1/1250)⟩, .standard, 25621, 19367, 13252, 6297⟩ -- Iasi, 507/2025
+  | 95060 => some ⟨.rankI, ⟨some (1/1250), some (1/1250)⟩, .standard, 14600, 10874, 7457, 3574⟩ -- Iasi, 507/2025
   | 83320 => some ⟨.rankII, ⟨some (1/1000), some (1/1000)⟩, .standard, 13377, 9290, 5826, 3116⟩ -- Miercurea Ciuc, 354/2025
   | 26564 => some ⟨.rankI, ⟨some (111/100000), some (111/100000)⟩, .domicile, 13600, 10100, 6900, 3380⟩ -- Oradea, 854/2025
   | 13169 => some ⟨.rankII, ⟨some (1/1000), some (1/1000)⟩, .standard, 13551, 9452, 5984, 3163⟩ -- Pitesti, 180/2025 + 625/2025

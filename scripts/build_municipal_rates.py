@@ -2,13 +2,14 @@
 # ABOUTME: Reject unusable tariffs and rate floors before writing the SIRUTA lookup.
 
 import argparse
+import subprocess
 import sys
 from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from app.backend.municipal import CITIES, YEAR  # noqa: E402
+from app.backend.municipal import LAND_BANDS, YEAR, schedules  # noqa: E402
 
 
 def resolve_output_path(lean_root: Path | None = None) -> Path:
@@ -29,6 +30,23 @@ def rational(q: Fraction) -> str:
     if q <= 0:
         raise ValueError("A published municipal rate must be positive")
     return str(q.numerator) if q.denominator == 1 else f"{q.numerator}/{q.denominator}"
+
+
+def check_land_bands() -> None:
+    """Check all supported rank and zone pairs directly against the national Lean table."""
+    checks = [
+        "-- ABOUTME: Verify the municipal import bounds against Art. 465(2).",
+        "-- ABOUTME: Compare each supported rank and zone in the Lean kernel.",
+        "import RoFiscal.Articles.TitleIX_X",
+        "open RoFiscal.Articles.TitleIX_X",
+    ]
+    for rank in ("0", "I", "II"):
+        for zone in "ABCD":
+            low, high = LAND_BANDS[rank][zone]
+            checks.append(
+                f"example : builtUpAreaConstrBand465_2 .zone{zone} .rank{rank} = ({low}, {high}) := by decide +kernel"
+            )
+    subprocess.run(["lake", "env", "lean", "--stdin"], cwd=ROOT / "lean", input="\n".join(checks), text=True, check=True)
 
 
 def generate() -> str:
@@ -57,7 +75,7 @@ def generate() -> str:
         "/-- Current and prior residential ratios, then final lei/ha in zones A through D. -/",
         "def municipalSchedule : Nat → Option Schedule",
     ]
-    for city, row in CITIES.items():
+    for city, row in schedules().items():
         current = Fraction(row["home_pct"]) / 100
         prior = Fraction(row["prior_pct"]) / 100
         if not Fraction(8, 10000) <= current <= Fraction(2, 1000) or current < prior:
@@ -78,6 +96,7 @@ def main(argv: list[str] | None = None) -> None:
     output = resolve_output_path()
     body = generate()
     if args.check:
+        check_land_bands()
         if not output.exists() or output.read_text(encoding="utf-8") != body:
             raise ValueError(f"Regenerate {output}")
     else:
