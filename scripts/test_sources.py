@@ -144,6 +144,22 @@ class RuleSourcesTests(unittest.TestCase):
             "is_practical_guide_marginal_indicator", "ro_mli_earliest_withholding_effective_day",
         })
 
+    def test_cei_withdrawal_opens_the_amendment_and_its_commencement(self) -> None:
+        # Art. 19 point 13 introduces Art. 96^2. The served Art. 96 concerns ordinary securities.
+        refs = contract.RULE_SOURCES["cei_withdrawal"]
+        self.assertIn(("legea_202_2026", "19"), refs)
+        self.assertIn(("legea_202_2026", "20"), refs)
+        self.assertNotIn(("fiscal_code", "96"), refs)
+        law = json.loads((PROCESSED_DIR / "law_texts/legea_202_2026.json").read_text(encoding="utf-8"))
+        self.assertIn("Articolul 96^2", law["sections"]["19"]["text"])
+
+    def test_transport_and_vat_thresholds_open_the_governing_provisions(self) -> None:
+        refs = contract.RULE_SOURCES["e_transport_summary"]
+        self.assertIn(("opanaf_1337_2024_order", "1"), refs)
+        self.assertIn(("opanaf_1337_2024", "13"), refs)
+        self.assertIn(("opanaf_1337_2024", "14"), refs)
+        self.assertIn(("og_22_2025", "I"), contract.RULE_SOURCES["eu_small_enterprise_headroom"])
+
     def test_historical_rates_and_lease_duty_open_a_captured_text(self) -> None:
         for key in ("anaf_micro_rate", "anaf_micro_tax_rat", "anaf_micro_tax_quarterly_schedule_rat"):
             self.assertIn(("fiscal_code", "51.2025-01-01"), contract.RULE_SOURCES[key])
