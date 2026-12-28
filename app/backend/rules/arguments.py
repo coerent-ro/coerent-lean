@@ -700,6 +700,12 @@ def _county_schedule_notes(spec: dict, active: dict) -> list[dict[str, str]]:
                 spec["en"].format(index=index, year=year),
                 spec["ro"].format(index=index, year=year),
             )
+        if page in schedule.get("blank_pages", ()):
+            ref = schedule["ids"][page]
+            raise fact_conflict(
+                spec["blank"]["en"].format(index=index, page=ref),
+                spec["blank"]["ro"].format(index=index, page=ref),
+            )
         if page in schedule["scan_pages"]:
             unreadable.append(schedule["ids"][page])
         if regional := schedule.get("regional_schedule"):

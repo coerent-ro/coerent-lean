@@ -18,6 +18,13 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 RAW = DATA / "raw/county_norms_2026"
 OUTPUT = DATA / "processed/county_norms_2026"
 BT_REGIONAL = "https://static.anaf.ro/static/10/Iasi/BT_Norme_venit_2026.pdf"
+# Reviewed PDF positions with no entries. Ilfov paints white rectangles only. Covasna
+# and Mureș end with an isolated border stroke and an unpainted page. Scans are distinct.
+BLANK_PAGES = {
+    "CV": ("3db31d90934620dd5cb850f869ee127e67f2dcbd5e630628049b0bbcf785d79e", [10, 11]),
+    "IF": ("329a9e59fdd60873e4a61ddf7157d7c4917eeef21f0abb4bcd030085808aed4e", list(range(20, 43))),
+    "MS": ("85389570250e1cef175caba60d84a777b5e89f3941f6348e402b397a091cd48a", [11, 12]),
+}
 CAPTURED_ON = date(2026, 12, 15)
 CODES = {
     "Alba": "AB", "Arad": "AR", "Argeș": "AG", "Bacău": "BC", "Bihor": "BH", "Bistrița-Năsăud": "BN",
@@ -121,6 +128,11 @@ def build(directory: Path, captured_on: date, *, check: bool = False):
         }
         if code == "BT":
             info[code]["regional_schedule"] = botosani_regional_schedule(digest)
+        if code in BLANK_PAGES:
+            expected, blank = BLANK_PAGES[code]
+            if digest != expected or not set(blank).issubset(scans):
+                raise ValueError(f"Review blank pages against the current {county} PDF.")
+            info[code]["blank_pages"] = blank
         write(OUTPUT / f"{code}.json", pages, indent=1)
     manifest = {"year": 2026, "directory_url": INDEX, "directory_sha256": directory_digest, "schedules": info}
     write(OUTPUT / "index.json", manifest, indent=2)
