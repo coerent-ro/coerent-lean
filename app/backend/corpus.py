@@ -80,22 +80,41 @@ def amendment_act() -> str:
     return acts.pop()
 
 
-@lru_cache(maxsize=1)
-def fiscal_code_archives() -> list[dict[str, Any]]:
-    """Read the exact same historical article and paragraph digests used by Lean and the viewer."""
-    path = ROOT / "data/processed/fiscal_code_archives.json"
-    archives = json.loads(path.read_text(encoding="utf-8"))
+@lru_cache(maxsize=2)
+def fiscal_code_archives(*, include_reader_sources: bool = False) -> list[dict[str, Any]]:
+    """Keep the Lean lookup limited to its own archives. Readers can also display pinned consolidations."""
+    data = ROOT / "data/processed"
+    archives = json.loads((data / "fiscal_code_archives.json").read_text(encoding="utf-8"))
+    windows = {(s["snapshot_date"], s["valid_until_exclusive"]): s for s in archives}
+    sources = json.loads((data / "fiscal_code_dated_articles.json").read_text(encoding="utf-8")) if include_reader_sources else []
+    for source in sources:
+        window = source["snapshot_date"], source["valid_until_exclusive"]
+        if window not in windows:
+            snapshot = {
+                "source_url": source["source_url"], "source_blob_sha256": source["raw_sha256"],
+                "snapshot_date": window[0], "valid_until_exclusive": window[1], "articles": {},
+            }
+            archives.append(snapshot)
+            windows[window] = snapshot
+        snapshot = windows[window]
+        if source["raw_sha256"] != snapshot["source_blob_sha256"] or source["source_url"] != snapshot["source_url"]:
+            raise ValueError(f"Conflicting Fiscal Code consolidations for {window}")
+        for key, article in source["articles"].items():
+            if key in snapshot["articles"] or article["repealed"]:
+                raise ValueError(f"Check Art. {key} in the consolidation for {window}")
+            number, _, suffix = key.partition("^")
+            snapshot["articles"][key] = dict(article, desig_num=int(number) * 100 + int(suffix or 0))
     for snapshot in archives:
-        for article in snapshot["articles"].values():
+        for key, article in snapshot["articles"].items():
             for node in (article, *article["paragraphs"].values()):
                 if hashlib.sha256(node["text"].encode("utf-8")).hexdigest() != node["text_sha256"]:
-                    raise ValueError(f"Incorrect archived digest for {node['dom_id']}")
+                    raise ValueError(f"Incorrect archived digest in Art. {key} on {snapshot['snapshot_date']}")
     return archives
 
 
-def archived_fiscal_article(article: str, day: date) -> tuple[dict, dict] | None:
+def archived_fiscal_article(article: str, day: date, *, include_reader_sources: bool = False) -> tuple[dict, dict] | None:
     iso = day.isoformat()
-    for snapshot in fiscal_code_archives():
+    for snapshot in fiscal_code_archives(include_reader_sources=include_reader_sources):
         if snapshot["snapshot_date"] <= iso < snapshot["valid_until_exclusive"]:
             if article in snapshot["articles"]:
                 return snapshot, snapshot["articles"][article]
