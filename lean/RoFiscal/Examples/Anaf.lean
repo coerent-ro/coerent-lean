@@ -1144,9 +1144,20 @@ def anafMicroTaxQuarterlyScheduleAux (rate : BnrRate) (isListedCaen3Pct : Bool)
       evalAnafMicroTaxRat newYtd rate isListedCaen3Pct (qBase : Int) +
         anafMicroTaxQuarterlyScheduleAux rate isListedCaen3Pct newYtd rest
 
+/-- A single activity flag applies to all four quarters. For changes under Art. 51(4^1)-(4^3),
+    use `evalAnafMicroTaxRat` with that quarter's status and cumulative revenue. -/
 def evalAnafMicroTaxQuarterlyScheduleRat (rate : BnrRate) (isListedCaen3Pct : Bool)
     (quarterlyBasesBani : List Nat) : Rat :=
   anafMicroTaxQuarterlyScheduleAux rate isListedCaen3Pct 0 quarterlyBasesBani
+
+/-- ANAF Brașov, micro_2025.pdf p. 29, example 3. Activity 5630 starts in Q2 and ends in Q4.
+    The guide uses an illustrative exchange rate of 5 lei per euro. All figures below are in bani. -/
+theorem anaf_micro_changing_activity :
+    evalAnafMicroTaxRat 6000000 bnr50000 false 6000000 +
+    evalAnafMicroTaxRat 13000000 bnr50000 true 7000000 +
+    evalAnafMicroTaxRat 21500000 bnr50000 true 8500000 +
+    evalAnafMicroTaxRat 28500000 bnr50000 false 7000000 = 595000 := by
+  decide +kernel
 
 /-- **2025 vs 2026 Micro Impact Proof A (EUR 150,000 Revenue Non-Listed Company: Eligible in 2025 ->
     Exits to 16% Profit Tax in 2026)** — proving BOTH 2025 quarterly schedules under prospective `Art. 51`:

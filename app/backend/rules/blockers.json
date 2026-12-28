@@ -7423,16 +7423,16 @@
       "ro": "Blocat: Calculul marjei din Art. 312(4) acoperă cotele de TVA de 5%, 9%, 11%, 19% sau 21% în funcție de bun și data livrării."
     },
     "31407": {
-      "en": "Blocked: the reporting quarter for the Non-Union OSS return must be between 1 and 4 (Art. 314(7)).",
-      "ro": "Blocat: trimestrul de raportare pentru declarația OSS non-UE trebuie să fie cuprins între 1 și 4 (art. 314 alin. (7))."
+      "en": "Blocked: the reporting quarter must be between 1 and 4.",
+      "ro": "Blocat: trimestrul de raportare trebuie să fie cuprins între 1 și 4."
     },
     "31505": {
       "en": "Blocked: the SGR packaging deposit amount cannot exceed the total retail price including deposit (Art. 315^5).",
       "ro": "Blocat: garanția SGR nu poate depăși prețul total de vânzare cu garanția inclusă (art. 315^5)."
     },
     "31528": {
-      "en": "Blocked: the reporting month for the Art. 315^3 special import VAT mechanism must be between 1 and 12.",
-      "ro": "Blocat: luna de raportare pentru mecanismul special de declarare și plată a TVA la import conform art. 315^3 trebuie să fie cuprinsă între 1 și 12."
+      "en": "Blocked: the reporting month must be between 1 and 12.",
+      "ro": "Blocat: luna de raportare trebuie să fie cuprinsă între 1 și 12."
     },
     "31559": {
       "en": "Blocked: The Art. 315^5(7) year-end check requires the standard VAT rate in force on 31 December (21% from 2025).",

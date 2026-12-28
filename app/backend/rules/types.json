@@ -776,7 +776,7 @@
     "RoFiscal.Articles.PitSscResidual.evalCeiHoldingIncomeTaxed": {"args": [["evalDay", "RoFiscal.Core.Day"], ["adminIsRoResidentOrHasRoPermanentEstablishment", "Bool"]], "out": "RoFiscal.Core.Verdict[Bool]"},
     "RoFiscal.Articles.PitSscResidual.evalCeiWithdrawal": {"args": [["f", "RoFiscal.Articles.PitSscResidual.CeiWithdrawalFacts"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Articles.PitSscResidual.CeiWithdrawalResult]"},
     "RoFiscal.Articles.PitSscResidual.evalCeiWithdrawalInCassBase": {"args": [["evalDay", "RoFiscal.Core.Day"]], "out": "RoFiscal.Core.Verdict[Bool]"},
-    "RoFiscal.Articles.PitSscResidual.evalDue25NextMonth": {"args": [["y", "Int"], ["m", "Nat"]], "out": "RoFiscal.Core.Day"},
+    "RoFiscal.Articles.PitSscResidual.evalDue25NextMonth": {"args": [["y", "Int"], ["m", "Nat"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Core.Day]"},
     "RoFiscal.Articles.PitSscResidual.evalIpIncome": {"args": [["f", "RoFiscal.Articles.PitSscResidual.IpIncomeFacts"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Articles.PitSscResidual.IpIncomeResult]"},
     "RoFiscal.Articles.PitSscResidual.evalLeaseRegistration": {"args": [["kind", "RoFiscal.Articles.PitSscResidual.LeaseKind"], ["landlord", "RoFiscal.Articles.PitSscResidual.RegistrationRole"], ["eventDay", "RoFiscal.Core.Day"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Articles.PitSscResidual.RegistrationStatus]"},
     "RoFiscal.Articles.PitSscResidual.evalNgoRedirectionMaxRate": {"args": [], "out": "RoFiscal.Core.Rate"},
