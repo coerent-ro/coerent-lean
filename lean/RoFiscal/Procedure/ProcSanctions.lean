@@ -1197,9 +1197,38 @@ deriving DecidableEq, Repr
 def CpfPenalty336.totalBand (p : CpfPenalty336) : FineRangeLei :=
   { minLei := p.unitBand.minLei * p.units, maxLei := p.unitBand.maxLei * p.units }
 
+/-- OUG 71/2025 Art. V delays Art. I points 26–32 by 30 days after 10 December 2025. -/
+private def oug71SanctionsFrom : Day := ymd 2026 1 9
+
+/-- First covered text for the selected offence. The consolidated dates for Law 239/2025
+    and OG 1/2026 fall within the general 30-day period in OG 2/2001 Art. 4. Leave those
+    transitions unresolved. The older local-authority fine remains available before the change. -/
+private def requireCpfOffenceDate (offence : CpfContravention336) (onDay : Day) : Verdict Unit := do
+  let first := match offence with
+    -- OG 16/2023 Art. I points 28, 31 and Art. VI.
+    | .dac7_reportOrDiligence | .z_dac7RevokeReg | .cc_dac7Unregistered .. | .ii_dac8PerAccount _ =>
+        ymd 2023 3 2
+    -- Law 296/2023 Art. LX points 4–6.
+    | .z1_localOrganData | .z2_centralOrganData => ymd 2023 11 11
+    -- OUG 125/2024 Art. IV points 2–3 and Art. VI.
+    | .jj_dac8Obligation => ymd 2025 1 1
+    | .tComma5_art62s1Report | .kk_ll_oo_dac8VirtualCurrencyReport
+    | .mm_nn_dac8VirtualCurrencyRecordsOrReg => oug71SanctionsFrom
+    -- OG 1/2026 Art. I points 12–13.
+    | .pp_dac9WrongForm => ymd 2026 2 2
+    | _ => cpfEntryIntoForceDay
+  if onDay < first then return ← .blocked (.beforeCoverage first)
+  if offence == .z1_localOrganData && ymd 2025 12 18 ≤ onDay && onDay < ymd 2025 12 15 + 30 then
+    return ← .blocked (.disputed 33601)
+  if offence == .pp_dac9WrongForm && onDay < ymd 2026 1 30 + 30 then
+    return ← .blocked (.disputed 33602)
+
 /-- `CPF Arts. 336 & 338` (**D12**): exact fine bands, complementary measures, authorities, and PF-only guard. -/
 def evalArt336CpfFine (offence : CpfContravention336) (tier : CpfTaxpayerTier) (onDay : Day) :
     Verdict CpfPenalty336 := do
+  requireCpfOffenceDate offence onDay
+  -- Law 239/2025 Art. I points 23–25 increases only the local-authority fine and adds the hold.
+  let localIncrease := decide (ymd 2025 12 18 ≤ onDay)
   let lm := tier.isLargeOrMedium
   let sized (a b c d : Nat) : FineRangeLei :=
     if lm then { minLei := a, maxLei := b } else { minLei := c, maxLei := d }
@@ -1215,7 +1244,7 @@ def evalArt336CpfFine (offence : CpfContravention336) (tier : CpfTaxpayerTier) (
   let meas := match offence with
     | .z_dac7RevokeReg => CpfComplementaryMeasure.revokePlatformRegistration
     | .cc_dac7Unregistered (some d) true => if onDay > d + 30 then .blockPlatformAccess else .none
-    | .z1_localOrganData => .requestFundingHold
+    | .z1_localOrganData => if localIncrease then .requestFundingHold else .none
     | _ => .none
   let band ← match offence with
     | .c_recordsAccess => pure (sized 25000 27000 6000 8000)
@@ -1242,7 +1271,8 @@ def evalArt336CpfFine (offence : CpfContravention336) (tier : CpfTaxpayerTier) (
     | .cc_dac7Unregistered prior _ =>
         if prior.any (· > onDay) then invalidArg 336
         else pure { minLei := 20000, maxLei := if meas == .blockPlatformAccess then 100000 else 50000 }
-    | .z1_localOrganData => pure { minLei := 2000, maxLei := 10000 }
+    | .z1_localOrganData =>
+        pure (if localIncrease then { minLei := 2000, maxLei := 10000 } else { minLei := 1000, maxLei := 5000 })
     | .kk_ll_oo_dac8VirtualCurrencyReport => pure { minLei := 50000, maxLei := 150000 }
     | .pp_dac9WrongForm => pure { minLei := 10000, maxLei := 30000 }
     | .w_dac6NonOrLateReport | .dac7_reportOrDiligence | .z_dac7RevokeReg
@@ -1273,7 +1303,9 @@ def isExemptFromOg2CapsArt339 : CpfContravention336 → Bool
   | _ => false
 
 /-- `CPF Art. 339(4)` (**D12**): aggregate multiple CPF contraventions in one report, capping only
-    non-exempt items at `2 * max(band.maxLei)` while summing `Art. 339(4)` exempt items uncapped. -/
+    non-exempt items at `2 * max(band.maxLei)` while summing `Art. 339(4)` exempt items uncapped.
+    All items share a commission date. A finding cannot precede the offence. OUG 71/2025
+    Arts. V–VI require both events to qualify. Do not presume the exception on the boundary. -/
 def evalArt339AggregateCpfFines (items : List (CpfContravention336 × Nat))
     (tier : CpfTaxpayerTier) (onDay : Day) : Verdict Nat := do
   let mut exemptSum := 0
@@ -1284,6 +1316,8 @@ def evalArt339AggregateCpfFines (items : List (CpfContravention336 × Nat))
     let tot := pen.totalBand
     if imposed < tot.minLei || imposed > tot.maxLei then return ← invalidArg 336
     if isExemptFromOg2CapsArt339 breach then
+      if onDay < oug71SanctionsFrom then return ← .blocked (.beforeCoverage oug71SanctionsFrom)
+      if onDay == oug71SanctionsFrom then return ← .blocked (.disputed 33904)
       exemptSum := exemptSum + imposed
     else
       maxOrdinaryCap := max maxOrdinaryCap pen.unitBand.maxLei
@@ -2635,6 +2669,30 @@ theorem cpf_d2_to_d9 :
     localMonthFractions183 d15 f16 = 2 := by
   decide +kernel
 
+/-- CPF Arts. 336 and 339. An offence may already exist on the day the new aggregation
+    exception starts, without its commission and finding both being strictly later. -/
+example :
+    let fine := CpfContravention336.kk_ll_oo_dac8VirtualCurrencyReport
+    let report := [(fine, 150000)]
+    evalArt336CpfFine fine .largePJ (ymd 2026 1 8) = .blocked (.beforeCoverage (ymd 2026 1 9)) ∧
+    evalArt336CpfFine fine .largePJ (ymd 2026 1 9) =
+      .value ⟨⟨50000, 150000⟩, 1, .none, .fiscalOrgan, false⟩ ∧
+    evalArt339AggregateCpfFines report .largePJ (ymd 2026 1 8) = .blocked (.beforeCoverage (ymd 2026 1 9)) ∧
+    evalArt339AggregateCpfFines report .largePJ (ymd 2026 1 9) = .blocked (.disputed 33904) ∧
+    evalArt339AggregateCpfFines report .largePJ (ymd 2026 1 10) = .value 150000 ∧
+    evalArt339AggregateCpfFines [(.pp_dac9WrongForm, 10000)] .largePJ (ymd 2026 2 28) =
+      .blocked (.disputed 33602) := by
+  decide +kernel
+
+/-- Local data reporting had a lower fine and no funding hold under Law 296/2023. -/
+example :
+    evalArt336CpfFine .z1_localOrganData .largePJ (ymd 2025 12 17) =
+      .value ⟨⟨1000, 5000⟩, 1, .none, .economicInspection338_1_1, false⟩ ∧
+    evalArt336CpfFine .z1_localOrganData .largePJ (ymd 2025 12 18) = .blocked (.disputed 33601) ∧
+    evalArt336CpfFine .z1_localOrganData .largePJ (ymd 2026 1 14) =
+      .value ⟨⟨2000, 10000⟩, 1, .requestFundingHold, .economicInspection338_1_1, false⟩ := by
+  decide +kernel
+
 /-- **Kernel Regression Suite 2 (Divergences D10–D14 & Minor 4: DAC3/DAC6, CPF 336/339, FC Title VIII/IX & Legea 137/2026)** -/
 theorem dac_fc_law137_d10_to_d14 :
     -- D10: DAC3 strictly after 2026-01-01 & determinesTaxResidence overrides WHT exclusion
@@ -2652,7 +2710,7 @@ theorem dac_fc_law137_d10_to_d14 :
     evalArt339AggregateCpfFines
       [(.tComma_crsLateOrWrong 50, 250000), (.kk_ll_oo_dac8VirtualCurrencyReport, 150000),
        (.t_designatedAdminAct, 5000), (.t_designatedAdminAct, 5000), (.t_designatedAdminAct, 5000)]
-      .largePJ (ymd 2026 1 1) = .value 410000 ∧
+      .largePJ (ymd 2026 1 10) = .value 410000 ∧
     -- Minor 4 + D13: FC Art. 412(5)-(6) timely 4m proof valid under unawareGuarantor; Art. 413 sparkling > totalWine rejected; Art. 450 localPolice only lit. k
     evalSuspensiveIrregArt412 ⟨2026, 1, 10⟩ 1
       (.unawareGuarantor ⟨2026, 3, 1⟩ (some (ymd 2026 2 1, .completion))) false none = .value none ∧

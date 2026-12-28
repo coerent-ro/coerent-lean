@@ -1201,7 +1201,7 @@ structure Art315s1TransitionResult where
   mayRejoinFarmerSchemeAfterTwoYears : Option Bool
   /-- `Art. 315^1(16)`: `Art. 316` rights and obligations continue until communication of cancellation decision. -/
   art316ObligationsContinueUntilCommunication : Option Bool
-  /-- `Art. 315^1(16)`: nominal `25`th of the month following communication (`VatResidual.evalArt316FinalReturnDue`). -/
+  /-- `Art. 315^1(16)`: nominal 25th of the month following communication, before calendar adjustment. -/
   nominalFinalD300DueDate : Option Day
   /-- `Art. 315^1(16)` + `CPF Art. 75` / `Art. 155(2)`: effective working-day deadline for the final D300 return. -/
   effectiveFinalD300DueDate : Option Day

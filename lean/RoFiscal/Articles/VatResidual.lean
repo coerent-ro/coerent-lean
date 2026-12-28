@@ -1847,8 +1847,21 @@ def evalArt316RestoreRegistrationDay (decision : Day) (g : RestorationGround316)
     | .nonFiling a b => a && b
   if ok then some decision else none
 
-def evalArt316FinalReturnDue (communication : Core.Date) : Day :=
-  dateNext communication 25
+/-- Art. 316(13) starts from communication of the cancellation decision. Apply the
+    central filing calendar to the next month's 25th (CPF Arts. 75 and 155(2)). -/
+def evalArt316FinalReturnDue (communication : Core.Date) : Verdict Day :=
+  if !communication.isValid then .blocked invalidDateBlocker
+  else Procedure.CpfBridge.centralBudgetEffectiveDeadline (dateNext communication 25)
+
+example :
+    evalArt316FinalReturnDue ⟨2026, 3, 20⟩ = .value (ymd 2026 4 27) ∧
+    evalArt316FinalReturnDue ⟨2026, 8, 3⟩ = .value (ymd 2026 9 25) ∧
+    evalArt316FinalReturnDue ⟨2025, 11, 18⟩ = .value (ymd 2025 12 19) ∧
+    evalArt316FinalReturnDue ⟨2026, 11, 18⟩ = .value (ymd 2026 12 21) ∧
+    evalArt316FinalReturnDue ⟨2025, 12, 31⟩ = .value (ymd 2026 1 26) ∧
+    evalArt316FinalReturnDue ⟨2026, 2, 29⟩ = .blocked invalidDateBlocker ∧
+    evalArt316FinalReturnDue ⟨2032, 12, 1⟩ = .blocked (.missing [.historicalText 139 1]) := by
+  decide +kernel
 
 inductive SpecialRegOperation317 where
   | acquisition (taxable : Bool) (includingThisBani : Nat) (canOpt : Bool)

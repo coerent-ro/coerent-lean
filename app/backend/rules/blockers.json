@@ -6080,6 +6080,18 @@
       "en": "Blocked. Confirm that the Art. 318(3) registration exemption applies before relying on an Art. 326(6) payment decision.",
       "ro": "Blocat. Confirmă aplicarea scutirii de la înregistrare conform art. 318 alin. (3) pentru decizia de plată de la art. 326 alin. (6)."
     },
+    "33601": {
+      "en": "Blocked. Check when the higher local tax authority fine and funding hold in Law 239/2025 took effect. The date shown in Art. 336 of the Fiscal Procedure Code falls within the 30-day period in Art. 4 of OG 2/2001.",
+      "ro": "Blocat. Verifică de când se aplică amenda majorată pentru organul fiscal local și sistarea alimentării cu fonduri prevăzute de Legea 239/2025. Data indicată la art. 336 din Codul de procedură fiscală se află în intervalul de 30 de zile prevăzut la art. 4 din OG 2/2001."
+    },
+    "33602": {
+      "en": "Blocked. Check when the fine for using the wrong supplementary tax form took effect. Art. 336 of the Fiscal Procedure Code shows the amendment in February 2026, within the 30-day period in Art. 4 of OG 2/2001.",
+      "ro": "Blocat. Verifică de când se aplică amenda pentru folosirea unui formular greșit la declararea impozitului suplimentar. Art. 336 din Codul de procedură fiscală indică modificarea în februarie 2026, în intervalul de 30 de zile prevăzut la art. 4 din OG 2/2001."
+    },
+    "33904": {
+      "en": "Blocked. For offences committed on 9 January 2026, verify the exception to the combined fine cap under Art. 339(4). Art. VI of OUG 71/2025 refers to both the date of the offence and the date the authority established it.",
+      "ro": "Blocat. Pentru fapte săvârșite la 9 ianuarie 2026, verifică excepția de la plafonul amenzilor cumulate prevăzută la art. 339 alin. (4). Art. VI din OUG 71/2025 se referă atât la data săvârșirii faptei, cât și la data constatării ei."
+    },
     "34011": {
       "en": "Blocked: confirm whether total destruction due to force majeure was proved in accordance with Art. 340(10)-(11).",
       "ro": "Blocat: confirmă dacă distrugerea totală din cauză de forță majoră a fost dovedită conform art. 340 alin. (10)-(11)."

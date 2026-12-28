@@ -11401,14 +11401,14 @@
       "purpose": "Determine the issue deadline when invoicing is required and still outstanding",
       "evidence": "Event or advance date, obligation type, exceptions, invoice already issued",
       "result": "Invoice issue deadline or no deadline",
-      "excludes": "Covered invoice transmission through RO e-Factura"
+      "excludes": "Only the nominal 15th of the following month is shown. For the effective date after calendar adjustments, use art319_issuance_obligation_and_deadlines. RO e-Factura transmission has a separate deadline."
     },
     "ro": {
       "name": "Art. 319 termen de emitere a facturii",
       "purpose": "Determină termenul de emitere când facturarea este obligatorie și încă neefectuata",
       "evidence": "Data operațiunii sau avansului, tip obligație, excepții, factura deja emisă",
       "result": "Termen de emitere sau niciun termen",
-      "excludes": "Transmiterea facturii vizate prin RO e-Factura"
+      "excludes": "Se afișează doar termenul nominal, pe 15 ale lunii următoare. Pentru termenul efectiv, ajustat în funcție de zilele nelucrătoare, folosește art319_issuance_obligation_and_deadlines. Transmiterea prin RO e-Factura are un termen separat."
     },
     "related": "e_factura_deadline"
   },
