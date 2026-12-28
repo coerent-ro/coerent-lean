@@ -73,7 +73,9 @@ def county_record(key: str) -> dict[str, Any] | None:
         "act_label": "ANAF income norms for 2026", "act_label_ro": "Norme de venit ANAF pentru 2026",
         "label": citation, "label_en": en, "label_ro": label,
         "heading": citation, "heading_en": en, "heading_ro": label,
-        "snapshot_date": info["snapshot_date"], "repealed": False, "source_url": info["source_url"],
+        # The county manifest dates the PDF capture, not a consolidation of the schedule.
+        "snapshot_date": None, "captured_on": info["snapshot_date"],
+        "repealed": False, "source_url": info["source_url"],
         "raw_sha256": info["raw_sha256"], "text_sha256": digest, "source_sha256": digest,
         "coverage": coverage, "text": text, "paragraphs": paragraphs, "related_hg_points": [],
     }
