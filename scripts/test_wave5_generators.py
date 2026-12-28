@@ -3,13 +3,17 @@
 
 from __future__ import annotations
 
+import csv
 import importlib.util
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import patch
 
+from app.backend import municipal
 from scripts import (
     build_fc_archives,
     build_municipal_rates,
@@ -39,6 +43,60 @@ def _load_web_residual_pins() -> ModuleType | None:
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+class MunicipalLandReviewTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        directory = Path(tmp.name)
+        shutil.copytree(municipal.DATA, directory, dirs_exist_ok=True)
+        override = patch.object(municipal, "DATA", directory)
+        override.start()
+        self.addCleanup(override.stop)
+        self.path = directory / "cities_2026.csv"
+        with self.path.open(encoding="utf-8", newline="") as stream:
+            self.rows = list(csv.DictReader(stream))
+
+    def write_city(self, city: str, **changes: str) -> None:
+        with self.path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=self.rows[0].keys())
+            writer.writeheader()
+            writer.writerows(row | changes if row["city"] == city else row for row in self.rows)
+
+    def test_inclusive_bands_and_recorded_final_tariffs(self) -> None:
+        self.write_city("Alba Iulia", land_a="6042", land_b="10538")
+        cities = municipal.schedules()
+        self.assertEqual(len(cities), 33)
+        self.assertEqual(cities["Iasi"]["land_a"], "25621")
+        self.assertEqual(cities["Focsani"]["land_b"], "11446")
+        self.assertEqual(len(municipal._reviewed_land()), 13)
+
+    def test_changes_require_review_in_both_loader_and_generator(self) -> None:
+        for city, changes in (
+            ("Alba Iulia", {"land_a": "6041"}),
+            ("Alba Iulia", {"land_a": "15107"}),
+            ("Iasi", {"land_a": "25622"}),
+            ("Iasi", {"land_a": "17194"}),
+            ("Iasi", {"land_a": "19367", "land_b": "25621"}),
+            ("Iasi", {"rank": "II"}),
+            ("Iasi", {"decision": "508/2025"}),
+            ("Focsani", {"decision": "474/2025"}),
+        ):
+            with self.subTest(city=city, changes=changes):
+                self.write_city(city, **changes)
+                for load in (municipal.schedules, build_municipal_rates.generate):
+                    with self.assertRaisesRegex(ValueError, "tariff"):
+                        load()
+
+    def test_review_requires_all_recorded_decisions(self) -> None:
+        review = municipal.DATA / "reviewed_land_2026.json"
+        records = json.loads(review.read_text(encoding="utf-8"))
+        row = next(item for item in records if item["city"] == "Focsani")
+        row["citations"].remove("HCL 91/2026")
+        review.write_text(json.dumps(records), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Council decisions"):
+            municipal.schedules()
 
 
 class Wave5GeneratorLayoutTests(unittest.TestCase):

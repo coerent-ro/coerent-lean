@@ -1,6 +1,16 @@
 # 2026 municipal property tax / Impozit local pe proprietate in 2026
 
-[City schedules / Grile locale](cities_2026.csv) · [Evidence / Surse](sources_2026.csv) · [Lean rates / Cote in Lean](../../lean/RoFiscal/L2/MunicipalRates.lean) · [Assessment / Calcul](../../lean/RoFiscal/L2/LocalProperty.lean)
+[City schedules / Grile locale](cities_2026.csv) · [Evidence / Surse](sources_2026.csv) · [Lean rates / Cote în Lean](../../lean/RoFiscal/Parameters/MunicipalRates.lean) · [Assessment / Calcul](../../lean/RoFiscal/Articles/LocalProperty.lean)
+
+## Land tariff checks / Verificarea tarifelor pentru teren
+
+The [Fiscal Code, Arts. 465(2) and 489](https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm) gives base bands in lei per hectare and permits local increases. [Art. 491(1) as amended for 2026](https://www.senat.ro/legis/PDF/2025/25L613OG.PDF?nocache=true#page=7) provides for indexation. The loader rejects rates below the base band. Above it, the municipality, SIRUTA, decision, rank, zone and exact final amount must match the [recorded review](reviewed_land_2026.json) and the decision citations in [sources](sources_2026.csv). This checks consistency with the recorded schedules. It cannot establish the legality of indexation or increases, or whether every amendment was captured. Run `python -m scripts.build_municipal_rates --check` after building Lean to compare the base bands with the national rule.
+
+[Codul fiscal, art. 465 alin. (2) și art. 489](https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm) stabilește intervalele de bază în lei pe hectar și permite majorări locale. [Art. 491 alin. (1), în forma aplicabilă în 2026](https://www.senat.ro/legis/PDF/2025/25L613OG.PDF?nocache=true#page=7), prevede indexarea. La import se resping tarifele sub minim. Peste maxim, localitatea, codul SIRUTA, hotărârea, rangul, zona și suma finală trebuie să corespundă exact [datelor verificate](reviewed_land_2026.json) și hotărârilor citate în [surse](sources_2026.csv). Verificarea privește concordanța cu grilele înregistrate. Nu confirmă legalitatea indexării sau a majorărilor și nici includerea tuturor modificărilor. După compilarea Lean, rulează `python -m scripts.build_municipal_rates --check` pentru compararea intervalelor cu regula națională.
+
+[Craiova HCL 496/2025, section II.a, page 7](https://www.primariacraiova.ro/ro/info/695f66f69d9cc811193031.pdf#page=7) lists the indexed bands and the adopted 2026 rates in separate columns. The final column gives 19,785, 14,957, 10,235 and 4,862 lei/ha in zones A–D.
+
+[HCL Craiova 496/2025, secțiunea II.a, pagina 7](https://www.primariacraiova.ro/ro/info/695f66f69d9cc811193031.pdf#page=7) prezintă în coloane separate intervalele indexate și tarifele adoptate pentru 2026. Ultima coloană indică 19.785, 14.957, 10.235 și 4.862 lei/ha pentru zonele A–D.
 
 ## Scope / Acoperire
 
