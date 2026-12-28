@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import unittest
+from datetime import date
 from pathlib import Path
 
+from app.backend.corpus import archived_fiscal_article
 from app.backend.law_sources import PROCESSED_DIR, RELATED_ACTS, VALID_LAW_SOURCES
 from app.backend.rules import cards, contract
+from app.backend.treaty_texts import treaty_record
 
 SOURCES_PATH = Path(contract.__file__).resolve().parent / "sources.json"
 
@@ -97,6 +100,10 @@ class RuleSourcesTests(unittest.TestCase):
                 source, designation = item["source"], item["designation"]
                 if source not in VALID_LAW_SOURCES:
                     unresolved.append((rule, source, designation))
+                elif source == "fiscal_code" and "." in designation:
+                    number, _, day = designation.partition(".")
+                    if not archived_fiscal_article(number, date.fromisoformat(day)):
+                        unresolved.append((rule, source, designation))
                 elif source == "fiscal_code":
                     if designation not in fc_articles:
                         unresolved.append((rule, source, designation))
@@ -105,6 +112,9 @@ class RuleSourcesTests(unittest.TestCase):
                         unresolved.append((rule, source, designation))
                 elif source == "cpf":
                     if designation not in cpf_articles:
+                        unresolved.append((rule, source, designation))
+                elif source == "dtt":
+                    if not treaty_record(designation):
                         unresolved.append((rule, source, designation))
                 else:
                     act_id = RELATED_ACTS.get(source, source)
@@ -123,6 +133,23 @@ class RuleSourcesTests(unittest.TestCase):
         # Every rule listed in sources.json must resolve to non-empty processed-corpus citations.
         empty_sources = [rule for rule in contract.RULE_SOURCES if not cards.card(rule, "en")["sources"]]
         self.assertEqual(empty_sources, [], f"Rules in sources.json with empty resolved sources: {empty_sources[:10]}")
+
+    def test_only_calculations_without_a_served_authority_have_no_source(self) -> None:
+        # Two EU coordination rules, a non-binding practical guide and the Romanian
+        # MLI commencement date have no served instrument. A single treaty is not
+        # the source of the country-wide earliest effective date.
+        missing = {key for key in contract.NAMES if not cards.card(key)["sources"]}
+        self.assertEqual(missing, {
+            "eu_art13_projection_months", "eu_cooling_off_min_months",
+            "is_practical_guide_marginal_indicator", "ro_mli_earliest_withholding_effective_day",
+        })
+
+    def test_historical_rates_and_lease_duty_open_a_captured_text(self) -> None:
+        for key in ("anaf_micro_rate", "anaf_micro_tax_rat", "anaf_micro_tax_quarterly_schedule_rat"):
+            self.assertIn(("fiscal_code", "51.2025-01-01"), contract.RULE_SOURCES[key])
+            self.assertNotIn(("fiscal_code", "51"), contract.RULE_SOURCES[key])
+        self.assertIn(("fiscal_code", "83.2025-12-31"), contract.RULE_SOURCES["lease_registration"])
+        self.assertIsNone(archived_fiscal_article("83", date(2025, 11, 2)))
 
 
 if __name__ == "__main__":
