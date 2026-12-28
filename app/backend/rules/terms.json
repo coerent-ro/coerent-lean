@@ -63335,8 +63335,8 @@
     "plain"
   ],
   "RoFiscal.Articles.VatResidual.ProRataTurnoverRow.usedCapital": [
-    "Sale of capital goods used in the business",
-    "Livrare de active corporale fixe utilizate",
+    "Supply of a capital good used in the business, already classified as excluded under Art. 300(7)",
+    "Livrare a unui bun de capital folosit în activitatea economică, deja încadrată ca exclusă din calcul potrivit art. 300 alin. (7)",
     "plain"
   ],
   "RoFiscal.Articles.VatResidual.RateItem291.beeFeed": [
