@@ -4803,8 +4803,8 @@
     ["legea_202_2026", "11"],
     ["legea_202_2026", "18"],
     ["legea_202_2026", "19"],
-    ["fiscal_code", "60"],
-    ["fiscal_code", "96"]
+    ["legea_202_2026", "20"],
+    ["fiscal_code", "60"]
   ],
   "cigarette_excise": [
     ["fiscal_code", "343"],
@@ -4960,6 +4960,10 @@
     ["cpf", "75"]
   ],
   "e_transport_summary": [
+    ["opanaf_1337_2024_order", "1"],
+    ["opanaf_1337_2024", "13"],
+    ["opanaf_1337_2024", "14"],
+    ["oug_41_2022", "2"],
     ["oug_41_2022", "9"],
     ["oug_41_2022", "11"],
     ["oug_41_2022", "13^1"],
@@ -4995,7 +4999,7 @@
   ],
   "eu_small_enterprise_headroom": [
     ["fiscal_code", "310"],
-    ["og_22_2025", "overview"]
+    ["og_22_2025", "I"]
   ],
   "fiscal_group_eligibility": [
     ["fiscal_code", "42^2"],
