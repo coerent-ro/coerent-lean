@@ -7,7 +7,7 @@ import unittest
 from pydantic import BaseModel, ValidationError
 
 from app.backend.corpus import coverage, proof_layer
-from app.backend.counties import county_directory
+from app.backend.counties import county_directory, county_record
 from app.backend.model_inputs import model_input_schema
 from app.backend.rules.arguments import (
     _alternatives,
@@ -195,6 +195,64 @@ class ModelInputTests(unittest.TestCase):
         self.assertEqual(ok_cc.f_iso2, "DE")
         with self.assertRaises(ValidationError):
             treaty_model.model_validate({**base_treaty, "f_iso2": valid_sha})
+
+    def test_regional_copy_does_not_replace_national_schedule_or_proof_references(self):
+        schedules = self.data["law"]["county_norms"]
+        self.assertEqual(len(schedules), 42)
+        bt = schedules["BT"]
+        regional = bt["regional_schedule"]
+        self.assertEqual(bt["pages"], 8)
+        self.assertEqual(regional["pages"], 15)
+        self.assertEqual(county_record("BT.page_2")["regional_schedule"], regional)
+        self.assertEqual(county_record("BT.page_2")["text"], "")
+        self.assertIsNone(county_record("BT.page_9"))
+        self.assertNotIn("regional_schedule", county_record("TM"))
+        model = model_for("art69_income_norm")
+        facts = {
+            "rule": "art69_income_norm", "facts_eval_year": 2026,
+            "facts_is_liberal_profession": False, "facts_has_mixed_non_norm_activity": False,
+            "facts_prior_year_gross_lei": "0",
+        }
+        row = {
+            "facts_activities_schedule_sha256": bt["raw_sha256"],
+            "facts_activities_in_norm_nomenclature": True, "facts_activities_schedule_checked": True,
+        }
+        for rows in ([row], [row, {**row, "facts_activities_schedule_page": 2}]):
+            validated = model.model_validate({**facts, "facts_activities": rows})
+            for lang in ("en", "ro"):
+                notes = " ".join(note[lang] for note in validated.evidence_notes)
+                self.assertIn(regional[f"note_{lang}"], notes)
+                self.assertEqual(notes.count(regional["source_url"]), 1)
+        with self.assertRaises(ValidationError):
+            model.model_validate({**facts, "facts_activities": [
+                {**row, "facts_activities_schedule_sha256": regional["raw_sha256"]},
+            ]})
+
+    def test_blank_pages_remain_readable_but_cannot_support_a_declared_norm(self):
+        schedules = self.data["law"]["county_norms"]
+        blanks = {code: doc["blank_pages"] for code, doc in schedules.items() if "blank_pages" in doc}
+        self.assertEqual(blanks, {"CV": [10, 11], "IF": list(range(20, 43)), "MS": [11, 12]})
+        model = model_for("art69_income_norm")
+        for code, pages in blanks.items():
+            for page in pages:
+                ref = f"{code}.page_{page}"
+                with self.subTest(page=ref):
+                    self.assertEqual(county_record(ref)["raw_sha256"], schedules[code]["raw_sha256"])
+                    with self.assertRaises(ValidationError) as error:
+                        model.model_validate({
+                            "rule": "art69_income_norm", "facts_eval_year": 2026,
+                            "facts_is_liberal_profession": False, "facts_has_mixed_non_norm_activity": False,
+                            "facts_prior_year_gross_lei": "0",
+                            "facts_activities": [{
+                                "facts_activities_schedule_sha256": schedules[code]["raw_sha256"],
+                                "facts_activities_schedule_page": page,
+                                "facts_activities_in_norm_nomenclature": True, "facts_activities_schedule_checked": True,
+                            }],
+                        })
+                    reason = error.exception.errors()[0]
+                    self.assertEqual(reason["type"], "fact_conflict")
+                    self.assertIn(ref, reason["msg"])
+                    self.assertIn(ref, reason["ctx"]["ro"])
 
     def test_due25_next_month_requires_a_calendar_month(self):
         model = model_for("due25_next_month")

@@ -252,6 +252,10 @@
         "page_field": "facts_activities_schedule_page",
         "en": "For activity {index}, use the SHA-256 digest of a stored ANAF schedule for {year} and a page number within that PDF.",
         "ro": "Pentru activitatea {index}, folosește amprenta SHA-256 a unui tabel ANAF din arhiva pentru {year} și un număr de pagină din acel PDF.",
+        "blank": {
+          "en": "Page {page} is blank. For activity {index}, cite the page that shows the income norm.",
+          "ro": "Pagina {page} este goală. Pentru activitatea {index}, indică pagina pe care apare norma de venit."
+        },
         "unreadable": {
           "en": "These PDF pages have no extractable text. Check the entries manually in the original schedules ({pages}).",
           "ro": "Aceste pagini PDF nu au text care poate fi extras. Verifică manual pozițiile din tabelele originale ({pages})."
