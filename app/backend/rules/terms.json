@@ -45520,13 +45520,13 @@
     "plain"
   ],
   "RoFiscal.Procedure.ProcSanctions.CpfContravention336.cc_dac7Unregistered.priorSanctionDay": [
-    "Date of the prior sanction for the unregistered DAC7 platform operator",
-    "Data sancțiunii anterioare pentru operatorul de platformă DAC7 neînregistrat",
+    "Date of the last DAC7 sanction under CPF Art. 336(1)(cc). Leave blank only for an initial sanction.",
+    "Data ultimei sancțiuni DAC7 pentru fapta de la art. 336 alin. (1) lit. cc) din CPF. Lasă câmpul gol doar pentru prima sancțiune.",
     "plain"
   ],
   "RoFiscal.Procedure.ProcSanctions.CpfContravention336.cc_dac7Unregistered.stillUnregistered": [
-    "DAC7 platform operator still not registered",
-    "Operatorul de platformă DAC7 încă nu este înregistrat",
+    "The DAC7 operator remained unregistered in all EU Member States through the offence date",
+    "Operatorul DAC7 a rămas neînregistrat în toate statele membre ale UE până la data faptei inclusiv",
     "plain"
   ],
   "RoFiscal.Procedure.ProcSanctions.CpfContravention336.d_inspectionDuties": [
