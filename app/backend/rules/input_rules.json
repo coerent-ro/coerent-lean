@@ -60,6 +60,11 @@
         "type": "date",
         "ge": "2025-01-01"
       },
+      "evalDue25NextMonth_m": {
+        "type": "strict_int",
+        "ge": 1,
+        "le": 12
+      },
       "evalIncomeNormD212Verdict_ageReductionPct": {
         "type": "strict_int",
         "ge": 0,

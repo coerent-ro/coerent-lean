@@ -2381,7 +2381,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 78		RoFiscal.Articles.Art78_82.scopeIdArt78ExcessContributions	RoFiscal.Articles.Art78_82	article	dependency	1	yes		name	checked
 78		RoFiscal.Articles.Art78_82.scopeIdArt78ForeignBenefitScope	RoFiscal.Articles.Art78_82	article	dependency	1	yes		name	checked
 78		RoFiscal.Articles.Art78_82.scopeIdArt78InvalidLedger	RoFiscal.Articles.Art78_82	article	dependency	1	yes		name	checked
-78		RoFiscal.Articles.Art78_82.scopeIdArt78InvalidMonth	RoFiscal.Articles.Art78_82	article	dependency	6	yes		name	checked
+78		RoFiscal.Articles.Art78_82.scopeIdArt78InvalidMonth	RoFiscal.Articles.Art78_82	article	dependency	7	yes		name	checked
 78		RoFiscal.Articles.Art78_82.scopeIdArt78MinimumWageExemptAmount	RoFiscal.Articles.Art78_82	article	dependency	1	yes		name	checked
 78		RoFiscal.Articles.Art78_82.scopeIdArt78NonEnforceableJudgment	RoFiscal.Articles.Art78_82	article	dependency	1	yes		name	checked
 78	(5)	RoFiscal.Articles.Art78_82.validSalaryLedgerEntry	RoFiscal.Articles.Art78_82	article		1	yes		section	lead
