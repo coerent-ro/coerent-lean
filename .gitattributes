@@ -3,3 +3,5 @@ data/raw/** linguist-vendored
 data/processed/law_texts/*.json linguist-generated
 # Preserve the portal response including CRLF and whitespace covered by its SHA-256.
 data/raw/legislatie_just_ro_317178.html -text -whitespace
+data/raw/county_norms_2026/Norme_venit_2026.html -text -whitespace
+data/raw/county_norms_2026/*.pdf binary
