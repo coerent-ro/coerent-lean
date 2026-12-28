@@ -821,6 +821,21 @@ private def priorYearCashCeilingBani (d : Day) : Option Nat :=
   if d < ymd 2026 3 1 then scheduledCashCeilingBani d
   else scheduledCashCeilingBani (ymd ((RoFiscal.Core.dayToYmd d).1 - 1) 12 31)
 
+/-- OUG 8/2026 Art. 9(1)–(2) prevents removal for January and February crossings from
+    publication on 25 February. The new ceiling takes effect on 1 March under OUG 8/2026 Art. 10(1).
+    Art. 324(14) still requires notice for a January crossing. -/
+private def cashExitProtectedArt9 (d : Day) (turnover : Nat)
+    (crossYear : Option Int) (crossMonth : Option Nat) : Bool :=
+  if d < ymd 2026 2 25 || ymd 2027 1 1 ≤ d then false
+  else
+    let crossedInJanOrFeb :=
+      match crossYear, crossMonth with
+      | some y, some m => y == 2026 && (m == 1 || m == 2) -- statutory-date: OUG nr. 8/2026 Art. 9(1)-(2)
+      | none, none => d < ymd 2026 3 1
+      | _, _ => false
+    crossedInJanOrFeb && (scheduledCashCeilingBani (ymd 2026 2 28)).any (· < turnover) &&
+      (scheduledCashCeilingBani (ymd 2026 3 1)).any (turnover ≤ ·)
+
 private def endOfFollowingPeriodDay (cy : Int) (cm : Nat) (period : Art280FiscalPeriod) : Day :=
   match period with
   | .monthly | .specialReturnD301Art324_1 =>
@@ -872,6 +887,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
               }
             else match kind with
             | .alreadyApplyingCashAccounting =>
+                let protectedExit := cashExitProtectedArt9 evalDay curValidCodeBani crossYOpt crossMOpt
                 if priorBani > priorCap then
                   -- Prior calendar year ceiling exceeded (Art. 282(4)(c), (5) & Art. 324(14)):
                   -- retain pending mandatory exit into the new year across OUG 8/2026 ceiling changes!
@@ -904,7 +920,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
                         (if crossYOpt.isNone then [.inputFact "sc_eligibility_and_exit_art282_3_to_5_ceiling_crossing_year" []] else []) ++
                         (if crossMOpt.isNone then [.inputFact "sc_eligibility_and_exit_art282_3_to_5_ceiling_crossing_month" []] else [])
                       .blocked (.missing miss)
-                else if curValidCodeBani > curCap then
+                else if curValidCodeBani > curCap && !protectedExit then
                   match crossYOpt, crossMOpt with
                   | some cy, some cm =>
                       -- Current-year breach MUST occur in the current calendar year ey and not after em!
@@ -935,7 +951,7 @@ def evalArt282CashAccountingLifecycleAndAdjustments (sc : Art282Scenario) : Verd
                         (if crossYOpt.isNone then [.inputFact "sc_eligibility_and_exit_art282_3_to_5_ceiling_crossing_year" []] else []) ++
                         (if crossMOpt.isNone then [.inputFact "sc_eligibility_and_exit_art282_3_to_5_ceiling_crossing_month" []] else [])
                       .blocked (.missing miss)
-                else if crossYOpt.isSome || crossMOpt.isSome then
+                else if !protectedExit && (crossYOpt.isSome || crossMOpt.isSome) then
                   .blocked (.conflict 282104 282104)
                 else
                   match noticeDayOpt with
@@ -2821,6 +2837,24 @@ theorem art282_registration_notice :
      | .blocked (.missing [.inputFact "sc_eligibility_and_exit_art282_3_to_5_election_notice_filed_at_registration_art324_12" []]), .value denied, .value granted =>
        denied.effectiveOrEventDay.isNone && granted.effectiveOrEventDay == some (ymd 2026 3 27)
      | _, _, _ => false) = true := by
+  decide +kernel
+
+/-- OUG 8/2026 Art. 9 preserves the ordinary ceiling and applies to both crossing months
+    from publication, including a reported crossing assessed after the ceiling changes. -/
+example :
+    (let assess := fun m d turnover crossing =>
+       evalArt282CashAccountingLifecycleAndAdjustments
+         (.eligibilityAndExitArt282_3_to_5 2026 m d .alreadyApplyingCashAccounting
+           true true false 0 turnover .monthly none (some 2026) (some crossing) none)
+     match assess 2 24 450000001 1, assess 2 25 450000001 1, assess 2 28 500000000 2,
+           assess 3 1 500000000 2, assess 2 28 500000001 2, assess 3 1 500000000 3 with
+     | .value before, .value jan, .value feb, .value march, .value over, .blocked (.conflict 282104 282104) =>
+       before.effectiveOrEventDay == some (ymd 2026 3 1) &&
+       jan.decision == .activeContinuing && jan.effectiveOrEventDay.isNone &&
+       feb.decision == .activeContinuing && feb.applicableCeilingBani == some 450000000 &&
+       march.decision == .activeContinuing && march.applicableCeilingBani == some 500000000 &&
+       over.effectiveOrEventDay == some (ymd 2026 4 1)
+     | _, _, _, _, _, _ => false) = true := by
   decide +kernel
 
 /-- An abandoned claim cannot reopen verification. A duty cannot absorb ancillary expenses,

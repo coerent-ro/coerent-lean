@@ -1195,21 +1195,26 @@ def evalArt69NormTaxAtJanuaryWage (jan1MinimumWageBani : Nat) (f : Art69NormTaxF
     Verdict Art69NormTaxResult :=
   if f.activities.isEmpty then
     .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906)
-  else if f.totalDaysInYear == 0 then
+  else if f.totalDaysInYear == 0 || f.activities.any (·.correctionFactorDen == 0) then
     .blocked (.conflict BlockId.conflictArt69ZeroYearDays 6905)
-  else if !(f.activities.all fun a => a.correctionFactorDen != 0 && decide (a.activeDaysInYear ≤ f.totalDaysInYear)) then
-    .blocked (.conflict BlockId.conflictArt69ZeroYearDays 6905)
+  else if f.totalDaysInYear != (if isLeapYear f.incomeYear then 366 else 365) then
+    .blocked (.conflict 690501 690501)
+  else if f.activities.any (fun a => a.activeDaysInYear == 0 || f.totalDaysInYear < a.activeDaysInYear) then
+    let invalid := Art68s1_73.clauseIdArt69InvalidActiveDays
+    .blocked (.conflict invalid invalid)
   else
     let floor12 : Nat := 12 * jan1MinimumWageBani
     if !(f.activities.all fun a => decide (floor12 ≤ a.publishedAnnualNormBani)) then
       .blocked (.conflict BlockId.conflictArt69NormBelow12MinimumWage 6903)
     else
       let totalPub : Rat := RatUtil.sumRat (f.activities.map fun a => (a.publishedAnnualNormBani : Rat))
-      let totalProrated : Rat := RatUtil.sumRat (f.activities.map fun a =>
-        ((a.publishedAnnualNormBani : Rat) * (a.activeDaysInYear : Rat)) / (f.totalDaysInYear : Rat))
+      -- HG 1/2016 IV point 8(10) uses 365 for partial years. Apply the reported
+      -- multiplier separately, so the shared Art. 69 calculation uses no percentage adjustments.
+      let prorated := fun (a : Art69ActivityNorm) =>
+        Art68s1_73.adjustArt69ActivityNorm a.publishedAnnualNormBani a.activeDaysInYear f.totalDaysInYear 0 0
+      let totalProrated : Rat := RatUtil.sumRat (f.activities.map prorated)
       let totalAdjusted : Rat := RatUtil.sumRat (f.activities.map fun a =>
-        let pr : Rat := ((a.publishedAnnualNormBani : Rat) * (a.activeDaysInYear : Rat)) / (f.totalDaysInYear : Rat)
-        (pr * (a.correctionFactorNum : Rat)) / (a.correctionFactorDen : Rat))
+        (prorated a * (a.correctionFactorNum : Rat)) / (a.correctionFactorDen : Rat))
       .value {
         summedNormsExactBani := totalPub
         proratedNormExactBani := totalProrated
@@ -3627,11 +3632,11 @@ theorem check_B1_to_B8_and_D1_to_D15_closed :
                    { runningCostsBani := 20000, useKind := .ordinaryCarMixedUse }]
       ronNonBankInterestBani := 0, ronNonBankBnrCapBani := 0, hasFxNonBankInterest := false
       ceiDContributionsBani := 0, ceiDEligibility := none, bnrRateEur := none }) = .value 10000 ∧
-    -- D3: Art. 69(3),(5)-(6),(10) per-activity proration (12,000 @ 366d + 24,000 @ 183d -> 2,400 PIT) & reject empty
+    -- D3: Art. 69(5) preserves the full-year norm. HG 1/2016 IV point 8(10) prorates the second activity.
     Core.Verdict.map (·.annualPitExactBani) (evalArt69NormTaxAtJanuaryWage 1000 {
-      incomeYear := 2026, activities := [{ publishedAnnualNormBani := 12000, activeDaysInYear := 366, correctionFactorNum := 1, correctionFactorDen := 1 },
+      incomeYear := 2028, activities := [{ publishedAnnualNormBani := 12000, activeDaysInYear := 366, correctionFactorNum := 1, correctionFactorDen := 1 },
                      { publishedAnnualNormBani := 24000, activeDaysInYear := 183, correctionFactorNum := 1, correctionFactorDen := 1 }]
-      jan1MinimumWageBani := none, totalDaysInYear := 366 }) = .value 2400 ∧
+      jan1MinimumWageBani := none, totalDaysInYear := 366 }) = .value (1200 + 2400 * 183 / 365) ∧
     evalArt69NormTaxAtJanuaryWage 1000 { incomeYear := 2026, activities := [], jan1MinimumWageBani := none, totalDaysInYear := 365 } =
       .blocked (.conflict BlockId.conflictArt69EmptyActivities 6906) ∧
     -- D4: Art. 123^1(6)-(8) employer written agreement, covered-year gate & actual covered PIT (July 1 uniform 60k -> 2,100; May 2027 -> 0 for 2026)
@@ -4465,8 +4470,8 @@ structure Art69IncomeNormFacts where
   totalDaysInYear : Option Nat := none
 deriving Repr
 
-/-- Certified combined outcome of `Art. 69` income-norm eligibility, schedule evidence digests
-    and PDF page numbers, and norm PIT calculation. -/
+/-- Art. 69 eligibility and tax calculated from declared figures. The digest and page
+    record the user's reference. The calculation does not establish the PDF contents. -/
 structure Art69IncomeNormResult where
   regime : IndependentRegime
   normAvailable : Bool

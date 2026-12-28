@@ -22,6 +22,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.backend.counties import county_directory, county_norms_year
 from app.backend.schema_common import (
     Calendar,
     FactInput,
@@ -683,14 +684,40 @@ class Arguments:
             )
 
 
-def _apply_input_conflicts(rule: str, active: dict) -> None:
+def _county_schedule_notes(spec: dict, active: dict) -> list[dict[str, str]]:
+    year = active[spec["year_field"]]
+    if year != county_norms_year():
+        return []
+    schedules = {info["raw_sha256"]: info for info in county_directory().values()}
+    unreadable = []
+    for index, row in enumerate(active[spec["field"]], 1):
+        digest = getattr(row, spec["digest_field"])
+        page = getattr(row, spec["page_field"])
+        schedule = schedules.get(digest)
+        if schedule is None or (page is not None and not 1 <= page <= schedule["pages"]):
+            raise fact_conflict(
+                spec["en"].format(index=index, year=year),
+                spec["ro"].format(index=index, year=year),
+            )
+        if page in schedule["scan_pages"]:
+            unreadable.append(schedule["ids"][page])
+    if not unreadable:
+        return []
+    pages = ", ".join(dict.fromkeys(unreadable))
+    return [{lang: text.format(pages=pages) for lang, text in spec["unreadable"].items()}]
+
+
+def _apply_input_conflicts(rule: str, active: dict) -> list[dict[str, str]]:
+    evidence_notes = []
     for spec in _CONFLICTS.get(rule, ()):
         when = spec.get("when")
         if when is not None and active.get(when["field"]) != when["eq"]:
             continue
         kind = spec["kind"]
         violated = False
-        if kind == "ordered_dates":
+        if kind == "county_schedule_page":
+            evidence_notes.extend(_county_schedule_notes(spec, active))
+        elif kind == "ordered_dates":
             days = [active[k] for k in spec["fields"] if k in active and active[k] is not None]
             violated = days != sorted(days)
         elif kind == "exact_value":
@@ -707,6 +734,7 @@ def _apply_input_conflicts(rule: str, active: dict) -> None:
                 violated = total > spec["scale"] * factor
         if violated:
             raise fact_conflict(spec["en"], spec["ro"])
+    return evidence_notes
 
 
 class RuleArguments(FactInput):
@@ -726,13 +754,17 @@ class RuleArguments(FactInput):
                     break
             raise fact_missing(*dict.fromkeys(missing))
         args.reject_unused()
-        _apply_input_conflicts(self.rule, args.active)
+        self._evidence_notes = _apply_input_conflicts(self.rule, args.active)
         self._omitted = tuple(args.omitted)
         self._matching_defaults = args.matching_defaults
         self._application = " ".join([NAMES[self.rule], *literals])
         for key, value in args.active.items():
             setattr(self, key, value)
         return self
+
+    @property
+    def evidence_notes(self):
+        return self._evidence_notes
 
     @property
     def omitted(self):
