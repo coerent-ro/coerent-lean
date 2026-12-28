@@ -1,6 +1,8 @@
 # ABOUTME: Captures ANAF's official 2026 county income norm schedules and verifies their directory.
 # ABOUTME: Extracts every PDF text layer by page, retaining source digests and explicitly marking scans.
 
+"""Run python -m scripts.build_county_norms --check to verify the pinned ANAF sources and pages offline."""
+
 import argparse
 from datetime import date
 from hashlib import sha256
@@ -12,7 +14,10 @@ from urllib.parse import urlparse
 from urllib.request import urlopen
 
 INDEX = "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Normevenit2026/Norme_venit_2026.html"
-OUTPUT = Path(__file__).resolve().parents[1] / "data/processed/county_norms_2026"
+DATA = Path(__file__).resolve().parents[1] / "data"
+RAW = DATA / "raw/county_norms_2026"
+OUTPUT = DATA / "processed/county_norms_2026"
+CAPTURED_ON = date(2026, 12, 15)
 CODES = {
     "Alba": "AB", "Arad": "AR", "Argeș": "AG", "Bacău": "BC", "Bihor": "BH", "Bistrița-Năsăud": "BN",
     "Botoșani": "BT", "Brașov": "BV", "Brăila": "BR", "București": "B", "Buzău": "BZ",
@@ -48,18 +53,35 @@ class Directory(HTMLParser):
             self.link = None
 
 
-def build(directory: Path, captured_on: date):
-    directory.mkdir(exist_ok=True, parents=True)
-    OUTPUT.mkdir(exist_ok=True, parents=True)
+def build(directory: Path, captured_on: date, *, check: bool = False):
+    if check:
+        pinned = json.loads((OUTPUT / "index.json").read_text(encoding="utf-8"))
+    else:
+        directory.mkdir(exist_ok=True, parents=True)
+        OUTPUT.mkdir(exist_ok=True, parents=True)
 
-    def capture(url):
+    def capture(url, code=None):
         path = directory / Path(urlparse(url).path).name
-        if not path.exists():
+        if not check and not path.exists():
             with urlopen(url, timeout=60) as response:
                 path.write_bytes(response.read())
-        return path
+        data = path.read_bytes()
+        digest = sha256(data).hexdigest()
+        if check:
+            expected = pinned["schedules"][code]["raw_sha256"] if code else pinned["directory_sha256"]
+            if digest != expected:
+                raise ValueError(f"SHA-256 mismatch for {path}")
+        return data, digest
 
-    index = capture(INDEX).read_bytes()
+    def write(path, value, indent):
+        body = json.dumps(value, ensure_ascii=False, indent=indent) + "\n"
+        if check:
+            if path.read_text(encoding="utf-8") != body:
+                raise ValueError(f"Stale county schedule data in {path}")
+        else:
+            path.write_text(body, encoding="utf-8")
+
+    index, directory_digest = capture(INDEX)
     parser = Directory()
     parser.feed(index.decode("utf-8"))
     if parser.links.keys() != CODES.keys():
@@ -67,27 +89,33 @@ def build(directory: Path, captured_on: date):
     info = {}
     for county, code in sorted(CODES.items()):
         url = parser.links[county]
-        pdf = capture(url)
-        result = subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", str(pdf), "-"], check=True,
-                                stdout=subprocess.PIPE)
+        pdf, digest = capture(url, code)
+        result = subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", "-", "-"], check=True,
+                                input=pdf, stdout=subprocess.PIPE)
         pages = result.stdout.decode("utf-8").removesuffix("\f").split("\f")
         scans = [n for n, text in enumerate(pages, 1) if not text.strip()]
         info[code] = {
             "county": county, "source_url": url, "snapshot_date": captured_on.isoformat(),
-            "raw_sha256": sha256(pdf.read_bytes()).hexdigest(),
+            "raw_sha256": digest,
             "text_sha256": sha256("\f".join(pages).encode()).hexdigest(),
             "pages": len(pages), "scan_pages": scans,
             "coverage": "scan_only" if len(scans) == len(pages) else "partial_text" if scans else "text_layer",
         }
-        (OUTPUT / f"{code}.json").write_text(json.dumps(pages, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    manifest = {"year": 2026, "directory_url": INDEX, "directory_sha256": sha256(index).hexdigest(),
-                "schedules": info}
-    (OUTPUT / "index.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write(OUTPUT / f"{code}.json", pages, indent=1)
+    manifest = {"year": 2026, "directory_url": INDEX, "directory_sha256": directory_digest, "schedules": info}
+    write(OUTPUT / "index.json", manifest, indent=2)
+    if check:
+        pages_checked = sum(record["pages"] for record in info.values())
+        print(f"Verified the ANAF directory, {len(info)} PDFs and {pages_checked} pages.")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("directory", type=Path, help="Local capture folder. Use an empty folder for a fresh download.")
-    cli.add_argument("--captured-on", type=date.fromisoformat, required=True, help="Date of the source capture")
+    cli.add_argument("directory", type=Path, nargs="?",
+                     help="Local capture folder. Use an empty folder for a fresh download.")
+    cli.add_argument("--captured-on", type=date.fromisoformat, help="Date of the source capture")
+    cli.add_argument("--check", action="store_true", help="Check the committed capture without downloads or writes.")
     args = cli.parse_args()
-    build(args.directory, args.captured_on)
+    if not args.check and (args.directory is None or args.captured_on is None):
+        cli.error("A capture directory and --captured-on are required to rebuild the schedules")
+    build(args.directory or RAW, args.captured_on or CAPTURED_ON, check=args.check)
