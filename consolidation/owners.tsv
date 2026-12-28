@@ -2085,9 +2085,9 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 68^3		RoFiscal.Articles.PitSscResidual.law239WordingFirstDay	RoFiscal.Articles.Art68s1_73	article	dependency	5	yes		doc	lead
 68^3		RoFiscal.Articles.PitSscResidual.BlockId.outOfScopeArt68s3OperatorInArt85	RoFiscal.Articles.PitSscResidual	topic	dependency	1	no		name	checked
 68^3		RoFiscal.Articles.PitSscResidual.evalArt68s3ShortTermAccommodation	RoFiscal.Articles.PitSscResidual	topic	catalog	0	no		name	checked
-69		RoFiscal.Articles.Art68s1_73.adjustArt69ActivityNorm	RoFiscal.Articles.Art68s1_73	article	internal	1	yes		name	checked
+69		RoFiscal.Articles.Art68s1_73.adjustArt69ActivityNorm	RoFiscal.Articles.Art68s1_73	article	internal	2	yes		name	checked
 69		RoFiscal.Articles.Art68s1_73.clauseIdArt69EmptyActivities	RoFiscal.Articles.Art68s1_73	article	dependency	1	yes		name	checked
-69		RoFiscal.Articles.Art68s1_73.clauseIdArt69InvalidActiveDays	RoFiscal.Articles.Art68s1_73	article	dependency	1	yes		name	checked
+69		RoFiscal.Articles.Art68s1_73.clauseIdArt69InvalidActiveDays	RoFiscal.Articles.Art68s1_73	article	dependency	2	yes		name	checked
 69		RoFiscal.Articles.Art68s1_73.clauseIdArt69NormBelow12MinimumWage	RoFiscal.Articles.Art68s1_73	article	dependency	1	yes		name	checked
 69		RoFiscal.Articles.Art68s1_73.clauseIdArt69ReductionAbove100Pct	RoFiscal.Articles.Art68s1_73	article	dependency	1	yes		name	checked
 69	(1)-(11)	RoFiscal.Articles.Art68s1_73.evalArt69IncomeNorms	RoFiscal.Articles.Art68s1_73	article	catalog	0	yes		card	checked

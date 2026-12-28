@@ -7858,6 +7858,17 @@
       "schedule_sha256s",
       "schedule_pages",
       "tax"
+    ],
+    "variants": [
+      {
+        "when": {"field": "norm_available", "eq": true},
+        "caveats": [
+          {
+            "en": "The proof checks the calculation using the annual norms, active days and adjustments you declared. It does not confirm the amounts in the county schedules or your entitlement to a reduction.",
+            "ro": "Dovada verifică modul de calcul pe baza normelor anuale, a zilelor de activitate și a ajustărilor declarate de tine. Nu confirmă sumele din tabelele județene sau dreptul la o reducere."
+          }
+        ]
+      }
     ]
   },
   "art69_income_norms": {

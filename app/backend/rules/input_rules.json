@@ -234,6 +234,21 @@
     ]
   },
   "conflicts": {
+    "art69_income_norm": [
+      {
+        "kind": "county_schedule_page",
+        "year_field": "facts_eval_year",
+        "field": "facts_activities",
+        "digest_field": "facts_activities_schedule_sha256",
+        "page_field": "facts_activities_schedule_page",
+        "en": "For activity {index}, use the SHA-256 digest of a stored ANAF schedule for {year} and a page number within that PDF.",
+        "ro": "Pentru activitatea {index}, folosește amprenta SHA-256 a unui tabel ANAF din arhiva pentru {year} și un număr de pagină din acel PDF.",
+        "unreadable": {
+          "en": "These PDF pages have no extractable text. Check the entries manually in the original schedules ({pages}).",
+          "ro": "Aceste pagini PDF nu au text care poate fi extras. Verifică manual pozițiile din tabelele originale ({pages})."
+        }
+      }
+    ],
     "art424_marking_issuance_and_return": [
       {
         "kind": "ordered_dates",
