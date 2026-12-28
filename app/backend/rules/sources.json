@@ -4564,7 +4564,11 @@
   ],
   "lease_registration": [
     ["fiscal_code", "83"],
+    ["opanaf_161_2025", "page_1"],
     ["opanaf_161_2025", "page_5"],
+    ["legea_239_2025", "page_18"],
+    ["legea_239_2025", "page_19"],
+    ["legea_239_2025", "page_34"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
     ["codul_muncii", "139"]

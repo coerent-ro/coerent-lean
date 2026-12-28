@@ -43845,8 +43845,8 @@
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.RegistrationStatus.exempt": [
-    "Outside the Art. 83(5) registration duty",
-    "Fără obligația de înregistrare de la art. 83 alin. (5)",
+    "No C168 registration required under Art. 83",
+    "Înregistrarea prin C168 nu este obligatorie potrivit art. 83",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.RegistrationStatus.mustRegister": [
@@ -44920,8 +44920,8 @@
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.evalLeaseRegistration.eventDay": [
-    "Date the lease was signed or the amendment took effect in 2026",
-    "Data încheierii contractului sau a modificării în 2026",
+    "Date the lease was signed or the amendment took effect",
+    "Data încheierii contractului sau a modificării acestuia",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.evalLeaseRegistration.kind": [
@@ -44935,8 +44935,8 @@
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.evalLeaseRegistration.title": [
-    "Art. 83(5) · C168 registration of a personal lease or amendment in 2026",
-    "Art. 83 alin. (5) · Înregistrarea unui contract de locațiune din patrimoniul personal sau a unei modificări în 2026 prin C168",
+    "C168 lease registration · Art. 83(6) in 2025, Art. 83(5) from 2026",
+    "Înregistrarea contractului de locațiune prin C168 · Art. 83 alin. (6) în 2025, art. 83 alin. (5) din 2026",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.isArt153CassTaxpayer.answer": [
