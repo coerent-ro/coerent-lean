@@ -153,6 +153,31 @@ class RuleSourcesTests(unittest.TestCase):
         law = json.loads((PROCESSED_DIR / "law_texts/legea_202_2026.json").read_text(encoding="utf-8"))
         self.assertIn("Articolul 96^2", law["sections"]["19"]["text"])
 
+    def test_greenhouse_relief_links_the_2026_exemption_and_its_extension(self) -> None:
+        for rule in ("art456_building_exemptions_and_greenhouse", "art456_relief_multiplier", "greenhouse_silo456_3"):
+            with self.subTest(rule=rule):
+                refs = contract.RULE_SOURCES[rule]
+                self.assertIn(("oug_89_2025", "page_18"), refs)
+                self.assertIn(("oug_52_2026", "I"), refs)
+                self.assertIn(("oug_52_2026", "XV"), refs)
+
+    def test_title_x_links_the_original_repeal_and_the_amended_start_year(self) -> None:
+        # Point 52 on page 16 originally said 2027. Article 11 replaces it with 2029.
+        for rule in (
+            "construction_asset_tax",
+            "construction_tax_bill",
+            "art496_and497_construction_scope_and_asset_eligibility",
+            "art498_construction_base_mid_year_and_cit_deductibility",
+            "art499_administration_and_budget",
+            "art499_construction_tax_schedule",
+            "art499_early_payment_bonus",
+            "art499_modified_fiscal_year_eligibility",
+        ):
+            with self.subTest(rule=rule):
+                refs = contract.RULE_SOURCES[rule]
+                self.assertIn(("oug_89_2025", "page_16"), refs)
+                self.assertIn(("oug_54_2026", "11"), refs)
+
     def test_transport_and_vat_thresholds_open_the_governing_provisions(self) -> None:
         refs = contract.RULE_SOURCES["e_transport_summary"]
         self.assertIn(("opanaf_1337_2024_order", "1"), refs)
@@ -168,6 +193,37 @@ class RuleSourcesTests(unittest.TestCase):
         self.assertIsNone(archived_fiscal_article("83", date(2025, 11, 2), include_reader_sources=True))
         self.assertIsNotNone(archived_fiscal_article("83", date(2025, 12, 31), include_reader_sources=True))
         self.assertIsNone(archived_fiscal_article("83", date(2025, 12, 31)))
+
+    def test_income_year_selects_the_cass_ceiling_text_only_for_paired_articles(self) -> None:
+        for rule, field, value in (
+            ("income_norm_d212_verdict", "tax_year", "y2025"),
+            ("d212_filing", "facts_income_year", 2025),
+            ("company_payout_budget_summary", "facts_tax_year", 2025),
+            ("target_net_payout_summary", "facts_tax_year", 2025),
+            ("pfa_vs_micro", "facts_tax_year", 2025),
+            ("art170_annual_cass_base_composition", "f_income_year", 2025),
+            ("art174_independent_cass_and_reconciliation", "f_income_year", 2025),
+            ("art174_sports_withholding_d112_and_feb_statement", "f_income_year", 2025),
+            ("art174_bucket_a_cass", "f_income_year", 2025),
+            ("art68s1_sports", "f_income_year", 2025),
+            ("art68s1_sports_contract", "inp_payment_date", "2025-11-15"),
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(field, {position.key for position in contract.words(rule)})
+                refs = set(cards.card_sources(rule))
+                current = refs & {("fiscal_code", "170"), ("fiscal_code", "174")}
+                self.assertTrue(current)
+                historical = {(source, f"{n}.2025-12-31") for source, n in current}
+                self.assertLessEqual(historical, refs)
+                self.assertEqual(set(cards.card_sources(rule, {field: "unknown"})), refs)
+                self.assertEqual(set(cards.card_sources(rule, {field: "y2025-11-15"})), refs)
+                self.assertEqual(set(cards.card_sources(rule, {field: value})), refs - current)
+                later = 2026 if value == 2025 else value.replace("2025", "2026")
+                self.assertEqual(set(cards.card_sources(rule, {field: later})), refs - historical)
+        self.assertEqual(cards.card_sources("lease_registration", {"income_year": 2025}),
+                         cards.card_sources("lease_registration"))
+        self.assertIsNone(archived_fiscal_article("170", date(2025, 12, 31)))
+        self.assertIsNone(archived_fiscal_article("170", date(2025, 11, 15), include_reader_sources=True))
 
 
 if __name__ == "__main__":

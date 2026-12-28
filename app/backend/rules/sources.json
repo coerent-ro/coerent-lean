@@ -514,6 +514,7 @@
   ],
   "art170_annual_cass_base_composition": [
     ["fiscal_code", "170"],
+    ["fiscal_code", "170.2025-12-31"],
     ["fiscal_code", "155"],
     ["fiscal_code", "156"],
     ["fiscal_code", "154"],
@@ -3294,6 +3295,9 @@
   "art456_building_exemptions_and_greenhouse": [
     ["fiscal_code", "456"],
     ["fiscal_code", "489^1"],
+    ["oug_89_2025", "page_18"],
+    ["oug_52_2026", "I"],
+    ["oug_52_2026", "XV"],
     ["hg_norme", "Titlul IX | pct. 20"],
     ["hg_norme", "Titlul IX | pct. 24"]
   ],
@@ -3859,7 +3863,8 @@
     ["hg_norme", "Titlul X | pct. 2"],
     ["oug_156_2024", "overview"],
     ["oug_21_2025", "overview"],
-    ["oug_89_2025", "overview"]
+    ["oug_89_2025", "page_16"],
+    ["oug_54_2026", "11"]
   ],
   "art498_construction_base_mid_year_and_cit_deductibility": [
     ["fiscal_code", "498"],
@@ -3869,12 +3874,14 @@
     ["hg_norme", "Titlul X | pct. 2"],
     ["oug_156_2024", "overview"],
     ["oug_21_2025", "overview"],
-    ["oug_89_2025", "overview"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "art499_administration_and_budget": [
     ["fiscal_code", "499"],
-    ["fiscal_code", "496"]
+    ["fiscal_code", "496"],
+    ["oug_89_2025", "page_16"],
+    ["oug_54_2026", "11"]
   ],
   "art499_construction_tax_schedule": [
     ["fiscal_code", "499"],
@@ -3886,6 +3893,7 @@
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
     ["codul_muncii", "139"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "art499_early_payment_bonus": [
@@ -3895,6 +3903,7 @@
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
     ["codul_muncii", "139"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "art499_modified_fiscal_year_eligibility": [
@@ -3904,6 +3913,7 @@
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
     ["codul_muncii", "139"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "art49_and53_micro_tax_base_and_transition_fx": [
@@ -4075,6 +4085,7 @@
     ["fiscal_code", "153"],
     ["fiscal_code", "156"],
     ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"],
     ["cpf", "155"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
@@ -4840,7 +4851,9 @@
     ["fiscal_code", "97"],
     ["fiscal_code", "148"],
     ["fiscal_code", "170"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "170.2025-12-31"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"]
   ],
   "company_revaluation": [
     ["fiscal_code", "460"],
@@ -4857,6 +4870,7 @@
     ["fiscal_code", "498"],
     ["fiscal_code", "499"],
     ["oug_21_2025", "overview"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "cpf_deadline_and_accessories": [
@@ -4899,7 +4913,9 @@
     ["fiscal_code", "155"],
     ["fiscal_code", "156"],
     ["fiscal_code", "170"],
+    ["fiscal_code", "170.2025-12-31"],
     ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"],
     ["fiscal_code", "174^1"],
     ["fiscal_code", "180"],
     ["fiscal_code", "182"]
@@ -5192,7 +5208,9 @@
     ["fiscal_code", "97"],
     ["fiscal_code", "148"],
     ["fiscal_code", "170"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "170.2025-12-31"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"]
   ],
   "pillar2_charge_waterfall": [
     ["legea_431_2023", "12"],
@@ -5334,7 +5352,9 @@
     ["fiscal_code", "97"],
     ["fiscal_code", "148"],
     ["fiscal_code", "170"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "170.2025-12-31"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"]
   ],
   "tax_inspection_duration": [
     ["cpf", "126"],
@@ -6068,7 +6088,9 @@
   "art456_relief_multiplier": [
     ["fiscal_code", "456"],
     ["oug_9_2026", "VII"],
-    ["oug_52_2026", "I"]
+    ["oug_89_2025", "page_18"],
+    ["oug_52_2026", "I"],
+    ["oug_52_2026", "XV"]
   ],
   "art457_aged_taxable_value": [
     ["fiscal_code", "457"],
@@ -6207,7 +6229,9 @@
     ["fiscal_code", "68^1"],
     ["fiscal_code", "135^1"],
     ["fiscal_code", "170"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "170.2025-12-31"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"]
   ],
   "art76_extension": [
     ["cpf", "76"]
@@ -6921,6 +6945,7 @@
   ],
   "greenhouse_silo456_3": [
     ["fiscal_code", "456"],
+    ["oug_89_2025", "page_18"],
     ["oug_52_2026", "I"],
     ["oug_52_2026", "XV"]
   ],
@@ -7050,7 +7075,9 @@
     ["fiscal_code", "150"],
     ["fiscal_code", "138"],
     ["fiscal_code", "170"],
+    ["fiscal_code", "170.2025-12-31"],
     ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"],
     ["fiscal_code", "156"],
     ["fiscal_code", "135^1"],
     ["oug_8_2026", "page_20"],

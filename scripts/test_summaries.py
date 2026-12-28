@@ -647,6 +647,20 @@ def validate_summaries(
 
 
 class SummariesTests(unittest.TestCase):
+    def test_half_minimum_exclusion_opens_the_official_note_only_for_the_covered_sectors(self) -> None:
+        rule = "og2_early_payment_and_appeal"
+        spec = json.loads(SUMMARIES_PATH.read_text(encoding="utf-8"))[rule]
+        base = json.loads(SUMMARIES_PATH.with_name("sources.json").read_text(encoding="utf-8"))[rule]
+        for sector in ("cpf", "fiscal_code", "cash_law70", "amef_oug28", "accounting_law82", "e_transport_oug41", "other_excluded_lviii"):
+            resolved = resolve_summary_spec(spec, {}, {"facts_sector": sector})
+            self.assertEqual(resolved["sources"], [*base, ["legea_70_2015", "overview"]], sector)
+            for language in ("en", "ro"):
+                self.assertIn("LVIII", resolved["caveats"][0][language], sector)
+        for sector in ("general_other", "urbanism_permitted_art28_1_1", "unauthorized_or_nonconforming_works"):
+            resolved = resolve_summary_spec(spec, {}, {"facts_sector": sector})
+            self.assertNotIn("sources", resolved, sector)
+            self.assertNotIn("caveats", resolved, sector)
+
     def test_summaries_json_is_valid_against_contract(self) -> None:
         raw = SUMMARIES_PATH.read_text(encoding="utf-8")
         data = validate_summaries(raw, NAMES, check_output_schema=True)

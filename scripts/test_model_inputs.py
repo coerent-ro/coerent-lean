@@ -16,7 +16,7 @@ from app.backend.rules.arguments import (
     chat_assumptions_for,
     model_for,
 )
-from app.backend.rules.cards import card_area, card_route_article, card_tier
+from app.backend.rules.cards import card, card_area, card_route_article, card_tier
 from app.backend.rules.contract import NAMES, VERDICT, inputs, parts, public_rule_id, words
 from app.backend.schema_common import Calendar, calendar_of, dated_value
 from scripts.export_model_inputs import model_inputs
@@ -65,6 +65,18 @@ class ModelInputTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = model_inputs()
+
+    def test_related_calculations_use_distinct_public_ids(self):
+        for rule in NAMES:
+            with self.subTest(rule=rule):
+                related = card(rule, "en")["related"]
+                self.assertEqual(related, card(rule, "ro")["related"])
+                if not related:
+                    continue
+                targets = [part.strip() for part in related.split(",")]
+                self.assertEqual(len(targets), len(set(targets)))
+                self.assertNotIn(rule, targets)
+                self.assertEqual(set(targets) - NAMES.keys(), set())
 
     def test_selectors_resolve_to_the_correct_declarations(self):
         rules = self.data["rules"]

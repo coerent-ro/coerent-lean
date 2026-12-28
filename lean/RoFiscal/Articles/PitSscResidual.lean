@@ -1199,8 +1199,10 @@ structure Art69NormTaxResult where
 deriving DecidableEq, Repr
 
 /-- **Div 4 Resolution (`Art. 69(3),(5),(6),(10)` & `Art. 69^2(1)`)**: Rejects empty activity list
-    (`.conflict 6906`), invalid year/activity days or zero denominator (`.conflict 6905`), and any
-    published norm below `12 * Jan 1 MW` (`.conflict 6903`), then prorates & adjusts EACH activity
+    (`.conflict 6906`), zero year length or denominator (`.conflict 6905`), a year length that
+    differs from the calendar (`.conflict 690501`), days outside the activity range
+    (`clauseIdArt69InvalidActiveDays`), and any published norm below `12 * Jan 1 MW`
+    (`.conflict 6903`), then prorates & adjusts EACH activity
     individually before summing (`(5),(6),(10)`) and applying 10% PIT (`Art. 69^2(1)`). -/
 def evalArt69NormTaxAtJanuaryWage (jan1MinimumWageBani : Nat) (f : Art69NormTaxFacts) :
     Verdict Art69NormTaxResult :=
