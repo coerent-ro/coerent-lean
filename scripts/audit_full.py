@@ -1789,7 +1789,7 @@ def run_mutation_suite(lean_files: list[Path], mutants: list[dict[str, Any]] = M
                     "duration_seconds": dur,
                     "error_count": len(err_lines),
                     "failing_theorems": failing_theorems,
-                    "first_error": err_lines[0] if err_lines else "",
+                    "first_error": err_lines[0].removeprefix(f"{tmp_path}{os.sep}") if err_lines else "",
                 },
             )
 

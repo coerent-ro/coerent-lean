@@ -1,5 +1,5 @@
 pydantic==2.14.4
-beautifulsoup4
-lxml
-pypdf
-z3-solver
+beautifulsoup4==4.15.0
+lxml==6.2.1
+pypdf==7.3.1
+z3-solver==5.5.0.0
