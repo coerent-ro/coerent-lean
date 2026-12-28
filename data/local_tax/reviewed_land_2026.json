@@ -30,13 +30,5 @@
     "rank": "II",
     "citations": ["HCL 474/2025", "HCL 91/2026"],
     "lei_per_ha": {"B": 11446, "C": 7153, "D": 4292}
-  },
-  {
-    "uat_siruta": "95060",
-    "city": "Iasi",
-    "decision": "507/2025",
-    "rank": "I",
-    "citations": ["HCL 507/2025"],
-    "lei_per_ha": {"A": 25621, "B": 19367, "C": 13252, "D": 6297}
   }
 ]

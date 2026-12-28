@@ -68,19 +68,30 @@ class MunicipalLandReviewTests(unittest.TestCase):
         self.write_city("Alba Iulia", land_a="6042", land_b="10538")
         cities = municipal.schedules()
         self.assertEqual(len(cities), 33)
-        self.assertEqual(cities["Iasi"]["land_a"], "25621")
+        self.assertEqual(cities["Craiova"]["land_a"], "19785")
         self.assertEqual(cities["Focsani"]["land_b"], "11446")
-        self.assertEqual(len(municipal._reviewed_land()), 13)
+        self.assertEqual(len(municipal._reviewed_land()), 9)
+
+    def test_individual_land_tables(self) -> None:
+        # Iași HCL 507/2025 §III.1.1.2 and Constanța HCL 462/2025 Annex 2, ch. I, art. 1(2).
+        cities = municipal.schedules()
+        for city, rates in (
+            ("Iasi", ["14600", "10874", "7457", "3574"]),
+            ("Constanta", ["17849", "11244", "7693", "3657"]),
+        ):
+            with self.subTest(city=city):
+                self.assertEqual([cities[city][f"land_{zone}"] for zone in "abcd"], rates)
 
     def test_changes_require_review_in_both_loader_and_generator(self) -> None:
         for city, changes in (
             ("Alba Iulia", {"land_a": "6041"}),
             ("Alba Iulia", {"land_a": "15107"}),
-            ("Iasi", {"land_a": "25622"}),
-            ("Iasi", {"land_a": "17194"}),
-            ("Iasi", {"land_a": "19367", "land_b": "25621"}),
-            ("Iasi", {"rank": "II"}),
-            ("Iasi", {"decision": "508/2025"}),
+            ("Iasi", {"land_a": "25621"}),
+            ("Craiova", {"land_a": "19786"}),
+            ("Craiova", {"land_a": "17194"}),
+            ("Craiova", {"land_a": "14957", "land_b": "19785"}),
+            ("Craiova", {"rank": "II"}),
+            ("Craiova", {"decision": "497/2025"}),
             ("Focsani", {"decision": "474/2025"}),
         ):
             with self.subTest(city=city, changes=changes):
