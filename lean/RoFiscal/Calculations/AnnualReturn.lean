@@ -916,11 +916,10 @@ def evalAnnualReturnAtJanuaryWage (incomeYear : Nat) (minimumWage : Nat)
         .blocked (.conflict 1513 1513)
       else if inp.pensionStartMonth.isNone && inp.prePensionCasIncomeBani.isSome then
         .blocked (.conflict 1513 1513)
-      else if (inp.hasMultipleIndependentActivities || !inp.independentActivitiesNetBani.isEmpty) &&
-              (decide (0 < inp.pfaGrossBani) || decide (0 < inp.pfaDeductibleBani)) then
+      else if (inp.hasMultipleIndependentActivities && inp.independentActivitiesNetBani.length < 2) ||
+              (!inp.independentActivitiesNetBani.isEmpty &&
+               (decide (0 < inp.pfaGrossBani) || decide (0 < inp.pfaDeductibleBani))) then
         .blocked (.conflict 1700 1180)
-      else if inp.hasMultipleIndependentActivities && inp.independentActivitiesNetBani.length < 2 then
-        .blocked (.missing [.inputFact "facts_return_facts_independent_activities_net_lei" []])
       else if hasInvalidMultiActivityPriorLoss inp then
         .blocked (.conflict 1182 1184)
       else if !inp.independentActivitiesNetBani.isEmpty && inp.disputedExpense.isSome then
@@ -2007,6 +2006,10 @@ private def d212Assumptions (minimumWageBani : Nat) (rf : AnnualReturnFacts) : L
  else [])
 
 private def remapD212FilingBlocker (rf : AnnualReturnFacts) : Verdict D212Filing → Verdict D212Filing
+  | .blocked (.conflict 1700 1180) =>
+      if rf.hasMultipleIndependentActivities && rf.pfaGrossBani == 0 && rf.pfaDeductibleBani == 0 then
+        .blocked (.missing [.inputFact "facts_return_facts_independent_activities_net_lei" []])
+      else .blocked (.conflict 1700 1180)
   | .blocked (.missing keys) =>
       let expandKey (k : FactKey) : List FactKey :=
         if k == factKeyPfaDisabilityExemptDays then

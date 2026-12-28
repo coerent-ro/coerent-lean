@@ -2041,6 +2041,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 68		RoFiscal.Articles.PitSscResidual.evalArt68RealSystemOnCoveredYear	RoFiscal.Articles.PitSscResidual	topic	dependency	1	no		name	checked
 68		RoFiscal.Articles.PitSscResidual.evalArt68VehicleDeduction	RoFiscal.Articles.PitSscResidual	topic	dependency	1	no		name	checked
 68	(5)	RoFiscal.Articles.PitSscResidual.oug8_2026_effDay	RoFiscal.Articles.PitSscResidual	topic	dependency	1	no		doc	lead
+68		RoFiscal.Calculations.AnnualReturn.effectivePfaNetBani	RoFiscal.Calculations.AnnualReturn	calculation	dependency	1	no		doc	lead
 68	(4)(j)	RoFiscal.Calculations.AnnualReturn.evalAnnualReturnAtJanuaryWage	RoFiscal.Calculations.AnnualReturn	calculation	dependency	2	no		doc	lead
 68	(5)(n)	RoFiscal.Calculations.AnnualReturn.evalAnnualReturnAtJanuaryWage	RoFiscal.Calculations.AnnualReturn	calculation	dependency	2	no		doc	lead
 68		RoFiscal.Calculations.AnnualReturn.evalD212Filing	RoFiscal.Calculations.AnnualReturn	calculation	catalog	0	no		card	checked
