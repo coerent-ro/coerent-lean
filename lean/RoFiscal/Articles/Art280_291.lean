@@ -822,7 +822,7 @@ private def priorYearCashCeilingBani (d : Day) : Option Nat :=
   else scheduledCashCeilingBani (ymd ((RoFiscal.Core.dayToYmd d).1 - 1) 12 31)
 
 /-- OUG 8/2026 Art. 9(1)–(2) prevents removal for January and February crossings from
-    publication on 25 February. The new ceiling takes effect on 1 March under Art. 10(1).
+    publication on 25 February. The new ceiling takes effect on 1 March under OUG 8/2026 Art. 10(1).
     Art. 324(14) still requires notice for a January crossing. -/
 private def cashExitProtectedArt9 (d : Day) (turnover : Nat)
     (crossYear : Option Int) (crossMonth : Option Nat) : Bool :=
