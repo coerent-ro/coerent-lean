@@ -19838,14 +19838,14 @@
   },
   "art456_building_exemptions_and_greenhouse": {
     "en": {
-      "name": "Art. 456(2)–(5) building tax relief for greenhouses and silos, local council relief and domicile shares",
+      "name": "Art. 456(2)-(5) building tax relief for greenhouses and silos, local council relief and domicile shares",
       "purpose": "Apply the full building tax exemption in 2026 and 2027 and the 50% reduction from 2028 to qualifying greenhouse and silo space under Art. 456(3) and (3^1). This relief excludes rooms used for other economic activities. Check optional council relief under Art. 456(2) and (4), including two-year limits and state aid conditions, and the combined ownership shares of the beneficiary and spouse in their home under Art. 456(5) for points (o) and (p).",
       "evidence": "Route, year, qualifying fraction, council grant in force for that year, resolution year and percentage, timely documents and prior payment, state aid and beneficiary shares. Give the event or completion year. During works give permit and assessment dates and final acceptance date or pending status",
       "result": "Relief status and taxable multiplier for the period assessed, with the first eligible fiscal year where established",
       "excludes": "Council budget and eligibility audits, technical classification and annual proration of a renovation interval"
     },
     "ro": {
-      "name": "Art. 456 alin. (2)–(5) facilități la impozitul pe clădiri pentru sere și silozuri, facilități locale și cote de proprietate asupra locuinței de domiciliu",
+      "name": "Art. 456 alin. (2)-(5) facilități la impozitul pe clădiri pentru sere și silozuri, facilități locale și cote de proprietate asupra locuinței de domiciliu",
       "purpose": "Aplică scutirea integrală de impozit pe clădiri în 2026 și 2027 și reducerea de 50% din 2028 pentru suprafața eligibilă a serelor și silozurilor, conform art. 456 alin. (3) și (3^1). Facilitatea nu se aplică încăperilor folosite pentru alte activități economice. Verifică facilitățile opționale acordate de consiliul local potrivit art. 456 alin. (2) și (4), inclusiv termenele de doi ani și condițiile privind ajutorul de stat, precum și cotele cumulate de proprietate ale beneficiarului și ale soțului sau soției asupra locuinței de domiciliu, conform alin. (5) pentru lit. o) și p).",
       "evidence": "Temeiul, anul, partea eligibilă, facilitatea locală în vigoare în acel an, anul hotărârii, procentul, depunerea documentelor și plata anterioară la termen, ajutorul de stat și cotele beneficiarilor. Indică anul evenimentului sau al finalizării. Pentru lucrări în curs, indică data autorizației, data evaluării și data recepției finale sau precizează că recepția este în așteptare",
       "result": "Statutul facilității și partea impozabilă pentru perioada analizată, precum și primul an fiscal eligibil, dacă poate fi stabilit",
