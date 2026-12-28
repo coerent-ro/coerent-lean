@@ -7474,6 +7474,22 @@
       "en": "Blocked. Art. 326(2) requires Art. 316 registration. Check the applicable Art. 324 return before determining any payment.",
       "ro": "Blocat. Art. 326 alin. (2) cere înregistrarea conform art. 316. Verifică declarația aplicabilă potrivit art. 324 înainte de a stabili plată."
     },
+    "33603": {
+      "en": "Blocked. Check the last DAC7 sanction under CPF Art. 336(1)(cc). Its date cannot precede 2 March 2023 or fall after the offence date.",
+      "ro": "Blocat. Verifică ultima sancțiune DAC7 pentru fapta de la art. 336 alin. (1) lit. cc) din CPF. Data ei nu poate fi anterioară zilei de 2 martie 2023 sau ulterioară datei faptei."
+    },
+    "33604": {
+      "en": "Blocked. The operator has registered since the last DAC7 sanction. Check the registration date to establish whether the 30-day deadline in CPF Art. 336(2)(s) was met.",
+      "ro": "Blocat. Operatorul s-a înregistrat după ultima sancțiune DAC7. Verifică data înregistrării pentru a stabili dacă a respectat termenul de 30 de zile de la art. 336 alin. (2) lit. s) din CPF."
+    },
+    "33605": {
+      "en": "Blocked. The 30-day DAC7 registration period after the last sanction is still open. The operator may register through the final working day. CPF Art. 336(2)(s) applies only after that deadline.",
+      "ro": "Blocat. Termenul de 30 de zile pentru înregistrarea DAC7 după ultima sancțiune nu a expirat. Operatorul se poate înregistra inclusiv în ultima zi lucrătoare a termenului. Art. 336 alin. (2) lit. s) din CPF se aplică numai după expirarea termenului."
+    },
+    "33606": {
+      "en": "Blocked. An initial DAC7 fine under CPF Art. 336(2)(r) requires an established failure to register. Check the operator’s registration status on the offence date.",
+      "ro": "Blocat. Prima amendă DAC7 de la art. 336 alin. (2) lit. r) din CPF presupune neîndeplinirea obligației de înregistrare. Verifică dacă operatorul era înregistrat la data faptei."
+    },
     "44903": {
       "en": "Blocked: The quantity is exactly at the Art. 452 limit. Art. 449(2) covers quantities below the limit and Art. 452 covers quantities above it. Ask for a legal review of this case.",
       "ro": "Blocat: Cantitatea este exact la limita de la art. 452. Art. 449 alin. (2) privește cantitățile sub limită, iar art. 452 pe cele peste limită. Solicită o analiză juridică a cazului."
