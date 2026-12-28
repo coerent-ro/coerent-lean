@@ -48,7 +48,7 @@
       "result": "Persoana obligată sa declare taxa pentru servicii de publicitate",
       "excludes": "Cuantumul taxei pentru servicii de publicitate"
     },
-    "related": "title9_permits_ads_shows.advertising_contract",
+    "related": "advertising_contract",
     "tier": "primary"
   },
   "art339_aggregate_cpf_fines": {
@@ -254,7 +254,7 @@
       "result": "Impozit redus exact lei sau calcul blocat",
       "excludes": "Eligibilitatea facilitatilor pentru clădiri conform art. 456"
     },
-    "related": "title9_full_exemptions.building_exemption_art456"
+    "related": "art456_building_exemptions_and_greenhouse"
   },
   "is_art118_loss_carryforward_allowed": {
     "en": {
@@ -271,7 +271,7 @@
       "result": "Reportarea pierderii permisă sau exclusă",
       "excludes": "Suma pierderii reportate și aplicarea acesteia"
     },
-    "related": "pit_ssc_residual_and_cei.loss_carryforward_art118"
+    "related": "art118_loss_carryforward_validated"
   },
   "art121s1_selection_allowed_verdict": {
     "en": {
@@ -647,7 +647,7 @@
       "result": "Procentul deducerii personale în puncte de baza",
       "excludes": "Calculul lunar complet al salariului și deducerilor"
     },
-    "related": "payroll_2025_2026"
+    "related": "payslip"
   },
   "art92_anaf_must_request_dissolution_verdict": {
     "en": {
@@ -732,7 +732,7 @@
       "result": "Valoare fiscală de achiziție în lei",
       "excludes": "Câștigul din vânzare și reținerea prin broker"
     },
-    "related": "capgains_crypto_pensions.broker_sale"
+    "related": "broker_sale_from_lots"
   },
   "e_factura_late_month": {
     "en": {
@@ -766,7 +766,7 @@
       "result": "Total, valoare plafonata și excedent lei, depășirea plafonului",
       "excludes": "Impozitarea salariala completa a tichetelor de masa"
     },
-    "related": "payroll_2025_2026"
+    "related": "payslip"
   },
   "is_art238_para7_asset_exempt_from_seizure": {
     "en": {
@@ -971,7 +971,7 @@
       "result": "Prag fix al valorii impozabile în lei",
       "excludes": "Obligația de impozit special pe clădiri rezidențiale scumpe"
     },
-    "related": "banks_icas_luxury.luxury_building_art500_1"
+    "related": "art500s1_building_tax"
   },
   "is_buyer_deduction_deferred_until_payment": {
     "en": {
@@ -1005,7 +1005,7 @@
       "result": "Data fixa a suspendării convenției fiscale cu Belarus",
       "excludes": "Evaluarea reținerii prin convenție pentru o plată concreta"
     },
-    "related": "dtt_and_eu_a1.dtt_wht_country_lookup"
+    "related": "treaty_withholding_quote"
   },
   "calibrated_specific_excise_per1000": {
     "en": {
@@ -1022,7 +1022,7 @@
       "result": "Acciza specifică în lei pe 1000 țigarete",
       "excludes": "Calculul integral al accizei pentru țigarete"
     },
-    "related": "title8_excises.cigarette_excise"
+    "related": "cigarette_excise"
   },
   "can_assess_excise_art450": {
     "en": {
@@ -1518,7 +1518,7 @@
       "result": "Obișnuită, primită și prestată, asimilată cu plată sau exclusă",
       "excludes": "Locul prestării serviciilor"
     },
-    "related": "title7_vat_operations.service_place"
+    "related": "service_place"
   },
   "art268_treatment": {
     "en": {
@@ -1586,7 +1586,7 @@
       "result": "Ajustarea deducerii TVA cu semn în lei sau încadrare în afara domeniului pentru bunuri de capital",
       "excludes": "Ajustări TVA pentru bunuri de capital"
     },
-    "related": "vat_special_regimes.capital_goods_art305"
+    "related": "art305_adjustment"
   },
   "pfa_net_after_loss": {
     "en": {
@@ -1739,7 +1739,7 @@
       "result": "Prag de câștig pe tranzacție în lei, supus plafonului anual separat",
       "excludes": "Calculul impozitului cripto cu plafonul anual"
     },
-    "related": "capgains_crypto_pensions.crypto"
+    "related": "virtual_currency_annual_summary"
   },
   "d212_interest_due_verdict": {
     "en": {
@@ -1858,7 +1858,7 @@
       "result": "Data abrogarii impozitării progresive a pensiilor",
       "excludes": "Calculul lunar al impozitului pe pensie și CASS"
     },
-    "related": "capgains_crypto_pensions.pension"
+    "related": "public_monthly_pension"
   },
   "art300_deductible_input": {
     "en": {
@@ -1943,7 +1943,7 @@
       "result": "Anul și luna începerii amortizării",
       "excludes": "Suma și metoda amortizării"
     },
-    "related": "profit_deep_atad.art28_depreciation"
+    "related": "art28_depreciation"
   },
   "setting_aside_execution_max_days": {
     "en": {
@@ -2028,7 +2028,7 @@
       "result": "Decizie privind scutirea dividendelor",
       "excludes": "Calculul complet al impozitului pe dividende între firme române (folosește dividend_withholding)"
     },
-    "related": "cit_residual_and_bonus_3pct.art43_corporate_dividend"
+    "related": "dividend_withholding"
   },
   "dividend_rate_for_distributed_year": {
     "en": {
@@ -2268,7 +2268,7 @@
       "result": "Data aplicării integrale a sancțiunilor GPS RO e-Transport",
       "excludes": "Evaluarea generală a conformarii RO e-Transport"
     },
-    "related": "compliance_efactura_saft_etransport.ro_etransport_oug41"
+    "related": "e_transport_summary"
   },
   "e_transport_uit_usable_on": {
     "en": {
@@ -2302,7 +2302,7 @@
       "result": "Preț efectiv de cumpărare în lei sau indisponibil",
       "excludes": "Tratamentul și obligația TVA complete în regimul marjei"
     },
-    "related": "vat_special_regimes.second_hand_margin_art312"
+    "related": "art312_second_hand_margin"
   },
   "art316_effective_reg_day": {
     "en": {
@@ -2353,7 +2353,7 @@
       "result": "Eligibilitate pentru restituirea accizei la motorina comercială",
       "excludes": "Calculul valorii facilității de accize"
     },
-    "related": "title8_excises.excise_relief"
+    "related": "art342_commercial_diesel_refund"
   },
   "is_art167_vat_offset_debt_eligible": {
     "en": {
@@ -2387,7 +2387,7 @@
       "result": "Termen de depunere a contestației la executare",
       "excludes": "Procedura contestației administrative fiscale"
     },
-    "related": "cpf_full_procedure.administrative_appeal_art268_281"
+    "related": "administrative_appeal"
   },
   "art302_erroneous_refund_recovery": {
     "en": {
@@ -2472,7 +2472,7 @@
       "result": "Pauza minimă în luni între detasarile succesive ale aceluiași lucrător",
       "excludes": "Acoperirea de securitate socială pentru o detașare concreta"
     },
-    "related": "dtt_and_eu_a1.eu_a1_posting_reg883"
+    "related": "eu_a1_social_security"
   },
   "art36_accounting_deadline": {
     "en": {
@@ -2540,7 +2540,7 @@
       "result": "TVA deductibilă exactă pentru flota în lei",
       "excludes": "Amortizarea vehiculelor pentru impozitul pe profit"
     },
-    "related": "profit_deep_atad.art28_vehicle_depreciation",
+    "related": "art28_vehicle_depreciation",
     "articles": [
       "298"
     ]
@@ -2679,7 +2679,7 @@
       "result": "Statutul scutirii, indicatorul opțional de scutire (necompletat când lipsesc dovezi), termenul și conformitatea transmiterii RNNEADP, termenul de decadere de 90 de zile la ANAF și completitudinea cererii",
       "excludes": "Calculul impozitului atunci când darea în plată nu este scutită"
     },
-    "related": "capgains_crypto_pensions.real_estate",
+    "related": "real_estate_transfer",
     "articles": [
       "111"
     ]
@@ -2815,7 +2815,7 @@
       "result": "Impozit anual brut și regularizare netă în lei",
       "excludes": "Calculul D212 combinat pentru impozit și contribuții sociale"
     },
-    "related": "d212",
+    "related": "d212_filing",
     "articles": [
       "123"
     ]
@@ -3599,7 +3599,7 @@
       "result": "Statut CAS, CASS, CAM și categorii de baze",
       "excludes": "Stabilirea acoperirii A1 pentru detasari în UE"
     },
-    "related": "dtt_and_eu_a1.eu_a1_posting_reg883"
+    "related": "eu_a1_social_security"
   },
   "art21_ifrs": {
     "en": {
@@ -3650,7 +3650,7 @@
       "result": "Profit scutit, impozit scutit și rămas în lei",
       "excludes": "Calculul general al scutirii pentru profit reinvestit"
     },
-    "related": "cit_intl_and_pillar2.reinvested_profit_art22"
+    "related": "art22_reinvested_profit"
   },
   "art22_retention_recapture": {
     "en": {
@@ -3701,7 +3701,7 @@
       "result": "Decizie de scutire anuală sau statut blocat",
       "excludes": "Deducerea suplimentară și creditul fiscal pentru cercetare-dezvoltare"
     },
-    "related": "cit_residual_and_bonus_3pct.rd_portfolio_art20_20s1"
+    "related": "art20_and20s1_rd_incentives_and_tax_credit"
   },
   "art23_non_taxable": {
     "en": {
@@ -3973,7 +3973,7 @@
       "result": "Restrictie, excepție, dovezi necesare sau reguli alternative",
       "excludes": "Deductibilitatea generală a cheltuielilor societății"
     },
-    "related": "profit_deep_atad.art25_deductibility"
+    "related": "art25_non_deductible_category"
   },
   "art25_social_eligibility": {
     "en": {
@@ -3990,7 +3990,7 @@
       "result": "Decizia de eligibilitate, plafonul de 5%, suma eligibilă plafonata individual și sumele deductibile și nedeductibile în lei",
       "excludes": "Calculul cumulat mulți-categorie acoperit de evalSocialExpenseDeduction"
     },
-    "related": "profit_deep_atad.art25_deductibility"
+    "related": "social_expense_deduction"
   },
   "art25_special_state_entities": {
     "en": {
@@ -4223,7 +4223,7 @@
       "result": "Statutul, plafonul anual de 5%, plafonul de 20%, constituirea deductibilă/nedeductibilă, suma impozabilă, rezerva scutită consumata și soldul final dedus în lei",
       "excludes": "Verificarea externa a îndeplinirii condițiilor juridice de reorganizare sau restructurare a debitorului"
     },
-    "related": "profit_deep_atad.art26_reserves"
+    "related": "legal_reserve"
   },
   "art26_natural_resource_and_offshore_provision": {
     "en": {
@@ -4764,7 +4764,7 @@
       "result": "Încadrarea în sfera accizelor armonizate, grupa art. 335 alin. (2), secțiunea aplicabilă, natura taxei pe consum, destinația la bugetul statului, regimul de colectare Capitolul I și indicatorul art. 335 alin. (2) lit. a)",
       "excludes": "Calculul cuantumului accizelor și verificarea codurilor NC, concentratiei alcoolice, criteriilor fizice ale tutunului sau destinației combustibililor prevăzute la art. 349-358"
     },
-    "related": "title8_excises.alcohol_excise",
+    "related": "alcohol_excise_lei",
     "articles": [
       "335",
       "439"
@@ -4908,7 +4908,7 @@
       "result": "Rezultatul actualizării, data nominală legală (1 ianuarie sau 1 aprilie), termenele legale, nivelul nerotunjit și nivelul final rotunjit în lei, verificări termene și starea dovezilor procedurale INS/MF",
       "excludes": "Grilele istorice anterioare anului 2026 și calculul integral al accizelor pe produse"
     },
-    "related": "title8_excises.energy_excise",
+    "related": "energy_excise_lei",
     "articles": [
       "342"
     ]
@@ -4990,7 +4990,7 @@
       "result": "Statut încadrare, plafon legal, producție luată în calcul, tratament unic prin cooperare, statut de fond, aplicabilitate nivel redus și data retragerii",
       "excludes": "Calculul accizei în lei pentru alcool, regularizările anuale art. 349-351 și procedurile certificatului vamal art. 342 alin. (14)-(17)"
     },
-    "related": "title8_excises.alcohol_excise",
+    "related": "alcohol_excise_lei",
     "articles": [
       "342",
       "336"
@@ -5253,7 +5253,7 @@
       "result": "Venit inclus în profitul impozabil în lei",
       "excludes": "Creditul fiscal și impozitarea sediului permanent extern"
     },
-    "related": "cit_intl_and_pillar2.foreign_pe_credit_art36_39"
+    "related": "outward_foreign_permanent_establishment_tax"
   },
   "art40s6_deduction_without_inclusion": {
     "en": {
@@ -5959,7 +5959,7 @@
       "result": "Taxa locală netă datorată în lei",
       "excludes": "Evaluarea scutirii de taxe speciale locale"
     },
-    "related": "title9_full_exemptions.special_tax_exemption_art485"
+    "related": "special_tax_exemption"
   },
   "art489_surcharged_tax": {
     "en": {
@@ -5993,7 +5993,7 @@
       "result": "Încadrare în plafon sau verificare blocata",
       "excludes": "Eligibilitatea individuală pentru facilități la impozitul pe clădiri"
     },
-    "related": "title9_full_exemptions.building_exemption_art456"
+    "related": "art456_building_exemptions_and_greenhouse"
   },
   "art48_annual_entry_option": {
     "en": {
@@ -6133,7 +6133,7 @@
       "result": "Buget de stat și administrare ANAF, regim an fiscal efectiv, data de observare, impozit determinat, termene legale și efective de declarare, obligație rectificare, recalculare art. 499 alin. (4^2), rezultat bonificație 10% și plan complet de plată",
       "excludes": "Evaluarea pe active art. 498 alin. (1), atribuirea leasingului art. 496 alin. (2), primul an fiscal modificat extins peste 12 luni art. 16 alin. (5) și alocarea efectivă în trezorerie"
     },
-    "related": "title9_10_local_construction.construction_tax_title_x",
+    "related": "construction_tax_bill",
     "articles": [
       "499",
       "498",
@@ -6284,7 +6284,7 @@
       "result": "Plafonul brut per proiect (brut scutit versus excedent) sau respingerea sectorului abrogat; cota nerotunjita de impozit per proiect se calculează doar pe baza unei alocari justificate (cumulată pe proiecte înainte de rotunjirea lunară art. 66)",
       "excludes": "Rotunjirea lunară finală pe statul cumulat, alocarea proportionala nedovedita a deducerilor, evaluarea tehnică OG 57/2002 și regimul anterior datei de 15 septembrie 2017"
     },
-    "related": "payroll_2025_2026"
+    "related": "payslip"
   },
   "art63_fiducie": {
     "en": {
@@ -6452,7 +6452,7 @@
       "result": "Cheltuieli deductibile și venit net în lei",
       "excludes": "Impozitul anual PFA și contribuțiile sociale"
     },
-    "related": "d212"
+    "related": "d212_filing"
   },
   "art68_regime_and_register": {
     "en": {
@@ -6587,7 +6587,7 @@
       "result": "Deducerea lunară aplicată în limita venitului net, salariul minim selectat, transa și procentul, persoanele intretinute și copiii eligibili, cu blocaj pe intervalele neacoperite ale tabelului (sub 1 leu sau fractionare) și pe luna decisiva a împlinirii varstei de 26 ori 18 ani",
       "excludes": "CAS, CASS, CAM, calculul statului de plată, verificarea externa a HG-urilor privind salariul minim, a convențiilor fiscale și a istoricului integral al sederilor"
     },
-    "related": "payroll_2025_2026"
+    "related": "payslip"
   },
   "art77_supplementary_deduction": {
     "en": {
@@ -6858,7 +6858,7 @@
       "result": "Permisiunea reducerii bazei TVA sau statut blocat",
       "excludes": "Tratamentul livrărilor neîncasate în sistemul TVA la încasare"
     },
-    "related": "title7_vat_operations.cash_accounting"
+    "related": "art282_cash_vat_reduction"
   },
   "bonus_post_decision": {
     "en": {
@@ -6926,7 +6926,7 @@
       "result": "Taxe finale și diferențe în lei, termen declarație",
       "excludes": "Calculul inițial al taxei autorizației de construire"
     },
-    "related": "title9_permits_ads_shows.building_permit"
+    "related": "building_permit"
   },
   "building_tax_non_res_pf": {
     "en": {
@@ -7079,7 +7079,7 @@
       "result": "Impozit special auto total exact în lei",
       "excludes": "Detaliile evaluării individuale a unui autoturism"
     },
-    "related": "banks_icas_luxury.luxury_car_art500_1"
+    "related": "art500s1_car_tax"
   },
   "cei_holding_income_taxed": {
     "en": {
@@ -7147,7 +7147,7 @@
       "result": "Sistemul declarării și plății impozitului pe profit",
       "excludes": "Cuantumul plăților anticipate și definitivarea impozitului pe profit"
     },
-    "related": "cit_residual_and_bonus_3pct.cit_prepayment_and_d101"
+    "related": "cit_prepayment_and_d101"
   },
   "cit_taxpayer": {
     "en": {
@@ -7164,7 +7164,7 @@
       "result": "Calitatea de contribuabil la impozitul pe profit",
       "excludes": "Evaluarea eligibilitatii pentru regimul microîntreprinderilor"
     },
-    "related": "micro_eligibility"
+    "related": "micro_eligibility_summary"
   },
   "consolidated_group_tax": {
     "en": {
@@ -7201,7 +7201,7 @@
       "result": "Impozit anual exact per construcție în lei. Răspunsul este valabil pentru anii fiscali care încep în 2025-2028: Titlul X este abrogat pentru cei următori (OUG 54/2026 art. 11)",
       "excludes": "Calculul complet al impozitului pe construcții din Titlul X"
     },
-    "related": "title9_10_local_construction.construction_tax_title_x"
+    "related": "construction_tax_bill"
   },
   "construction_permanent_establishment": {
     "en": {
@@ -7235,7 +7235,7 @@
       "result": "Sume reținute, regim, termene și obligații declarative",
       "excludes": "Reținerea la sursă pentru alte venituri plătite nerezidenților"
     },
-    "related": "title6_nonresidents",
+    "related": "title_vi_withholding",
     "tier": "primary"
   },
   "correction_art105": {
@@ -7304,7 +7304,7 @@
       "result": "Decizie privind refuzul beneficiilor conventionale",
       "excludes": "Cote conventionale de reținere specifice țării"
     },
-    "related": "dtt_and_eu_a1.dtt_wht_country_lookup"
+    "related": "treaty_withholding_quote"
   },
   "art310s2_cross_border_small_enterprise": {
     "en": {
@@ -7341,7 +7341,7 @@
       "result": "Eligibilitate, bonificație și impozit rămas în lei",
       "excludes": "Calculul anual al impozitului și contribuțiilor"
     },
-    "related": "d212"
+    "related": "d212_filing"
   },
   "d300": {
     "en": {
@@ -7447,7 +7447,7 @@
       "result": "Statutul de furnizor presupus, eligibilitatea regimului, atribuirea transportului și scutirea livrării vânzătorului către interfata după caz",
       "excludes": "Funcționarea și raportarea regimurilor OSS și IOSS"
     },
-    "related": "vat_special_regimes.oss_ioss_art314_315"
+    "related": "union_oss, ioss"
   },
   "delayed_romanian_permanent_establishment": {
     "en": {
@@ -7583,7 +7583,7 @@
       "result": "Livrare asimilată cu TVA colectată sau în afara sferei",
       "excludes": "Impozitul pe venitul persoanei fizice din lichidare"
     },
-    "related": "capgains_crypto_pensions.liquidation"
+    "related": "liquidation_annual"
   },
   "dividend_cass_base": {
     "en": {
@@ -7600,7 +7600,7 @@
       "result": "Baza CASS pentru un dividend în lei",
       "excludes": "Regularizarea CASS anuale pentru categorii de venit cumulate"
     },
-    "related": "d212",
+    "related": "d212_filing",
     "articles": [
       "170"
     ]
@@ -8001,7 +8001,7 @@
       "result": "Beneficiul brut și partea eligibilă individual în lei",
       "excludes": "Aplicarea plafonului salarial cumulat de 33%"
     },
-    "related": "payroll_2025_2026",
+    "related": "payslip",
     "articles": [
       "76"
     ]
@@ -8077,7 +8077,7 @@
       "result": "Reținere, cost alocat, baza netă, impozit final și diferenta de regularizare exacte în lei sau avertizare privind despagubirea nevalida",
       "excludes": "Evaluarea mai ampla a regularizării despăgubirilor ANRP"
     },
-    "related": "pit_ssc_residual_and_cei.anrp_settlement_art68_2"
+    "related": "art68s2_anrp_settlement"
   },
   "broker_gain_withholding": {
     "en": {
@@ -8094,7 +8094,7 @@
       "result": "Impozit exact reținut de broker în lei",
       "excludes": "Calculul câștigului din încasări și loturi de achiziție"
     },
-    "related": "capgains_crypto_pensions.broker_sale",
+    "related": "broker_sale_from_lots",
     "articles": [
       "97"
     ]
@@ -8134,7 +8134,7 @@
       "result": "Cota, impozit exact și rotunjit, net lei, colectare",
       "excludes": "CASS anual pentru dividende și venituri mixte"
     },
-    "related": "d212",
+    "related": "d212_filing",
     "articles": [
       "97"
     ],
@@ -8182,7 +8182,7 @@
       "purpose": "Calculate other source income tax by category, date and applicable supporting facts",
       "result": "Base, rate, exact and rounded tax lei, finality, collection"
     },
-    "related": "capgains_crypto_pensions.crypto",
+    "related": "virtual_currency_annual_summary",
     "ro": {
       "evidence": "Categorie, data, suma brută și costuri. Pentru masa lemnoasă indica volumul anual pe proprietar sau membru înainte și după plată și valoarea efectivă peste plafon.",
       "excludes": "Calculul impozitului pe veniturile din monede virtuale",
@@ -8223,7 +8223,7 @@
       "result": "Cota impozabilă a clădirii agricole",
       "excludes": "Evaluarea generală a scutirii impozitului pe clădiri"
     },
-    "related": "title9_full_exemptions.building_exemption_art456"
+    "related": "art456_building_exemptions_and_greenhouse"
   },
   "guarantee_sanction": {
     "en": {
@@ -8257,7 +8257,7 @@
       "result": "TVA colectată exactă pentru locuințe în lei",
       "excludes": "Stabilirea separată a cotei TVA aplicabile locuinței"
     },
-    "related": "vat_housing_and_sme.residential_housing"
+    "related": "residential_housing_vat"
   },
   "ic_chargeability": {
     "en": {
@@ -8344,7 +8344,7 @@
       "result": "Eligibilitate, sume TVA (lei), termen și ani pastrare",
       "excludes": "Evaluarea regimului IOSS pentru trimiteri importate"
     },
-    "related": "vat_special_regimes.oss_ioss_art314_315"
+    "related": "ioss"
   },
   "in_kind": {
     "en": {
@@ -8480,7 +8480,7 @@
       "result": "Cota impozabilă a terenului după facilitatea locală",
       "excludes": "Evaluarea generală a scutirii impozitului pe teren"
     },
-    "related": "title9_full_exemptions.land_exemption_art464"
+    "related": "art464_land_optional_exemptions_and_procedure"
   },
   "land_tax": {
     "en": {
@@ -8514,7 +8514,7 @@
       "result": "Statutul înregistrării și termenul C168 aplicabil",
       "excludes": "Impozitul pe chirii și CASS anuală"
     },
-    "related": "d212"
+    "related": "art122_d212_filing"
   },
   "leasing": {
     "en": {
@@ -8531,7 +8531,7 @@
       "result": "Tratament leasing și eligibilitate aplicabilă conform art. 22",
       "excludes": "Calculul complet al scutirii pentru profit reinvestit"
     },
-    "related": "cit_intl_and_pillar2.reinvested_profit_art22"
+    "related": "art22_reinvested_profit"
   },
   "law137_exemption": {
     "en": {
@@ -8582,7 +8582,7 @@
       "result": "Îndeplinirea tuturor celor cinci cerințe ale notificării",
       "excludes": "Calculul impozitului special pe clădirile rezidențiale de valoare mare"
     },
-    "related": "banks_icas_luxury.luxury_building_art500_1"
+    "related": "art500s1_building_tax"
   },
   "local_fee_art486": {
     "en": {
@@ -8668,7 +8668,7 @@
       "result": "Termen, trimitere procedurala sau statutul renotificarii",
       "excludes": "Eligibilitatea de fond pentru regimul microîntreprinderilor"
     },
-    "related": "micro_eligibility"
+    "related": "micro_eligibility_summary"
   },
   "micro_quarter_exit_decision": {
     "en": {
@@ -8814,7 +8814,7 @@
       "result": "Norma ajustată, impozite, contribuții și totaluri în lei",
       "excludes": "Regularizare anuală PFA în sistem real"
     },
-    "related": "d212"
+    "related": "d212_filing"
   },
   "art14_og2_execution": {
     "en": {
@@ -8916,7 +8916,7 @@
       "result": "Verdict privind încadrarea corectiei în termen sau limita nerezolvata pentru data de 29 februarie",
       "excludes": "Evaluarea generală a regimurilor OSS și IOSS"
     },
-    "related": "vat_special_regimes.oss_ioss_art314_315"
+    "related": "non_union_oss, union_oss, ioss"
   },
   "oug9_downward_quota_revision": {
     "en": {
@@ -9001,7 +9001,7 @@
       "result": "Cota datorată din taxa autorizației după facilitate",
       "excludes": "Evaluarea generală a scutirii taxei pentru autorizație"
     },
-    "related": "title9_full_exemptions.permit_exemption_art476"
+    "related": "art473_to476_permits_drilling_horeca_and_governance"
   },
   "permit_or_cert_extension_fee": {
     "en": {
@@ -9208,7 +9208,7 @@
       "result": "Cota impozabilă a clădirii medicale",
       "excludes": "Evaluarea generală a scutirii impozitului pe clădiri"
     },
-    "related": "title9_full_exemptions.building_exemption_art456"
+    "related": "art456_building_exemptions_and_greenhouse"
   },
   "public_space_kiosk_panel_auth_fee": {
     "en": {
@@ -9259,7 +9259,7 @@
       "result": "Eligibilitatea proiectului și baza eligibilă în lei",
       "excludes": "Calculul deducerii și creditului fiscal pentru portofoliul CD"
     },
-    "related": "cit_residual_and_bonus_3pct.rd_portfolio_art20_20s1"
+    "related": "art20_and20s1_rd_incentives_and_tax_credit"
   },
   "registered_office_move": {
     "en": {
@@ -9412,7 +9412,7 @@
       "result": "Decizie taxare inversă și baze impozabile separate, lei",
       "excludes": "Taxare inversă internă pentru alte bunuri și operațiuni"
     },
-    "related": "title7_vat_operations.domestic_reverse_charge",
+    "related": "domestic_reverse_charge_summary",
     "articles": [
       "331"
     ]
@@ -9432,7 +9432,7 @@
       "result": "Decizie privind sursă română sau statut neclarificat",
       "excludes": "Cote și sume reținute pentru veniturile nerezidenților"
     },
-    "related": "title6_nonresidents"
+    "related": "title_vi_routed"
   },
   "saft_section_deadline": {
     "en": {
@@ -9619,7 +9619,7 @@
       "result": "Indicatori pentru impozit și taxa pe clădire datorate",
       "excludes": "Evaluarea completa a scutirilor pentru clădiri"
     },
-    "related": "title9_full_exemptions.building_exemption_art456"
+    "related": "building_mandatory_exemption"
   },
   "street_nomenclature_cert_fee": {
     "en": {
@@ -9741,7 +9741,7 @@
       "result": "Plafon, excedent lei, termene depunere și pastrare",
       "excludes": "Plafoane pentru operațiuni de plăți și încasări numerar"
     },
-    "related": "proc_sanctions.cash_limits_l70_2015"
+    "related": "daily_cash_discipline"
   },
   "title_iv_tax_rounded": {
     "en": {
@@ -9797,7 +9797,7 @@
       "result": "Impozit în lei întregi sau calcul blocat",
       "excludes": "Impozit pe combinatii de vehicule conform art. 470(6)"
     },
-    "related": "title9_10_local_construction.vehicle_tax_2026"
+    "related": "art470_heavy_freight_and_combinations_tax"
   },
   "transition495_authority": {
     "en": {
@@ -9865,7 +9865,7 @@
       "result": "Data începerii scutirii sau reducerii tranzitorii ori inaplicabilitate",
       "excludes": "Eligibilitatea scutirii pentru clădiri conform art. 456"
     },
-    "related": "title9_full_exemptions.building_exemption_art456"
+    "related": "building_mandatory_exemption"
   },
   "transition495_2_mixed_use_due": {
     "en": {
@@ -9967,7 +9967,7 @@
       "result": "Impozit exact în lei și termen, sau scutire",
       "excludes": "Reținerea pentru dividende plătite în cursul anului"
     },
-    "related": "title6_nonresidents"
+    "related": "title_vi_withholding"
   },
   "unpaid_qdmtt_reversal": {
     "en": {
@@ -10086,7 +10086,7 @@
       "result": "Perioada minimă confirmată sau referință nerezolvata",
       "excludes": "Evaluarea regimului grupului fiscal TVA"
     },
-    "related": "vat_special_regimes.vat_fiscal_group_art269_9"
+    "related": "art269_vat_group_eligibility"
   },
   "vat_price_breakdown": {
     "en": {
@@ -10468,7 +10468,7 @@
       "result": "Costuri excedentare nenegative ale îndatorării în lei",
       "excludes": "Limitele deducerii costurilor îndatorării și reportarea"
     },
-    "related": "profit_deep_atad.art40_2_atad_interest"
+    "related": "art40s2_atad_borrowing"
   },
   "is_cigarette_forestalling_cap_exceeded": {
     "en": {
@@ -10485,7 +10485,7 @@
       "result": "Starea depășirii plafonului lunar pentru țigarete",
       "excludes": "Calculul valorii accizei pentru țigarete"
     },
-    "related": "title8_excises.cigarette_excise"
+    "related": "cigarette_excise"
   },
   "is_art270_excluded_gift": {
     "en": {
@@ -10519,7 +10519,7 @@
       "result": "Dacă eșalonarea impozitului la ieșire pierde valabilitatea",
       "excludes": "Calculul complet al impozitului la ieșire și eșalonarea"
     },
-    "related": "profit_deep_atad.art40_3_exit_tax"
+    "related": "art40s3_exit_tax"
   },
   "exit_tax_quarter_due": {
     "en": {
@@ -10536,7 +10536,7 @@
       "result": "Termenul declarării și plății impozitului la ieșire",
       "excludes": "Obligația de impozit la ieșire și eșalonarea"
     },
-    "related": "profit_deep_atad.art40_3_exit_tax"
+    "related": "art40s3_exit_tax"
   },
   "farmer_ica_taxable": {
     "en": {
@@ -10587,7 +10587,7 @@
       "result": "Valoare booleana care indica dacă plată precede eliberarea documentului",
       "excludes": "Cuantumul și regularizarea taxei pentru autorizația de construire"
     },
-    "related": "title9_permits_ads_shows.building_permit"
+    "related": "building_permit"
   },
   "final_discussion_min_working_days": {
     "en": {
@@ -10849,7 +10849,7 @@
       "result": "Câștig în lei înaintea scutirilor",
       "excludes": "Scutiri anuale și impozit pe veniturile din monede virtuale"
     },
-    "related": "capgains_crypto_pensions.crypto"
+    "related": "virtual_currency_annual_summary"
   },
   "d212_income_tax_rate": {
     "en": {
@@ -10883,7 +10883,7 @@
       "result": "Pensie netă lunară exactă lei pentru date acceptate",
       "excludes": "Calcul cumulat pentru pensii multiple"
     },
-    "related": "capgains_crypto_pensions.multiple_pensions"
+    "related": "multi_right_pensions_with_exemption"
   },
   "gold_records_kept_through_year": {
     "en": {
@@ -10917,7 +10917,7 @@
       "result": "Venit brut exact în lei",
       "excludes": "Cota aplicabilă nerezidenților și scutirile de reținere"
     },
-    "related": "title6_nonresidents"
+    "related": "title_vi_withholding"
   },
   "is_guarantee_auto_extends_over_arrears": {
     "en": {
@@ -10934,7 +10934,7 @@
       "result": "Starea extinderii automate a garanției asupra restantelor",
       "excludes": "Calculul valorii garanției operatorului de accize"
     },
-    "related": "title8_excises.operator_guarantee"
+    "related": "operator_guarantee_lei"
   },
   "has_negative_sale_cap": {
     "en": {
@@ -11651,7 +11651,7 @@
       "result": "Statutul scutirii de impozit pe transfer",
       "excludes": "Impozitul datorat la transferul imobiliar"
     },
-    "related": "capgains_crypto_pensions.real_estate"
+    "related": "real_estate_transfer"
   },
   "is_exempt292": {
     "en": {
@@ -11856,7 +11856,7 @@
       "result": "Încadrare ca închiriere pe termen scurt",
       "excludes": "Determinarea locului prestării serviciului"
     },
-    "related": "title7_vat_operations.service_place"
+    "related": "service_place"
   },
   "is_traveler_export_exempt294": {
     "en": {
@@ -11975,7 +11975,7 @@
       "result": "Plafon deductibil al rezervei legale în lei",
       "excludes": "Tratamentul fiscal general al rezervelor și provizioanelor"
     },
-    "related": "profit_deep_atad.art26_reserves"
+    "related": "legal_reserve"
   },
   "law137_monthly_indemnity_lei": {
     "en": {
@@ -12026,7 +12026,7 @@
       "result": "Excedent impozabil în lei, minimum zero",
       "excludes": "Impozitul datorat pentru veniturile nerezidenților din lichidare"
     },
-    "related": "title6_nonresidents"
+    "related": "title_vi_withholding"
   },
   "local_authority_notice_effective_deadline": {
     "en": {
@@ -12111,7 +12111,7 @@
       "result": "Condiția salariatului micro îndeplinită sau neindeplinita",
       "excludes": "Eligibilitatea completa pentru regimul fiscal micro"
     },
-    "related": "micro_eligibility"
+    "related": "micro_eligibility_summary"
   },
   "has_art302_hg_refund_thresholds_met": {
     "en": {
@@ -12162,7 +12162,7 @@
       "result": "Încadrare sau depasire plafon venituri 2025",
       "excludes": "Eligibilitate completa pentru regimul micro în 2026"
     },
-    "related": "micro_eligibility"
+    "related": "micro_eligibility_summary"
   },
   "micro_entry_notice_due_date": {
     "en": {
@@ -12284,7 +12284,7 @@
       "result": "Cost anual minim exact al angajatorului în lei",
       "excludes": "Calculul fluturasului salarial lunar individual"
     },
-    "related": "payroll_2025_2026"
+    "related": "payslip"
   },
   "modified_fiscal_year_option_deadline": {
     "en": {
@@ -12318,7 +12318,7 @@
       "result": "Datele intervalului de cinci ani sau blocare",
       "excludes": "Calculul prescriptiei cu evenimente de suspendare sau întrerupere"
     },
-    "related": "cpf_prescription.standard_5y"
+    "related": "cpf_prescription"
   },
   "is_d212_filing_required": {
     "en": {
@@ -12335,7 +12335,7 @@
       "result": "Obligația de depunere D212",
       "excludes": "Sumele anuale ale impozitului și contribuțiilor D212"
     },
-    "related": "d212"
+    "related": "art122_d212_filing"
   },
   "next_working_day_verdict": {
     "en": {
@@ -12369,7 +12369,7 @@
       "result": "Cotizații ONG deductibile în lei",
       "excludes": "Deductibilitatea altor cheltuieli la impozitul pe profit"
     },
-    "related": "profit_deep_atad.art25_deductibility"
+    "related": "art25_association_dues"
   },
   "ngo_redirection_max_rate": {
     "en": {
@@ -12386,7 +12386,7 @@
       "result": "Procentul maxim fix de redirecționare a impozitului pe salariu",
       "excludes": "Eligibilitatea, suma și depunerea Formularului 230 pentru redirecționarea de 3,5% către ONG (folosește art123s1_redirection)"
     },
-    "related": "pit_ssc_residual_and_cei.form230_redirection_art123_1"
+    "related": "art123s1_redirection"
   },
   "art493_nominal_fine_band": {
     "en": {
@@ -12556,7 +12556,7 @@
       "result": "Plafon credit fiscal extern pe țară în lei",
       "excludes": "Calculul sediului permanent extern și al creditului"
     },
-    "related": "cit_intl_and_pillar2.foreign_pe_credit_art36_39"
+    "related": "art39_double_taxation_relief"
   },
   "ordinary_dissolution_loss_transfer": {
     "en": {
@@ -12624,7 +12624,7 @@
       "result": "Data fixa de sfarsit a perioadei de reautorizare pentru accize",
       "excludes": "Evaluarea autorizației de antrepozit fiscal"
     },
-    "related": "title8_excises.warehouse_permit"
+    "related": "warehouse_permit_status"
   },
   "oug9_2026_add_rate_revision_deadline": {
     "en": {
@@ -13015,7 +13015,7 @@
       "result": "Scadență trimestrială sau lipsa unei date",
       "excludes": "Termenele regularizării anuale și declarației D101"
     },
-    "related": "cit_residual_and_bonus_3pct.cit_prepayment_and_d101"
+    "related": "cit_prepayment_and_d101"
   },
   "art310s1_quarterly_report_due": {
     "en": {
@@ -13066,7 +13066,7 @@
       "result": "Datele intervalului de patru ani sau blocare",
       "excludes": "Suma creditului fiscal și evaluarea portofoliului de cercetare dezvoltare"
     },
-    "related": "cit_residual_and_bonus_3pct.rd_portfolio_art20_20s1"
+    "related": "art20_and20s1_rd_incentives_and_tax_credit"
   },
   "recalculate_exit_period": {
     "en": {
@@ -13202,7 +13202,7 @@
       "result": "Coeficient anual pentru impozitul pe clădiri",
       "excludes": "Eligibilitate pentru scutirea de impozit pe clădiri"
     },
-    "related": "title9_full_exemptions.building_exemption_art456"
+    "related": "building_mandatory_exemption"
   },
   "art464_relief_multiplier": {
     "en": {
@@ -13219,7 +13219,7 @@
       "result": "Coeficient anual pentru impozitul pe teren",
       "excludes": "Eligibilitate pentru scutirea de impozit pe teren"
     },
-    "related": "title9_full_exemptions.land_exemption_art464"
+    "related": "land_mandatory_exemption"
   },
   "remaining_adjustment_years": {
     "en": {
@@ -13236,7 +13236,7 @@
       "result": "Ani ramasi de ajustare",
       "excludes": "Suma ajustării TVA pentru bunuri de capital"
     },
-    "related": "vat_special_regimes.capital_goods_art305"
+    "related": "art305_adjustment"
   },
   "rental_flat_deduction_rate": {
     "en": {
@@ -13406,7 +13406,7 @@
       "result": "Prima data posibilă de aplicare în România a MLI pentru retinerile la sursă",
       "excludes": "Tratamentul MLI prin convenție pentru o plată concreta"
     },
-    "related": "dtt_and_eu_a1.dtt_wht_country_lookup"
+    "related": "treaty_withholding_quote"
   },
   "ru_suspension_day": {
     "en": {
@@ -13559,7 +13559,7 @@
       "result": "Durata maximă a eșalonării simplificate în luni",
       "excludes": "Evaluarea generală a eșalonării"
     },
-    "related": "cpf_full_procedure.payment_rescheduling_esalonare"
+    "related": "simplified_rescheduling"
   },
   "simplified_processing_deadline_verdict": {
     "en": {
@@ -13593,7 +13593,7 @@
       "result": "Plafonul în lei al impozitului local pentru plată unică",
       "excludes": "Sume și termene pentru ratele impozitului pe clădiri"
     },
-    "related": "title9_10_local_construction.building_instalments_2026"
+    "related": "local_tax_instalments"
   },
   "small_intermediate_producer_max_hl": {
     "en": {
@@ -13678,7 +13678,7 @@
       "result": "Evidenta clădirii cu cota de proprietate 1/1",
       "excludes": "Calculul impozitului special pe clădiri rezidențiale valoroase"
     },
-    "related": "banks_icas_luxury.luxury_building_art500_1"
+    "related": "art500s1_building_tax"
   },
   "art322_special_fiscal_period": {
     "en": {
@@ -13834,7 +13834,7 @@
       "result": "Dacă titlul de creanta este executoriu pe baza datelor furnizate",
       "excludes": "Evaluarea generală a executării silite"
     },
-    "related": "cpf_full_procedure.forced_execution_art220_265"
+    "related": "forced_execution_and_seizure"
   },
   "toms_cost_ratio_share": {
     "en": {
@@ -13851,7 +13851,7 @@
       "result": "Costuri directe extra-UE și totale în lei care formează un raport, sau nedefinit când totalul este zero",
       "excludes": "Calculul TVA în regimul marjei agențiilor de turism"
     },
-    "related": "vat_special_regimes.toms_art311"
+    "related": "art311_toms"
   },
   "art274s1_transfer_voucher": {
     "en": {
@@ -13902,7 +13902,7 @@
       "result": "Condiție de suspendare îndeplinită sau neindeplinita",
       "excludes": "Evaluarea mai larga a autorizației de antrepozit fiscal"
     },
-    "related": "title8_excises.warehouse_permit"
+    "related": "warehouse_permit_status"
   },
   "is_imca_recapture_triggered": {
     "en": {
@@ -13936,7 +13936,7 @@
       "result": "Statutul exceptarii de la plafonul amortizării M1",
       "excludes": "Suma amortizării deductibile a vehiculului"
     },
-    "related": "profit_deep_atad.art28_vehicle_depreciation"
+    "related": "art28_vehicle_depreciation"
   },
   "uninvoiced_ic_chargeability": {
     "en": {
@@ -13987,7 +13987,7 @@
       "result": "Repartizarea pe bugete a taxei pentru certificatul de urbanism",
       "excludes": "Cuantumul taxei pentru certificatul de urbanism"
     },
-    "related": "title9_permits_ads_shows.urbanism_cert"
+    "related": "urbanism_certificate"
   },
   "art469_vehicle_disability_mult": {
     "en": {
@@ -14004,7 +14004,7 @@
       "result": "Coeficient anual pentru handicap la impozitul auto",
       "excludes": "Eligibilitate pentru scutirea de impozit pe vehicule"
     },
-    "related": "title9_full_exemptions.vehicle_exemption_art469"
+    "related": "art469_vehicle_exemptions_and_disability_annual"
   },
   "is_vehicle_exempt_from50_pct_cap": {
     "en": {
@@ -14075,7 +14075,7 @@
       "result": "Data efectivă a încetării scutirii speciale TVA",
       "excludes": "Eligibilitatea scutirii TVA transfrontaliere pentru întreprinderi mici"
     },
-    "related": "vat_residual_and_eu_sme.eu_sme_cross_border_art310_2"
+    "related": "eu_small_enterprise_cross_border"
   },
   "art274s1_voucher_charge_day": {
     "en": {
@@ -14109,7 +14109,7 @@
       "result": "Media ponderata exactă în grade Plato",
       "excludes": "Calculul valorii accizei pentru alcool"
     },
-    "related": "title8_excises.alcohol_excise"
+    "related": "alcohol_excise_lei"
   },
   "working_days_late": {
     "en": {
@@ -14168,14 +14168,14 @@
       "purpose": "Validate permitted depreciation methods by Art. 28(5) asset group (requiring useful life >= 2 years), compute linear, degressive (1.5/2.0/2.5 with HG pct. 25 switch year), and accelerated (max 50%) schedules, and enforce Art. 28(8^1)-(8^3) 2026 superaccelerated 65% windows for nominal 12-month modified fiscal years, WIP (using qualifying WIP value supplied separately), and Art. 22(9) reinvested-profit relief exclusion",
       "evidence": "Standard or 2026 superaccelerated branch, asset group, method or fiscal-year regime, new-asset, Art. 22(9) relief, and WIP flags, acquisition/WIP-start and commissioning dates, fiscal basis (qualifying WIP value if WIP), useful life in years (>= 2), and elected Year-1 rate",
       "result": "Schedule status, Year-1 depreciation, subsequent annual linear depreciation, monthly linear equivalent, degressive coefficient, and linear switch year",
-      "excludes": "An ordinary schedule for one asset with a chosen method (use profit_deep_atad.art28_depreciation), looking up HG 2139/2004 subgroup classification, exceptional non-12-month newly-incorporated modified fiscal years, accounting useful-life choices, or mid-year pro-rata month allocation"
+      "excludes": "An ordinary schedule for one asset with a chosen method (use art28_depreciation), looking up HG 2139/2004 subgroup classification, exceptional non-12-month newly-incorporated modified fiscal years, accounting useful-life choices, or mid-year pro-rata month allocation"
     },
     "ro": {
       "name": "Art. 28 alin. (5)-(8^3) metode de amortizare și superaccelerată 65% în 2026",
       "purpose": "Verifică metodele permise pe grupe art. 28 alin. (5) (durata >= 2 ani), calculează amortizarea liniară, degresivă (coeficienți 1,5/2,0/2,5 cu anul trecerii la liniar HG pct. 25) și accelerată (maxim 50%), și aplică ferestrele superaccelerate 65% din art. 28 alin. (8^1)-(8^3) pentru ani modificați nominali de 12 luni, investiții în curs (pe valoarea eligibilă furnizată separat) și excluderea scutirii profitului reinvestit art. 22 alin. (9)",
       "evidence": "Ramură standard sau superaccelerată 2026, grupa activului, metoda sau regimul anului fiscal, indicatori activ nou, scutire art. 22 alin. (9) și investiție în curs, date achiziție/începere și punere în funcțiune, baza fiscală, durata în ani (>= 2) și procentul din anul 1",
       "result": "Statutul calculului, amortizarea din anul 1, amortizarea anuală liniară ulterioară, echivalentul lunar liniar, coeficientul degresiv și anul trecerii la liniar",
-      "excludes": "Graficul obișnuit al unui activ cu metodă aleasă (folosește profit_deep_atad.art28_depreciation), încadrarea din catalogul HG nr. 2139/2004, ciclurile excepționale diferite de 12 luni ale entităților nou-înființate, politicile contabile de durată sau alocarea lunară parțială"
+      "excludes": "Graficul obișnuit al unui activ cu metodă aleasă (folosește art28_depreciation), încadrarea din catalogul HG nr. 2139/2004, ciclurile excepționale diferite de 12 luni ale entităților nou-înființate, politicile contabile de durată sau alocarea lunară parțială"
     },
     "related": "art28_special_rules_and_conservation"
   },
@@ -14202,16 +14202,16 @@
       "purpose": "Apply Art. 28 exceptions to an ordinary schedule: start month (the month after commissioning, or the transfer month when a reorganization continues depreciation), public/leased asset investment recovery (HG pct. 26), subsequent tangible upgrades, 10-year land improvements, extractive unit-of-production, IFRS extractive scrapping, km/hours (blocked for M1 cars), Law 114/1996 service housing, 100%/50%/0% residential office, conservation restart, lot/component, and circulating containers",
       "evidence": "Special-rule branch, fiscal basis or monthly depreciation, dates, contract/remaining/appraised months, prior depreciation method for continuing schedules, usage or reserve quantities, housing area or office use, and IFRS/ownership flags",
       "result": "Special-rule status, deductible and non-deductible depreciation (withheld when prior non-linear schedule or overdue reserve recalculation applies), adjusted fiscal basis, and start or restart year and month",
-      "excludes": "First-year or annual depreciation of an asset put into service under the straight-line, degressive or accelerated method (use profit_deep_atad.art28_depreciation); continuing non-linear schedules after upgrades/scrapping/conservation, public-domain investment rules outside HG pct. 26 or under Art. 34, technical reserve surveys, Law 114/1996 area tables, or lot/component basis compilation"
+      "excludes": "First-year or annual depreciation of an asset put into service under the straight-line, degressive or accelerated method (use art28_depreciation); continuing non-linear schedules after upgrades/scrapping/conservation, public-domain investment rules outside HG pct. 26 or under Art. 34, technical reserve surveys, Law 114/1996 area tables, or lot/component basis compilation"
     },
     "ro": {
       "name": "Art. 28 alin. (12) și (22) reguli speciale, conservare, locuințe și ambalaje",
       "purpose": "Aplică excepțiile art. 28 de la graficul obișnuit: luna de începere (luna următoare punerii în funcțiune sau luna transferului când o reorganizare continuă amortizarea), investițiile la bunuri publice/închiriate (HG pct. 26), modernizările ulterioare, amenajările de teren pe 10 ani, amortizarea extractivă pe unitate de produs, casarea IFRS extractivă, km/ore (interzis la M1), locuințe Legea 114/1996, sediu rezidențial 100%/50%/0%, ieșire din conservare, loturi/componente și ambalaje circulante",
       "evidence": "Ramura regulii speciale, baza fiscală sau amortizarea lunară, date calendaristice, luni contract/rămase/expertizate, metoda anterioară de amortizare pentru continuări, utilizare sau rezerve, suprafața locuinței sau utilizarea sediului și indicatori IFRS/proprietate",
       "result": "Statutul regulii speciale, amortizarea deductibilă și nedeductibilă (necertificată pentru continuări neliniare sau rezerve expirate), baza fiscală ajustată și anul/luna de începere sau reluare",
-      "excludes": "Amortizarea din primul an sau anuală a unui activ pus în funcțiune prin metoda liniară, degresivă sau accelerată (folosește profit_deep_atad.art28_depreciation); continuarea graficelor degresive/accelerate după modernizări/casare/conservare, regulile speciale ale domeniului public din afara HG pct. 26 sau din art. 34, expertizele rezervelor, tabelele Legii nr. 114/1996 sau compunerea bazei pe loturi/componente"
+      "excludes": "Amortizarea din primul an sau anuală a unui activ pus în funcțiune prin metoda liniară, degresivă sau accelerată (folosește art28_depreciation); continuarea graficelor degresive/accelerate după modernizări/casare/conservare, regulile speciale ale domeniului public din afara HG pct. 26 sau din art. 34, expertizele rezervelor, tabelele Legii nr. 114/1996 sau compunerea bazei pe loturi/componente"
     },
-    "related": "profit_deep_atad.art28_depreciation"
+    "related": "art28_depreciation"
   },
   "art28_m1_car_disposal_components_and_ifrs": {
     "en": {
@@ -14921,7 +14921,7 @@
       "result": "Rezultat, termen ajustat CPF D101/D107/D177, obligație D107, plafon total D177 înainte de formulare anterioare, capacitate rămasă redirectionabila sau diferenta datorată, permisiune redirecționare și excludere exit tax din D101",
       "excludes": "Formularele aprobate prin OPANAF (D101, D107, D177) și executia plății de către organul fiscal"
     },
-    "related": "art41_system_settlement_budget_and_modified_stub",
+    "related": "art41_system_settlement_budget_and_modified_stub, art16_modified_fiscal_year_change",
     "articles": [
       "42",
       "41",
@@ -14934,16 +14934,16 @@
       "purpose": "Settle Art. 43 when a non-calendar or modified approval fiscal year, an unpaid year-end balance or the payer's D100 duties decide the case. Date the rate from the approval fiscal year start (16% for FY starting 2026+, retaining 10% for modified FYs starting in 2025 and 2025 interim dividends regularized in 2026 under Law 141/2025 Art. VII(1)(a),(2)), lock in Art. 43(3) liability when dividends unpaid at close were not exempt there, set CPF-adjusted deadlines, test the Art. 43(4) 10%/1-year participation exemption, and bar pension funds under Art. 43(5)",
       "evidence": "Recipient type (Romanian legal person vs private/voluntary pension fund), event kind (paid vs unpaid at FY-end), gross dividend, payment or FY-end date, approval fiscal year start and end dates, optional approval date and interim reporting FY start year, approval-FY-close exemption flag for post-close payments, holding %, completed 1-year holding confirmation, and payer/recipient Romanian legal form and CIT-payer status",
       "result": "Taxability/exemption outcome, applicable WHT rate %, dividend tax due in lei, payer withhold/declare/pay duty, CPF-adjusted deadline, and Art. 43(4) exemption flag",
-      "excludes": "Ordinary calendar-year dividends between Romanian companies, including whether tax is withheld (use cit_residual_and_bonus_3pct.art43_corporate_dividend), non-resident dividend withholding under Title VI, individual shareholders under Title IV, validity of dividend resolutions and interim-dividend accounting"
+      "excludes": "Ordinary calendar-year dividends between Romanian companies, including whether tax is withheld (use dividend_withholding), non-resident dividend withholding under Title VI, individual shareholders under Title IV, validity of dividend resolutions and interim-dividend accounting"
     },
     "ro": {
       "name": "Art. 43 alin. (1)-(5) impozit pe dividende persoane juridice române (cota după anul aprobării, Legea 141/2025 art. VII), D100 și scutire",
       "purpose": "Aplică art. 43 când decid un exercițiu al aprobării necalendaristic sau modificat, un sold neplătit la închidere ori obligațiile D100 ale plătitorului. Stabilește cota după începutul exercițiului aprobării (16% din 2026, păstrând 10% pentru exerciții modificate începute în 2025 și dividende interimare 2025 regularizate în 2026 conform Legii 141/2025 art. VII alin. (1) lit. a), alin. (2)), fixează obligația din art. 43 alin. (3) când dividendele neplătite la închidere nu erau scutite, stabilește termenele ajustate CPF, verifică scutirea art. 43 alin. (4) (10% și 1 an) și exclude fondurile de pensii conform art. 43 alin. (5)",
       "evidence": "Tip beneficiar (persoană juridică română sau fond de pensii), eveniment (plătit sau neplătit la final de an), dividend brut, data plății sau final an fiscal, prima și ultima zi a anului fiscal al aprobării, opțional data aprobării și anul situațiilor interimare, scutirea la închiderea anului aprobării pentru plăți ulterioare, procent deținere, confirmare 1 an împlinit, forma juridică și calitatea de plătitor de impozit pe profit pentru ambele părți",
       "result": "Rezultat impozabilitate/scutire, cota aplicabilă %, impozit pe dividende în lei, obligație reținere/declarare D100/plată, termen ajustat CPF și indicator scutire art. 43 alin. (4)",
-      "excludes": "Dividendele obișnuite pe an calendaristic între societăți românești, inclusiv dacă se reține impozit (folosește cit_residual_and_bonus_3pct.art43_corporate_dividend), impozitul pe dividende nerezidenți din Titlul VI, persoane fizice Titlul IV, validitatea hotărârilor AGA și contabilitatea dividendelor interimare"
+      "excludes": "Dividendele obișnuite pe an calendaristic între societăți românești, inclusiv dacă se reține impozit (folosește dividend_withholding), impozitul pe dividende nerezidenți din Titlul VI, persoane fizice Titlul IV, validitatea hotărârilor AGA și contabilitatea dividendelor interimare"
     },
-    "related": "cit_residual_and_bonus_3pct.art43_corporate_dividend",
+    "related": "dividend_withholding",
     "articles": [
       "43"
     ]
@@ -15726,7 +15726,7 @@
       "result": "Dacă beneficiarul datorează TVA, condiția neindeplinita, un cod NC care contrazice bunurile alese și sfârșitul masurii temporare",
       "excludes": "Calculul TVA, conținutul facturii și verificarea autorizațiilor, licențelor sau a listei ANAF. Conform HG 1/2016 titlul VII pct. 109 alin. (5), dezmembrarea nu include o construcție sau un corp funciar unic, deșeurile electronice pentru reutilizare sunt excluse, iar cumpărătorul la licitație da și o declarație"
     },
-    "related": "title7_vat_operations.domestic_reverse_charge"
+    "related": "art331_invoice_and_return"
   },
   "art269_taxable_person_status": {
     "en": {
@@ -16098,7 +16098,7 @@
       "purpose": "Determine D212 filing eligibility and annual income tax for non-withheld other-source income (Art. 116(1),(2)(a)), assigned ANRP claims finalized on documented net base against compatible advance tax withheld (Art. 116(1^1)), claim/receivable operations with cash plus in-kind lei equivalents and prior/current-year documented payments per operation (Art. 116(2)(b),(3)), proportional cost allocation across staggered instalments for both lit. k^1) and lit. l) (Art. 116(3^2)), virtual currency gains at 10% for 2025 or 16% from 2026 with the 200/600 lei cliff (Art. 116(2^1)), state-budget 25 May payment based on Art. 66 rounded settlement (Art. 116(5)), and Fiscal Record Register and accounting exemptions strictly for Art. 116(1) taxpayers (Art. 116(7))",
       "result": "Art. 116(1) and (1^1) coverage, D212 filing duty, Art. 116(7) register and accounting exemptions for Art. 116(1) taxpayers, total gross revenues, allocated documented expenses, taxable base, applied rate, exact and Art. 66 rounded annual PIT, advance withheld, Art. 66 rounded net settlement payable or refund (plus exact intermediate), payment destination, and CPF Art. 75 adjusted 25 May deadline"
     },
-    "related": "capgains_crypto_pensions.crypto",
+    "related": "virtual_currency_annual_summary",
     "ro": {
       "evidence": "Anul realizării venitului și detaliile categoriei din alte surse (încasări în bani și echivalent în lei în natura, operațiuni de creanțe cu plăți documentate anterioare/curente, încasare esalonata și valoare totală creanta, confirmare baza netă documentata și impozit anticipat compatibil reținut pentru ANRP lit. k^1) sau tranzacțiile cu moneda virtuală)",
       "excludes": "Verificarea externa a documentelor justificative sau a evaluarilor în natura, calculele de reținere la sursă din art. 115 alin. (1), regimul contabil al contribuabililor art. 116 alin. (1^1), normele art. 116 alin. (3^1), perioadele pre-2018 și anii în afara calendarului legal verificat 2025-2032",
@@ -16588,20 +16588,20 @@
       "purpose": "Evaluates special Art. 22 conditions (subgroup 2.1, class 2.2.9, OMFP assets, software, dual education, new-asset requirement, micro-to-CIT switch quarter filter, multi-year partial work statements, year-end reserve allocation, retention recapture with CPF accessories from relief date, and date-derived 2026 accelerated depreciation windows) and Art. 22^1 10-year exclusive innovation/R&D exemption.",
       "evidence": "Asset category, new-asset status, commissioning date/quarter, gross book profit and CIT ceiling, depreciation method, fiscal window dates, year-end profit, useful life and holding months, disposal exception/theft proof, or Art. 22^1 start date and state-aid compliance.",
       "result": "Exemption status, exempt profit or required reserve, exempt or recaptured CIT, minimum retention months, accessories/rectifying-return flag, and 2026 accelerated-depreciation applicability.",
-      "excludes": "Profit tax saved by reinvesting in new equipment, unless a switch from micro that year or partial commissioning is involved (use cit_intl_and_pillar2.reinvested_profit_art22), OMFP asset catalog listing determinations, HG 1/2016 new-asset physical inspections, and substantive OG 57/2002 or state-aid evaluations."
+      "excludes": "Profit tax saved by reinvesting in new equipment, unless a switch from micro that year or partial commissioning is involved (use art22_reinvested_profit), OMFP asset catalog listing determinations, HG 1/2016 new-asset physical inspections, and substantive OG 57/2002 or state-aid evaluations."
     },
     "ro": {
       "name": "Scutirea profitului reinvestit, excepția 2026 și scutirea 10 ani inovare (art. 22 și 22^1)",
       "purpose": "Evaluează condițiile speciale din art. 22 (subgrupa 2.1, clasa 2.2.9, active OMFP, software, învățământ dual, condiția de activ nou, filtrul trimestrului trecerii de la micro, situații parțiale multianuale, rezerva de final de an, recuperarea impozitului la nerespectarea perioadei de păstrare, cu accesorii CPF de la data facilității, și ferestrele 2026 de amortizare accelerată) și scutirea de 10 ani din art. 22^1 pentru activitate exclusivă de inovare/C&D.",
       "evidence": "Categoria activului, statutul de activ nou, data/trimestrul punerii în funcțiune, profitul contabil brut și plafonul de impozit, metoda de amortizare, datele anului fiscal, profitul anual, durata utilă și lunile de păstrare, excepția de cedare/dovada furtului sau data începerii activității art. 22^1.",
       "result": "Statutul scutirii, profitul scutit sau rezerva obligatorie, impozitul scutit sau de recalculat, lunile minime de păstrare, obligația de accesorii/rectificativă și aplicabilitatea excepției 2026.",
-      "excludes": "Impozitul pe profit economisit prin reinvestirea în echipamente noi, cu excepția trecerii de la micro în acel an sau a punerii parțiale în funcțiune (folosește cit_intl_and_pillar2.reinvested_profit_art22), încadrarea în catalogul OMFP, inspecția fizică a stării de activ nou și evaluările de fond OG 57/2002 sau ajutor de stat."
+      "excludes": "Impozitul pe profit economisit prin reinvestirea în echipamente noi, cu excepția trecerii de la micro în acel an sau a punerii parțiale în funcțiune (folosește art22_reinvested_profit), încadrarea în catalogul OMFP, inspecția fizică a stării de activ nou și evaluările de fond OG 57/2002 sau ajutor de stat."
     },
     "articles": [
       "22",
       "22^1"
     ],
-    "related": "cit_intl_and_pillar2.reinvested_profit_art22"
+    "related": "art22_reinvested_profit"
   },
   "art23_non_taxable_and_art24_eu_dividends": {
     "en": {
@@ -18169,7 +18169,7 @@
       "result": "Cota ad valorem, prețul mediu ponderat, termenele, acciza specifică, defalcarea accizei, suma netă după marcaje și conformitatea prețului de vânzare",
       "excludes": "Emiterea ordinului, verificarea portalului și a sortimentelor, confiscarea fără preț identificabil și termenele din afara calendarului verificat 2025-2032. Calibrarea după prețul mediu nu stabilește nivelul oficial din ordin"
     },
-    "related": "title8_excises.cigarette_excise",
+    "related": "cigarette_excise",
     "articles": [
       "343",
       "354",
@@ -21181,7 +21181,7 @@
       "result": "Intoarce statutul scutirii, numărul exact de țigarete scutite și în exces peste plafonul de 200.000 pe semestru și obligația avizului de însoțire.",
       "excludes": "Nu calculează cuantumul accizei în lei pentru țigaretele în exces și nu auditeaza rapoartele de laborator."
     },
-    "related": "title8_excises.cigarette_excise",
+    "related": "cigarette_excise",
     "articles": [
       "398",
       "354"
@@ -21243,7 +21243,7 @@
       "result": "Categoria, sfera art. 335 alin. (2) lit. b), echivalentul în țigarete și includerea produsului în situația lunară online, cu termen ajustat pentru zile nelucrătoare și verificarea depunerii în termen (calendar 2025-2032)",
       "excludes": "Calculul valoric al accizei la țigarete (vezi evalCigaretteExcise), încadrarea medicală externa și modelele de formulare aprobate prin ordin MF"
     },
-    "related": "title8_excises.cigarette_excise",
+    "related": "cigarette_excise",
     "articles": [
       "354",
       "335"
@@ -21264,7 +21264,7 @@
       "result": "Încadrarea NC, secțiunile 9 și 16, temeiul accizei și nivelul de referință. Preia nivelul unitar indicat doar pentru o echivalare oficială. Calculul pe baza anexei 1 este separat",
       "excludes": "Exceptarile de utilizator final și ambalaj cu amănuntul din art. 394, încadrarea tarifară vamală și avizele tehnice de laborator privind asimilarea"
     },
-    "related": "title8_excises.energy_excise",
+    "related": "energy_excise_unit_rate",
     "articles": [
       "355",
       "335"
@@ -21306,7 +21306,7 @@
       "result": "Exigibilitate, plătitor, dublă calitate, respectarea obligațiilor de înregistrare, depășirea limitei și termenul autofacturii ajustat pentru zile nelucrătoare (calendar 2025-2032)",
       "excludes": "Furnizari neregulamentare, import de energie electrică pentru consum propriu, formulare din anexa 5, stabilirea limitelor ANRE și calculul valoric al accizelor"
     },
-    "related": "title8_excises.energy_excise",
+    "related": "energy_excise_unit_rate",
     "articles": [
       "356",
       "357",
@@ -21443,7 +21443,7 @@
       "result": "Eligibilitatea regimului special, prețul efectiv de cumpărare, marja impozabilă fără TVA și TVA colectată.",
       "excludes": "Calculul standard TVA la marjă pentru bunuri second-hand (folosește art312_second_hand_margin); încadrarea tarifară"
     },
-    "related": "vat_special_regimes.second_hand_margin_art312",
+    "related": "art312_second_hand_margin",
     "articles": [
       "Art. 312(1)",
       "Art. 312(2)",
@@ -22830,7 +22830,7 @@
       "result": "Obligația de reținere după rotunjire, impozitarea separată la cazinou, confirmarea reținerii impozitului final, suma brută și netă, momentul, bugetul și termenul dacă reținerea are loc la plată. Dacă reținerea a fost omisa, termenul depinde de data efectivă a reținerii.",
       "excludes": "Impozitul standard pe câștiguri la jocuri de noroc sau premii (folosește gambling sau prize); clasificarea OUG 77/2009"
     },
-    "related": "capgains_crypto_pensions.gambling"
+    "related": "gambling"
   },
   "art68s1_sports_contract": {
     "en": {
