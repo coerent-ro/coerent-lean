@@ -60,7 +60,10 @@ def county_record(key: str) -> dict[str, Any] | None:
     paragraphs = [{"para": f"{code}.page_{n}", "text": text} for n, text in selected if text.strip()]
     text = "\f".join(value for _, value in selected) if paragraphs else ""
     digest = sha256(text.encode()).hexdigest()
-    if coverage == "scan_only":
+    if page in info.get("blank_pages", ()):
+        en += " · Blank page without income norm entries"
+        ro += " · Pagină goală, fără norme de venit"
+    elif coverage == "scan_only":
         en += " · Scanned PDF without extractable text"
         ro += " · PDF scanat fără text disponibil"
     elif coverage == "partial_text":
@@ -76,6 +79,7 @@ def county_record(key: str) -> dict[str, Any] | None:
         # The county manifest dates the PDF capture, not a consolidation of the schedule.
         "snapshot_date": None, "captured_on": info["snapshot_date"],
         "repealed": False, "source_url": info["source_url"],
+        **({"regional_schedule": info["regional_schedule"]} if "regional_schedule" in info else {}),
         "raw_sha256": info["raw_sha256"], "text_sha256": digest, "source_sha256": digest,
         "coverage": coverage, "text": text, "paragraphs": paragraphs, "related_hg_points": [],
     }

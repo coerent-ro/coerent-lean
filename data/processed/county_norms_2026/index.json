@@ -80,7 +80,15 @@
         7,
         8
       ],
-      "coverage": "scan_only"
+      "coverage": "scan_only",
+      "regional_schedule": {
+        "source_url": "https://static.anaf.ro/static/10/Iasi/BT_Norme_venit_2026.pdf",
+        "raw_sha256": "f8496b81004eb006d1a7355103cce91fd9d386b7ae79a50b6f33ea4aafdf6e57",
+        "captured_on": "2026-12-28",
+        "pages": 15,
+        "note_en": "The national ANAF PDF for Botoșani omits printed pages 2, 4, 6, 8, 10, 12 and 14. Check the amounts and adjustments in the 15-page copy from DGRFP Iași.",
+        "note_ro": "Din PDF-ul pentru Botoșani de pe pagina națională ANAF lipsesc paginile numerotate 2, 4, 6, 8, 10, 12 și 14. Verifică normele și coeficienții de corecție în documentul de 15 pagini al DGRFP Iași."
+      }
     },
     "BV": {
       "county": "Brașov",
@@ -186,7 +194,11 @@
         10,
         11
       ],
-      "coverage": "partial_text"
+      "coverage": "partial_text",
+      "blank_pages": [
+        10,
+        11
+      ]
     },
     "CL": {
       "county": "Călărași",
@@ -330,7 +342,32 @@
         41,
         42
       ],
-      "coverage": "partial_text"
+      "coverage": "partial_text",
+      "blank_pages": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+      ]
     },
     "MM": {
       "county": "Maramureș",
@@ -363,7 +400,11 @@
         11,
         12
       ],
-      "coverage": "partial_text"
+      "coverage": "partial_text",
+      "blank_pages": [
+        11,
+        12
+      ]
     },
     "NT": {
       "county": "Neamț",
