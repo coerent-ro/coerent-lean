@@ -24149,14 +24149,14 @@
       "purpose": "Compute quarterly corporate income tax anticipated payment under Art. 41 together with the annual D101 return filing deadline under Art. 42 and OUG 153/2020",
       "evidence": "Prepayment facts (fiscal year, quarter, payment system, prior-year CIT, CPI factor, IFRS/expired-exemption adjustments, accounting profit) and fiscal-year boundaries",
       "result": "Quarterly prepayment amount due and annual D101 filing deadline status",
-      "excludes": "Full annual profit-tax and IMCA calculation"
+      "excludes": "The equity-based tax reduction under OUG 153/2020, full annual profit tax and IMCA"
     },
     "ro": {
       "name": "Art. 41-42 plată anticipată trimestrială impozit pe profit și termen D101",
       "purpose": "Calculează plata anticipată trimestrială de impozit pe profit conform art. 41 împreună cu termenul anual de depunere a declarației D101 conform art. 42 și OUG 153/2020",
       "evidence": "Datele plății anticipate (anul fiscal, trimestrul, sistemul de plată, impozitul anului anterior, indicele IPC, ajustări IFRS, profitul contabil) și limitele anului fiscal",
       "result": "Plata anticipată trimestrială datorată și statutul termenului anual D101",
-      "excludes": "Calculul anual complet al impozitului pe profit și IMCA"
+      "excludes": "Reducerea impozitului în funcție de capitalurile proprii conform OUG 153/2020, calculul anual complet al impozitului pe profit și IMCA"
     },
     "related": "profit_imca, compliance_bonus3_pct, cpf_deadline_and_accessories",
     "tier": "primary"
