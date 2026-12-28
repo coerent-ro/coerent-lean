@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import cache
 
 from .arguments import FIXED_ARGUMENTS, REPEATED
@@ -32,13 +33,17 @@ def card_sources(rule: str, canonical_input: dict | None = None) -> tuple[tuple[
     key = entry.get("source_year_input")
     if not key or not canonical_input or canonical_input.get(key) is None:
         return refs
-    # The canonical field is a year, a TaxYear enum or an ISO payment date.
-    year = str(canonical_input[key]).removeprefix("y").partition("-")[0]
+    # Only canonical years, TaxYear enum identifiers and ISO payment dates select a version.
+    value = str(canonical_input[key])
+    year = re.fullmatch(r"y?([0-9]{4})", value) or re.fullmatch(r"([0-9]{4})-[0-9]{2}-[0-9]{2}", value)
+    if year is None:
+        return refs
+    year_end = f"{year[1]}-12-31"
     omit = set()
     for source, designation in refs:
         article, _, day = designation.partition(".")
         if source == "fiscal_code" and day.endswith("-12-31") and (source, article) in refs:
-            omit.add((source, article if day == f"{year}-12-31" else designation))
+            omit.add((source, article if day == year_end else designation))
     return tuple(ref for ref in refs if ref not in omit)
 
 

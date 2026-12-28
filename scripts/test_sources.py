@@ -215,6 +215,8 @@ class RuleSourcesTests(unittest.TestCase):
                 self.assertTrue(current)
                 historical = {(source, f"{n}.2025-12-31") for source, n in current}
                 self.assertLessEqual(historical, refs)
+                self.assertEqual(set(cards.card_sources(rule, {field: "unknown"})), refs)
+                self.assertEqual(set(cards.card_sources(rule, {field: "y2025-11-15"})), refs)
                 self.assertEqual(set(cards.card_sources(rule, {field: value})), refs - current)
                 later = 2026 if value == 2025 else value.replace("2025", "2026")
                 self.assertEqual(set(cards.card_sources(rule, {field: later})), refs - historical)
