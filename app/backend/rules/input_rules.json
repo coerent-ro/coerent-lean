@@ -217,6 +217,10 @@
   "disable_default_when_positive": {
     "RoFiscal.Articles.Art174.Art174IndependentFacts.sportsCassWithheldByPayersBani": "f_sports_contract_gross_lei"
   },
+  "zero_when_list_supplied": {
+    "RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.pfaGrossBani": "facts_return_facts_independent_activities_net_lei",
+    "RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.pfaDeductibleBani": "facts_return_facts_independent_activities_net_lei"
+  },
   "missing_priority": {
     "art317_special_registration_and_scope": [
       {
@@ -234,6 +238,21 @@
     ]
   },
   "conflicts": {
+    "art69_income_norm": [
+      {
+        "kind": "county_schedule_page",
+        "year_field": "facts_eval_year",
+        "field": "facts_activities",
+        "digest_field": "facts_activities_schedule_sha256",
+        "page_field": "facts_activities_schedule_page",
+        "en": "For activity {index}, use the SHA-256 digest of a stored ANAF schedule for {year} and a page number within that PDF.",
+        "ro": "Pentru activitatea {index}, folosește amprenta SHA-256 a unui tabel ANAF din arhiva pentru {year} și un număr de pagină din acel PDF.",
+        "unreadable": {
+          "en": "These PDF pages have no extractable text. Check the entries manually in the original schedules ({pages}).",
+          "ro": "Aceste pagini PDF nu au text care poate fi extras. Verifică manual pozițiile din tabelele originale ({pages})."
+        }
+      }
+    ],
     "art424_marking_issuance_and_return": [
       {
         "kind": "ordered_dates",

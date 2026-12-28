@@ -24329,14 +24329,14 @@
     "en": {
       "name": "Arts. 68, 118, 148, 170, 174 D212 annual return filing",
       "purpose": "Compute annual D212 personal income tax, CAS, CASS, Bucket B CASS wage count and threshold, and filing deadline across independent, IP, rental, dividend, and other non-salary income",
-      "evidence": "Income year, activity receipts and deductions, CAS/CASS exemption facts, rental tax method, dividends, optional CASS election, and filing dates",
+      "evidence": "Income year, net income or loss per activity (or gross income and deductible expenses for a single activity), CAS/CASS exemption facts, rental tax method, dividends, optional CASS election, and filing dates",
       "result": "Annual income tax, CAS, CASS, Bucket B CASS threshold and minimum-wage multiple, and total due",
       "excludes": "Monthly salary payslip withholding or corporate profit tax"
     },
     "ro": {
       "name": "Art. 68, 118, 148, 170, 174 declarația unică D212",
       "purpose": "Calculează impozitul anual pe venit D212, CAS, CASS, plafonul și numărul de salarii minime pentru CASS la grupa B și termenul de depunere pentru activități independente, drepturi de autor, chirii, dividende și alte venituri",
-      "evidence": "Anul de venit, încasările și cheltuielile pe activități, scutirile de CAS/CASS, metoda de impozitare a chiriilor, dividendele, opțiunea CASS și datele de depunere",
+      "evidence": "Anul de venit, venitul net sau pierderea pe fiecare activitate (ori venitul brut și cheltuielile deductibile pentru o singură activitate), scutirile de CAS/CASS, metoda de impozitare a chiriilor, dividendele, opțiunea CASS și datele de depunere",
       "result": "Impozitul anual pe venit, CAS, CASS, pragul CASS grupa B și numărul de salarii minime, plus totalul de plată",
       "excludes": "Reținerea lunară pe fluturașul de salariu sau impozitul pe profit al societăților"
     },

@@ -7,6 +7,7 @@ import unittest
 from pydantic import BaseModel, ValidationError
 
 from app.backend.corpus import coverage, proof_layer
+from app.backend.counties import county_directory
 from app.backend.model_inputs import model_input_schema
 from app.backend.rules.arguments import (
     _alternatives,
@@ -125,9 +126,9 @@ class ModelInputTests(unittest.TestCase):
         for rule in NAMES:
             model = model_for(rule)
             self.assertIn("rule", model.model_fields, rule)
-        # art69_income_norm accepts a 64-char lowercase hex SHA-256 schedule digest and rejects invalid text.
+        # A stored digest identifies a PDF. Well-formed strings alone cannot establish that reference.
         art69_model = model_for("art69_income_norm")
-        valid_sha = "a1b2c3d4" * 8
+        valid_sha = county_directory()["CJ"]["raw_sha256"]
         base_art69 = {
             "rule": "art69_income_norm",
             "facts_is_liberal_profession": False,
@@ -146,6 +147,13 @@ class ModelInputTests(unittest.TestCase):
             ],
         })
         self.assertEqual(ok.facts_activities[0].facts_activities_schedule_sha256, valid_sha)
+        with self.assertRaises(ValidationError):
+            art69_model.model_validate({
+                **base_art69,
+                "facts_activities": [
+                    {**ok.facts_activities[0].model_dump(), "facts_activities_schedule_sha256": "a1b2c3d4" * 8}
+                ],
+            })
         ok_empty = art69_model.model_validate({
             **base_art69,
             "facts_eval_year": 2025,
