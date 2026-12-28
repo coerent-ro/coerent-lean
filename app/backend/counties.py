@@ -76,6 +76,7 @@ def county_record(key: str) -> dict[str, Any] | None:
         # The county manifest dates the PDF capture, not a consolidation of the schedule.
         "snapshot_date": None, "captured_on": info["snapshot_date"],
         "repealed": False, "source_url": info["source_url"],
+        **({"regional_schedule": info["regional_schedule"]} if "regional_schedule" in info else {}),
         "raw_sha256": info["raw_sha256"], "text_sha256": digest, "source_sha256": digest,
         "coverage": coverage, "text": text, "paragraphs": paragraphs, "related_hg_points": [],
     }

@@ -690,6 +690,7 @@ def _county_schedule_notes(spec: dict, active: dict) -> list[dict[str, str]]:
         return []
     schedules = {info["raw_sha256"]: info for info in county_directory().values()}
     unreadable = []
+    supplements = {}
     for index, row in enumerate(active[spec["field"]], 1):
         digest = getattr(row, spec["digest_field"])
         page = getattr(row, spec["page_field"])
@@ -701,10 +702,15 @@ def _county_schedule_notes(spec: dict, active: dict) -> list[dict[str, str]]:
             )
         if page in schedule["scan_pages"]:
             unreadable.append(schedule["ids"][page])
-    if not unreadable:
-        return []
-    pages = ", ".join(dict.fromkeys(unreadable))
-    return [{lang: text.format(pages=pages) for lang, text in spec["unreadable"].items()}]
+        if regional := schedule.get("regional_schedule"):
+            supplements[digest] = regional
+    notes = []
+    if unreadable:
+        pages = ", ".join(dict.fromkeys(unreadable))
+        notes.append({lang: text.format(pages=pages) for lang, text in spec["unreadable"].items()})
+    for regional in supplements.values():
+        notes.append({lang: regional[f"note_{lang}"] + " " + regional["source_url"] for lang in ("en", "ro")})
+    return notes
 
 
 def _apply_input_conflicts(rule: str, active: dict) -> list[dict[str, str]]:

@@ -80,7 +80,15 @@
         7,
         8
       ],
-      "coverage": "scan_only"
+      "coverage": "scan_only",
+      "regional_schedule": {
+        "source_url": "https://static.anaf.ro/static/10/Iasi/BT_Norme_venit_2026.pdf",
+        "raw_sha256": "f8496b81004eb006d1a7355103cce91fd9d386b7ae79a50b6f33ea4aafdf6e57",
+        "captured_on": "2026-12-28",
+        "pages": 15,
+        "note_en": "The national ANAF PDF for Botoșani omits printed pages 2, 4, 6, 8, 10, 12 and 14. Check the amounts and adjustments in the 15-page copy from DGRFP Iași.",
+        "note_ro": "Din PDF-ul pentru Botoșani de pe pagina națională ANAF lipsesc paginile numerotate 2, 4, 6, 8, 10, 12 și 14. Verifică normele și coeficienții de corecție în documentul de 15 pagini al DGRFP Iași."
+      }
     },
     "BV": {
       "county": "Brașov",

@@ -17,6 +17,7 @@ INDEX = "https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Normeven
 DATA = Path(__file__).resolve().parents[1] / "data"
 RAW = DATA / "raw/county_norms_2026"
 OUTPUT = DATA / "processed/county_norms_2026"
+BT_REGIONAL = "https://static.anaf.ro/static/10/Iasi/BT_Norme_venit_2026.pdf"
 CAPTURED_ON = date(2026, 12, 15)
 CODES = {
     "Alba": "AB", "Arad": "AR", "Argeș": "AG", "Bacău": "BC", "Bihor": "BH", "Bistrița-Năsăud": "BN",
@@ -28,6 +29,23 @@ CODES = {
     "Sibiu": "SB", "Suceava": "SV", "Teleorman": "TR", "Timiș": "TM", "Tulcea": "TL", "Vaslui": "VS",
     "Vâlcea": "VL", "Vrancea": "VN",
 }
+
+
+def botosani_regional_schedule(national_digest: str) -> dict:
+    """Keep the visually reviewed supplement separate from the national page IDs and text layer."""
+    path = DATA / "raw/county_norms_2026_regional" / Path(urlparse(BT_REGIONAL).path).name
+    digest = sha256(path.read_bytes()).hexdigest()
+    if (national_digest != "171631b396300f376157f617cb4b4ca205a5a5d06bd10db9c3b8bd70ac8cd0d5"
+            or digest != "f8496b81004eb006d1a7355103cce91fd9d386b7ae79a50b6f33ea4aafdf6e57"):
+        raise ValueError("The Botoșani PDFs changed. Review the printed page numbers in both copies.")
+    return {
+        "source_url": BT_REGIONAL, "raw_sha256": digest, "captured_on": "2026-12-28", "pages": 15,
+        "note_en": "The national ANAF PDF for Botoșani omits printed pages 2, 4, 6, 8, 10, 12 and 14. "
+                   "Check the amounts and adjustments in the 15-page copy from DGRFP Iași.",
+        "note_ro": "Din PDF-ul pentru Botoșani de pe pagina națională ANAF lipsesc paginile numerotate "
+                   "2, 4, 6, 8, 10, 12 și 14. Verifică normele și coeficienții de corecție în documentul "
+                   "de 15 pagini al DGRFP Iași.",
+    }
 
 
 class Directory(HTMLParser):
@@ -101,6 +119,8 @@ def build(directory: Path, captured_on: date, *, check: bool = False):
             "pages": len(pages), "scan_pages": scans,
             "coverage": "scan_only" if len(scans) == len(pages) else "partial_text" if scans else "text_layer",
         }
+        if code == "BT":
+            info[code]["regional_schedule"] = botosani_regional_schedule(digest)
         write(OUTPUT / f"{code}.json", pages, indent=1)
     manifest = {"year": 2026, "directory_url": INDEX, "directory_sha256": directory_digest, "schedules": info}
     write(OUTPUT / "index.json", manifest, indent=2)
