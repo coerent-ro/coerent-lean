@@ -24328,17 +24328,17 @@
   "d212_filing": {
     "en": {
       "name": "Arts. 68, 118, 148, 170, 174 D212 annual return filing",
-      "purpose": "Compute annual D212 personal income tax, CAS, CASS, Bucket B CASS wage count and threshold, and filing deadline across independent, IP, rental, dividend, and other non-salary income",
-      "evidence": "Income year, activity receipts and deductions, CAS/CASS exemption facts, rental tax method, dividends, optional CASS election, and filing dates",
+      "purpose": "Calculate annual D212 income tax on self-employment and rent, CAS, CASS and the balance due. Include intellectual property income, dividends and other non-salary income when checking contribution thresholds",
+      "evidence": "Income year, net income by activity or receipts and deductible expenses for one activity, rental income and how it is taxed, dividends and other income, CAS and CASS exemptions and amounts withheld, and any voluntary CASS election and payments",
       "result": "Annual income tax, CAS, CASS, Bucket B CASS threshold and minimum-wage multiple, and total due",
-      "excludes": "Monthly salary payslip withholding or corporate profit tax"
+      "excludes": "To check whether you must file and by when, use art122_d212_filing. This calculation excludes monthly payroll withholding and corporate income tax"
     },
     "ro": {
       "name": "Art. 68, 118, 148, 170, 174 declarația unică D212",
-      "purpose": "Calculează impozitul anual pe venit D212, CAS, CASS, plafonul și numărul de salarii minime pentru CASS la grupa B și termenul de depunere pentru activități independente, drepturi de autor, chirii, dividende și alte venituri",
-      "evidence": "Anul de venit, încasările și cheltuielile pe activități, scutirile de CAS/CASS, metoda de impozitare a chiriilor, dividendele, opțiunea CASS și datele de depunere",
+      "purpose": "Calculează impozitul anual pe veniturile din activități independente și chirii, CAS, CASS și totalul de plată în D212. Ia în calcul veniturile din drepturi de proprietate intelectuală, dividendele și alte venituri nesalariale la verificarea plafoanelor pentru contribuții",
+      "evidence": "Anul realizării veniturilor, venitul net pe fiecare activitate sau încasările și cheltuielile deductibile pentru o singură activitate, chiriile și modul de impozitare, dividendele și alte venituri, scutirile și reținerile de CAS și CASS, opțiunea pentru plata CASS și sumele plătite",
       "result": "Impozitul anual pe venit, CAS, CASS, pragul CASS grupa B și numărul de salarii minime, plus totalul de plată",
-      "excludes": "Reținerea lunară pe fluturașul de salariu sau impozitul pe profit al societăților"
+      "excludes": "Pentru a verifica dacă trebuie să depui declarația și până când, folosește art122_d212_filing. Calculul nu include reținerile lunare din salariu sau impozitul pe profit al societăților"
     },
     "related": "art122_d212_filing, dividend_annual, pfa_vs_micro",
     "tier": "primary",
