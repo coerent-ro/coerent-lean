@@ -171455,13 +171455,13 @@
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.Art69IncomeNormResult.schedulePages": [
-    "Schedule pages",
-    "Grafic pagini",
+    "ANAF schedule pages you cited",
+    "Paginile din tabelele ANAF indicate de tine",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.Art69IncomeNormResult.scheduleSha256s": [
-    "Schedule sha256s",
-    "Grafic digesturi SHA-256",
+    "SHA-256 digests you supplied for the ANAF schedules",
+    "Amprentele SHA-256 furnizate de tine pentru tabelele ANAF",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.Art69IncomeNormResult.tax": [
@@ -171480,18 +171480,18 @@
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.Art69ReportedActivity.scheduleChecked": [
-    "Schedule checked",
-    "Grafic verificat",
+    "You checked the activity, locality, amount and adjustments in the ANAF schedule",
+    "Ai verificat activitatea, localitatea, suma și ajustările în tabelul ANAF",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.Art69ReportedActivity.schedulePage": [
-    "Schedule page",
-    "Grafic pagină",
+    "Page in the ANAF county schedule",
+    "Pagina din tabelul județean ANAF",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.Art69ReportedActivity.scheduleSha256": [
-    "SHA-256 digest of the published ANAF county income-norm schedule",
-    "Amprenta SHA-256 a tabelului județean ANAF cu normele de venit",
+    "SHA-256 digest you supplied for the ANAF county schedule",
+    "Amprenta SHA-256 furnizată de tine pentru tabelul județean ANAF",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.Art85ShortTermFacts.annualNormIncomeBani": [
