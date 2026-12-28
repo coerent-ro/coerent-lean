@@ -391,8 +391,19 @@ def oug8_2026_effDay : Day := ymd 2026 3 1
 def art182s1_effDay : Day := ymd 2025 8 1
 
 /-- Nominal statutory 25th-of-next-month remittance date (Arts. 68^1(4), 68^2(4), 72(5), 84(9), 84^1(6), 96^2). -/
-def evalDue25NextMonth (y : Int) (m : Nat) : Day :=
-  if 12 ≤ m then ymd (y + 1) 1 25 else ymd y (m + 1) 25
+def evalDue25NextMonth (y : Int) (m : Nat) : Verdict Day :=
+  if m < 1 || 12 < m then .blocked (.outOfScope Art78_82.scopeIdArt78InvalidMonth)
+  else if m == 12 then .value (ymd (y + 1) 1 25)
+  else .value (ymd y (m + 1) 25)
+
+theorem due25NextMonth_calendar_bounds :
+    evalDue25NextMonth 2026 0 = .blocked (.outOfScope Art78_82.scopeIdArt78InvalidMonth) ∧
+    evalDue25NextMonth 2026 1 = .value (ymd 2026 2 25) ∧
+    evalDue25NextMonth 2026 11 = .value (ymd 2026 12 25) ∧
+    evalDue25NextMonth 2026 12 = .value (ymd 2027 1 25) ∧
+    evalDue25NextMonth 2026 13 = .blocked (.outOfScope Art78_82.scopeIdArt78InvalidMonth) ∧
+    evalDue25NextMonth 2026 123 = .blocked (.outOfScope Art78_82.scopeIdArt78InvalidMonth) := by
+  decide +kernel
 
 /-- Art. 122(3): Statutory D212 filing & payment deadline: 25 May inclusive of `incomeYear + 1`. -/
 def d212DeadlineDay (incomeYear : Nat) : Day :=
