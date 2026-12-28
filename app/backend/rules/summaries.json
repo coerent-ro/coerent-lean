@@ -9300,6 +9300,66 @@
       "half_applied_fine_eligible",
       "early_payment_amount_lei",
       "court_appeal_timely"
+    ],
+    "variants": [
+      {
+        "when_input": {
+          "field": "facts_sector",
+          "in": [
+            "cpf",
+            "fiscal_code",
+            "cash_law70",
+            "amef_oug28",
+            "accounting_law82",
+            "e_transport_oug41",
+            "other_excluded_lviii"
+          ]
+        },
+        "caveats": [
+          {
+            "en": "Art. LVIII of Law 296/2023 excludes this fine from the 15-day half-minimum rule. The official note at Art. 14 in the full text of Law 70/2015 quotes the exception.",
+            "ro": "Art. LVIII din Legea 296/2023 exclude această amendă de la plata a jumătate din minim în 15 zile. Nota oficială de la art. 14 din textul integral al Legii 70/2015 reproduce excepția."
+          }
+        ]
+      }
+    ],
+    "source_variants": [
+      {
+        "when_input": {
+          "field": "facts_sector",
+          "in": [
+            "cpf",
+            "fiscal_code",
+            "cash_law70",
+            "amef_oug28",
+            "accounting_law82",
+            "e_transport_oug41",
+            "other_excluded_lviii"
+          ]
+        },
+        "sources": [
+          [
+            "og_2_2001",
+            "28"
+          ],
+          [
+            "og_2_2001",
+            "31"
+          ],
+          [
+            "oug_7_2026",
+            "IX"
+          ],
+          [
+            "cpc_134_2010",
+            "181"
+          ],
+          [
+            "legea_70_2015",
+            "overview"
+          ]
+        ]
+      }
     ]
   },
   "payslip": {
