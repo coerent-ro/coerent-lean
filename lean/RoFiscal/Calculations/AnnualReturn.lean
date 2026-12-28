@@ -404,16 +404,15 @@ structure AnnualReturnFacts where
   /-- Art. 174^1(6): Bucket B CASS already withheld at source. -/
   bucketBCassWithheldBani : Nat := 0
   /-- `Art. 170(1)`, `Art. 148(1)`, `Art. 118(2)`: per-activity independent net incomes in bani.
-      When non-empty, only strictly positive activities are summed for Bucket A CASS and CAS
-      (fiscal losses from Activity B never offset positive net income from Activity A).
+      A single Art. 68 net keeps its sign before contributions and income tax.
+      For several activities, a loss never offsets another activity's positive contribution base.
       Must not be combined with positive `pfaGrossBani` / `pfaDeductibleBani`. -/
   independentActivitiesNetBani : List Bani := []
   /-- `Art. 118(2)(a),(4)`: per-source carried-forward prior fiscal losses aligned 1-to-1 with
       `independentActivitiesNetBani`. Each `loss_i` offsets ONLY positive `net_i` from the SAME
       source (capped at `70% * net_i`), never another independent source. -/
   independentActivitiesPriorLossBani : List Nat := []
-  /-- Guard flag: if `true` while `independentActivitiesNetBani` is empty, blocks with `.conflict 1700 1180`
-      instead of silently netting distinct activities through single-activity `pfaGrossBani - pfaDeductibleBani`. -/
+  /-- Multiple activities need a separate net for each source to prevent cross-source loss offset. -/
   hasMultipleIndependentActivities : Bool := false
   /-- `Art. 151(3)`: optional month (`1..12`) in which pensioner status starts during the tax year.
       `none` = full-year pensioner when `pensionBani > 0`; `some m` (`2 ≤ m ≤ 12`) prorates CAS to `m - 1` months. -/
@@ -498,14 +497,16 @@ def sumPositiveBani : List Bani → Int
   | [] => 0
   | x :: xs => (if 0 < x then x else 0) + sumPositiveBani xs
 
-/-- Effective positive-aggregated PFA net income (`Art. 170(1)`, `Art. 148(1)`, `Art. 118(2)`):
-    preserves single-activity `pfaGrossBani - (pfaDeductibleBani + extraDed)` when
-    `independentActivitiesNetBani` is empty, and otherwise sums only strictly positive activities. -/
+/-- Keep a single activity's signed Art. 68 net whether stated or computed from receipts and expenses.
+    For several activities only positive sources contribute (Arts. 170(1), 148(1), 118(2)). -/
 def effectivePfaNetBani (inp : AnnualReturnFacts) (extraDeductibleBani : Nat) : Int :=
   if inp.independentActivitiesNetBani.isEmpty then
     (inp.pfaGrossBani : Int) - ((inp.pfaDeductibleBani + extraDeductibleBani : Nat) : Int)
   else
-    sumPositiveBani inp.independentActivitiesNetBani - (extraDeductibleBani : Int)
+    let net := match inp.independentActivitiesNetBani with
+      | [amount] => amount
+      | nets => sumPositiveBani nets
+    net - (extraDeductibleBani : Int)
 
 /-- True iff `pensionStartMonth` is outside `1..12` or set while `pensionBani == 0`. -/
 def hasInvalidPensionStartMonth (inp : AnnualReturnFacts) : Bool :=
@@ -594,10 +595,10 @@ def isMissingPensionStartMonth (inp : AnnualReturnFacts) : Bool :=
 
 /-- True iff a mid-year pensioner (`pensionStartMonth = some m`, `2 ≤ m ≤ 12`) omitted
     `prePensionCasIncomeBani` while pre-retirement CAS cannot be ruled out:
-    - For multi-activity inputs (`independentActivitiesNetBani ≠ []`), annual activity NETS cannot
+    - For one or more supplied annual net amounts, annual activity nets cannot
       upper-bound pre-retirement gross receipts (post-retirement expenses can mask high pre-retirement
       earnings), so timing evidence is ALWAYS required.
-    - For single-activity inputs, requires evidence whenever `pfaGrossBani + ipForCasArt150_2 ≥ (m - 1) * mw`. -/
+    - For gross receipts, requires evidence whenever `pfaGrossBani + ipForCasArt150_2 ≥ (m - 1) * mw`. -/
 def isMissingPrePensionCasIncome (minimumWage : Nat) (inp : AnnualReturnFacts) : Bool :=
   if inp.casExemptPensionerOrOwnSystem || inp.pensionBani == 0 then false
   else match inp.pensionStartMonth with
@@ -885,8 +886,8 @@ def evalLeaf (year : TaxYear) (minimumWage : Nat) (inp : AnnualReturnFacts)
        `prePensionCasIncomeBani` while `pensionStartMonth = none` -> `.blocked (.conflict 1513 1513)`.
     5. Mid-year pensioner (`2 ≤ m ≤ 12`) missing `prePensionCasIncomeBani` while the pre-retirement
        gross bound reaches `(m - 1) * mw` -> `.blocked (.missing [.historicalText 151 3])`.
-    6. Multi-activity flag with empty `independentActivitiesNetBani`, OR non-empty `independentActivitiesNetBani`
-       colliding with positive `pfaGrossBani` / `pfaDeductibleBani` -> `.blocked (.conflict 1700 1180)`.
+    6. Per-activity nets or a multi-activity flag colliding with positive receipts or expenses
+       -> `.blocked (.conflict 1700 1180)`. Multiple activities need at least two net entries.
     7. Ambiguous or mismatched multi-activity prior fiscal loss (`Art. 118(2)(a),(4)`) -> `.blocked (.conflict 1182 1184)`.
     8. Unattributed `disputedExpense` combined with non-empty `independentActivitiesNetBani` ->
        `.blocked (.conflict 1182 1700)`.
@@ -915,10 +916,11 @@ def evalAnnualReturnAtJanuaryWage (incomeYear : Nat) (minimumWage : Nat)
         .blocked (.conflict 1513 1513)
       else if inp.pensionStartMonth.isNone && inp.prePensionCasIncomeBani.isSome then
         .blocked (.conflict 1513 1513)
-      else if (inp.hasMultipleIndependentActivities && inp.independentActivitiesNetBani.isEmpty) ||
-              (!inp.independentActivitiesNetBani.isEmpty &&
-               (decide (0 < inp.pfaGrossBani) || decide (0 < inp.pfaDeductibleBani))) then
+      else if (inp.hasMultipleIndependentActivities || !inp.independentActivitiesNetBani.isEmpty) &&
+              (decide (0 < inp.pfaGrossBani) || decide (0 < inp.pfaDeductibleBani)) then
         .blocked (.conflict 1700 1180)
+      else if inp.hasMultipleIndependentActivities && inp.independentActivitiesNetBani.length < 2 then
+        .blocked (.missing [.inputFact "facts_return_facts_independent_activities_net_lei" []])
       else if hasInvalidMultiActivityPriorLoss inp then
         .blocked (.conflict 1182 1184)
       else if !inp.independentActivitiesNetBani.isEmpty && inp.disputedExpense.isSome then
@@ -2085,8 +2087,6 @@ def evalD212Filing (facts : AnnualReturnFilingFacts) : Verdict AnnualReturnFilin
           .blocked (.missing [.inputFact "facts_rent_tax_method" []])
         else if !rf.exercisedArt180OptionSameYear && 0 < rf.sameYearOptionalCassPaidBani then
           .blocked (.conflict 1802 1802)
-        else if rf.independentActivitiesNetBani.length == 1 then
-          .blocked (.conflict 170011 118021)
         else
           let normalizedFacts : AnnualReturnFacts :=
             if wholeYearCasExempt then
@@ -2345,11 +2345,26 @@ theorem d212_filing_wage_count_and_guards :
       incomeYear := 2026
       returnFacts := { pfaGrossBani := 1000000, pensionBani := 500000, pensionStartMonth := some 7,
                        prePensionCasIncomeBani := some 1500000 }
-    } = .blocked (.conflict 151033 151033) ∧
-    evalD212Filing {
-      incomeYear := 2026
-      returnFacts := { independentActivitiesNetBani := [1000000] }
-    } = .blocked (.conflict 170011 118021) := by
+    } = .blocked (.conflict 151033 151033) := by
+  decide +kernel
+
+/-- A single Art. 68 net has the same filing as equivalent receipts less expenses.
+    A loss stays signed and cannot rule out positive income before retirement. -/
+theorem d212_single_activity_net :
+    let file (rf : AnnualReturnFacts) := evalD212Filing {
+      incomeYear := 2026, returnFacts := rf, pfaDisabilityExemptDays := some 0 }
+    let single : AnnualReturnFacts := { independentActivitiesNetBani := [6000000] }
+    let loss : AnnualReturnFacts := { independentActivitiesNetBani := [-12345] }
+    file single = file { pfaGrossBani := 7000000, pfaDeductibleBani := 1000000 } ∧
+    (match file loss with
+     | .value r => r.pfaNetBani == -12345 && r.casBaseBani == 0 && r.cassABaseEffectiveBani == 0
+     | _ => false) = true ∧
+    file { loss with pensionBani := 500000, pensionStartMonth := some 7 } =
+      .blocked (.missing [.inputFact "facts_return_facts_pre_pension_cas_income_lei" []]) ∧
+    file { single with hasMultipleIndependentActivities := true } =
+      .blocked (.missing [.inputFact "facts_return_facts_independent_activities_net_lei" []]) ∧
+    file { single with pfaGrossBani := 7000000 } = .blocked (.conflict 1700 1180) ∧
+    file { single with pfaDeductibleBani := 1 } = .blocked (.conflict 1700 1180) := by
   decide +kernel
 
 /-- Sanity and regression properties for `evalDividendAnnual`: pre-coverage year blocks, 2025 uses `10%`,

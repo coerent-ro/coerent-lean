@@ -2367,8 +2367,8 @@
       "ro": "Blocat: data de început a anului fiscal anterior trebuie să preceadă strict data de început a anului fiscal curent la verificarea deținerii pentru dividende conform convenției."
     },
     "1700:1180": {
-      "en": "Blocked: supply net income entries when declaring multiple independent activities, and do not mix them with single-activity gross and deductible figures (Arts. 118, 170).",
-      "ro": "Blocat: indică veniturile nete pe activități când declari mai multe activități independente și nu le combina cu cifrele brute și deductibile ale unei singure activități (art. 118, art. 170)."
+      "en": "Blocked. Enter either net income for each independent activity or gross income and deductible expenses for one activity. Combining them could deduct expenses twice (Arts. 68, 118, 170).",
+      "ro": "Blocat. Introdu fie venitul net pentru fiecare activitate independentă, fie venitul brut și cheltuielile deductibile pentru o singură activitate. Dacă le combini, riști să scazi cheltuielile de două ori (art. 68, 118, 170)."
     },
     "1801:1805": {
       "en": "Blocked: for quarterly IMCA advance comparisons, cumulative year-to-date advances cannot be less than the current quarter advance, and in Q1 both values must be equal (Art. 18^1).",
@@ -4361,10 +4361,6 @@
     "165012:165012": {
       "en": "Blocked: the number of meal vouchers granted cannot exceed the number of days worked (Law 165/2018 Art. 12).",
       "ro": "Blocat: numărul de tichete de masă acordate nu poate depăși numărul de zile lucrate (Legea 165/2018 art. 12)."
-    },
-    "170011:118021": {
-      "en": "Blocked: a single independent-activity income source must be reported in the main PFA field rather than as a single-element multi-activity list (Arts. 118, 170).",
-      "ro": "Blocat: o singură sursă de venit din activități independente trebuie declarată în câmpul principal PFA, nu ca listă multi-activitate cu un singur element (art. 118, art. 170)."
     },
     "170021:174071": {
       "en": "Blocked: when dividends are paid in the same year as the company's fiscal year, the payment-year other Bucket B income cannot differ from the fiscal-year other Bucket B income (Arts. 170(2), 174).",

@@ -13963,8 +13963,8 @@
       "ro": "În ce an ai obținut veniturile?"
     },
     "independent_activities_net_lei": {
-      "en": "What is the net income for each independent activity?",
-      "ro": "Care este venitul net din fiecare activitate independentă?"
+      "en": "What was the annual net income or loss for each independent activity (Art. 68)? Subtract deductible expenses from gross income before deducting CAS, CASS or income tax. Enter losses as negative amounts.",
+      "ro": "Care a fost venitul net anual sau pierderea pentru fiecare activitate independentă (art. 68)? Din venitul brut scazi cheltuielile deductibile, înainte de a scădea CAS, CASS sau impozitul pe venit. Introdu pierderile cu semnul minus."
     },
     "independent_activities_prior_loss_lei": {
       "en": "How much prior-year tax loss do you still have available to carry forward for each self-employment activity, in the same order (Art. 118)?",
