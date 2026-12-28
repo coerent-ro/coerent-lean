@@ -153,6 +153,23 @@ class RuleSourcesTests(unittest.TestCase):
         law = json.loads((PROCESSED_DIR / "law_texts/legea_202_2026.json").read_text(encoding="utf-8"))
         self.assertIn("Articolul 96^2", law["sections"]["19"]["text"])
 
+    def test_title_x_links_the_original_repeal_and_the_amended_start_year(self) -> None:
+        # Point 52 on page 16 originally said 2027. Article 11 replaces it with 2029.
+        for rule in (
+            "construction_asset_tax",
+            "construction_tax_bill",
+            "art496_and497_construction_scope_and_asset_eligibility",
+            "art498_construction_base_mid_year_and_cit_deductibility",
+            "art499_administration_and_budget",
+            "art499_construction_tax_schedule",
+            "art499_early_payment_bonus",
+            "art499_modified_fiscal_year_eligibility",
+        ):
+            with self.subTest(rule=rule):
+                refs = contract.RULE_SOURCES[rule]
+                self.assertIn(("oug_89_2025", "page_16"), refs)
+                self.assertIn(("oug_54_2026", "11"), refs)
+
     def test_transport_and_vat_thresholds_open_the_governing_provisions(self) -> None:
         refs = contract.RULE_SOURCES["e_transport_summary"]
         self.assertIn(("opanaf_1337_2024_order", "1"), refs)

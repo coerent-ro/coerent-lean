@@ -3859,7 +3859,8 @@
     ["hg_norme", "Titlul X | pct. 2"],
     ["oug_156_2024", "overview"],
     ["oug_21_2025", "overview"],
-    ["oug_89_2025", "overview"]
+    ["oug_89_2025", "page_16"],
+    ["oug_54_2026", "11"]
   ],
   "art498_construction_base_mid_year_and_cit_deductibility": [
     ["fiscal_code", "498"],
@@ -3869,12 +3870,14 @@
     ["hg_norme", "Titlul X | pct. 2"],
     ["oug_156_2024", "overview"],
     ["oug_21_2025", "overview"],
-    ["oug_89_2025", "overview"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "art499_administration_and_budget": [
     ["fiscal_code", "499"],
-    ["fiscal_code", "496"]
+    ["fiscal_code", "496"],
+    ["oug_89_2025", "page_16"],
+    ["oug_54_2026", "11"]
   ],
   "art499_construction_tax_schedule": [
     ["fiscal_code", "499"],
@@ -3886,6 +3889,7 @@
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
     ["codul_muncii", "139"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "art499_early_payment_bonus": [
@@ -3895,6 +3899,7 @@
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
     ["codul_muncii", "139"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "art499_modified_fiscal_year_eligibility": [
@@ -3904,6 +3909,7 @@
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
     ["codul_muncii", "139"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "art49_and53_micro_tax_base_and_transition_fx": [
@@ -4857,6 +4863,7 @@
     ["fiscal_code", "498"],
     ["fiscal_code", "499"],
     ["oug_21_2025", "overview"],
+    ["oug_89_2025", "page_16"],
     ["oug_54_2026", "11"]
   ],
   "cpf_deadline_and_accessories": [
