@@ -65865,8 +65865,8 @@
     "plain"
   ],
   "RoFiscal.Articles.VatResidual.evalArt319InvoiceDeadline.answer": [
-    "Invoice issue deadline",
-    "Termen de emitere a facturii",
+    "Nominal invoice issue deadline",
+    "Termen nominal de emitere a facturii",
     "plain"
   ],
   "RoFiscal.Articles.VatResidual.evalArt319InvoiceDeadline.eventOrAdvance": [
@@ -65880,8 +65880,8 @@
     "plain"
   ],
   "RoFiscal.Articles.VatResidual.evalArt319InvoiceDeadline.title": [
-    "VAT invoice issue deadline under Art. 319",
-    "Termen de emitere a facturii de TVA conform art. 319",
+    "Nominal VAT invoice issue deadline under Art. 319",
+    "Termen nominal de emitere a facturii de TVA conform art. 319",
     "plain"
   ],
   "RoFiscal.Articles.VatResidual.isArt319InvoiceRecognized.accepted": [
