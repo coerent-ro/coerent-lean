@@ -12221,14 +12221,14 @@
       "purpose": "Calculate total tax assuming eligibility and quarterly bases equal qualifying revenue",
       "evidence": "Quarterly taxable revenues lei, BNR EUR rate 31 December 2024, CAEN",
       "result": "Four-quarter tax before rounding in lei",
-      "excludes": "Single-quarter tax with a separate taxable base"
+      "excludes": "Changes in listed CAEN activity during the year or a taxable base that differs from qualifying revenue. Use anaf_micro_tax_rat separately for each quarter in these cases."
     },
     "ro": {
       "name": "Impozit micro 2025 pentru patru trimestre",
       "purpose": "Calculează impozitul total presupunand eligibilitatea și baze trimestriale egale cu veniturile relevante",
       "evidence": "Venituri impozabile trimestriale lei, curs BNR EUR 31 decembrie 2024, CAEN",
       "result": "Impozit pentru patru trimestre înainte de rotunjire, lei",
-      "excludes": "Impozit pe un trimestru cu baza impozabilă distinctă"
+      "excludes": "Începerea sau încetarea în cursul anului a unei activități CAEN supuse cotei de 3% ori o bază impozabilă diferită de veniturile relevante. În aceste cazuri, folosește anaf_micro_tax_rat pentru fiecare trimestru în parte."
     },
     "related": "anaf_micro_tax_rat"
   },
