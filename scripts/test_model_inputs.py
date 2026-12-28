@@ -196,6 +196,15 @@ class ModelInputTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             treaty_model.model_validate({**base_treaty, "f_iso2": valid_sha})
 
+    def test_due25_next_month_requires_a_calendar_month(self):
+        model = model_for("due25_next_month")
+        facts = {"rule": "due25_next_month", "y_year": 2026}
+        for month in (1, 11, 12):
+            self.assertEqual(model.model_validate({**facts, "m": month}).m, month)
+        for month in (0, 13, 123, True):
+            with self.assertRaises(ValidationError, msg=month):
+                model.model_validate({**facts, "m": month})
+
     def test_input_rules_json_valid_and_enforced(self):
         import json
         from pathlib import Path
