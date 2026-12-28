@@ -194,6 +194,35 @@ class RuleSourcesTests(unittest.TestCase):
         self.assertIsNotNone(archived_fiscal_article("83", date(2025, 12, 31), include_reader_sources=True))
         self.assertIsNone(archived_fiscal_article("83", date(2025, 12, 31)))
 
+    def test_income_year_selects_the_cass_ceiling_text_only_for_paired_articles(self) -> None:
+        for rule, field, value in (
+            ("income_norm_d212_verdict", "tax_year", "y2025"),
+            ("d212_filing", "facts_income_year", 2025),
+            ("company_payout_budget_summary", "facts_tax_year", 2025),
+            ("target_net_payout_summary", "facts_tax_year", 2025),
+            ("pfa_vs_micro", "facts_tax_year", 2025),
+            ("art170_annual_cass_base_composition", "f_income_year", 2025),
+            ("art174_independent_cass_and_reconciliation", "f_income_year", 2025),
+            ("art174_sports_withholding_d112_and_feb_statement", "f_income_year", 2025),
+            ("art174_bucket_a_cass", "f_income_year", 2025),
+            ("art68s1_sports", "f_income_year", 2025),
+            ("art68s1_sports_contract", "inp_payment_date", "2025-11-15"),
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(field, {position.key for position in contract.words(rule)})
+                refs = set(cards.card_sources(rule))
+                current = refs & {("fiscal_code", "170"), ("fiscal_code", "174")}
+                self.assertTrue(current)
+                historical = {(source, f"{n}.2025-12-31") for source, n in current}
+                self.assertLessEqual(historical, refs)
+                self.assertEqual(set(cards.card_sources(rule, {field: value})), refs - current)
+                later = 2026 if value == 2025 else value.replace("2025", "2026")
+                self.assertEqual(set(cards.card_sources(rule, {field: later})), refs - historical)
+        self.assertEqual(cards.card_sources("lease_registration", {"income_year": 2025}),
+                         cards.card_sources("lease_registration"))
+        self.assertIsNone(archived_fiscal_article("170", date(2025, 12, 31)))
+        self.assertIsNone(archived_fiscal_article("170", date(2025, 11, 15), include_reader_sources=True))
+
 
 if __name__ == "__main__":
     unittest.main()

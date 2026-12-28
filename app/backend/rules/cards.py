@@ -25,15 +25,29 @@ def _positions(rule: str, language: str) -> tuple[tuple[str, ...], tuple[str, ..
     return tuple(given), tuple(returned)
 
 
+def card_sources(rule: str, canonical_input: dict | None = None) -> tuple[tuple[str, str], ...]:
+    """List both versions on the card. For annual rules select the paired year-end text in a proof."""
+    entry = _GUIDANCE[rule]
+    refs = RULE_SOURCES.get(rule) or tuple(("fiscal_code", n) for n in entry.get("articles", ()))
+    key = entry.get("source_year_input")
+    if not key or not canonical_input or canonical_input.get(key) is None:
+        return refs
+    # The canonical field is a year, a TaxYear enum or an ISO payment date.
+    year = str(canonical_input[key]).removeprefix("y").partition("-")[0]
+    omit = set()
+    for source, designation in refs:
+        article, _, day = designation.partition(".")
+        if source == "fiscal_code" and day.endswith("-12-31") and (source, article) in refs:
+            omit.add((source, article if day == f"{year}-12-31" else designation))
+    return tuple(ref for ref in refs if ref not in omit)
+
+
 def card(rule: str, language: str = "en") -> dict:
     """Describe the calculation. Inputs include conditional options, not a required-field checklist."""
     if language not in {"en", "ro"}:
         raise ValueError(f"Unknown rule card language: {language}")
     entry = _GUIDANCE[rule]
     given, returned = _positions(rule, language)
-    sources = RULE_SOURCES.get(rule, ())
-    if not sources:
-        sources = [("fiscal_code", article) for article in entry.get("articles", ())]
     return {
         "rule": rule,
         "declaration": NAMES[rule],
@@ -42,7 +56,7 @@ def card(rule: str, language: str = "en") -> dict:
         "related": entry["related"],
         "inputs": list(given),
         "outputs": list(returned),
-        "sources": [{"source": source, "designation": ref} for source, ref in sources],
+        "sources": [{"source": source, "designation": ref} for source, ref in card_sources(rule)],
     }
 
 

@@ -514,6 +514,7 @@
   ],
   "art170_annual_cass_base_composition": [
     ["fiscal_code", "170"],
+    ["fiscal_code", "170.2025-12-31"],
     ["fiscal_code", "155"],
     ["fiscal_code", "156"],
     ["fiscal_code", "154"],
@@ -4084,6 +4085,7 @@
     ["fiscal_code", "153"],
     ["fiscal_code", "156"],
     ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"],
     ["cpf", "155"],
     ["cpf", "75"],
     ["cpc_134_2010", "181"],
@@ -4849,7 +4851,9 @@
     ["fiscal_code", "97"],
     ["fiscal_code", "148"],
     ["fiscal_code", "170"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "170.2025-12-31"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"]
   ],
   "company_revaluation": [
     ["fiscal_code", "460"],
@@ -4909,7 +4913,9 @@
     ["fiscal_code", "155"],
     ["fiscal_code", "156"],
     ["fiscal_code", "170"],
+    ["fiscal_code", "170.2025-12-31"],
     ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"],
     ["fiscal_code", "174^1"],
     ["fiscal_code", "180"],
     ["fiscal_code", "182"]
@@ -5202,7 +5208,9 @@
     ["fiscal_code", "97"],
     ["fiscal_code", "148"],
     ["fiscal_code", "170"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "170.2025-12-31"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"]
   ],
   "pillar2_charge_waterfall": [
     ["legea_431_2023", "12"],
@@ -5344,7 +5352,9 @@
     ["fiscal_code", "97"],
     ["fiscal_code", "148"],
     ["fiscal_code", "170"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "170.2025-12-31"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"]
   ],
   "tax_inspection_duration": [
     ["cpf", "126"],
@@ -6219,7 +6229,9 @@
     ["fiscal_code", "68^1"],
     ["fiscal_code", "135^1"],
     ["fiscal_code", "170"],
-    ["fiscal_code", "174"]
+    ["fiscal_code", "170.2025-12-31"],
+    ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"]
   ],
   "art76_extension": [
     ["cpf", "76"]
@@ -7063,7 +7075,9 @@
     ["fiscal_code", "150"],
     ["fiscal_code", "138"],
     ["fiscal_code", "170"],
+    ["fiscal_code", "170.2025-12-31"],
     ["fiscal_code", "174"],
+    ["fiscal_code", "174.2025-12-31"],
     ["fiscal_code", "156"],
     ["fiscal_code", "135^1"],
     ["oug_8_2026", "page_20"],

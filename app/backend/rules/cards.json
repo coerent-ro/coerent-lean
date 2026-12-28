@@ -3520,8 +3520,10 @@
     },
     "related": "art174s1_bucket_b_cass",
     "articles": [
-      "174"
-    ]
+      "174",
+      "174.2025-12-31"
+    ],
+    "source_year_input": "f_income_year"
   },
   "art174s1_bucket_b_cass": {
     "en": {
@@ -6492,7 +6494,8 @@
       "result": "Aplicabilitate reținere, CASS, impozit final, zi plată luna următoare",
       "excludes": "Regularizarea anuală CASS pentru activități independente și sportive"
     },
-    "related": "art174_bucket_a_cass"
+    "related": "art174_bucket_a_cass",
+    "source_year_input": "f_income_year"
   },
   "art68s3_short_term_accommodation": {
     "en": {
@@ -8814,7 +8817,8 @@
       "result": "Norma ajustată, impozite, contribuții și totaluri în lei",
       "excludes": "Regularizare anuală PFA în sistem real"
     },
-    "related": "d212_filing"
+    "related": "d212_filing",
+    "source_year_input": "tax_year"
   },
   "art14_og2_execution": {
     "en": {
@@ -15415,7 +15419,8 @@
       "155",
       "154"
     ],
-    "related": "art180_to183_optional_cass_and_death_cessation"
+    "related": "art180_to183_optional_cass_and_death_cessation",
+    "source_year_input": "f_income_year"
   },
   "art180_to183_optional_cass_and_death_cessation": {
     "en": {
@@ -22510,13 +22515,16 @@
     "related": "art174_sports_withholding_d112_and_feb_statement",
     "articles": [
       "174",
+      "174.2025-12-31",
       "170",
+      "170.2025-12-31",
       "156",
       "154",
       "180",
       "122",
       "182"
-    ]
+    ],
+    "source_year_input": "f_income_year"
   },
   "art174_sports_withholding_d112_and_feb_statement": {
     "en": {
@@ -22536,11 +22544,14 @@
     "related": "art174_independent_cass_and_reconciliation",
     "articles": [
       "174",
+      "174.2025-12-31",
       "68^1",
       "147",
       "156",
-      "170"
-    ]
+      "170",
+      "170.2025-12-31"
+    ],
+    "source_year_input": "f_income_year"
   },
   "art174s1_source_withholding_and_d112": {
     "en": {
@@ -22847,7 +22858,8 @@
       "name": "Impozit și obligații contract de activitate sportivă (art. 68^1 alin. (1)-(6))",
       "purpose": "Stabilește obligația de reținere pentru contractele sportive. Pentru persoanele fizice, scade CASS plafonată la plafonul anului (60 de salarii minime pentru 2025, 72 din 2026) și rotunjită conform art. 66, apoi calculează impozitul final de 10%. Verifică reținerea la plată și stabilește termenul pentru reținerea confirmată, inclusiv ajustarea din decembrie conform art. 155 alin. (2) CPF. Aplică excepția pentru asocieri și entități și scutirile de evidenta pentru persoanele fizice.",
       "result": "Obligații de reținere și declarare a venitului prin D212, impozitare pe asociat, baza și suma CASS, baza impozabilă, impozit exact și rotunjit, starea și termenul reținerii, exceptări de la registru și contabilitate"
-    }
+    },
+    "source_year_input": "inp_payment_date"
   },
   "art68s3_accommodation": {
     "en": {
@@ -24216,7 +24228,8 @@
     "tier": "primary",
     "requested_outputs": [
       "planning"
-    ]
+    ],
+    "source_year_input": "facts_tax_year"
   },
   "company_revaluation": {
     "en": {
@@ -24342,7 +24355,8 @@
     },
     "related": "art122_d212_filing, dividend_annual, pfa_vs_micro",
     "tier": "primary",
-    "route_article": "122"
+    "route_article": "122",
+    "source_year_input": "facts_income_year"
   },
   "daily_cash_discipline": {
     "en": {
@@ -25220,7 +25234,8 @@
     },
     "related": "company_payout_budget_summary, micro_eligibility_summary, d212_filing",
     "tier": "primary",
-    "area": "micro"
+    "area": "micro",
+    "source_year_input": "facts_tax_year"
   },
   "pillar2_charge_waterfall": {
     "en": {
@@ -25667,7 +25682,8 @@
     "tier": "primary",
     "requested_outputs": [
       "planning"
-    ]
+    ],
+    "source_year_input": "facts_tax_year"
   },
   "tax_inspection_duration": {
     "en": {
