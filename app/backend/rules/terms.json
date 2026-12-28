@@ -39390,8 +39390,8 @@
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.bucketBCassWithheldBani": [
-    "CASS on investment and other income already withheld",
-    "CASS pe venituri din investiții și alte venituri deja reținut",
+    "CASS withheld on intellectual property income, agricultural leases and associations with legal entities",
+    "CASS reținută la sursă pentru drepturi de proprietate intelectuală, arendă și asocieri cu persoane juridice",
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.casElectedBani": [
@@ -39535,8 +39535,8 @@
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.D212Result.bucketBCassExcessWithheldExactBani": [
-    "CASS on investment and other income withheld in excess, exact",
-    "CASS pe venituri din investiții și alte surse reținut în plus, exact",
+    "Reported CASS withholding above the annual amount due, before any offset or refund",
+    "CASS reținută în plus față de suma anuală datorată, înainte de compensare sau restituire",
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.D212Result.bucketBCassSettlementExactBani": [
@@ -39545,8 +39545,8 @@
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.D212Result.bucketBCassWithheldBani": [
-    "CASS on investment and other income already withheld",
-    "CASS pe venituri din investiții și alte surse deja reținut",
+    "Reported CASS withholding on intellectual property income, agricultural leases and associations with legal entities",
+    "CASS reținută la sursă pentru drepturi de proprietate intelectuală, arendă și asocieri cu persoane juridice",
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.D212Result.bucketBCumulExactBani": [
