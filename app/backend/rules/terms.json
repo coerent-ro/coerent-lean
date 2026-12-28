@@ -39390,8 +39390,8 @@
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.bucketBCassWithheldBani": [
-    "CASS on investment and other income already withheld",
-    "CASS pe venituri din investiții și alte venituri deja reținut",
+    "CASS withheld on intellectual property income, agricultural leases and associations with legal entities",
+    "CASS reținută la sursă pentru drepturi de proprietate intelectuală, arendă și asocieri cu persoane juridice",
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.casElectedBani": [
@@ -39535,8 +39535,8 @@
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.D212Result.bucketBCassExcessWithheldExactBani": [
-    "CASS on investment and other income withheld in excess, exact",
-    "CASS pe venituri din investiții și alte surse reținut în plus, exact",
+    "Reported CASS withholding above the annual amount due, before any offset or refund",
+    "CASS reținută în plus față de suma anuală datorată, înainte de compensare sau restituire",
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.D212Result.bucketBCassSettlementExactBani": [
@@ -39545,8 +39545,8 @@
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.D212Result.bucketBCassWithheldBani": [
-    "CASS on investment and other income already withheld",
-    "CASS pe venituri din investiții și alte surse deja reținut",
+    "Reported CASS withholding on intellectual property income, agricultural leases and associations with legal entities",
+    "CASS reținută la sursă pentru drepturi de proprietate intelectuală, arendă și asocieri cu persoane juridice",
     "bani"
   ],
   "RoFiscal.Calculations.AnnualReturn.D212Result.bucketBCumulExactBani": [
@@ -67985,18 +67985,18 @@
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.IcChargeabilityResult.chargeabilityDay": [
-    "Date VAT becomes due",
+    "Date VAT becomes chargeable",
     "Data exigibilității TVA",
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.IcChargeabilityResult.reportMonth": [
-    "Reporting month",
-    "Lună de raportare",
+    "Month VAT becomes chargeable",
+    "Luna exigibilității TVA",
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.IcChargeabilityResult.reportYear": [
-    "Reporting year",
-    "An de raportare",
+    "Year VAT becomes chargeable",
+    "Anul exigibilității TVA",
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.IcChargeabilityResult.taxableEventDay": [
@@ -68110,8 +68110,8 @@
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.evalIcChargeability.answer": [
-    "Chargeability and reporting period",
-    "Exigibilitate și perioada de raportare",
+    "VAT chargeability based on the invoice issue date",
+    "Exigibilitatea TVA în funcție de data emiterii facturii",
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.evalIcChargeability.delivery": [
@@ -68125,8 +68125,8 @@
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.evalIcChargeability.title": [
-    "VAT chargeability and reporting month for an intra-Community acquisition, HG 1/2016",
-    "Exigibilitatea TVA și luna declarării la achiziție intracomunitară, HG 1/2016",
+    "VAT chargeability on an invoiced intra-Community acquisition, Art. 284(2)",
+    "Exigibilitatea TVA pentru o achiziție intracomunitară facturată, art. 284 alin. (2)",
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.evalImcaAdvanceQuarterly.advQ1": [
@@ -68220,8 +68220,8 @@
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.evalUninvoicedIcChargeability.answer": [
-    "Chargeability and reporting period",
-    "Exigibilitate și perioada de raportare",
+    "VAT chargeability if no qualifying invoice or self-invoice was issued by the 15th of the following month",
+    "Exigibilitatea TVA dacă până la 15 ale lunii următoare nu s-a emis o factură sau autofactură relevantă",
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.evalUninvoicedIcChargeability.delivery": [
@@ -68230,8 +68230,8 @@
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.evalUninvoicedIcChargeability.title": [
-    "VAT on an intra-Community acquisition without an invoice by the 15th of the following month, Art. 284(2)",
-    "Exigibilitate TVA la achiziție intracomunitară fără factură până pe 15 ale lunii următoare, art. 284 alin. (2)",
+    "VAT chargeability on an intra-Community acquisition without a qualifying invoice or self-invoice by the 15th of the following month, Art. 284(2)",
+    "Exigibilitatea TVA pentru o achiziție intracomunitară fără factură sau autofactură relevantă până la 15 ale lunii următoare, art. 284 alin. (2)",
     "plain"
   ],
   "RoFiscal.Examples.Hg111Examples.evalWeightedPlatoForReleases.answer": [
