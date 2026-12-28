@@ -8265,14 +8265,14 @@
       "purpose": "Determine when VAT becomes chargeable and which month to report, even if the invoice was issued after the 15th of the month following delivery",
       "evidence": "Delivery date and invoice issue date",
       "result": "Taxable event, chargeability date, reporting year and month",
-      "excludes": "No known invoice date and no invoice issued by the 15th of the month following delivery (use uninvoiced_ic_chargeability)"
+      "excludes": "Determining the D300 filing period. The month shown is when VAT becomes chargeable. If no qualifying invoice or self-invoice was issued by the 15th of the month after delivery, use uninvoiced_ic_chargeability."
     },
     "ro": {
       "name": "Exigibilitatea TVA și luna raportării achiziției intracomunitare",
       "purpose": "Stabilește când devine exigibilă TVA și în ce lună se declară achiziția, chiar dacă factura a fost emisă după data de 15 a lunii următoare livrării",
       "evidence": "Data livrării și data emiterii facturii",
       "result": "Faptul generator, data exigibilității, anul și luna raportării",
-      "excludes": "Data facturii nu este cunoscută și nu s-a emis nicio factură până la 15 ale lunii următoare livrării (folosește uninvoiced_ic_chargeability)"
+      "excludes": "Stabilirea perioadei fiscale pentru D300. Luna indicată este cea a exigibilității TVA. Dacă până la 15 ale lunii următoare livrării nu s-a emis nicio factură sau autofactură relevantă, folosește uninvoiced_ic_chargeability."
     },
     "related": "uninvoiced_ic_chargeability"
   },
@@ -13944,14 +13944,14 @@
       "purpose": "Determine intra-Community acquisition VAT timing when uninvoiced by the following month's 15th",
       "evidence": "Delivery date",
       "result": "Taxable event, VAT chargeability date, reporting year and month",
-      "excludes": "Intra-Community acquisition VAT timing using an invoice date"
+      "excludes": "Determining the D300 filing period. The month shown is when VAT becomes chargeable. If a qualifying invoice or self-invoice was issued by the 15th of the month after delivery, use ic_chargeability with its issue date."
     },
     "ro": {
       "name": "Art. 284 exigibilitatea TVA la achiziția intracomunitară fără factura",
       "purpose": "Determină exigibilitatea TVA la achiziția intracomunitară fără factura până pe 15 ale lunii următoare",
       "evidence": "Data livrării",
       "result": "Fapt generator, data exigibilității, anul și luna raportarii",
-      "excludes": "Exigibilitatea TVA la achiziția intracomunitară folosind data facturii"
+      "excludes": "Stabilirea perioadei fiscale pentru D300. Luna indicată este cea a exigibilității TVA. Dacă până la 15 ale lunii următoare livrării s-a emis o factură sau autofactură relevantă, folosește ic_chargeability cu data emiterii."
     },
     "related": "ic_chargeability"
   },

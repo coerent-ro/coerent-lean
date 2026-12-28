@@ -602,7 +602,8 @@ def fifteenthOfNextMonth (d : Core.Date) : Core.Date :=
   if d.month == 12 then { year := d.year + 1, month := 1, day := 15 }
   else { year := d.year, month := d.month + 1, day := 15 }
 
-/-- Chargeability and reporting-period result for an intra-EU supply / acquisition. -/
+/-- `reportYear` and `reportMonth` identify when VAT becomes chargeable. An Art. 323 D300 period
+    also depends on the taxpayer's filing frequency and any Art. 322(7) switch. -/
 structure IcChargeabilityResult where
   taxableEventDay : Day
   chargeabilityDay : Day
@@ -628,9 +629,26 @@ def evalIcChargeability (delivery invoice : Core.Date) : Verdict IcChargeability
              reportYear := ry.toNat
              reportMonth := rm }
 
-/-- The Art. 284(2) fallback applies when no invoice was issued by the statutory cut-off. -/
+/-- Art. 284(2) assumes no qualifying invoice or Art. 319(9) self-invoice was issued by the 15th
+    of the month after delivery. The date passed below is the statutory cutoff, not evidence of issue.
+    Art. 320(1) separately addresses a supplier invoice the buyer has not received. -/
 def evalUninvoicedIcChargeability (delivery : Core.Date) : Verdict IcChargeabilityResult :=
   evalIcChargeability delivery (fifteenthOfNextMonth delivery)
+
+theorem icChargeability_invoice_before_cutoff :
+    evalUninvoicedIcChargeability ⟨2025, 11, 28⟩ =
+      .value { taxableEventDay := ymd 2025 11 28
+               chargeabilityDay := ymd 2025 12 15
+               reportYear := 2025
+               reportMonth := 12 } ∧
+    evalIcChargeability ⟨2025, 11, 28⟩ ⟨2025, 11, 30⟩ =
+      .value { taxableEventDay := ymd 2025 11 28
+               chargeabilityDay := ymd 2025 11 30
+               reportYear := 2025
+               reportMonth := 11 } ∧
+    evalIcChargeability ⟨2025, 11, 28⟩ ⟨2025, 12, 16⟩ =
+      evalUninvoicedIcChargeability ⟨2025, 11, 28⟩ := by
+  decide +kernel
 
 theorem uninvoicedIcChargeability_december :
     evalUninvoicedIcChargeability ⟨2025, 12, 12⟩ =
