@@ -265,12 +265,16 @@ def main() -> None:
         OUTPUT.mkdir(exist_ok=True)
     for act_id in sorted(RELATED_ACTS.values()):
         act = acts[act_id]
+        # A portal heading identifies the act and date, but omits the subject of the act.
+        heading_ro = headings[act_id].get("heading_ro")
+        if not act.get("portal_heading"):
+            heading_ro = heading_ro or act.get("title") or act.get("label") or act.get("citation")
         if not all(
             (
                 headings[act_id]["label_en"],
-                headings[act_id]["heading_en"],
+                headings[act_id]["heading_en"].strip(),
                 act.get("citation") or act.get("act"),
-                headings[act_id].get("heading_ro") or act.get("title") or act.get("label") or act.get("citation"),
+                heading_ro and heading_ro.strip(),
             )
         ):
             raise ValueError(f"Missing translation for {act_id}")
