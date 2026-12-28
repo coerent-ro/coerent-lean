@@ -197,7 +197,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 10	(1)	RoFiscal.Articles.Art9_12.isPositiveOpt	RoFiscal.Articles.Art9_12	article		1	yes		section	lead
 10	(2)	RoFiscal.Articles.Art9_12.isPositiveOpt	RoFiscal.Articles.Art9_12	article		1	yes		section	lead
 10	(1)	RoFiscal.Articles.Art168.evalPensionCassApplies	RoFiscal.Articles.Art168	article	dependency	11	no		doc	lead
-10	(1)	RoFiscal.Articles.Art280_291.cashExitProtectedArt9	RoFiscal.Articles.Art280_291	article		1	no		doc	lead
 10	(3)	RoFiscal.Articles.Art46s1_57_Micro.art54TransferInclusionMinCount	RoFiscal.Articles.Art46s1_57_Micro	article		0	no		doc	lead
 10		RoFiscal.Articles.Art48.oug8AbsenceWordingFirstDay	RoFiscal.Articles.Art48	article	dependency	1	no		doc	lead
 10		RoFiscal.Articles.Art48.oug8EntryWordingFirstYear	RoFiscal.Articles.Art48	article	dependency	1	no		doc	lead
