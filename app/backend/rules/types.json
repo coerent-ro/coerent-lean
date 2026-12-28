@@ -1098,7 +1098,7 @@
     "RoFiscal.Articles.VatResidual.evalArt316Cancellation": {"args": [["c", "RoFiscal.Articles.VatResidual.CancellationGround316"]], "out": "RoFiscal.Core.Verdict[Option[RoFiscal.Core.Day]]"},
     "RoFiscal.Articles.VatResidual.evalArt316DomesticRegistration": {"args": [["qualifyingActivity", "Bool"], ["occasionalVehicleOnly", "Bool"], ["starting", "Bool"], ["turnoverBani", "Nat"], ["chooseNormal", "Bool"], ["choosePropertyTax", "Bool"]], "out": "RoFiscal.Articles.VatResidual.RegistrationStatus"},
     "RoFiscal.Articles.VatResidual.evalArt316EffectiveRegDay": {"args": [["a", "RoFiscal.Articles.VatResidual.EffectiveRegStart316"]], "out": "RoFiscal.Core.Day"},
-    "RoFiscal.Articles.VatResidual.evalArt316FinalReturnDue": {"args": [["communication", "RoFiscal.Core.Date"]], "out": "RoFiscal.Core.Day"},
+    "RoFiscal.Articles.VatResidual.evalArt316FinalReturnDue": {"args": [["communication", "RoFiscal.Core.Date"]], "out": "RoFiscal.Core.Verdict[RoFiscal.Core.Day]"},
     "RoFiscal.Articles.VatResidual.evalArt316RestoreRegistrationDay": {"args": [["decision", "RoFiscal.Core.Day"], ["g", "RoFiscal.Articles.VatResidual.RestorationGround316"]], "out": "Option[RoFiscal.Core.Day]"},
     "RoFiscal.Articles.VatResidual.evalArt317SpecialRegistration": {"args": [["s", "RoFiscal.Articles.VatResidual.SpecialRegApplicant317"], ["op", "RoFiscal.Articles.VatResidual.SpecialRegOperation317"]], "out": "RoFiscal.Articles.VatResidual.RegistrationStatus"},
     "RoFiscal.Articles.VatResidual.evalArt319InvoiceDeadline": {"args": [["eventOrAdvance", "RoFiscal.Core.Date"], ["op", "RoFiscal.Articles.VatResidual.InvoiceObligation319"], ["alreadyIssued", "Bool"]], "out": "RoFiscal.Core.Verdict[Option[RoFiscal.Core.Day]]"},
