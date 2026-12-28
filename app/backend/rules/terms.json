@@ -43895,13 +43895,13 @@
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.RentalChannel.legalPersonPayerCashArt84s1": [
-    "Rent paid in cash by a legal person under Art. 84^1",
-    "Chirie plătită în bani de o persoană juridică conform art. 84^1",
+    "Monetary rent paid by a company or other entity required to keep accounts (Art. 84^1)",
+    "Chirie plătită în bani de o firmă sau altă entitate care trebuie să țină contabilitatea (art. 84^1)",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.RentalChannel.legalPersonPayerInKindOrDepositArt84s1_8": [
-    "Rent paid by a legal person in kind or as a deposit under Art. 84^1 para. 8",
-    "Chirie plătită de o persoană juridică în natură sau ca garanție conform art. 84^1 alin. (8)",
+    "Rent paid entirely in kind or a deposit applied to rent (Art. 84^1(8), payer required to keep accounts)",
+    "Chirie plătită exclusiv în natură sau garanție folosită pentru plata chiriei (art. 84^1 alin. (8), plătitor cu obligația de a ține contabilitatea)",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.RentalEurPayment.bnrRate": [
@@ -44015,18 +44015,18 @@
     "bani"
   ],
   "RoFiscal.Articles.PitSscResidual.RentalResult.pitDueExactBani": [
-    "Income tax due on rental income",
-    "Impozit pe venit datorat pentru chirii",
+    "Rental income tax before rounding under Art. 66",
+    "Impozit pe venitul din chirii înainte de rotunjirea conform art. 66",
     "bani"
   ],
   "RoFiscal.Articles.PitSscResidual.RentalResult.remittanceDayOfNextMonth": [
-    "Rental tax payment day in the following month",
-    "Ziua de plată a impozitului pe chirie din luna următoare",
+    "Usual remittance day in the following month (0 if no withholding)",
+    "Ziua obișnuită de virare din luna următoare (0 dacă nu se reține impozit)",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.RentalResult.requiresD212ByLandlord": [
-    "Landlord must file D212",
-    "Proprietarul trebuie să depună D212",
+    "Landlord must file D212 for rental income tax",
+    "Proprietarul trebuie să depună D212 pentru impozitul pe venitul din chirii",
     "plain"
   ],
   "RoFiscal.Articles.PitSscResidual.RentalResult.withheldFinalByPayer": [
