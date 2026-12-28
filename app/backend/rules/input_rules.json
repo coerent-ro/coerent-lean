@@ -217,6 +217,10 @@
   "disable_default_when_positive": {
     "RoFiscal.Articles.Art174.Art174IndependentFacts.sportsCassWithheldByPayersBani": "f_sports_contract_gross_lei"
   },
+  "zero_when_list_supplied": {
+    "RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.pfaGrossBani": "facts_return_facts_independent_activities_net_lei",
+    "RoFiscal.Calculations.AnnualReturn.AnnualReturnFacts.pfaDeductibleBani": "facts_return_facts_independent_activities_net_lei"
+  },
   "missing_priority": {
     "art317_special_registration_and_scope": [
       {
