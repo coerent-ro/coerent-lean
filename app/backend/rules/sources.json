@@ -3294,6 +3294,9 @@
   "art456_building_exemptions_and_greenhouse": [
     ["fiscal_code", "456"],
     ["fiscal_code", "489^1"],
+    ["oug_89_2025", "page_18"],
+    ["oug_52_2026", "I"],
+    ["oug_52_2026", "XV"],
     ["hg_norme", "Titlul IX | pct. 20"],
     ["hg_norme", "Titlul IX | pct. 24"]
   ],
@@ -6075,7 +6078,9 @@
   "art456_relief_multiplier": [
     ["fiscal_code", "456"],
     ["oug_9_2026", "VII"],
-    ["oug_52_2026", "I"]
+    ["oug_89_2025", "page_18"],
+    ["oug_52_2026", "I"],
+    ["oug_52_2026", "XV"]
   ],
   "art457_aged_taxable_value": [
     ["fiscal_code", "457"],
@@ -6928,6 +6933,7 @@
   ],
   "greenhouse_silo456_3": [
     ["fiscal_code", "456"],
+    ["oug_89_2025", "page_18"],
     ["oug_52_2026", "I"],
     ["oug_52_2026", "XV"]
   ],

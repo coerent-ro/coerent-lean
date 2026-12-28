@@ -153,6 +153,14 @@ class RuleSourcesTests(unittest.TestCase):
         law = json.loads((PROCESSED_DIR / "law_texts/legea_202_2026.json").read_text(encoding="utf-8"))
         self.assertIn("Articolul 96^2", law["sections"]["19"]["text"])
 
+    def test_greenhouse_relief_links_the_2026_exemption_and_its_extension(self) -> None:
+        for rule in ("art456_building_exemptions_and_greenhouse", "art456_relief_multiplier", "greenhouse_silo456_3"):
+            with self.subTest(rule=rule):
+                refs = contract.RULE_SOURCES[rule]
+                self.assertIn(("oug_89_2025", "page_18"), refs)
+                self.assertIn(("oug_52_2026", "I"), refs)
+                self.assertIn(("oug_52_2026", "XV"), refs)
+
     def test_title_x_links_the_original_repeal_and_the_amended_start_year(self) -> None:
         # Point 52 on page 16 originally said 2027. Article 11 replaces it with 2029.
         for rule in (
