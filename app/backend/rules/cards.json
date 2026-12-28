@@ -1611,14 +1611,14 @@
       "purpose": "Calculate annual deduction percentage from qualifying turnover and public funding",
       "evidence": "Year, turnover rows lei, chargeability dates, exclusions, public funding lei",
       "result": "Annual deduction percentage rounded up",
-      "excludes": "Applying pro rata to input VAT"
+      "excludes": "Use only transactions already classified under Art. 300(7). For uncertain classifications, non-incidental supplies of real estate used as a capital good and related adjustments, use art300_turnover_exclusions_and_pro_rata. This rule does not apply the percentage to input VAT."
     },
     "ro": {
       "name": "Art. 300 pro rata anuală de deducere",
       "purpose": "Calculează procentul anual de deducere din cifra relevanta și finantarile publice",
       "evidence": "An, operațiuni lei, date exigibilitate, excluderi, finanțări publice lei",
       "result": "Procent anual de deducere rotunjit în sus",
-      "excludes": "Aplicarea pro ratei la TVA de intrare"
+      "excludes": "Folosește doar operațiuni deja încadrate potrivit art. 300 alin. (7). Pentru încadrări incerte, livrări neaccesorii de imobile folosite ca bunuri de capital și ajustările aferente, folosește art300_turnover_exclusions_and_pro_rata. Această regulă nu aplică procentul la TVA aferentă achizițiilor."
     },
     "related": "art300_deductible_input"
   },
