@@ -67,6 +67,7 @@ REPEATED: dict[str, tuple[str, str]] = {
     k: (v[0], v[1]) for k, v in _INPUT_RULES.get("repeated", {}).items()
 }
 _DISABLE_DEFAULT_WHEN_POSITIVE: dict[str, str] = _INPUT_RULES.get("disable_default_when_positive", {})
+_ZERO_WHEN_LIST_SUPPLIED: dict[str, str] = _INPUT_RULES.get("zero_when_list_supplied", {})
 _MISSING_PRIORITY: dict[str, list[dict]] = _INPUT_RULES.get("missing_priority", {})
 _CONFLICTS: dict[str, list[dict]] = _INPUT_RULES.get("conflicts", {})
 _STRING_FORMATS: dict[str, list[str]] = _INPUT_RULES.get("string_formats", {})
@@ -630,6 +631,11 @@ class Arguments:
                     self.active[f.key].append(row.model_copy(update=inner.active))
             return "[" + ", ".join(values) + "]"
         if _scalar(f) is not None:
+            alternative = _ZERO_WHEN_LIST_SUPPLIED.get(f.ref)
+            if alternative and self.values.get(alternative) and self.values.get(f.key) is None:
+                # Only the Lean record needs this neutral value. Keep the unused input absent
+                # from the taxpayer's facts and let Lean check any explicitly supplied amount.
+                return _literal(f, 0)
             value = self._value(f)
             return "" if value is None else _literal(f, value)
         variants = _alternatives(f)

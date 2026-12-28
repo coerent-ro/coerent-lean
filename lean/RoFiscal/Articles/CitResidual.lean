@@ -2248,12 +2248,15 @@ def evalMicroTaxDueDate (year q : Nat) (appliesOug153Q4 : Bool) (ending : MicroE
     Verdict Core.Date :=
   if q == 0 || 4 < q then .blocked (.conflict 5600 100)
   else
-    let regularDue : Core.Date :=
+    let nominal : Core.Date :=
       if q == 4 && appliesOug153Q4 && decide (2021 ≤ year ∧ year ≤ 2025) then -- statutory-date: OUG nr. 153/2020 Art. I(13), Art. VI
         ⟨year + 1, 6, 25⟩
       else CDate.dayOfMonthAfter year 1 (3 * q) 25
+    -- CPF Art. 75 and CPC Art. 181(2) roll the ordinary quarterly deadline.
+    -- Art. 56(3)–(4) instead use the filing or closing event in the terminal quarter.
+    let regularDue := (Procedure.CpfBridge.evalNextWorkingDayVerdict nominal.serial).map Core.Date.ofDay
     match ending with
-    | .continuing => .value regularDue
+    | .continuing => regularDue
     | .liquidation openYr closeDt filedDt =>
         if !(CDate.valid) closeDt || !(CDate.valid) filedDt || closeDt.year < (openYr : Int) ||
             filedDt.year < (openYr : Int) || filedDt.serial < closeDt.serial then
@@ -2262,21 +2265,34 @@ def evalMicroTaxDueDate (year q : Nat) (appliesOug153Q4 : Bool) (ending : MicroE
           .blocked (.conflict 5600 300)
         else if closeDt.year == (year : Int) then
           let endQ := calendarQuarterOfMonth closeDt.month
-          if q < endQ then .value regularDue
+          if q < endQ then regularDue
           else if endQ < q then .blocked (.conflict 5600 300)
           else if openYr == year then .value filedDt
-          else .value regularDue
-        else .value regularDue
+          else regularDue
+        else regularDue
     | .dissolutionNoLiquidation stop =>
         if !(CDate.valid) stop then .blocked (.conflict 5600 400)
         else if stop.year < (year : Int) then
           .blocked (.conflict 5600 300)
         else if stop.year == (year : Int) then
           let endQ := calendarQuarterOfMonth stop.month
-          if q < endQ then .value regularDue
+          if q < endQ then regularDue
           else if endQ < q then .blocked (.conflict 5600 300)
           else .value stop
-        else .value regularDue
+        else regularDue
+
+/-- Weekend and calendar bounds apply to scheduled payments. The 2025 Q4 extension ends
+    with that tax year and the liquidation filing event retains its own date. -/
+example :
+    evalMicroTaxDueDate 2026 1 false .continuing = .value ⟨2026, 4, 27⟩ ∧
+    evalMicroTaxDueDate 2025 4 false .continuing = .value ⟨2026, 1, 26⟩ ∧
+    evalMicroTaxDueDate 2025 4 true .continuing = .value ⟨2026, 6, 25⟩ ∧
+    evalMicroTaxDueDate 2026 4 true .continuing = .value ⟨2027, 1, 25⟩ ∧
+    evalMicroTaxDueDate 2024 1 false .continuing = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
+    evalMicroTaxDueDate 2032 4 false .continuing = .blocked (.missing [.historicalText 139 1]) ∧
+    evalMicroTaxDueDate 2026 2 false (.liquidation 2026 ⟨2026, 5, 15⟩ ⟨2026, 6, 13⟩) =
+      .value ⟨2026, 6, 13⟩ := by
+  decide +kernel
 
 /-- `OUG 8/2026 Art. 7(1),(4),(9)` taxpayer bonification base profile (exact `Rat` in lei). -/
 inductive BonusPayerProfile where
@@ -3138,9 +3154,9 @@ theorem check_B1_to_B6_and_U1_to_U21_closed :
     evalMicroTaxDueDate 2026 0 false (.liquidation 2026 ⟨2027, 2, 1⟩ ⟨2027, 2, 1⟩) =
       .blocked (.conflict 5600 100) ∧
     evalMicroTaxDueDate 2026 1 false (.liquidation 2026 ⟨2027, 2, 1⟩ ⟨2027, 2, 1⟩) =
-      .value ⟨2026, 4, 25⟩ ∧
+      .value ⟨2026, 4, 27⟩ ∧
     evalMicroTaxDueDate 2026 1 false (.liquidation 2026 ⟨2026, 5, 15⟩ ⟨2026, 6, 10⟩) =
-      .value ⟨2026, 4, 25⟩ ∧
+      .value ⟨2026, 4, 27⟩ ∧
     evalMicroTaxDueDate 2026 2 false (.liquidation 2026 ⟨2026, 5, 15⟩ ⟨2026, 6, 10⟩) =
       .value ⟨2026, 6, 10⟩ ∧
     -- U18: Opening year keeps normal CIT system; post-opening collapsed period (2026 open -> 2031 close) counts as 1 yr (2027), keeping 2024 loss alive!
@@ -3196,13 +3212,13 @@ theorem recheck_case01_to_case11_closed :
     evalPrepayment { stubLoss with priorYearAnnualCit := some 12000, quarter := 4, stubMonths := 2 } = .value 2000 ∧
     evalPrepayment { stubLoss with system := .annualWithAnticipated } = .value 0 ∧
     -- V03: Art. 56(1)-(4) preserves pre-cessation quarters, routes cessation quarter, rejects post-cessation quarters!
-    evalMicroTaxDueDate 2026 1 false (.dissolutionNoLiquidation ⟨2026, 11, 30⟩) = .value ⟨2026, 4, 25⟩ ∧
+    evalMicroTaxDueDate 2026 1 false (.dissolutionNoLiquidation ⟨2026, 11, 30⟩) = .value ⟨2026, 4, 27⟩ ∧
     evalMicroTaxDueDate 2026 4 false (.dissolutionNoLiquidation ⟨2026, 11, 30⟩) = .value ⟨2026, 11, 30⟩ ∧
-    evalMicroTaxDueDate 2026 1 false (.liquidation 2026 ⟨2026, 11, 30⟩ ⟨2026, 12, 15⟩) = .value ⟨2026, 4, 25⟩ ∧
+    evalMicroTaxDueDate 2026 1 false (.liquidation 2026 ⟨2026, 11, 30⟩ ⟨2026, 12, 15⟩) = .value ⟨2026, 4, 27⟩ ∧
     evalMicroTaxDueDate 2026 4 false (.liquidation 2026 ⟨2026, 11, 30⟩ ⟨2026, 12, 15⟩) = .value ⟨2026, 12, 15⟩ ∧
     evalMicroTaxDueDate 2026 4 false (.dissolutionNoLiquidation ⟨2026, 2, 1⟩) = .blocked (.conflict 5600 300) ∧
     evalMicroTaxDueDate 2026 1 false (.dissolutionNoLiquidation ⟨2026, 2, 1⟩) = .value ⟨2026, 2, 1⟩ ∧
-    evalMicroTaxDueDate 2026 1 false (.liquidation 2026 ⟨2027, 1, 20⟩ ⟨2027, 2, 1⟩) = .value ⟨2026, 4, 25⟩ ∧
+    evalMicroTaxDueDate 2026 1 false (.liquidation 2026 ⟨2027, 1, 20⟩ ⟨2027, 2, 1⟩) = .value ⟨2026, 4, 27⟩ ∧
     evalMicroTaxDueDate 2026 1 false (.liquidation 2026 ⟨2026, 2, 14⟩ ⟨2026, 3, 2⟩) = .value ⟨2026, 3, 2⟩ ∧
     -- V04: OMF 540/2025 Annex 1 Art. 2 pct. 8(b) FY2024 upward rectification
     evalBonusPostDecision ⟨2024, .rectifyingReturn, 1000, 1001, 1000, 1001, 30, some true⟩ =
@@ -3407,21 +3423,15 @@ structure CitPrepaymentAndD101Result where
 deriving DecidableEq, Repr
 
 /-- Combined `Art. 41` quarterly prepayment and `Art. 42` annual D101 deadline calculation.
-    Rejects the unsupported `OUG 153/2020` route and evaluates prepayment and D101 independently so an
-    independently certified D101 deadline is preserved when prepayment is blocked. -/
+    OUG 153/2020 Art. I scope selects the Q1 base under Art. 45(8) and the annual deadline under
+    Art. I(13)(a). Each component retains its own coverage. Equity relief amounts are outside this calculation. -/
 def evalCitPrepaymentAndD101 (f : CitPrepaymentAndD101Facts) : Verdict CitPrepaymentAndD101Result :=
-  if f.prepayment.appliesOug153_2020 then
-    .blocked (.outOfScope 1532020)
-  else if f.fiscalYearFirst.year != (f.prepayment.fiscalYearStartYear : Int) then
+  if f.fiscalYearFirst.year != (f.prepayment.fiscalYearStartYear : Int) then
     .blocked (.conflict 4100 4200)
   else
-    let coveredFrom := Parameters.Profit.standardProfitTaxRate.earliest.first
-    let prepV : Verdict Rat :=
-      if ymd f.prepayment.fiscalYearStartYear 1 1 < coveredFrom then
-        .blocked (.beforeCoverage coveredFrom)
-      else
-        evalPrepayment f.prepayment
-    let d101V := evalD101Deadline f.fiscalYearFirst f.fiscalYearLast false f.isExitTaxOnly f.yearEnding
+    let prepV := evalPrepayment f.prepayment
+    let d101V := evalD101Deadline f.fiscalYearFirst f.fiscalYearLast f.prepayment.appliesOug153_2020
+      f.isExitTaxOnly f.yearEnding
     let blockerMissing : Blocker → List FactKey
       | .missing ks => ks
       | _ => []
@@ -3500,8 +3510,8 @@ theorem citResidual_combined_wrappers_sanity :
     - FY 2025 Q1 anticipated prepayment without prior-year CIT/CPI preserves D101 deadline `2026-03-25`;
     - FY 2024 preserves the independently known D101 deadline `2025-03-25` alongside `prepaymentBlocker = beforeCoverage`;
     - FY 2023 blocks both limbs with `beforeCoverage`;
-    - the unsupported `OUG 153/2020` route is rejected. -/
-theorem citPrepaymentAndD101_preserves_d101_and_rejects_oug153 :
+    - OUG 153/2020 scope preserves the June deadline even without Q1 accounting profit evidence. -/
+theorem citPrepaymentAndD101_preserves_independent_results :
     let fy2025Q1 : CitPrepaymentAndD101Facts := {
       prepayment := {
         fiscalYearStartYear := 2025, quarter := 1, system := .annualWithAnticipated,
@@ -3541,7 +3551,14 @@ theorem citPrepaymentAndD101_preserves_d101_and_rejects_oug153 :
     evalCitPrepaymentAndD101 fy2023 = .blocked (.beforeCoverage (ymd 2025 1 1)) ∧
     evalCitPrepaymentAndD101 { fy2025Q1 with
       prepayment := { fy2025Q1.prepayment with appliesOug153_2020 := true } } =
-      .blocked (.outOfScope 1532020) := by
+      .value { prepaymentDue := some 16000, prepaymentBlocker := none,
+               d101Status := some (.dueOnDate ⟨2026, 6, 25⟩), d101Blocker := none } ∧
+    evalCitPrepaymentAndD101 { fy2025Q1 with
+      prepayment := { fy2025Q1.prepayment with appliesOug153_2020 := true, periodAccountingProfit := none } } =
+      .value { prepaymentDue := none,
+               prepaymentBlocker := some (.missing [.inputFact "f_prepayment_period_accounting_profit_lei" []]),
+               d101Status := some (.dueOnDate ⟨2026, 6, 25⟩), d101Blocker := none,
+               missingFacts := [.inputFact "f_prepayment_period_accounting_profit_lei" []] } := by
   decide +kernel
 
 theorem cit_residual_missing_facts_examples :
