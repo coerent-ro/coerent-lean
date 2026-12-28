@@ -1,6 +1,20 @@
 # 2026 municipal property tax / Impozit local pe proprietate in 2026
 
-[City schedules / Grile locale](cities_2026.csv) · [Evidence / Surse](sources_2026.csv) · [Lean rates / Cote in Lean](../../lean/RoFiscal/L2/MunicipalRates.lean) · [Assessment / Calcul](../../lean/RoFiscal/L2/LocalProperty.lean)
+[City schedules / Grile locale](cities_2026.csv) · [Evidence / Surse](sources_2026.csv) · [Lean rates / Cote în Lean](../../lean/RoFiscal/Parameters/MunicipalRates.lean) · [Assessment / Calcul](../../lean/RoFiscal/Articles/LocalProperty.lean)
+
+## Land tariff checks / Verificarea tarifelor pentru teren
+
+The [Fiscal Code, Arts. 465(2) and 489](https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm) gives base bands in lei per hectare and permits local increases. [Art. 491(1) as amended for 2026](https://www.senat.ro/legis/PDF/2025/25L613OG.PDF?nocache=true#page=7) provides for indexation. The loader rejects rates below the base band. Above it, the municipality, SIRUTA, decision, rank, zone and exact final amount must match the [recorded review](reviewed_land_2026.json) and the decision citations in [sources](sources_2026.csv). This checks consistency with the recorded schedules. It cannot establish the legality of indexation or increases, or whether every amendment was captured. Run `python -m scripts.build_municipal_rates --check` after building Lean to compare the base bands with the national rule.
+
+[Codul fiscal, art. 465 alin. (2) și art. 489](https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm) stabilește intervalele de bază în lei pe hectar și permite majorări locale. [Art. 491 alin. (1), în forma aplicabilă în 2026](https://www.senat.ro/legis/PDF/2025/25L613OG.PDF?nocache=true#page=7), prevede indexarea. La import se resping tarifele sub minim. Peste maxim, localitatea, codul SIRUTA, hotărârea, rangul, zona și suma finală trebuie să corespundă exact [datelor verificate](reviewed_land_2026.json) și hotărârilor citate în [surse](sources_2026.csv). Verificarea privește concordanța cu grilele înregistrate. Nu confirmă legalitatea indexării sau a majorărilor și nici includerea tuturor modificărilor. După compilarea Lean, rulează `python -m scripts.build_municipal_rates --check` pentru compararea intervalelor cu regula națională.
+
+[Craiova HCL 496/2025, section II.a, page 7](https://www.primariacraiova.ro/ro/info/695f66f69d9cc811193031.pdf#page=7) lists the indexed bands and the adopted 2026 rates in separate columns. The final column gives 19,785, 14,957, 10,235 and 4,862 lei/ha in zones A–D.
+
+[HCL Craiova 496/2025, secțiunea II.a, pagina 7](https://www.primariacraiova.ro/ro/info/695f66f69d9cc811193031.pdf#page=7) prezintă în coloane separate intervalele indexate și tarifele adoptate pentru 2026. Ultima coloană indică 19.785, 14.957, 10.235 și 4.862 lei/ha pentru zonele A–D.
+
+For individual owners, [Iași HCL 507/2025, page 23](https://dfpl.primaria-iasi.ro/Docs/HCL_507_2025.pdf#page=23) gives 14,600, 10,874, 7,457 and 3,574 lei/ha for zones A–D in section III.1.1.2. The preceding table applies to legal entities. [Constanța HCL 462/2025, Annex 2](https://www.spit-ct.ro/hotarare/hcl-nr-462_23-12-2025-privind-stabilirea-impozitelor-si-taxelor-la-nivelul-municipiului-constanta-in-anul-2026/), chapter I, Art. 1(2), gives 17,849, 11,244, 7,693 and 3,657 lei/ha for individuals. The increase in paragraph (7) applies only to paragraphs (3)–(5).
+
+Pentru persoane fizice, [HCL Iași 507/2025, pagina 23](https://dfpl.primaria-iasi.ro/Docs/HCL_507_2025.pdf#page=23) prevede la secțiunea III.1.1.2 tarife de 14.600, 10.874, 7.457 și 3.574 lei/ha pentru zonele A–D. Tabelul anterior se aplică persoanelor juridice. [HCL Constanța 462/2025, anexa 2](https://www.spit-ct.ro/hotarare/hcl-nr-462_23-12-2025-privind-stabilirea-impozitelor-si-taxelor-la-nivelul-municipiului-constanta-in-anul-2026/), capitolul I, art. 1 alin. (2), prevede pentru persoane fizice tarife de 17.849, 11.244, 7.693 și 3.657 lei/ha. Majorarea de la alin. (7) se aplică doar alin. (3)–(5).
 
 ## Scope / Acoperire
 
@@ -18,7 +32,7 @@ Rezultatul estimeaza impozitul anual inainte de bonificatii pentru persoana fizi
 | --- | --- | --- |
 | `uat_siruta`, `rank` | [INS SIRUTA, S1 2026](https://data.gov.ro/dataset/siruta_s1-2026) identifier and locality rank under [Law 351/2001, Annex II, 3.8](https://legislatie.juridice.ro/act/d677a2aceec9). | Identificator INS si rangul localitatii conform Legii 351/2001, anexa II, pct. 3.8. |
 | `decision`, `citation` | Join by SIRUTA. The decision identifies the schedule. A citation marks a source to show in chat. Other records document prior years and incomplete cases. The digest identifies a PDF when available. | Leaga fisierele prin SIRUTA. Hotararea identifica grila. Citatia marcheaza sursa afisata in chat. Celelalte randuri documenteaza anii anteriori si cazurile incomplete. Amprenta identifica documentul PDF cand este disponibila. |
-| `home_pct`, `prior_pct` | Residential rates in percent for 2026 and 2025, before separate increases. The [national rules](../../lean/RoFiscal/L2/TitleIX_X_Gold.lean) check the rate floor and apply the building inputs and age adjustment. | Cotele rezidentiale in procente pentru 2026 si 2025, inainte de majorarile separate. Regulile nationale verifica pragul cotei si aplica datele cladirii si reducerea pentru vechime. |
+| `home_pct`, `prior_pct` | Residential rates in percent for 2026 and 2025, before separate increases. The [national rules](../../lean/RoFiscal/Articles/Art457.lean) check the rate floor and apply the building inputs and age adjustment. | Cotele rezidențiale în procente pentru 2026 și 2025, înainte de majorările separate. [Regulile naționale](../../lean/RoFiscal/Articles/Art457.lean) verifică pragul cotei și aplică datele clădirii și reducerea pentru vechime. |
 | `land_a` … `land_d` | Final lei/ha for urban land registered with buildings. Multiply by taxable m² and divide by 10,000. No further indexation. Round the two taxes separately. | Tarife finale in lei/ha pentru teren intravilan la categoria curti-constructii. Inmulteste cu suprafata impozabila in m² si imparte la 10.000. Fara alta indexare. Rotunjeste separat cele doua impozite. |
 
 ## Local increases / Majorari locale
@@ -58,8 +72,9 @@ Verify the adopted decisions, amendments, prior rates and units before editing t
 Verifica hotararile adoptate, modificarile, cotele anterioare si unitatile inainte de a modifica fisierele CSV. Completeaza `home_rule`, `land_rule` (doar `published` activeaza grila), rangul si sursele. Regenereaza si testeaza din radacina proiectului.
 
 ```sh
-python3 scripts/build_municipal_rates.py
+python3 -m scripts.build_municipal_rates
 (cd lean && lake build RoFiscal)
-python3 -m pytest -q app/tests/test_municipal_property.py
-python3 site/build.py
+python3 -m scripts.build_municipal_rates --check
+python3 -m scripts.build_rule_catalog --check
+python3 -m unittest scripts.test_wave5_generators.MunicipalLandReviewTests
 ```
