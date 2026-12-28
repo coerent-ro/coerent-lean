@@ -1695,7 +1695,6 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 47	(1)(c)	RoFiscal.Calculations.PfaOrMicro.evalPfaOrMicroSigned	RoFiscal.Calculations.PfaOrMicro	calculation	internal	0	no		doc	lead
 47	(3)(f)	RoFiscal.Core.microEligibilityShortCircuit	RoFiscal.Core.Verdict	foundation		0	no		doc	lead
 47	(1)(c)	RoFiscal.Examples.Anaf.eur250kInBani	RoFiscal.Examples.Anaf	foundation	dependency	1	no		doc	lead
-47		RoFiscal.Examples.Anaf.evalAnafMicroTaxQuarterlyScheduleRat	RoFiscal.Examples.Anaf	foundation	catalog	0	no		section	lead
 47	(1)(c)	RoFiscal.Examples.Anaf.isAnafMicroEligible	RoFiscal.Examples.Anaf	foundation	catalog	0	no		doc	lead
 47		RoFiscal.Examples.MethodologicalNormsBridge.metaEx16MicroLinkedChains	RoFiscal.Examples.MethodologicalNormsBridge	foundation		1	no		doc	lead
 47	(1)(c)	RoFiscal.Examples.MethodologicalNormsBridge.metaEx17MicroStale500k	RoFiscal.Examples.MethodologicalNormsBridge	foundation		1	no		doc	lead
@@ -1763,7 +1762,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 51		RoFiscal.Examples.Anaf.anafMicroTaxQuarterlyScheduleAux	RoFiscal.Examples.Anaf	foundation	dependency	1	no		doc	lead
 51	(1)	RoFiscal.Examples.Anaf.eur60kInBani	RoFiscal.Examples.Anaf	foundation	dependency	1	no		doc	lead
 51		RoFiscal.Examples.Anaf.evalAnafMicroRate	RoFiscal.Examples.Anaf	foundation	catalog	1	no		card	checked
-51		RoFiscal.Examples.Anaf.evalAnafMicroTaxQuarterlyScheduleRat	RoFiscal.Examples.Anaf	foundation	catalog	0	no		section	lead
+51	(4^1)-(4^3)	RoFiscal.Examples.Anaf.evalAnafMicroTaxQuarterlyScheduleRat	RoFiscal.Examples.Anaf	foundation	catalog	0	no		doc	lead
 51		RoFiscal.Examples.Anaf.evalAnafMicroTaxRat	RoFiscal.Examples.Anaf	foundation	catalog	1	no		card	checked
 51	(4)(b)	RoFiscal.Findings.Z3Witnesses.microSrlNetKeptExact	RoFiscal.Findings.Z3Witnesses	foundation		0	no		doc	lead
 51		RoFiscal.Parameters.Companies.microEnterpriseHigherTaxRate	RoFiscal.Parameters.Companies	parameter		1	shared	dated parameter read by the owner, not a copy	parameter	checked

@@ -67870,8 +67870,8 @@
     "bani"
   ],
   "RoFiscal.Examples.Anaf.evalAnafMicroTaxQuarterlyScheduleRat.isListedCaen3Pct": [
-    "Activity subject to the 3% rate by CAEN code",
-    "Activitate supusă cotei de 3% prin codul CAEN",
+    "Activity subject to 3% by CAEN code (same status in all four quarters)",
+    "Activitate supusă cotei de 3% prin codul CAEN (același statut în toate cele patru trimestre)",
     "plain"
   ],
   "RoFiscal.Examples.Anaf.evalAnafMicroTaxQuarterlyScheduleRat.quarterlyBasesBani": [

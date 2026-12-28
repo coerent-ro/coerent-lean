@@ -34,6 +34,21 @@
       "suspended_by_moratorium"
     ]
   },
+  "anaf_micro_tax_quarterly_schedule_rat": {
+    "fields": [
+      "lei"
+    ],
+    "template": {
+      "en": "Total 2025 microenterprise tax before rounding is {answer_lei} lei.",
+      "ro": "Impozitul micro total pentru 2025 înainte de rotunjire este de {answer_lei} lei."
+    },
+    "caveats": [
+      {
+        "en": "This total assumes the same CAEN status in all four quarters. If the company started or stopped an activity subject to 3% by CAEN code, confirm the activity and cumulative revenue for each quarter and calculate the four quarters separately.",
+        "ro": "Totalul presupune același statut CAEN în toate cele patru trimestre. Dacă firma a început sau a încetat o activitate supusă cotei de 3% prin codul CAEN, confirmă pentru fiecare trimestru activitatea și veniturile cumulate, apoi calculează separat impozitul trimestrial."
+      }
+    ]
+  },
   "anaf_optional_cass": {
     "sources": [
       ["fiscal_code", "180"],
