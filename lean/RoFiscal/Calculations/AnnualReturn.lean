@@ -401,7 +401,8 @@ structure AnnualReturnFacts where
   /-- Art. 151(6): CAS already withheld at source (e.g., on IP income); deducted at settlement only,
       NEVER from annual `casDueExactBani` used in `Art. 118(2^2)` pro-rata deduction! -/
   casWithheldBani : Nat := 0
-  /-- Art. 174^1(6): Bucket B CASS already withheld at source. -/
+  /-- CASS reported withheld on IP, agricultural leases or qualifying associations (Art. 174^1(3)-(9)).
+      The aggregate input does not establish whether the payer was required to withhold. -/
   bucketBCassWithheldBani : Nat := 0
   /-- `Art. 170(1)`, `Art. 148(1)`, `Art. 118(2)`: per-activity independent net incomes in bani.
       A single Art. 68 net keeps its sign before contributions and income tax.
@@ -476,8 +477,8 @@ structure D212Result where
   bucketBCassAnnualExactBani : Rat
   bucketBCassWithheldBani : Nat
   bucketBCassSettlementExactBani : Rat
-  /-- `Art. 174(12)` & `Art. 174^1`: excess Bucket B CASS withheld above annual Bucket B CASS liability,
-      exported as refundable/compensable without silently netting against PIT or CAS in D212 settlement. -/
+  /-- Reported withholding above annual CASS on Art. 155(1)(c)-(h) income, before any offset or refund.
+      The return does not verify the payer's withholding or a claim under CPF Arts. 167-168. -/
   bucketBCassExcessWithheldExactBani : Rat
   -- PFA Income Tax (Art. 118(2)(b), (2^2)-(2^4), (4) & Art. 64(1) & Art. 66)
   deductibleCasExactBani : Rat
@@ -784,7 +785,7 @@ def evalD212Core (year : TaxYear) (minimumWage : Nat) (inp : AnnualReturnFacts)
     if casDue == 0 then 0 else ratMaxZero (casDue - (inp.casWithheldBani : Rat))
   let casExcessWithheld : Rat :=
     if 0 < casDue then ratMaxZero ((inp.casWithheldBani : Rat) - casDue) else 0
-  -- 4. Bucket A PFA CASS (Art. 170(1), 174(1)-(2),(6)-(9)) & Bucket B settlement (Art. 174(12), Art. 174^1(6),(10))
+  -- 4. Bucket A PFA CASS (Arts. 170(1), 174(1)-(2),(6)-(9)) and Bucket B settlement (Art. 174^1(6),(9)-(11)).
   let floorExempt : Bool := isFloorExempt minimumWage inp bucketBCumul
   let cassABase1 : Nat := computeCassABaseArt170_1 year minimumWage pfaNet
   let cassABaseEff : Nat := computeCassABaseEffective year minimumWage pfaNet floorExempt
@@ -812,7 +813,9 @@ def evalD212Core (year : TaxYear) (minimumWage : Nat) (inp : AnnualReturnFacts)
     if hasPfaActivity then 0 else optCassCreditLiability
   let bucketBCassSettlement : Rat :=
     ratMaxZero (bucketBCassAnnual - (inp.bucketBCassWithheldBani : Rat) - optCassRemForB)
-  -- Art. 174(12): excess Bucket B CASS withheld is refundable/compensable without silently netting PIT/CAS in D212.
+  -- Art. 174(11)-(12) covers Art. 68^1 sports income. Art. 174^1(12) imports only Art. 174(14)-(18).
+  -- OPANAF 2736/2025, Annex 2, pts. 52.1.9-52.1.11 and 56.3-56.4 govern eligible entries and the final balance.
+  -- Keep this comparison separate from that balance and from any CPF Arts. 167-168 procedure.
   let bucketBCassExcessWithheld : Rat :=
     ratMaxZero ((inp.bucketBCassWithheldBani : Rat) - bucketBCassAnnual)
   -- 5. PFA Income Tax (Art. 118(2)(b), (2^2)-(2^4) & Art. 64(1) & Art. 66)
@@ -1223,22 +1226,22 @@ theorem verdict_open_texture_branches :
 
 /-! ## 8. Deep Adversarial Audit Regressions (`C-BLK-02`, `C-BLK-03`, `C-BUG-05`, Astra `B1/B2/D1/D2/D3`, Opus `B-3/B-4/B-5`) -/
 
-/-- **Deep Audit Regression (`C-BLK-02` / Opus `B-3` & `R3`, `Art. 151(4)` & `Art. 174(12)`)**:
+/-- **Deep Audit Regression (`C-BLK-02` / Opus `B-3` & `R3`, `Art. 151(4)` & `Art. 174^1`)**:
     When `casDue == 0` (pensioner exempt under `Art. 150(1)` OR income `< 12 MW`), paid/withheld CAS is
     non-refundable (`"contribuția plătită nu se restituie"`), so `casSettlementBalanceExactBani = 0`,
-    and D212 does not silently net excess withholding across obligations (statutory fiscal compensation
-    follows `CPF Art. 167(2)`, never via non-refundable `Art. 151(4)` CAS).
+    and this calculation reports excess withholding separately. The examples below do not establish
+    a right to offset under CPF Art. 167 or a refund under CPF Art. 168.
     - Pensioner (`30,000 lei`) + `60,000 lei` PFA + `12,150 lei` CAS withheld:
       `casDue = 0`, `casSettlement = 0`, `cassATotal = 6,000 lei`, `taxRounded = 5,400 lei`,
       **`totalD212OwedExactBani = +11,400 lei`** (`1,140,000` bani, NOT `-750 lei`!).
     - Non-exempt IP (`30,000 lei < 12 MW`) + `9,720 lei` CAS withheld: `casDue = 0`, `casSettlement = 0`,
       `totalD212OwedExactBani = 2,430 lei` (Bucket B CASS only, NOT reduced by non-refundable CAS!).
     - Excess Bucket B CASS withheld (`10,000 lei` on `0` Bucket B CASS) + `60,000 lei` PFA pensioner:
-      `bucketBCassSettlement = 0`, `bucketBCassExcessWithheldExactBani = 10,000 lei` (`Art. 174(12)`),
-      **`totalD212OwedExactBani = +11,400 lei`** (no silent cross-budget netting!).
+      `bucketBCassSettlement = 0`, `bucketBCassExcessWithheldExactBani = 10,000 lei`,
+      **`totalD212OwedExactBani = +11,400 lei`** before any separate offset.
     - Opus `R3`: Salaried employee (`30,000 lei`) with `50,000 lei` IP (`Art. 154(1)(h^1)` CASS-exempt)
       and `4,860 lei` Bucket B CASS withheld: `bucketBCassAnnual = 0`, `bucketBCassSettlement = 0`,
-      **`bucketBCassExcessWithheldExactBani = 4,860 lei`** (`486,000` bani refundable/compensable per `Art. 174(12)`!). -/
+      **`bucketBCassExcessWithheldExactBani = 4,860 lei`** (`486,000` bani reported above the annual liability). -/
 theorem art151_4_nonrefundable_cas_no_cross_netting :
     let pensionerWithheld : AnnualReturnFacts :=
       { pfaGrossBani := 6000000

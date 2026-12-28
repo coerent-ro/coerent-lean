@@ -9074,6 +9074,21 @@
       "payable_whole_lei"
     ]
   },
+  "ic_chargeability": {
+    "fields": [
+      "chargeability_date",
+      "taxable_event_date",
+      "report_year",
+      "report_month"
+    ],
+    "flatten": true,
+    "caveats": [
+      {
+        "en": "Use the issue date of the qualifying invoice or self-invoice under Art. 284(2). The D300 return period depends on the filing frequency and any switch to monthly filing.",
+        "ro": "Folosește data emiterii facturii sau autofacturii prevăzute la art. 284 alin. (2). Perioada de raportare pentru D300 depinde de perioada fiscală aplicabilă și de eventuala trecere la declararea lunară."
+      }
+    ]
+  },
   "income_norm_d212_verdict": {
     "fields": [
       "total_after_bonus_lei",
@@ -9696,6 +9711,25 @@
       "tax_lei",
       "tax_art66_rounded_lei",
       "channel"
+    ]
+  },
+  "uninvoiced_ic_chargeability": {
+    "fields": [
+      "chargeability_date",
+      "taxable_event_date",
+      "report_year",
+      "report_month"
+    ],
+    "flatten": true,
+    "caveats": [
+      {
+        "en": "This date assumes no supplier invoice under Art. 284(2) or self-invoice under Art. 319(9) was issued by the 15th of the month after delivery. If the buyer has not received the supplier invoice, check the separate self-invoicing duty under Art. 320(1).",
+        "ro": "Calculul presupune că până la 15 ale lunii următoare livrării nu s-a emis nici factura furnizorului prevăzută la art. 284 alin. (2), nici autofactura prevăzută la art. 319 alin. (9). Dacă beneficiarul nu a primit factura furnizorului, verifică separat obligația de autofacturare de la art. 320 alin. (1)."
+      },
+      {
+        "en": "The month shown is when VAT becomes chargeable. The D300 return period depends on the filing frequency and any switch to monthly filing.",
+        "ro": "Luna indicată este cea în care TVA devine exigibilă. Perioada de raportare pentru D300 depinde de perioada fiscală aplicabilă și de eventuala trecere la declararea lunară."
+      }
     ]
   },
   "union_oss": {

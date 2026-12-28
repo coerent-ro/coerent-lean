@@ -8265,14 +8265,14 @@
       "purpose": "Determine when VAT becomes chargeable and which month to report, even if the invoice was issued after the 15th of the month following delivery",
       "evidence": "Delivery date and invoice issue date",
       "result": "Taxable event, chargeability date, reporting year and month",
-      "excludes": "No known invoice date and no invoice issued by the 15th of the month following delivery (use uninvoiced_ic_chargeability)"
+      "excludes": "Determining the D300 filing period. The month shown is when VAT becomes chargeable. If no qualifying invoice or self-invoice was issued by the 15th of the month after delivery, use uninvoiced_ic_chargeability."
     },
     "ro": {
       "name": "Exigibilitatea TVA și luna raportării achiziției intracomunitare",
       "purpose": "Stabilește când devine exigibilă TVA și în ce lună se declară achiziția, chiar dacă factura a fost emisă după data de 15 a lunii următoare livrării",
       "evidence": "Data livrării și data emiterii facturii",
       "result": "Faptul generator, data exigibilității, anul și luna raportării",
-      "excludes": "Data facturii nu este cunoscută și nu s-a emis nicio factură până la 15 ale lunii următoare livrării (folosește uninvoiced_ic_chargeability)"
+      "excludes": "Stabilirea perioadei fiscale pentru D300. Luna indicată este cea a exigibilității TVA. Dacă până la 15 ale lunii următoare livrării nu s-a emis nicio factură sau autofactură relevantă, folosește uninvoiced_ic_chargeability."
     },
     "related": "uninvoiced_ic_chargeability"
   },
@@ -13944,14 +13944,14 @@
       "purpose": "Determine intra-Community acquisition VAT timing when uninvoiced by the following month's 15th",
       "evidence": "Delivery date",
       "result": "Taxable event, VAT chargeability date, reporting year and month",
-      "excludes": "Intra-Community acquisition VAT timing using an invoice date"
+      "excludes": "Determining the D300 filing period. The month shown is when VAT becomes chargeable. If a qualifying invoice or self-invoice was issued by the 15th of the month after delivery, use ic_chargeability with its issue date."
     },
     "ro": {
       "name": "Art. 284 exigibilitatea TVA la achiziția intracomunitară fără factura",
       "purpose": "Determină exigibilitatea TVA la achiziția intracomunitară fără factura până pe 15 ale lunii următoare",
       "evidence": "Data livrării",
       "result": "Fapt generator, data exigibilității, anul și luna raportarii",
-      "excludes": "Exigibilitatea TVA la achiziția intracomunitară folosind data facturii"
+      "excludes": "Stabilirea perioadei fiscale pentru D300. Luna indicată este cea a exigibilității TVA. Dacă până la 15 ale lunii următoare livrării s-a emis o factură sau autofactură relevantă, folosește ic_chargeability cu data emiterii."
     },
     "related": "ic_chargeability"
   },
@@ -24329,14 +24329,14 @@
     "en": {
       "name": "Arts. 68, 118, 148, 170, 174 D212 annual return filing",
       "purpose": "Compute annual D212 personal income tax, CAS, CASS, Bucket B CASS wage count and threshold, and filing deadline across independent, IP, rental, dividend, and other non-salary income",
-      "evidence": "Income year, net income or loss per activity (or gross income and deductible expenses for a single activity), CAS/CASS exemption facts, rental tax method, dividends, optional CASS election, and filing dates",
+      "evidence": "Income year, activity receipts and deductions, CAS/CASS exemption facts, rental tax method, dividends, optional CASS election, and filing dates",
       "result": "Annual income tax, CAS, CASS, Bucket B CASS threshold and minimum-wage multiple, and total due",
       "excludes": "Monthly salary payslip withholding or corporate profit tax"
     },
     "ro": {
       "name": "Art. 68, 118, 148, 170, 174 declarația unică D212",
       "purpose": "Calculează impozitul anual pe venit D212, CAS, CASS, plafonul și numărul de salarii minime pentru CASS la grupa B și termenul de depunere pentru activități independente, drepturi de autor, chirii, dividende și alte venituri",
-      "evidence": "Anul de venit, venitul net sau pierderea pe fiecare activitate (ori venitul brut și cheltuielile deductibile pentru o singură activitate), scutirile de CAS/CASS, metoda de impozitare a chiriilor, dividendele, opțiunea CASS și datele de depunere",
+      "evidence": "Anul de venit, încasările și cheltuielile pe activități, scutirile de CAS/CASS, metoda de impozitare a chiriilor, dividendele, opțiunea CASS și datele de depunere",
       "result": "Impozitul anual pe venit, CAS, CASS, pragul CASS grupa B și numărul de salarii minime, plus totalul de plată",
       "excludes": "Reținerea lunară pe fluturașul de salariu sau impozitul pe profit al societăților"
     },
