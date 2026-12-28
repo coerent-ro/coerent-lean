@@ -4740,7 +4740,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 282	(3), (3^1), (4), (5), (7), (9), (10), (11)	RoFiscal.Articles.Art280_291.firstDayOfFollowingPeriod	RoFiscal.Articles.Art280_291	article		1	yes		section	lead
 282		RoFiscal.Articles.Art280_291.pinMatchesT08	RoFiscal.Articles.Art280_291	article		0	yes		section	lead
 282	(3)	RoFiscal.Articles.Art280_291.priorYearCashCeilingBani	RoFiscal.Articles.Art280_291	article		1	yes		doc	lead
-282	(3)	RoFiscal.Articles.Art280_291.scheduledCashCeilingBani	RoFiscal.Articles.Art280_291	article		2	yes		doc	lead
+282	(3)	RoFiscal.Articles.Art280_291.scheduledCashCeilingBani	RoFiscal.Articles.Art280_291	article		3	yes		doc	lead
 282	(6)(a)	RoFiscal.Articles.Art298.supplierCashVatAppliesToSupply	RoFiscal.Articles.Art298	article	dependency	1	no		doc	lead
 282	(5)	RoFiscal.Articles.Art322_326.breachExit	RoFiscal.Articles.Art322_326	article		1	no		doc	lead
 282	(3)	RoFiscal.Articles.Art322_326.cashAccountingCeilingForDay	RoFiscal.Articles.Art322_326	article		4	no		doc	lead
@@ -6017,6 +6017,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 324		RoFiscal.Articles.Art322_326.suspendedFiling	RoFiscal.Articles.Art322_326	article		1	yes		section	lead
 324	(1)-(2), (4)-(11)	RoFiscal.Articles.Art322_326.suspendedFiling	RoFiscal.Articles.Art322_326	article		1	yes		section	lead
 324		RoFiscal.Articles.Art269_270s1.togcArt324_8Required	RoFiscal.Articles.Art269_270s1	article		1	no		name	checked
+324	(14)	RoFiscal.Articles.Art280_291.cashExitProtectedArt9	RoFiscal.Articles.Art280_291	article		1	no		doc	lead
 324	(1)	RoFiscal.Articles.Art280_291.paymentChargeabilityForTaxableIca	RoFiscal.Articles.Art280_291	article		1	no		doc	lead
 324	(13)	RoFiscal.Articles.Art298.supplierCashVatAppliesToSupply	RoFiscal.Articles.Art298	article	dependency	1	no		doc	lead
 324	(1)	RoFiscal.Articles.Art315s1.earliestCancelYearForBasis	RoFiscal.Articles.Art315s1	article		1	no		section	lead
@@ -7562,7 +7563,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 474		RoFiscal.Articles.Art453_476.inOrder	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
 474		RoFiscal.Articles.Art453_476.permitAnswer	RoFiscal.Articles.Art453_476	article		4	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
-474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1888	yes		section	lead
+474	(10)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1889	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.evalDrillingExcavationFee	RoFiscal.Articles.Art453_476	article	dependency	2	yes		doc	lead
 474	(10)	RoFiscal.Articles.TitleIX_Rem.evalDrillingExcavationFeeExact	RoFiscal.Articles.Art453_476	article	dependency	1	yes		doc	lead
@@ -7611,7 +7612,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 475		RoFiscal.Articles.Art453_476.inOrder	RoFiscal.Articles.Art453_476	article		1	yes		section	lead
 475		RoFiscal.Articles.Art453_476.permitAnswer	RoFiscal.Articles.Art453_476	article		4	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
-475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1888	yes		section	lead
+475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1889	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 475	(3)–(5)	RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisaFee	RoFiscal.Articles.Art453_476	article	dependency	2	yes		doc	lead
 475	(3)	RoFiscal.Articles.TitleIX_Rem.evalHorecaOperatingVisaFeeExact	RoFiscal.Articles.Art453_476	article	dependency	1	yes		doc	lead
@@ -7632,7 +7633,7 @@ article	provision	declaration	module	round	catalog	callers	owner	reason	signal	r
 476	(1)-(2)	RoFiscal.Articles.Art453_476.permitReliefCheck	RoFiscal.Articles.Art453_476	article		1	yes		doc	lead
 476		RoFiscal.Articles.TitleIX_Rem.ChapterVDocument.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 476	(1)–(2)	RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.noRelief	RoFiscal.Articles.Art453_476	article	internal	1	yes		doc	lead
-476		RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1888	yes		section	lead
+476		RoFiscal.Articles.TitleIX_Rem.ChapterVRelief.none	RoFiscal.Articles.Art453_476	article	internal	1889	yes		section	lead
 476		RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.all	RoFiscal.Articles.Art453_476	article	internal	0	yes		section	lead
 476	(1)	RoFiscal.Articles.TitleIX_Rem.MandatoryExemptionArt476.covers	RoFiscal.Articles.Art453_476	article	dependency	0	yes		doc	lead
 476		RoFiscal.Articles.TitleIX_Rem.blockerMissingArt476Relief	RoFiscal.Articles.Art453_476	article	dependency	2	yes		name	checked
