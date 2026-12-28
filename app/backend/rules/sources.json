@@ -4751,7 +4751,8 @@
   "art69_income_norm": [
     ["fiscal_code", "69"],
     ["fiscal_code", "67^1"],
-    ["fiscal_code", "66"]
+    ["fiscal_code", "66"],
+    ["hg_norme", "Titlul IV | pct. 8"]
   ],
   "art85_short_term_rooms_validated": [
     ["fiscal_code", "85"],
@@ -4878,6 +4879,7 @@
     ["fiscal_code", "154"]
   ],
   "d212_filing": [
+    ["fiscal_code", "60"],
     ["fiscal_code", "68"],
     ["fiscal_code", "84"],
     ["fiscal_code", "84^1"],
@@ -4886,10 +4888,14 @@
     ["fiscal_code", "148"],
     ["fiscal_code", "150"],
     ["fiscal_code", "151"],
+    ["fiscal_code", "154"],
+    ["fiscal_code", "155"],
+    ["fiscal_code", "156"],
     ["fiscal_code", "170"],
     ["fiscal_code", "174"],
+    ["fiscal_code", "174^1"],
     ["fiscal_code", "180"],
-    ["cpf", "75"]
+    ["fiscal_code", "182"]
   ],
   "daily_cash_discipline": [
     ["legea_70_2015", "3"],
@@ -5023,6 +5029,11 @@
     ["fiscal_code", "66"],
     ["hg_1506_2024", "page_1"],
     ["hg_146_2026", "page_1"]
+  ],
+  "ic_chargeability": [
+    ["fiscal_code", "284"],
+    ["fiscal_code", "319"],
+    ["hg_norme", "Titlul VII | pct. 28"]
   ],
   "interest": [
     ["fiscal_code", "93"],
@@ -5349,6 +5360,12 @@
   "unidentified_source": [
     ["fiscal_code", "117"],
     ["fiscal_code", "66"]
+  ],
+  "uninvoiced_ic_chargeability": [
+    ["fiscal_code", "284"],
+    ["fiscal_code", "319"],
+    ["fiscal_code", "320"],
+    ["hg_norme", "Titlul VII | pct. 28"]
   ],
   "union_oss": [
     ["fiscal_code", "315"],
