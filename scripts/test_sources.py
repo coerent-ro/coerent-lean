@@ -161,6 +161,41 @@ class RuleSourcesTests(unittest.TestCase):
                 self.assertIn(("oug_52_2026", "I"), refs)
                 self.assertIn(("oug_52_2026", "XV"), refs)
 
+    def test_pension_excise_and_relief_rules_open_the_amendment_with_its_start_date(self) -> None:
+        # Art. 69 dates the changes. The amounts and scope come from Art. 10 and the annexes.
+        groups = {
+            None: (
+                "public_monthly_pension",
+                "art154_and155_cass_exemption_and_scope",
+                "art168_cass_duty_and_deadline",
+                "art168_retroactive_cass",
+                "art168_special_base_cass",
+                "art220s8_transitional_regime_and_deadlines",
+                "art435_alcohol_and_marking_restrictions",
+                "art449_excise_contravention_sanction",
+                "building_mandatory_exemption",
+                "land_mandatory_exemption",
+                "vehicle_mandatory_exemption",
+            ),
+            "annex_1": (
+                "art342_cpi_indexation",
+                "art343_cigarette_wap_and_retail_pricing",
+                "cigarette_excise",
+                "energy_excise_unit_rate",
+                "section4_small_producer_annual_obligations",
+            ),
+            "annex_2": ("art442_single_product_excise", "non_harmonized_excise_lei"),
+        }
+        for annex, rules in groups.items():
+            required = {"10", "69"}
+            if annex:
+                required.add(annex)
+            for rule in rules:
+                with self.subTest(rule=rule):
+                    refs = contract.RULE_SOURCES.get(rule, ())
+                    cited = {article for source, article in refs if source == "oug_54_2026"}
+                    self.assertFalse(required - cited, (rule, required - cited))
+
     def test_title_x_links_the_original_repeal_and_the_amended_start_year(self) -> None:
         # Point 52 on page 16 originally said 2027. Article 11 replaces it with 2029.
         for rule in (
