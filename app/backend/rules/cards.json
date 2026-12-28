@@ -8508,16 +8508,17 @@
       "purpose": "Determine registration duty and deadline for personal leases or amendments from 2025",
       "evidence": "Lease type, registration role, contract or amendment date",
       "result": "Registration status and applicable C168 deadline",
-      "excludes": "Rental income tax and annual CASS"
+      "excludes": "Rental income tax and annual CASS. A brief stay alone does not establish the owner's exemption for rooms in a private home (Art. 83(3)). In 2025 the guest must travel for tourism outside their usual surroundings and stay for 24 hours to 30 days in a calendar year. The home cannot be a tourist accommodation establishment under the law. From 2026 the same person must rent the same room for at most 30 uninterrupted days in a calendar year. A fraction of a day counts as one day."
     },
     "ro": {
       "name": "Art. 83 înregistrarea locatiunii prin C168",
       "purpose": "Determină obligația și termenul înregistrării locatiunilor personale sau modificărilor începând cu 2025",
       "evidence": "Tipul locatiunii, rolul la înregistrare, data contractului sau modificării",
       "result": "Statutul înregistrării și termenul C168 aplicabil",
-      "excludes": "Impozitul pe chirii și CASS anuală"
+      "excludes": "Impozitul pe chirii și CASS anuală. O ședere scurtă nu este suficientă pentru excepția aplicabilă proprietarului care închiriază camere într-o locuință proprietate personală (art. 83 alin. (3)). În 2025, oaspetele trebuie să călătorească în scop turistic în afara mediului său obișnuit de viață și să stea între 24 de ore și 30 de zile într-un an calendaristic. Locuința nu poate fi o structură de primire turistică în sensul legii. Din 2026, aceeași persoană trebuie să închirieze aceeași cameră pentru cel mult 30 de zile neîntrerupte într-un an calendaristic. O fracțiune de zi se consideră o zi."
     },
-    "related": "art122_d212_filing"
+    "related": "art122_d212_filing",
+    "source_year_input": "event_date"
   },
   "leasing": {
     "en": {
