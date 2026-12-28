@@ -1343,7 +1343,8 @@ open RoFiscal.Procedure.CpfBridge in
     15 March and 31 December 2025 (`fiscal_code_dated_articles.json`), with the same words:
     "în termen de cel mult 30 de zile de la încheierea/producerea modificării acestuia", for income
     "altele decât veniturile din arendare și cele din închirierea în scop turistic a camerelor".
-    Rooms let by their owner in a personal home are exempt on every covered day: for 2025
+    Selecting `.ownerShortTermRooms` presupposes that the owner's letting meets the definition
+    in `Art. 83(3)` for that year. The rule takes this classification as an input. For 2025
     `Art. 83(6)` excludes "cele din închirierea în scop turistic a camerelor situate în locuințe
     proprietate personală", and from 2026 `Art. 83(5)` excludes "cele din închirierea pe termen scurt
     de către proprietari a camerelor situate în locuințe proprietate personală". -/

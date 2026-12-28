@@ -194,6 +194,18 @@ class RuleSourcesTests(unittest.TestCase):
         self.assertIsNotNone(archived_fiscal_article("83", date(2025, 12, 31), include_reader_sources=True))
         self.assertIsNone(archived_fiscal_article("83", date(2025, 12, 31)))
 
+    def test_registration_proof_selects_the_art_83_text_for_the_lease_event(self) -> None:
+        rule = "lease_registration"
+        self.assertIn("event_date", {field.key for field in contract.words(rule)})
+        refs = set(cards.card_sources(rule))
+        current = ("fiscal_code", "83")
+        prior = ("fiscal_code", "83.2025-12-31")
+        self.assertLessEqual({prior, current}, refs)
+        for day, other in (("2025-11-02", current), ("2026-03-02", prior)):
+            with self.subTest(day=day):
+                self.assertEqual(set(cards.card_sources(rule, {"event_date": day})), refs - {other})
+        self.assertEqual(set(cards.card_sources(rule, {"event_date": None})), refs)
+
     def test_income_year_selects_the_cass_ceiling_text_only_for_paired_articles(self) -> None:
         for rule, field, value in (
             ("income_norm_d212_verdict", "tax_year", "y2025"),
