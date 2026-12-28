@@ -102,7 +102,7 @@ class RuleSourcesTests(unittest.TestCase):
                     unresolved.append((rule, source, designation))
                 elif source == "fiscal_code" and "." in designation:
                     number, _, day = designation.partition(".")
-                    if not archived_fiscal_article(number, date.fromisoformat(day)):
+                    if not archived_fiscal_article(number, date.fromisoformat(day), include_reader_sources=True):
                         unresolved.append((rule, source, designation))
                 elif source == "fiscal_code":
                     if designation not in fc_articles:
@@ -149,7 +149,9 @@ class RuleSourcesTests(unittest.TestCase):
             self.assertIn(("fiscal_code", "51.2025-01-01"), contract.RULE_SOURCES[key])
             self.assertNotIn(("fiscal_code", "51"), contract.RULE_SOURCES[key])
         self.assertIn(("fiscal_code", "83.2025-12-31"), contract.RULE_SOURCES["lease_registration"])
-        self.assertIsNone(archived_fiscal_article("83", date(2025, 11, 2)))
+        self.assertIsNone(archived_fiscal_article("83", date(2025, 11, 2), include_reader_sources=True))
+        self.assertIsNotNone(archived_fiscal_article("83", date(2025, 12, 31), include_reader_sources=True))
+        self.assertIsNone(archived_fiscal_article("83", date(2025, 12, 31)))
 
 
 if __name__ == "__main__":

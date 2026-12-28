@@ -80,13 +80,14 @@ def amendment_act() -> str:
     return acts.pop()
 
 
-@lru_cache(maxsize=1)
-def fiscal_code_archives() -> list[dict[str, Any]]:
-    """Combine the Lean references and reviewed portal consolidations for their exact date windows."""
+@lru_cache(maxsize=2)
+def fiscal_code_archives(*, include_reader_sources: bool = False) -> list[dict[str, Any]]:
+    """Keep the Lean lookup limited to its own archives. Readers can also display pinned consolidations."""
     data = ROOT / "data/processed"
     archives = json.loads((data / "fiscal_code_archives.json").read_text(encoding="utf-8"))
     windows = {(s["snapshot_date"], s["valid_until_exclusive"]): s for s in archives}
-    for source in json.loads((data / "fiscal_code_dated_articles.json").read_text(encoding="utf-8")):
+    sources = json.loads((data / "fiscal_code_dated_articles.json").read_text(encoding="utf-8")) if include_reader_sources else []
+    for source in sources:
         window = source["snapshot_date"], source["valid_until_exclusive"]
         if window not in windows:
             snapshot = {
@@ -111,9 +112,9 @@ def fiscal_code_archives() -> list[dict[str, Any]]:
     return archives
 
 
-def archived_fiscal_article(article: str, day: date) -> tuple[dict, dict] | None:
+def archived_fiscal_article(article: str, day: date, *, include_reader_sources: bool = False) -> tuple[dict, dict] | None:
     iso = day.isoformat()
-    for snapshot in fiscal_code_archives():
+    for snapshot in fiscal_code_archives(include_reader_sources=include_reader_sources):
         if snapshot["snapshot_date"] <= iso < snapshot["valid_until_exclusive"]:
             if article in snapshot["articles"]:
                 return snapshot, snapshot["articles"][article]
