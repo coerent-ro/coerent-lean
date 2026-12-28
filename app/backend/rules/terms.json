@@ -47770,8 +47770,8 @@
     "lei"
   ],
   "RoFiscal.Procedure.ProcSanctions.evalArt339AggregateCpfFines.onDay": [
-    "Reference date",
-    "Data de referință",
+    "Date all listed offences were committed",
+    "Data la care au fost săvârșite toate contravențiile din listă",
     "plain"
   ],
   "RoFiscal.Procedure.ProcSanctions.evalArt339AggregateCpfFines.tier": [
@@ -48195,8 +48195,8 @@
     "plain"
   ],
   "RoFiscal.Procedure.ProcSanctions.evalArt336CpfFine.onDay": [
-    "Reference date",
-    "Data de referință",
+    "Date the offence was committed",
+    "Data săvârșirii contravenției",
     "plain"
   ],
   "RoFiscal.Procedure.ProcSanctions.evalArt336CpfFine.tier": [
