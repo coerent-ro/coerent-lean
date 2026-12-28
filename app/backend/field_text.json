@@ -4841,8 +4841,8 @@
       "ro": "Cheltuieli deductibile PFA (lei)"
     },
     "pfa_disability_exempt_days": {
-      "en": "PFA disability exempt days",
-      "ro": "Zile scutite pentru incapacitate PFA"
+      "en": "Days of PFA income tax exemption for severe or pronounced disability",
+      "ro": "Zile de scutire de impozit pe veniturile din PFA pentru handicap grav sau accentuat"
     },
     "pfa_effective_rate_pct": {
       "en": "PFA effective rate (%)",

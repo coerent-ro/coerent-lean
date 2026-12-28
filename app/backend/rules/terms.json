@@ -114341,7 +114341,7 @@
   ],
   "RoFiscal.Articles.Art255_264.Art263Jurisdiction.croatia": [
     "Croatia",
-    "Croatia",
+    "Croația",
     "plain"
   ],
   "RoFiscal.Articles.Art255_264.Art263Jurisdiction.cyprus": [
@@ -114606,7 +114606,7 @@
   ],
   "RoFiscal.Articles.Art255_264.Art263LetterCode.litZ_Croatia": [
     "Art. 263(z) Croatia",
-    "Art. 263 lit. z) Croatia",
+    "Art. 263 lit. z) Croația",
     "plain"
   ],
   "RoFiscal.Articles.Art255_264.Art263LetterCode.notListedInArt263": [
@@ -180120,8 +180120,8 @@
     "year"
   ],
   "RoFiscal.Calculations.AnnualReturn.AnnualReturnFilingFacts.pfaDisabilityExemptDays": [
-    "PFA disability exempt days",
-    "Zile scutite pentru incapacitate PFA",
+    "Days of PFA income tax exemption for severe or pronounced disability",
+    "Zile de scutire de impozit pe veniturile din PFA pentru handicap grav sau accentuat",
     "plain"
   ],
   "RoFiscal.Calculations.AnnualReturn.AnnualReturnFilingFacts.rentTaxMethod": [
